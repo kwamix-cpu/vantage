@@ -57,7 +57,7 @@ public final class HudLayer {
                 renderer = new GuiRenderer(state, mc.gameRenderer.featureRenderDispatcher(), List.of());
             }
             boolean changed = target == null || target.width != w || target.height != h || scale != lastScale;
-            if (target == null) target = new TextureTarget("Vantage HUD", w, h, true, GpuFormat.RGBA8_UNORM);
+            if (target == null) target = new TextureTarget("Vantage HUD", w, h, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
             else if (target.width != w || target.height != h) target.resize(w, h);
             long now = System.nanoTime();
             if (changed || force || pending || now - lastRefresh >= maxAgeNanos) {
