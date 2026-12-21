@@ -334,15 +334,15 @@ public final class ProfileHud extends HudModule {
     /** "Overall Skill" on All kits, else the kit's ("Sword Skill"). */
     private static String head(Data d) { return d.kit.equals("All kits") ? "Overall Skill" : d.kit + " Skill"; }
 
-    /** One skill: its name, then its tier (and score) at the right edge. */
+    /** One skill: its name, then its letter grade, F to S (and score), at the right edge. */
     private void skill(Gfx g, Font f, int i, int score, int x, int y, int rightX) {
-        int col = ProfilePage.gradeColor(score);
+        int col = ProfilePage.letterColor(score);
         text(g, f, Profile.SKILLS[i], x, y, Theme.LABEL);
         if (scores.on()) {
             right(g, f, score < 0 ? "" : String.valueOf(score), rightX, y, Theme.DIM);
             rightX -= Theme.width(f, "100") + 4;
         }
-        right(g, f, Profile.tier(score), rightX, y, col);
+        right(g, f, Profile.letter(score), rightX, y, score < 0 ? Theme.DIM : col);
     }
 
     /** Shorter labels for the HUD's narrow cells. */

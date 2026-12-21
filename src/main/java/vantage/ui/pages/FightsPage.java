@@ -1,6 +1,7 @@
 package vantage.ui.pages;
 
 import net.minecraft.client.Minecraft;
+import vantage.coach.Profile;
 import vantage.data.FightRecord;
 import vantage.data.Store;
 import vantage.replay.Replay3D;
@@ -27,12 +28,14 @@ public final class FightsPage extends Page {
     /** Player folders that are open (group keys), kept while the game runs. */
     private static final java.util.Set<String> OPEN = new java.util.HashSet<>();
     private static boolean confirmClear;
+    /** Fights whose graded results are open under their row (by start time), kept while the game runs. */
+    static final java.util.Set<Long> GRADES_OPEN = new java.util.HashSet<>();
 
     @Override public String title() { return "Fights"; }
 
     @Override public Theme.Icon icon() { return Theme.Icon.FILM; }
 
-    @Override public String subtitle() { return "Your fights, in a folder per player · click a result to correct it, right-click to delete"; }
+    @Override public String subtitle() { return "Your fights, in a folder per player · click a fight for its grades, a result to correct it, right-click to delete"; }
 
     static void watch3d(MenuScreen s, FightRecord f) {
         String why = Replay3D.open(f, s);
@@ -136,12 +139,7 @@ public final class FightsPage extends Page {
         main.card(list.size() + (list.size() == 1 ? " fight" : " fights"), r[0] + "W " + r[1] + "L");
         if (list.isEmpty()) main.add(new Widgets.Note(() -> filter == 0 ? "No fights yet. Hit a player to start one." : "No fights match this filter."));
         int max = Math.min(100, list.size());
-        if (wide) {
-            for (int i = 0; i < max; i += 2)
-                main.row(new FightRow(list.get(i), s, true), i + 1 < max ? new FightRow(list.get(i + 1), s, true) : new Layout.Spacer(34));
-        } else {
-            for (int i = 0; i < max; i++) main.add(new FightRow(list.get(i), s, true));
-        }
+        addRows(main, list, max, wide, s);
         if (list.size() > max) main.add(new Widgets.Note(() -> "Showing the latest 100."));
         main.end();
 
@@ -193,6 +191,91 @@ public final class FightsPage extends Page {
         l.end();
     }
 
+    /** Fight rows, two to a row when wide, each with its graded results under it when opened. */
+    private static void addRows(Layout l, List<FightRecord> fs, int max, boolean wide, MenuScreen s) {
+        if (wide) {
+            for (int i = 0; i < max; i += 2) {
+                FightRecord a = fs.get(i), b = i + 1 < max ? fs.get(i + 1) : null;
+                l.row(new FightRow(a, s, true), b != null ? new FightRow(b, s, true) : new Layout.Spacer(34));
+                if (GRADES_OPEN.contains(a.start)) l.add(new GradeCard(a));
+                if (b != null && GRADES_OPEN.contains(b.start)) l.add(new GradeCard(b));
+            }
+        } else {
+            for (int i = 0; i < max; i++) {
+                FightRecord f = fs.get(i);
+                l.add(new FightRow(f, s, true));
+                if (GRADES_OPEN.contains(f.start)) l.add(new GradeCard(f));
+            }
+        }
+    }
+
+    /**
+     * A fight's results, graded (1.3.14): the fight's own grade, F to S, then each of its kit's skills that this fight
+     * had enough of to judge, with its letter and a bar. Graded from this fight alone, so one fight can be an S or an F.
+     */
+    static final class GradeCard extends Widget {
+        static final int ROW = 13, HEAD = 30;
+        final FightRecord f;
+        final Profile.FightGrades g;
+        private int cols = 2;
+
+        GradeCard(FightRecord f) {
+            super(HEAD + 8);
+            this.f = f;
+            this.g = Profile.fightGrades(f);
+        }
+
+        @Override public void measure(net.minecraft.client.gui.Font font) {
+            cols = w >= 520 ? 3 : w >= 260 ? 2 : 1;
+            int n = g.skills().length;
+            h = HEAD + (n == 0 ? 14 : ((n + cols - 1) / cols) * ROW) + 6;
+        }
+
+        @Override public void render(Ctx c) {
+            Theme.card(c.g, x, y, w, h, Theme.ROW, false);
+            Theme.leftEdge(c.g, x, y, w, h, 2, f.resultColor());
+            int fg = g.overall();
+            int col = ProfilePage.letterColor(fg);
+            Theme.box(c.g, x + 8, y + 5, 20, 20, Theme.fade(col, 0.3f));
+            Theme.centered(c.g, c.font, fg < 0 ? "?" : Profile.letter(fg), x + 18, y + 11, fg < 0 ? Theme.DIM : col);
+            String head = f.resultText() + " vs " + f.opponent + " \u00b7 fight grade " + (fg < 0 ? "-" : Profile.letter(fg) + " (" + fg + "/100)");
+            Theme.text(c.g, c.font, Theme.fit(c.font, head, w - 44), x + 34, y + 6, Theme.TEXT);
+            String sub = fg < 0 ? "Too short to grade: land a few more hits."
+                    : g.best() < 0 ? "" : "Best " + Profile.SKILLS[g.best()] + " " + Profile.letter(scoreOf(g.best()))
+                    + " \u00b7 weakest " + Profile.SKILLS[g.weakest()] + " " + Profile.letter(scoreOf(g.weakest()));
+            Theme.text(c.g, c.font, Theme.fit(c.font, sub, w - 44), x + 34, y + 17, Theme.DIM);
+            int n = g.skills().length;
+            if (n == 0) return;
+            Theme.hline(c.g, x + 6, x + w - 6, y + HEAD - 2, Theme.LINE);
+            int rows = (n + cols - 1) / cols, cw = (w - 16) / cols;
+            for (int i = 0; i < n; i++) {
+                int cc = i / rows, rr = i % rows;
+                int cx = x + 8 + cc * cw, cy = y + HEAD + 2 + rr * ROW;
+                int v = g.scores()[i], vc = ProfilePage.letterColor(v);
+                int right = cx + cw - 10;
+                Theme.text(c.g, c.font, Theme.fit(c.font, Profile.SKILLS[g.skills()[i]], cw - 70), cx, cy, Theme.LABEL);
+                Theme.right(c.g, c.font, Profile.letter(v), right, cy, vc);
+                int bx = right - 50, bw = 34;
+                Theme.box(c.g, bx, cy + 3, bw, 3, Theme.CONTROL);
+                if (v > 0) Theme.box(c.g, bx, cy + 3, Math.max(1, bw * v / 100), 3, vc);
+            }
+        }
+
+        private int scoreOf(int skill) {
+            for (int i = 0; i < g.skills().length; i++) if (g.skills()[i] == skill) return g.scores()[i];
+            return -1;
+        }
+
+        @Override public String tooltip(Ctx c) {
+            int n = g.skills().length;
+            if (n == 0 || c.my < y + HEAD) return "This fight graded on its own, F to S (" + Profile.letterTable() + ")";
+            int rows = (n + cols - 1) / cols, cw = (w - 16) / cols;
+            int cc = (c.mx - x - 8) / Math.max(1, cw), rr = (c.my - y - HEAD - 2) / ROW, i = cc * rows + rr;
+            if (cc < 0 || cc >= cols || rr < 0 || rr >= rows || i < 0 || i >= n) return null;
+            return Profile.SKILLS[g.skills()[i]] + " " + Profile.letter(g.scores()[i]) + " (" + g.scores()[i] + "/100) this fight";
+        }
+    }
+
     /** Fights in a folder per player: click a folder to open it and see every fight against them. */
     private static void byPlayer(MenuScreen s, Layout l) {
         List<FightRecord> list = new ArrayList<>();
@@ -211,12 +294,7 @@ public final class FightsPage extends Page {
             l.add(new Folder(g, open, s));
             if (!open) continue;
             int max = Math.min(50, g.fights().size());
-            if (wide) {
-                for (int i = 0; i < max; i += 2)
-                    l.row(new FightRow(g.fights().get(i), s, true), i + 1 < max ? new FightRow(g.fights().get(i + 1), s, true) : new Layout.Spacer(34));
-            } else {
-                for (int i = 0; i < max; i++) l.add(new FightRow(g.fights().get(i), s, true));
-            }
+            addRows(l, g.fights(), max, wide, s);
             if (g.fights().size() > max) l.add(new Widgets.Note(() -> "Showing the latest 50 against " + g.name() + "."));
             l.gap(4);
         }
@@ -308,6 +386,11 @@ public final class FightsPage extends Page {
             boolean resHot = Theme.inside(c.mx, c.my, x + 6, y + 5, 40, 12);
             Theme.box(c.g, x + 6, y + 5, 40, 12, Theme.fade(f.resultColor(), resHot ? 0.45f : 0.25f));
             Theme.centered(c.g, c.font, f.resultText(), x + 26, y + 7, f.resultColor());
+            // the fight's own grade, F to S (1.3.14); click the row to see each stat's grade
+            int fg = Profile.fightScore(f), gc = ProfilePage.letterColor(fg);
+            boolean open = GRADES_OPEN.contains(f.start);
+            Theme.box(c.g, x + 6, y + 19, 40, 11, Theme.fade(gc, open ? 0.45f : 0.25f));
+            Theme.centered(c.g, c.font, fg < 0 ? "-" : Profile.letter(fg), x + 26, y + 21, fg < 0 ? Theme.DIM : gc);
             int tx = x + 52, maxW = bx(0) - tx - 6;
             String kit = kitLabel(f);
             String ago = Theme.ago(f.start);
@@ -363,7 +446,11 @@ public final class FightsPage extends Page {
             int by = y + 9, BW = bw();
             if (Theme.inside(c.mx, c.my, bx(0), by, BW, 16) && f.has3d()) { clickSound(); watch3d(s, f); return true; }
             if (Theme.inside(c.mx, c.my, bx(1), by, BW, 16)) { clickSound(); page(s, f); return true; }
-            return false;
+            // anywhere else on the row: open or close this fight's graded results
+            if (!GRADES_OPEN.remove(f.start)) GRADES_OPEN.add(f.start);
+            clickSound();
+            s.requestRebuild();
+            return true;
         }
 
         @Override public String tooltip(Ctx c) {
@@ -372,6 +459,10 @@ public final class FightsPage extends Page {
             if (Theme.inside(c.mx, c.my, bx(0), by, BW, 16))
                 return f.has3d() ? "Watch the replay: the fight in 3D with your stats and the coach's insights" : "This fight was recorded before 3D replays existed";
             if (Theme.inside(c.mx, c.my, bx(1), by, BW, 16)) return "Copy a link to this fight's stats page to send to friends";
+            if (Theme.inside(c.mx, c.my, x + 6, y + 19, 40, 11)) {
+                String line = Profile.fightGradeLine(f, 4);
+                return (line.isEmpty() ? "Too short to grade" : line) + "\nClick the fight to see every stat's grade";
+            }
             if (note(f) != null && c.my >= y + 30) {
                 String t = "";
                 if (f.review != null && !f.review.isBlank()) t += "Why you lost: " + f.review;

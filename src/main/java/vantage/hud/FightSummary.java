@@ -114,6 +114,12 @@ public final class FightSummary extends HudModule {
         text(g, f, r.opponent, nx + Theme.width(f, "vs "), 7, Theme.fade(Theme.TEXT, a));
         String clock = Theme.clock(r.durationMs);
         right(g, f, clock, w - 8, 7, Theme.fade(Theme.DIM, a));
+        // the fight's own grade, F to S (1.3.14), left of the clock
+        int fg = p ? 81 : vantage.coach.Profile.fightScore(r);
+        if (fg >= 0) {
+            String gl = "Grade " + vantage.coach.Profile.letter(fg);
+            right(g, f, gl, w - 14 - Theme.width(f, clock), 7, Theme.fade(vantage.ui.pages.ProfilePage.letterColor(fg), a));
+        }
         g.fill(1, 19, w - 1, 20, Theme.fade(Theme.LINE, a));
 
         String[][] cells = cellsOf(r);
