@@ -151,12 +151,12 @@ public final class CoachPanel extends HudModule {
         if (header.on()) {
             text(g, f, "Coach", 6, 5, Theme.TEXT);
             String mode = Coach.mode().label;
-            right(g, f, Theme.fit(f, mode, w - 50), w - 6, 5, Theme.DIM);
+            right(g, f, Theme.fit(f, mode, w - 50), w - 6, 5, dimCol());
             g.fill(1, 16, w - 1, 17, Theme.LINE);
         }
         int y = top(), sp = spacing.i(), tx = bar.on() ? 10 : 6;
         if (ls.isEmpty()) {
-            text(g, f, Theme.fit(f, FightTracker.active() ? "Watching the fight..." : Coach.mode().summary, w - 12), 6, y, Theme.DIM);
+            text(g, f, Theme.fit(f, FightTracker.active() ? "Watching the fight..." : Coach.mode().summary, w - 12), 6, y, dimCol());
             return;
         }
         if (layout.i() == 2) {

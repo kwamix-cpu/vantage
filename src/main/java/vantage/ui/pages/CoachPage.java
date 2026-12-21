@@ -142,8 +142,8 @@ public final class CoachPage extends Page {
             l.add(new Widgets.StatGrid("At a glance", () -> new String[]{
                     m.label + " Tier", vantage.coach.Profile.tier(overall) + (overall < 0 ? "" : " · " + overall),
                     "Last " + Math.min(vantage.coach.Profile.WINDOW, nf), lastTen,
-                    "Best", fHi < 0 ? "-" : vantage.coach.Profile.SKILLS[fHi] + " " + vantage.coach.Profile.tier(sc[fHi]),
-                    "Weakest", fLo < 0 ? "-" : vantage.coach.Profile.SKILLS[fLo] + " " + vantage.coach.Profile.tier(sc[fLo])},
+                    "Best", fHi < 0 ? "-" : vantage.coach.Profile.SKILLS[fHi] + " " + vantage.coach.Profile.letter(sc[fHi]),
+                    "Weakest", fLo < 0 ? "-" : vantage.coach.Profile.SKILLS[fLo] + " " + vantage.coach.Profile.letter(sc[fLo])},
                     0, 0, Theme.GOOD, Theme.WARN).cols(2));
             l.add(new Widgets.ActionRow("Skill Tier", "Grades, trends, hit map, heatmap and distances", "Open", false, () -> s.open(Pages.PROFILE)));
         }

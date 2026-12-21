@@ -4,17 +4,34 @@ import vantage.ui.Theme;
 
 /** How much memory the game uses. Idea from EvergreenHUD; written for Vantage. */
 public final class MemoryHud extends InfoLine {
+    final vantage.config.ChoiceOption format = own(new vantage.config.ChoiceOption("hud.memory.format", "Format", "How it's written", 0, "41% 1650/4096 MB", "41%", "1650/4096 MB", "1.6/4.0 GB"));
+    final vantage.config.BoolOption colourBy = own(new vantage.config.BoolOption("hud.memory.colourBy", "Colour by use", "Yellow above 70%, red above 90%", false));
+    private long pct;
+
     MemoryHud() { super("memory", "Memory", "How much memory the game is using", 8, -6); }
 
     @Override public Theme.Icon icon() { return Theme.Icon.SIGNAL; }
 
     @Override String label() { return "Memory"; }
 
-    @Override String template() { return "100% 00000/00000 MB"; }
+    @Override String template() {
+        return switch (format.i()) { case 1 -> "100%"; case 2 -> "00000/00000 MB"; case 3 -> "00.0/00.0 GB"; default -> "100% 00000/00000 MB"; };
+    }
+
+    @Override int valueColor(boolean preview) {
+        if (!colourBy.on()) return highlight();
+        return pct >= 90 ? vantage.ui.Theme.BAD : pct >= 70 ? vantage.ui.Theme.WARN : highlight();
+    }
 
     @Override String value(boolean p) {
         Runtime r = Runtime.getRuntime();
         long max = p ? 4096 : r.maxMemory() >> 20, used = p ? 1650 : (r.totalMemory() - r.freeMemory()) >> 20;
-        return (max > 0 ? used * 100 / max : 0) + "% " + used + "/" + max + " MB";
+        pct = max > 0 ? used * 100 / max : 0;
+        return switch (format.i()) {
+            case 1 -> pct + "%";
+            case 2 -> used + "/" + max + " MB";
+            case 3 -> String.format("%.1f/%.1f GB", used / 1024.0, max / 1024.0);
+            default -> pct + "% " + used + "/" + max + " MB";
+        };
     }
 }

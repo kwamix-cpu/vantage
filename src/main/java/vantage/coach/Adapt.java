@@ -256,7 +256,7 @@ public final class Adapt {
             case Profile.DAMAGE -> "wait for a full charge before each hit, and back off instead of trading into their crits";
             default -> "wait at 3.2 and take the first hit";
         };
-        return "Your weakest in your last " + Profile.WINDOW + " fights: " + Profile.SKILLS[lo] + " (" + Profile.tier(sc[lo]) + "). This fight: " + tip + ".";
+        return "Your weakest in your last " + Profile.WINDOW + " fights: " + Profile.SKILLS[lo] + " (" + Profile.letter(sc[lo]) + "). This fight: " + tip + ".";
     }
 
     /** What a tip family is about, in words, for summaries. */

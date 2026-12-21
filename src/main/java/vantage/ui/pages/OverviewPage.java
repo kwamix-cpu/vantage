@@ -21,32 +21,35 @@ public final class OverviewPage extends Page {
 
     @Override public String subtitle() { return "Your fights at a glance"; }
 
+    /**
+     * The stat grid (1.3.14): fights, your record against the players you fought (W, L, and fights that just ended),
+     * win rate over fights with a result, your average fight grade (F to S), accuracy and best combo.
+     */
     static String[] stats(boolean session) {
-        int n = 0, hits = 0, swings = 0, best = 0, three = 0, resetsOk = 0, resetsTried = 0;
-        double reachW = 0;
+        int n = 0, hits = 0, swings = 0, best = 0, gradeSum = 0, graded = 0;
         for (FightRecord f : Store.fights()) {
             if (session && f.start < Store.SESSION_START) continue;
             n++;
             hits += f.hitsDealt;
             swings += f.swings;
-            reachW += f.reachAvg * f.hitsDealt;
             best = Math.max(best, f.bestCombo);
-            three += f.threeBlock;
-            resetsOk += f.resetsOk;
-            resetsTried += f.resetsTried;
+            if (vantage.coach.Profile.freeHit(f)) continue;
+            int g = vantage.coach.Profile.fightScore(f);
+            if (g >= 0) { gradeSum += g; graded++; }
         }
         int[] r = Store.record(session);
+        int avg = graded == 0 ? -1 : Math.round(gradeSum / (float) graded);
         return new String[]{
                 "Fights", String.valueOf(n),
-                "Record", r[0] + "W " + r[1] + "L",
+                "Record", r[0] + "W " + r[1] + "L" + (r[2] > 0 ? " \u00b7 " + r[2] + " ended" : ""),
+                "Win rate", Theme.pct(r[0], r[0] + r[1]),
+                "Avg grade", avg < 0 ? "-" : vantage.coach.Profile.letter(avg) + " \u00b7 " + avg,
                 "Accuracy", Theme.pct(hits, swings),
-                "Reach", hits == 0 ? "-" : String.format("%.2f", reachW / hits),
-                "Best combo", String.valueOf(best),
-                "Resets", Theme.pct(resetsOk, resetsTried)};
+                "Best combo", String.valueOf(best)};
     }
 
     @Override public void build(MenuScreen s, Layout l) {
-        int[] colors = {0, Theme.TEXT, Theme.GOOD, 0, Theme.WARN, Theme.GOOD};
+        int[] colors = {0, Theme.TEXT, Theme.GOOD, Theme.INFO, 0, Theme.WARN};
         l.row(new Widgets.StatGrid("This session", () -> stats(true), colors),
                 new Widgets.StatGrid("All time", () -> stats(false), colors));
         l.add(new Insights());
@@ -61,6 +64,7 @@ public final class OverviewPage extends Page {
             a.add(new Widgets.Note(() -> "No fights yet. Hit a player to start one; it's recorded automatically."));
         } else {
             a.add(new FightsPage.FightRow(last, s, false));
+            a.add(new FightsPage.GradeCard(last));
             a.row(new Widgets.Button("Watch replay", Theme.Icon.PLAY, true, () -> FightsPage.watch3d(s, last)),
                     new Widgets.Button("Copy link", Theme.Icon.PAGE, false, () -> FightsPage.page(s, last)));
         }
@@ -70,7 +74,9 @@ public final class OverviewPage extends Page {
         vantage.coach.Profile.Snapshot snap = vantage.coach.Profile.snapshot(ProfilePage.shownKit());
         String tierLine = snap.count() == 0 ? "No " + (snap.kit == null ? "" : snap.kit.label + " ") + "fights yet"
                 : snap.kitName() + (snap.overall < 0 ? ": not enough fights for a skill tier yet"
-                : " skill " + vantage.coach.Profile.tier(snap.overall) + " " + snap.overall + "/100");
+                : " skill " + vantage.coach.Profile.tier(snap.overall) + " " + snap.overall + "/100"
+                + (snap.best < 0 ? "" : " \u00b7 best " + vantage.coach.Profile.SKILLS[snap.best] + " " + vantage.coach.Profile.letter(snap.sc[snap.best])
+                + ", weakest " + vantage.coach.Profile.SKILLS[snap.weakest] + " " + vantage.coach.Profile.letter(snap.sc[snap.weakest])));
         b.add(new Widgets.ActionRow("Skill Tier", tierLine, "Open", false, () -> s.open(Pages.PROFILE)));
         b.add(new Widgets.ActionRow("Edit HUD layout", "Move and resize everything on screen", "Edit", true,
                 () -> Mc.setScreen(new HudEditorScreen(s))));

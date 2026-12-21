@@ -29,8 +29,8 @@ public final class Tweaks {
     private static boolean wasFlying;
 
     public static void init() {
-        sprintKey = Hooks.key("Toggle sprint", -1); // unbound until you pick a key
-        sneakKey = Hooks.key("Toggle sneak", -1);
+        sprintKey = vantage.Binds.add("Toggle sprint", "Flips toggle sprint on or off", -1); // unbound until you pick a key
+        sneakKey = vantage.Binds.add("Toggle sneak", "Flips toggle sneak on or off", -1);
     }
 
     // ------------------------------------------------------------------ toggle sprint and sneak
@@ -120,6 +120,12 @@ public final class Tweaks {
         }
         // tick 0 is 06:00; 1000 ticks an hour
         long want = Math.floorMod((long) Math.round((minutes - 360) * 1000 / 60.0), 24000L);
+        // 1.3.14: moving time: the picked time runs on from when you set it, at a quarter, normal or four times speed
+        int sp = Prefs.Tweaks.TIME_SPEED.i();
+        if (sp > 0 && !Prefs.Tweaks.REAL_TIME.on()) {
+            double k = sp == 1 ? 0.25 : sp == 2 ? 1 : 4;
+            want = Math.floorMod(want + (long) (System.currentTimeMillis() / 50.0 * k), 24000L);
+        }
         return ticks - Math.floorMod(ticks, 24000L) + want;
     }
 
@@ -162,12 +168,13 @@ public final class Tweaks {
     /** Swaps one of the game's hitbox colours for the player's. */
     public static int hitboxColor(int vanilla) {
         if (!Prefs.Tweaks.HITBOX.on()) return vanilla;
+        if (Prefs.Tweaks.HITBOX_PLAYERS_ONLY.on() && !(hitboxEntity instanceof net.minecraft.world.entity.player.Player)) return vanilla;
         if (vanilla == 0xFFFF0000) return Prefs.Tweaks.HITBOX_EYES.argb();
         if (vanilla != 0xFFFFFFFF) return vanilla;
         Entity e = hitboxEntity;
         Minecraft mc = Minecraft.getInstance();
         if (e != null && e == mc.crosshairPickEntity) return Prefs.Tweaks.HITBOX_TARGET.argb();
-        if (e instanceof LivingEntity l && l.hurtTime > 0) return Prefs.Tweaks.HITBOX_HURT.argb();
+        if (Prefs.Tweaks.HITBOX_HURT_ON.on() && e instanceof LivingEntity l && l.hurtTime > 0) return Prefs.Tweaks.HITBOX_HURT.argb();
         return Prefs.Tweaks.HITBOX_COLOR.argb();
     }
 }

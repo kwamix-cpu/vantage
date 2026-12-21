@@ -29,6 +29,18 @@ public abstract class LivingEntityMixin {
         }
     }
 
+    // 1.3.14: the server's death event (entity event 3) for a player, so a kill counts even where their health is hidden.
+    // require = 0: without it, deaths are still read from health, respawns and chat
+    @Inject(method = "handleEntityEvent(B)V", at = @At("HEAD"), require = 0)
+    private void vantage$onEntityEvent(byte id, CallbackInfo ci) {
+        if (id != 3 || !((Object) this instanceof net.minecraft.world.entity.player.Player)) return;
+        try {
+            vantage.combat.FightTracker.onDeathEvent((net.minecraft.world.entity.Entity) (Object) this);
+        } catch (Throwable t) {
+            vantage.Vantage.LOG.debug("death hook failed", t);
+        }
+    }
+
     // require = 0: if this ever stops matching, hits are still found from the hurt animation (tick timing)
     @Inject(method = "handleDamageEvent(Lnet/minecraft/world/damagesource/DamageSource;)V", at = @At("HEAD"), require = 0)
     private void vantage$onDamage(DamageSource source, CallbackInfo ci) {

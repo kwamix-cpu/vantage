@@ -8,6 +8,13 @@ import vantage.ui.Theme;
 public final class SpeedHud extends InfoLine {
     final BoolOption vertical = own(new BoolOption("hud.speed.vertical", "Count up and down", "Include falling and jumping, not just walking", false));
 
+    final vantage.config.ChoiceOption unit = own(new vantage.config.ChoiceOption("hud.speed.unit", "Unit", "How speed is measured", 0, "Blocks a second", "km/h", "mph"));
+    final vantage.config.IntOption decimals = own(new vantage.config.IntOption("hud.speed.decimals", "Decimals", "How exact the number is", 2, 0, 3, 1, String::valueOf));
+
+    private String unitText() { return switch (unit.i()) { case 1 -> " km/h"; case 2 -> " mph"; default -> " b/s"; }; }
+
+    private double factor() { return switch (unit.i()) { case 1 -> 3.6; case 2 -> 2.23694; default -> 1; }; }
+
     private double lastX, lastY, lastZ, speed;
     private long lastTick = -1;
 
@@ -17,10 +24,10 @@ public final class SpeedHud extends InfoLine {
 
     @Override String label() { return "Speed"; }
 
-    @Override String template() { return "00.00 b/s"; }
+    @Override String template() { return String.format("%." + decimals.i() + "f", 100.0) + unitText(); }
 
     @Override String value(boolean p) {
-        if (p) return "5.61 b/s";
+        if (p) return String.format("%." + decimals.i() + "f", 5.61 * factor()) + unitText();
         var pl = Minecraft.getInstance().player;
         if (pl == null) return null;
         long t = pl.tickCount;
@@ -33,6 +40,6 @@ public final class SpeedHud extends InfoLine {
             lastZ = pl.getZ();
             lastTick = t;
         }
-        return String.format("%.2f b/s", speed);
+        return String.format("%." + decimals.i() + "f", speed * factor()) + unitText();
     }
 }

@@ -25,30 +25,40 @@ final class Commands {
 
     private static <T> RequiredArgumentBuilder<FabricClientCommandSource, T> arg(String name, ArgumentType<T> type) { return vantage.compat.Hooks.argument(name, type); }
 
+    /**
+     * A sub-command only Vantage staff can use or even see. Players use everything from the menu instead; they keep
+     * /vantage (opens the menu) plus the chat buttons the mod itself shows them (/vantage hub and /vantage r).
+     */
+    private static LiteralArgumentBuilder<FabricClientCommandSource> staff(String name) {
+        return lit(name).requires(src -> isStaff());
+    }
+
+    static boolean isStaff() { return vantage.remote.Hub.isStaff(); }
+
     static void register() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> {
             var root = lit("vantage").executes(ctx -> { Vantage.requestMenu(); return 1; });
 
-            root.then(lit("note")
+            root.then(staff("note")
                     .then(arg("player", StringArgumentType.word())
                             .then(arg("text", StringArgumentType.greedyString())
                                     .executes(Commands::note))));
 
-            root.then(lit("tag")
+            root.then(staff("tag")
                     .then(arg("player", StringArgumentType.word())
                             .then(arg("tag", StringArgumentType.word())
                                     .executes(Commands::tag))));
 
-            root.then(lit("show")
+            root.then(staff("show")
                     .then(arg("player", StringArgumentType.word())
                             .executes(Commands::show)));
 
-            root.then(lit("forget")
+            root.then(staff("forget")
                     .then(arg("player", StringArgumentType.word())
                             .executes(Commands::forget)));
 
             // Shareable links to the stats page on GitHub Pages (docs/ in this repo)
-            root.then(lit("site")
+            root.then(staff("site")
                     .executes(ctx -> {
                         say(ctx, "Stats page: " + ShareLinks.pageUrl());
                         return 1;
@@ -60,7 +70,7 @@ final class Commands {
                     })));
 
             // Nick hider: what your name shows as on your own screen
-            root.then(lit("nick")
+            root.then(staff("nick")
                     .executes(ctx -> {
                         String n = vantage.config.Prefs.Tweaks.NICK.get();
                         say(ctx, n.isBlank() ? "No nick set. /vantage nick <name>" : "Your nick: " + n + (vantage.config.Prefs.Tweaks.NICK_HIDER.on() ? "" : " (nick hider is off)"));
@@ -75,7 +85,7 @@ final class Commands {
                         say(ctx, off ? "Nick hider off." : "You now show as " + n + " on your screen. /vantage nick off to undo.");
                         return 1;
                     })));
-            root.then(lit("servernick")
+            root.then(staff("servernick")
                     .then(arg("name", StringArgumentType.greedyString()).executes(ctx -> {
                         String n = StringArgumentType.getString(ctx, "name").trim();
                         vantage.config.Prefs.Tweaks.SERVER_NICK.set(n.equalsIgnoreCase("off") ? "" : n);
@@ -84,12 +94,12 @@ final class Commands {
                         return 1;
                     })));
 
-            root.then(lit("checkin").executes(ctx -> {
+            root.then(staff("checkin").executes(ctx -> {
                 say(ctx, vantage.badge.Presence.status());
                 return 1;
             }));
 
-            root.then(lit("link")
+            root.then(staff("link")
                     .executes(ctx -> {
                         FightRecord last = Store.latest();
                         if (last == null) { say(ctx, "No fights yet."); return 0; }
@@ -100,7 +110,7 @@ final class Commands {
                     .then(lit("session").executes(ctx ->
                             ShareLinks.share(ShareLinks.stats(true), "Session stats") ? 1 : 0)));
 
-            root.then(lit("coach").executes(ctx -> {
+            root.then(staff("coach").executes(ctx -> {
                 FightRecord last = null;
                 for (FightRecord f : Store.fights()) if (f.has3d() && (last == null || f.start > last.start)) last = f;
                 if (last == null) { say(ctx, "No 3D replays yet. Fight someone first."); return 0; }
@@ -108,7 +118,7 @@ final class Commands {
                 return 1;
             }));
 
-            root.then(lit("replay").executes(ctx -> {
+            root.then(staff("replay").executes(ctx -> {
                 FightRecord last = null;
                 for (FightRecord f : Store.fights()) if (f.has3d()) { last = f; break; }
                 if (last == null) { say(ctx, "No 3D replays yet. Fight someone first."); return 0; }
@@ -116,7 +126,7 @@ final class Commands {
                 return 1;
             }));
 
-            root.then(lit("ffmpeg")
+            root.then(staff("ffmpeg")
                     .executes(ctx -> {
                         ReplayRecorder.forgetSearch();
                         ReplayRecorder.findFfmpegAsync(f -> say(ctx, f != null ? "Using ffmpeg: " + f : "ffmpeg not found. Run /vantage ffmpeg <full path to ffmpeg.exe>"));
@@ -130,7 +140,7 @@ final class Commands {
                         return 1;
                     })));
 
-            root.then(lit("videos").executes(ctx -> {
+            root.then(staff("videos").executes(ctx -> {
                 try {
                     java.nio.file.Files.createDirectories(ReplayRecorder.videosDir());
                 } catch (Exception ignored) {
@@ -139,7 +149,7 @@ final class Commands {
                 return 1;
             }));
 
-            root.then(lit("update").executes(ctx -> {
+            root.then(staff("update").executes(ctx -> {
                 var st = vantage.remote.Updater.state();
                 if (st == vantage.remote.Updater.State.READY) { say(ctx, vantage.remote.Updater.status() + "."); return 1; }
                 say(ctx, "Checking for a new Vantage release... (now: " + vantage.Vantage.VERSION + ")");
@@ -148,7 +158,7 @@ final class Commands {
             }));
 
             // staff only: the MOD MODE line above your name, for every Vantage player
-            root.then(lit("modmode").executes(ctx -> {
+            root.then(staff("modmode").executes(ctx -> {
                 if (!vantage.badge.Roles.isStaff(vantage.badge.Roles.mine())) { say(ctx, "Mod Mode is for Vantage staff."); return 0; }
                 boolean on = !vantage.config.Prefs.Updates.MOD_MODE.on();
                 vantage.remote.ModMode.set(on);
@@ -156,22 +166,22 @@ final class Commands {
                 return 1;
             }));
 
-            root.then(lit("hud").executes(ctx -> { Vantage.requestEditor(); return 1; }));
+            root.then(staff("hud").executes(ctx -> { Vantage.requestEditor(); return 1; }));
 
             // ---- the Vantage team: reports, feedback, replies, shared replays, the leaderboard
-            root.then(lit("report")
+            root.then(staff("report")
                     .then(arg("player", StringArgumentType.word())
                             .then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
                                 vantage.remote.Hub.report("cheat", StringArgumentType.getString(ctx, "player"), StringArgumentType.getString(ctx, "text"), Commands::tell);
                                 say(ctx, "Sending your report...");
                                 return 1;
                             }))));
-            root.then(lit("bug").then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
+            root.then(staff("bug").then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
                 vantage.remote.Hub.report("bug", null, StringArgumentType.getString(ctx, "text"), Commands::tell);
                 say(ctx, "Sending your bug report...");
                 return 1;
             })));
-            root.then(lit("feedback").then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
+            root.then(staff("feedback").then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
                 vantage.remote.Hub.report("feedback", null, StringArgumentType.getString(ctx, "text"), Commands::tell);
                 say(ctx, "Sending your feedback...");
                 return 1;
@@ -180,10 +190,10 @@ final class Commands {
                 vantage.remote.Hub.reply(StringArgumentType.getString(ctx, "text"), Commands::tell);
                 return 1;
             })));
-            root.then(lit("sharereplay")
+            root.then(staff("sharereplay")
                     .executes(ctx -> shareReplay(ctx, null))
                     .then(arg("note", StringArgumentType.greedyString()).executes(ctx -> shareReplay(ctx, StringArgumentType.getString(ctx, "note")))));
-            root.then(lit("board").executes(ctx -> {
+            root.then(staff("board").executes(ctx -> {
                 vantage.remote.Hub.call("/board", null, null, r -> {
                     if (r.has("error")) { tell("Couldn't load the leaderboard: " + r.get("error").getAsString()); return; }
                     if (!(r.get("rows") instanceof com.google.gson.JsonArray rows)) { tell("The leaderboard is hidden right now."); return; }
@@ -199,9 +209,9 @@ final class Commands {
                 });
                 return 1;
             }));
-            root.then(lit("signin").executes(ctx -> {
+            root.then(staff("signin").executes(ctx -> {
                 vantage.remote.Hub.signInAndTell();
-                say(ctx, "Signing in with your Minecraft account... (" + vantage.remote.Hub.status() + ")");
+                say(ctx, "Signing in again with your Minecraft account... (" + vantage.remote.Hub.status() + ")");
                 return 1;
             }));
             // answers to messages from the Vantage team (clicked in chat)
@@ -214,13 +224,13 @@ final class Commands {
                     }))));
 
             // ---- staff: staff chat, messages, vanish
-            root.then(lit("sc").then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
+            root.then(staff("sc").then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
                 if (!vantage.remote.Hub.can("chat")) { say(ctx, "Staff chat is for Vantage staff (signed in)."); return 0; }
                 String t = StringArgumentType.getString(ctx, "text");
                 vantage.remote.Hub.sendChat(t, err -> tell(err == null ? "\u00a7c[Staff] \u00a7fyou\u00a77: \u00a7f" + t : "Couldn't send: " + err));
                 return 1;
             })));
-            root.then(lit("msg").then(arg("player", StringArgumentType.word()).then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
+            root.then(staff("msg").then(arg("player", StringArgumentType.word()).then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
                 if (!vantage.remote.Hub.can("dm")) { say(ctx, "Messaging players is for Vantage staff whose role allows it."); return 0; }
                 String who = StringArgumentType.getString(ctx, "player"), t = StringArgumentType.getString(ctx, "text");
                 com.google.gson.JsonObject a = new com.google.gson.JsonObject();
@@ -229,7 +239,7 @@ final class Commands {
                 vantage.remote.Hub.staff("dm", a, r -> tell(r.has("error") ? "Couldn't send: " + r.get("error").getAsString() : "To " + who + ": " + t));
                 return 1;
             }))));
-            root.then(lit("vanish").executes(ctx -> {
+            root.then(staff("vanish").executes(ctx -> {
                 if (!vantage.badge.Roles.isStaff(vantage.badge.Roles.mine())) { say(ctx, "Vanish is for Vantage staff."); return 0; }
                 boolean on = !vantage.config.Prefs.Updates.VANISH.on();
                 vantage.config.Prefs.Updates.VANISH.set(on);

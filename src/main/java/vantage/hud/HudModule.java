@@ -32,6 +32,15 @@ public abstract class HudModule {
     public final IntOption opacity;
     public final BoolOption shadow;
     public final ColorOption color;
+    // 1.3.14: more of the look and when it shows, for every element
+    public final ColorOption labelColor;
+    public final ColorOption bgColor;
+    public final BoolOption border;
+    public final ColorOption borderColor;
+    public final BoolOption accentBar;
+    public final BoolOption hideF3;
+    public final BoolOption hideChat;
+    public final BoolOption hideScreens;
     private final List<Option<?>> own = new ArrayList<>();
 
     protected HudModule(String id, String name, String description, boolean on, int anchor, int offX, int offY,
@@ -49,7 +58,40 @@ public abstract class HudModule {
         this.opacity = new IntOption(p + "opacity", "Background opacity", "", 80, 10, 100, 5, v -> v + "%");
         this.shadow = new BoolOption(p + "shadow", "Text shadow", "A shadow under the text so it reads on bright backgrounds", true);
         this.color = new ColorOption(p + "color", "Colour", "The highlight colour of this element", defaultColor, true);
+        this.labelColor = new ColorOption(p + "labelColor", "Label colour", "The colour of the grey words, like \"CPS\" or \"FPS\"", Theme.LABEL, false);
+        this.bgColor = new ColorOption(p + "bgColor", "Background colour", "The colour of the panel behind this element", SLAB, false);
+        this.border = new BoolOption(p + "border", "Border", "A thin outline around the panel", false);
+        this.borderColor = new ColorOption(p + "borderColor", "Border colour", "The colour of the outline", ColorOption.ACCENT, true);
+        this.accentBar = new BoolOption(p + "accentBar", "Accent bar", "The short coloured bar on the panel's left edge", true);
+        this.hideF3 = new BoolOption(p + "hideF3", "Hide with F3", "Hide this element while the debug screen is open", false);
+        this.hideChat = new BoolOption(p + "hideChat", "Hide while chatting", "Hide this element while chat is open", false);
+        this.hideScreens = new BoolOption(p + "hideScreens", "Hide in menus", "Hide this element while your inventory or another menu is open", false);
     }
+
+    /** The colour for labels (the grey words). Modules use this where they drew Theme.LABEL. */
+    public int labelCol() { return labelColor.argb(); }
+
+    /** The colour for the dimmest text: the label colour, faded. */
+    public int dimCol() { return Theme.mix(labelColor.argb(), 0xFF000000, 0.35f); }
+
+    /** Whether the shared visibility settings let it draw right now (in game, not in the editor). */
+    public boolean visibleNow() {
+        try {
+            if (hideF3.on() && net.minecraft.client.Minecraft.getInstance().getDebugOverlay().showDebugScreen()) return false;
+            var s = vantage.compat.Mc.screen();
+            if (hideChat.on() && s instanceof net.minecraft.client.gui.screens.ChatScreen) return false;
+            if (hideScreens.on() && s != null && !(s instanceof net.minecraft.client.gui.screens.ChatScreen)) return false;
+        } catch (Throwable ignored) {
+        }
+        return true;
+    }
+
+    /** The shared Look and When-it-shows settings, in the order the settings page lists them. */
+    public List<Option<?>> lookOptions() {
+        return List.of(scale, color, labelColor, shadow, background, bgColor, opacity, border, borderColor, accentBar);
+    }
+
+    public List<Option<?>> visibilityOptions() { return List.of(hideF3, hideChat, hideScreens); }
 
     /** Registers a module-specific option (shown on its settings page). */
     protected <T extends Option<?>> T own(T o) {
@@ -94,11 +136,16 @@ public abstract class HudModule {
         int a = Math.round(opacity.i() * 2.55f);
         // 1.3.4-beta.10: a flat dark slab with a short accent bar on its left edge. Two draws, no border or
         // shine, so a full HUD stays light; panels with a header (accentEdge) get a faint accent wash on top
-        Theme.box(g, 0, 0, w, h, Theme.alpha(SLAB, a));
+        if (border.on()) Theme.frame(g, 0, 0, w, h, Theme.alpha(bgColor.get(), a), Theme.fade(borderColor.argb(), Math.min(1f, a / 255f + 0.3f)));
+        else Theme.box(g, 0, 0, w, h, Theme.alpha(bgColor.get(), a));
         if (accentEdge) Theme.topEdge(g, 0, 0, w, h, Math.min(12, h / 3), Theme.fade(highlight(), (a / 255f + 0.2f) * 0.10f));
+        if (!accentBar.on()) return;
         int bar = Math.min(h - 4, 10);
         Theme.pill(g, 0, (h - bar) / 2, 2, bar, Theme.fade(highlight(), Math.min(1f, a / 255f + 0.35f)));
     }
+
+    /** The background colour, with this element's opacity, for modules that draw their own panels. */
+    protected int slab() { return Theme.alpha(bgColor.get(), Math.round(opacity.i() * 2.55f)); }
 
     /** The slab colour: a deep blue-black, a shade darker than the menu, so text reads over bright skies. */
     private static final int SLAB = 0x080C12;

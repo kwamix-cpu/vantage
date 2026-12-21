@@ -43,6 +43,7 @@ public class Vantage implements ModInitializer {
     private static KeyMapping openKey;
     private static KeyMapping crosshairKey;
     private static KeyMapping recordKey;
+    private static KeyMapping editHudKey, hideHudKey, aimHudKey;
 
     public static KeyMapping crosshairKey() { return crosshairKey; }
 
@@ -72,12 +73,17 @@ public class Vantage implements ModInitializer {
         Prefs.init();
         Hud.init();
         Settings.load();
+        Hud.migrate();
         Prefs.Appearance.migrate();
         Store.load();
 
-        openKey = Hooks.key("Open Vantage", 260); // Insert
-        crosshairKey = Hooks.key("Toggle custom crosshair", -1); // unbound until you pick a key
-        recordKey = Hooks.key("Start / stop recording", 298); // F9
+        openKey = Binds.add("Open Vantage", "Opens this menu", 260); // Insert
+        crosshairKey = Binds.add("Toggle custom crosshair", "Turns Vantage's crosshair on or off", -1); // unbound until you pick a key
+        recordKey = Binds.add("Start / stop recording", "Records the game to an MP4, or stops recording", 298); // F9
+        // 1.3.14
+        editHudKey = Binds.add("Edit HUD layout", "Opens the editor to move and resize HUD elements", -1);
+        hideHudKey = Binds.add("Hide Vantage HUD", "Hides every Vantage HUD element until you press it again", -1);
+        aimHudKey = Binds.add("Toggle Aim HUD", "Turns the pitch readout under your crosshair on or off", -1);
         vantage.tweaks.Tweaks.init();
         vantage.badge.Roles.init();
         vantage.remote.Remote.init();
@@ -282,6 +288,11 @@ public class Vantage implements ModInitializer {
         Settings.saveIfDirty();
         if (pending != Pending.NONE && --pendingTicks <= 0 && Mc.screen() == null) openPending(mc);
         while (crosshairKey.consumeClick()) Prefs.Crosshair.ENABLED.toggle();
+        while (hideHudKey.consumeClick()) Hud.hidden = !Hud.hidden;
+        while (aimHudKey.consumeClick()) Hud.PITCH.enabled.toggle();
+        while (editHudKey.consumeClick()) {
+            if (Mc.screen() == null && mc.level != null) Mc.setScreen(new HudEditorScreen(null));
+        }
         while (recordKey.consumeClick()) {
             if (mc.level != null && vantage.session.SessionPlayer.active() == null) toggleRecording();
         }

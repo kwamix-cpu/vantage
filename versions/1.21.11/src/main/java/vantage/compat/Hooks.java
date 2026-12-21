@@ -44,4 +44,23 @@ public final class Hooks {
     public static <T> com.mojang.brigadier.builder.RequiredArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource, T> argument(String name, com.mojang.brigadier.arguments.ArgumentType<T> type) {
         return net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument(name, type);
     }
+
+    /**
+     * Sets a keybind (Vantage's keybinds menu, 1.3.14): a keyboard key (GLFW code) when mouseButton is below 0,
+     * else that mouse button (counted from 0). glfwKey below 0 with no mouse button unbinds it. Saved to options.txt.
+     */
+    public static void rebind(KeyMapping k, int glfwKey, int mouseButton) {
+        InputConstants.Key key = mouseButton >= 0 ? InputConstants.Type.MOUSE.getOrCreate(mouseButton)
+                : glfwKey < 0 ? InputConstants.UNKNOWN : InputConstants.Type.KEYSYM.getOrCreate(glfwKey);
+        k.setKey(key);
+        KeyMapping.resetMapping();
+        net.minecraft.client.Minecraft.getInstance().options.save();
+    }
+
+    /** Puts a keybind back to the key it starts with. */
+    public static void resetBind(KeyMapping k) {
+        k.setKey(k.getDefaultKey());
+        KeyMapping.resetMapping();
+        net.minecraft.client.Minecraft.getInstance().options.save();
+    }
 }

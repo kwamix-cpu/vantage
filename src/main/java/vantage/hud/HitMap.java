@@ -20,6 +20,13 @@ public final class HitMap extends HudModule {
     final BoolOption crosshair = own(new BoolOption("hud.hitmap.cross", "Live crosshair", "Show where your crosshair is on their box right now", true));
     final BoolOption fade = own(new BoolOption("hud.hitmap.fade", "Fade old dots", "Older swings fade out", true));
     final BoolOption stats = own(new BoolOption("hud.hitmap.stats", "Hit rate", "Hits out of every swing this fight (the last fight between fights)", true));
+    // 1.3.14
+    final IntOption dotSize = own(new IntOption("hud.hitmap.dotSize", "Dot size", "How big each dot is", 2, 1, 4, 1, v -> v + " px"));
+    final vantage.config.ColorOption hitColor = own(new vantage.config.ColorOption("hud.hitmap.hitColor", "Hit colour", "The colour of swings that hit", Theme.GOOD, false));
+    final vantage.config.ColorOption missColor = own(new vantage.config.ColorOption("hud.hitmap.missColor", "Miss colour", "The colour of swings that missed", Theme.BAD, false));
+    final BoolOption onlyMisses = own(new BoolOption("hud.hitmap.misses", "Show hits", "Show dots for hits (off: misses only, to see where you miss)", true));
+    final BoolOption headLine = own(new BoolOption("hud.hitmap.head", "Head line", "A faint line where their head starts", true));
+    final BoolOption guides = own(new BoolOption("hud.hitmap.guides", "Centre lines", "Lines through the middle of the box", true));
     final BoolOption thisFight = own(new BoolOption("hud.hitmap.fight", "Only this fight", "Show only the dots from the fight you're in (the last fight between fights)", true));
 
     private static final int W = 72, H = 96, BOX_W = 30, BOX_H = 72;
@@ -51,12 +58,14 @@ public final class HitMap extends HudModule {
         int bx = (W - BOX_W) / 2, by = (H - BOX_H) / 2;
         int cx = bx + BOX_W / 2, cy = by + BOX_H / 2;
         // guides through the middle, then the box
-        g.fill(2, cy, W - 2, cy + 1, Theme.fade(Theme.LINE, 0.9f));
-        g.fill(cx, 2, cx + 1, H - 2, Theme.fade(Theme.LINE, 0.9f));
+        if (guides.on()) {
+            g.fill(2, cy, W - 2, cy + 1, Theme.fade(Theme.LINE, 0.9f));
+            g.fill(cx, 2, cx + 1, H - 2, Theme.fade(Theme.LINE, 0.9f));
+        }
         g.fill(bx, by, bx + BOX_W, by + BOX_H, Theme.fade(Theme.CONTROL, 0.35f));
         g.outline(bx, by, BOX_W, BOX_H, Theme.fade(0xFFFFFFFF, 0.55f));
         // head line: the top quarter of a player's box is their head
-        g.fill(bx + 1, by + BOX_H / 4, bx + BOX_W - 1, by + BOX_H / 4 + 1, Theme.fade(0xFFFFFFFF, 0.15f));
+        if (headLine.on()) g.fill(bx + 1, by + BOX_H / 4, bx + BOX_W - 1, by + BOX_H / 4 + 1, Theme.fade(0xFFFFFFFF, 0.15f));
 
         AimTrack.Dot[] ds = p ? demo() : AimTrack.recent(dots.i());
         if (!p && thisFight.on() && AimTrack.fightStart() > 0) {
@@ -70,13 +79,15 @@ public final class HitMap extends HudModule {
         for (int i = 0; i < ds.length; i++) {
             AimTrack.Dot d = ds[i];
             if (d.hit()) hits++;
+            if (d.hit() && !onlyMisses.on()) continue;
             int x = cx + Math.round(d.u() * BOX_W / 2f), y = by + BOX_H - Math.round(d.v() * BOX_H);
             x = Math.max(2, Math.min(W - 4, x));
             y = Math.max(2, Math.min(H - 4, y));
             float a = !fade.on() ? 1f : 0.35f + 0.65f * (i + 1) / ds.length;
             if (!p && fade.on() && now - d.at() > 60000) a *= 0.5f;
-            int col = d.hit() ? Theme.GOOD : Theme.BAD;
-            g.fill(x - 1, y - 1, x + 1, y + 1, Theme.fade(col, a));
+            int col = d.hit() ? hitColor.argb() : missColor.argb();
+            int r0 = dotSize.i() / 2, r1 = dotSize.i() - r0;
+            g.fill(x - r0, y - r0, x + r1, y + r1, Theme.fade(col, a));
         }
 
         if (crosshair.on()) {
@@ -106,7 +117,7 @@ public final class HitMap extends HudModule {
         if (stats.on()) {
             int sw = p ? ds.length : AimTrack.fightSwings(), ht = p ? hits : AimTrack.fightHits();
             String s = sw == 0 ? "No swings yet" : ht + "/" + sw + " \u00b7 " + Math.round(ht * 100f / sw) + "%";
-            centered(g, f, s, W / 2, H + 1, sw == 0 ? Theme.DIM : highlight());
+            centered(g, f, s, W / 2, H + 1, sw == 0 ? dimCol() : highlight());
         }
     }
 

@@ -112,8 +112,8 @@ public final class ProfilePage extends Page {
         } else {
             for (int i = 0; i < nSk; i++) sl.add(bar(shown[i], sc, recent, old, hasOld));
         }
-        if (kit != null || snap.kits.isEmpty()) sl.add(new Widgets.Note(() -> "Skill tiers come from your skill scores ("
-                + Profile.tierTable() + "); arrows compare your last " + WINDOW + " fights with the " + WINDOW + " before them, "
+        if (kit != null || snap.kits.isEmpty()) sl.add(new Widgets.Note(() -> "Each skill is graded F to S from its score ("
+                + Profile.letterTable() + "), and your Skill tier above is the mean of them (" + Profile.tierTable() + "); arrows compare your last " + WINDOW + " fights with the " + WINDOW + " before them, "
                 + "and scores from only a few fights are pulled toward the middle until there's enough to go on."));
         sl.add(Widgets.option(vantage.hud.Hud.PROFILE.enabled));
         sl.add(new Widgets.ActionRow("   Skill Tier HUD settings", "Gamemode, skills, totals, trend, when it shows", "Edit", false,
@@ -126,7 +126,7 @@ public final class ProfilePage extends Page {
         for (int i = Math.min(fights.size(), 30) - 1; i >= 0; i--) pts.add(Profile.fightScore(fights.get(i)));
         pl.card("Progress", "last " + pts.size() + " fights" + (wide ? "" : ", oldest on the left"));
         pl.add(new Spark(pts));
-        if (wide) pl.add(new Widgets.Note(() -> "Each fight's score, oldest on the left."));
+        if (wide) pl.add(new Widgets.Note(() -> "Each fight's own grade, F to S, oldest on the left."));
         pl.end();
         if (wide && kit == null) byKit(s, pl, modes);
         if (top != null) l.join(top);
@@ -309,7 +309,7 @@ public final class ProfilePage extends Page {
     public static String shortKit(CoachMode m) { return m.label; }
 
     private static Widget bar(int i, int[] sc, int[] recent, int[] old, boolean hasOld) {
-        return new SkillBar(Profile.SKILLS[i], Profile.HELP[i], sc[i], recent[i], hasOld ? old[i] : -1);
+        return new SkillBar(Profile.SKILLS[i], Profile.HELP[i], sc[i], recent[i], hasOld ? old[i] : -1).letters();
     }
 
     private static void heatCard(Layout a, Profile.Sums all) {
@@ -415,6 +415,19 @@ public final class ProfilePage extends Page {
         return step == 2 ? base : Theme.mix(base, Theme.DIM, step == 1 ? 0.2f : 0.4f);
     }
 
+    /** A letter grade's colour (1.3.14): F red, D orange, C amber, B soft green, A green, S cyan; grey for none. */
+    public static int letterColor(int score) {
+        return switch (Profile.letterIndex(score)) {
+            case 0 -> Theme.BAD;
+            case 1 -> Theme.mix(Theme.BAD, Theme.WARN, 0.5f);
+            case 2 -> Theme.WARN;
+            case 3 -> Theme.mix(Theme.GOOD, Theme.DIM, 0.35f);
+            case 4 -> Theme.GOOD;
+            case 5 -> Theme.INFO;
+            default -> Theme.OFF;
+        };
+    }
+
     private static String trend(int now, int before) { return Profile.trend(now, before); }
 
     public static int trendColor(int now, int before) {
@@ -456,10 +469,14 @@ public final class ProfilePage extends Page {
         }
     }
 
-    /** One skill: name, grade, a bar, and the trend. */
+    /** One skill: name, grade, a bar, and the trend. Skills show a letter (F to S); kit rows show their Skill tier. */
     static final class SkillBar extends Widget {
         final String name, help;
         final int score, recent, before;
+        private boolean letters;
+
+        /** Grade this bar F to S (a single skill) instead of with a PvP tier (a kit's Skill tier). */
+        SkillBar letters() { letters = true; return this; }
 
         SkillBar(String name, String help, int score, int recent, int before) {
             super(16);
@@ -467,19 +484,22 @@ public final class ProfilePage extends Page {
         }
 
         @Override public void render(Ctx c) {
-            int col = gradeColor(score);
+            int col = letters ? letterColor(score) : gradeColor(score);
             // the bar starts after the longest skill name, so names like "Disable follow-ups" never run into it
             int lw = labelWidth(c.font);
             Theme.text(c.g, c.font, name, x + 4, y + 4, Theme.TEXT);
             int bx = x + lw, bw = Math.max(20, w - lw - 90);
             Theme.box(c.g, bx, y + 5, bw, 6, Theme.CONTROL);
             if (score > 0) Theme.box(c.g, bx, y + 5, Math.max(2, bw * score / 100), 6, col);
-            Theme.text(c.g, c.font, Profile.grade(score), bx + bw + 6, y + 4, col);
+            Theme.text(c.g, c.font, letters ? Profile.letter(score) : Profile.tier(score), bx + bw + 6, y + 4, score < 0 ? Theme.DIM : col);
             Theme.text(c.g, c.font, score < 0 ? "" : String.valueOf(score), bx + bw + 30, y + 4, Theme.DIM);
             Theme.right(c.g, c.font, trend(recent, before), x + w - 4, y + 4, trendColor(recent, before));
         }
 
-        @Override public String tooltip(Ctx c) { return name + ": " + help + (score < 0 ? "\nNot enough fights yet." : ""); }
+        @Override public String tooltip(Ctx c) {
+            return name + ": " + help + (score < 0 ? "\nNot enough fights yet."
+                    : letters ? "\nGrade " + Profile.letter(score) + " (" + score + "/100)" : "");
+        }
 
         private static int labelW = -1;
 
@@ -509,7 +529,7 @@ public final class ProfilePage extends Page {
                 int v = pts.get(i);
                 int bh = v < 0 ? 1 : Math.max(1, (h - 12) * v / 100);
                 int bx = x + pad + i * (bw + 1);
-                c.g.fill(bx, y + h - 6 - bh, bx + bw, y + h - 6, v < 0 ? Theme.OFF : gradeColor(v));
+                c.g.fill(bx, y + h - 6 - bh, bx + bw, y + h - 6, v < 0 ? Theme.OFF : letterColor(v));
             }
             // the 50 line
             Theme.hline(c.g, x + pad, x + w - pad, y + h - 6 - (h - 12) / 2, Theme.fade(Theme.LINE, 0.8f));
@@ -522,7 +542,7 @@ public final class ProfilePage extends Page {
             int i = (c.mx - x - 6) / (bw + 1);
             if (i < 0 || i >= n) return null;
             int v = pts.get(i);
-            return (n - i == 1 ? "Latest fight" : (n - i - 1) + " fights ago") + ": " + (v < 0 ? "-" : Profile.tier(v) + " " + v);
+            return (n - i == 1 ? "Latest fight" : (n - i - 1) + " fights ago") + ": " + (v < 0 ? "-" : "grade " + Profile.letter(v) + " (" + v + ")");
         }
     }
 

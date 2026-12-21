@@ -330,10 +330,10 @@ public final class Prefs {
     public static final class Tweaks {
         // movement
         public static final BoolOption TOGGLE_SPRINT = new BoolOption("tweaks.toggleSprint", "Toggle sprint",
-                "Sprint stays on without holding the key. The Toggle sprint key in Controls flips it", false);
+                "Sprint stays on without holding the key. The Toggle sprint key (Keybinds) flips it", false);
         /** Toggle sneak's on/off, kept across restarts like toggle sprint. Flipped with its key. */
         public static final BoolOption TOGGLE_SNEAK = new BoolOption("tweaks.toggleSneak", "Toggle sneak",
-                "Sneak stays on without holding the key. The Toggle sneak key in Controls flips it", false);
+                "Sneak stays on without holding the key. The Toggle sneak key (Keybinds) flips it", false);
         public static final BoolOption SNEAK_OFF_FLYING = new BoolOption("tweaks.sneakOffFlying", "Stop sneaking to fly",
                 "Toggle sneak turns itself off when you start flying, so you don't sink", true);
 
@@ -425,6 +425,31 @@ public final class Prefs {
                 "The same message twice in a row shows once with a count, like \"Hello (x3)\"", true);
         public static final BoolOption HIDE_SCORES = new BoolOption("tweaks.hideScores", "Hide scoreboard numbers",
                 "Hide the red numbers on the right of the sidebar scoreboard", false);
+        // 1.3.14: more for the Chat, Scoreboard, Hitboxes, Time & Weather and Damage tint cards
+        public static final ChoiceOption STACK_STYLE = new ChoiceOption("tweaks.stackStyle", "Count style",
+                "How the count after a stacked message looks", 0, "(x3)", "[x3]", "x3", "[3]");
+        public static final ColorOption STACK_COLOR = new ColorOption("tweaks.stackColor", "Count colour",
+                "The colour of the count after a stacked message", 0xFFAAAAAA, false);
+        public static final BoolOption CHAT_TIMESTAMPS = new BoolOption("tweaks.chatTimestamps", "Timestamps",
+                "The time each message came in, in front of it", false);
+        public static final ChoiceOption CHAT_TIME_FORMAT = new ChoiceOption("tweaks.chatTimeFormat", "Timestamp format",
+                "How the time in front of messages is written", 0, "14:05", "2:05 PM", "14:05:09");
+        public static final ColorOption CHAT_TIME_COLOR = new ColorOption("tweaks.chatTimeColor", "Timestamp colour",
+                "The colour of the time in front of messages", 0xFF808080, false);
+        public static final BoolOption HIDE_SCOREBOARD = new BoolOption("tweaks.hideScoreboard", "Hide the scoreboard",
+                "Hide the sidebar scoreboard completely", false);
+        public static final BoolOption HIDE_SCOREBOARD_FIGHT = new BoolOption("tweaks.hideScoreboardFight", "Hide during fights",
+                "Hide the sidebar scoreboard while you're fighting, so it doesn't get in the way", false);
+        public static final BoolOption HITBOX_PLAYERS_ONLY = new BoolOption("tweaks.hitboxPlayers", "Players only",
+                "Only recolour players' hitboxes; mobs and items keep the game's colours", false);
+        public static final BoolOption HITBOX_HURT_ON = new BoolOption("tweaks.hitboxHurtOn", "Show i-frames",
+                "Use the \"Can't be hit yet\" colour while someone is in their hurt time", true);
+        public static final ChoiceOption TIME_SPEED = new ChoiceOption("tweaks.timeSpeed", "Moving time",
+                "Let your picked time move on: the sun and moon travel across the sky", 0, "Stays still", "Slow", "Normal", "Fast");
+        public static final BoolOption TINT_RAINBOW = new BoolOption("tweaks.tintRainbow", "Rainbow tint",
+                "The hurt flash cycles through every colour", false);
+        public static final IntOption TINT_RAINBOW_SPEED = new IntOption("tweaks.tintRainbowSpeed", "Rainbow speed",
+                "How fast the rainbow tint changes colour", 5, 1, 20, 1, String::valueOf);
 
         /** 0..1439 minutes as "06:30". */
         static String clock(int minutes) { return String.format("%02d:%02d", minutes / 60, minutes % 60); }
