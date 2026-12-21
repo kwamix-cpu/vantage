@@ -34,9 +34,9 @@ import java.util.function.Consumer;
  * Vantage's online side, on the check-in server (presence/ in the repo): signing in, private messages, staff chat,
  * popups, blocks, reports, config pushes, live view requests and the leaderboard.
  * <p>
- * Signing in works the way joining a Minecraft server does: the server hands out a code, this client tells Mojang
- * "I'm joining <code>" with your session (your access token only ever goes to Mojang), and the server asks Mojang
- * whether you did. So nobody can use staff tools or read your messages by pretending to be you. Roles still come
+ * Signing in uses the game's chat signing key: Mojang signed its public key with your UUID, and the private key
+ * signs a code from the server (nothing secret leaves the game). The server checks both signatures with Mojang's
+ * published keys. So nobody can use staff tools or read your messages by pretending to be you. Roles still come
  * from roles.json, and what each staff role can do is set by the owner on the Staff page.
  */
 public final class Hub {
@@ -136,17 +136,13 @@ public final class Hub {
                 start.addProperty("name", name);
                 JsonObject r = post(b + "/auth/start", start);
                 String sid = r.get("sid").getAsString();
-                // the same call the game makes when you join a server: only Mojang sees your access token
-                mc.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), sid);
-                JsonObject fin = new JsonObject();
-                fin.addProperty("name", name);
-                fin.addProperty("sid", sid);
-                JsonObject ok = post(b + "/auth/finish", fin);
+                JsonObject ok = signWithKey(mc, b, name, sid);
                 token = ok.get("tok").getAsString();
                 tokenExp = ok.get("exp").getAsLong();
                 role = ok.has("role") ? ok.get("role").getAsString() : "member";
                 perms = readPerms(ok.get("perms"));
-                signInStatus = "signed in as " + ok.get("name").getAsString() + " (" + role + ")";
+                signInStatus = "signed in as " + ok.get("name").getAsString() + " (" + role + ")"
+                        + (ok.has("note") ? ", " + ok.get("note").getAsString() : "");
                 nextTry = 0;
                 vantage.badge.Presence.soon();
             } catch (Throwable e) {
@@ -165,6 +161,29 @@ public final class Hub {
         }, "Vantage sign-in");
         t.setDaemon(true);
         t.start();
+    }
+
+    /**
+     * Proves you own the account with the game's chat signing key: Mojang signed its public key with your UUID, and
+     * the private key signs the server's code. Nothing secret leaves the game. Check-in server thread.
+     */
+    private static JsonObject signWithKey(Minecraft mc, String b, String name, String sid) throws Exception {
+        var kp = mc.getProfileKeyPairManager().prepareKeyPair().get(30, java.util.concurrent.TimeUnit.SECONDS)
+                .orElseThrow(() -> new IllegalStateException("your game has no signing key (offline account, or Mojang's key service is down)"));
+        var d = kp.publicKey().data();
+        java.security.Signature sg = java.security.Signature.getInstance("SHA256withRSA");
+        sg.initSign(kp.privateKey());
+        sg.update(("vantage-sign-in:" + sid).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var enc = java.util.Base64.getEncoder();
+        JsonObject a = new JsonObject();
+        a.addProperty("name", name);
+        a.addProperty("sid", sid);
+        a.addProperty("uuid", mc.getUser().getProfileId().toString().replace("-", ""));
+        a.addProperty("exp", d.expiresAt().toEpochMilli());
+        a.addProperty("pub", enc.encodeToString(d.key().getEncoded()));
+        a.addProperty("ksig", enc.encodeToString(d.keySignature()));
+        a.addProperty("sig", enc.encodeToString(sg.sign()));
+        return post(b + "/auth/key", a);
     }
 
     private static Set<String> readPerms(JsonElement e) {
