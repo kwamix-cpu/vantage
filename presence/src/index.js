@@ -1,21 +1,48 @@
-// Vantage check-in server.
+// Vantage check-in and staff server.
 //
-// POST /sync  {"me": "<your uuid>", "see": ["<uuid>", ...], "rank": {"o": "HT3", "k": {"SWORD": "LT2"}}, "mod": true}
-//   -> {"online": ["<uuid>", ...], "tiers": {"<uuid>": {"o": ..., "k": {...}}}, "mods": ["<uuid>", ...]}
-//   "online" lists the players from "see" who checked in during the last ONLINE_MS.
-//   "tiers" holds the Vantage Rank tiers those online players chose to share. Leaving "rank" out stops sharing.
-//   "mods" lists the online players from "see" who have Mod Mode on. Clients only show the Mod Mode tag for players
-//   who are staff in roles.json, so turning it on from a non-staff account shows nothing.
+// Check-in (every Vantage client, every 2 minutes):
+// POST /sync  {"me": "<uuid>", "see": ["<uuid>", ...], "rank": {"o": "HT3", "k": {...}}, "mod": true,
+//              "tok": "<session from /auth>", "name": "Steve", "v": "1.3.11", "mc": "26.2",
+//              "vanish": true, "st": {"f": 12, "w": 7, "l": 5}, "fw": 1, "fl": 0, "bseen": "<id>"}
+//   -> {"online": [...], "tiers": {...}, "mods": [...],
+//       "self": {"tier": "HT3"|null, "hidetier": bool}, "ban": {...}|null, "inbox": [...], "bc": [...],
+//       "chat": n (staff only: unread staff chat lines)}
+//   Old clients send only me/see/rank/mod and get online/tiers/mods back, the same as before.
 //
-// Only Minecraft UUIDs (and shared tiers) are kept, for a few minutes, so a restart doesn't forget who's online.
-// One Durable Object holds the whole list so every request sees the same players.
+// Sign-in (proves you own the Minecraft account, the way a Minecraft server does, so staff tools and private
+// messages can't be used by someone pretending to be you):
+// POST /auth/start {"name"} -> {"sid"}; the client calls Mojang's joinServer with sid, then
+// POST /auth/finish {"name", "sid"} -> {"tok", "role", "perms", "exp"}. The server asks Mojang's hasJoined.
+//
+// Staff tools: POST /staff {"tok", "do": "<action>", ...}. Who's staff comes from roles.json on GitHub (by the
+// Mojang-checked name), and what each role can do from "perms" set by the owner here. See ACTIONS below.
+//
+// Players: POST /report, /reply, /replay/share, /spectate/push (all need "tok"); POST /crash; POST /board.
+//
+// Everything is kept in one Durable Object so every request sees the same data.
 
-const ONLINE_MS = 6 * 60 * 1000; // a client checks in every 3 minutes; two missed check-ins and you drop off
+const ONLINE_MS = 6 * 60 * 1000; // a client checks in every 2 minutes; a few missed check-ins and you drop off
 const MAX_SEE = 300;
 const UUID = /^[0-9a-f]{32}$/;
 const TIER = /^(LT|MT|HT)[1-5]$/;
 const KIT = /^[A-Z_]{1,24}$/;
+const NAME = /^[A-Za-z0-9_]{1,16}$/;
+const VER = /^[0-9A-Za-z.+\-]{1,40}$/;
 const MAX_KITS = 24;
+const TOKEN_MS = 12 * 60 * 60 * 1000;
+const ROLES_URL = "https://raw.githubusercontent.com/kwamix-cpu/vantage/main/roles.json";
+const ROLE_ORDER = ["owner", "manager", "dev", "admin", "mod", "creator", "tester", "partner", "member"];
+const STAFF = new Set(["owner", "manager", "dev", "admin", "mod"]);
+
+// Every permission a role can be given. The owner always has all of them.
+const PERMS = ["players", "dm", "chat", "announce", "moderate", "reports", "spectate", "replays", "push", "tiers",
+  "vanish", "dashboard", "audit", "events", "board", "stats"];
+const DEFAULT_PERMS = {
+  manager: PERMS.slice(),
+  dev: ["players", "chat", "reports", "spectate", "replays", "vanish", "dashboard", "audit"],
+  admin: ["players", "dm", "chat", "announce", "moderate", "reports", "spectate", "replays", "vanish", "dashboard", "audit"],
+  mod: ["players", "dm", "chat", "moderate", "reports", "replays", "vanish"],
+};
 
 function cleanRank(r) {
   if (!r || typeof r !== "object") return null;
@@ -40,6 +67,16 @@ function clean(id) {
   return UUID.test(s) ? s : null;
 }
 
+function text(s, max) {
+  if (typeof s !== "string") return "";
+  return s.replace(/[\u0000-\u001f\u00a7]/g, " ").trim().slice(0, max);
+}
+
+function int(n, lo, hi) {
+  n = Math.floor(Number(n));
+  return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo;
+}
+
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -47,22 +84,34 @@ function json(body, status = 200) {
   });
 }
 
+function rid() {
+  const b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+function day(t) {
+  return new Date(t).toISOString().slice(0, 10);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/") return new Response("Vantage check-in server", { status: 200 });
-    if (url.pathname !== "/sync") return json({ error: "not found" }, 404);
+    const paths = ["/sync", "/auth/start", "/auth/finish", "/staff", "/report", "/reply", "/crash", "/board",
+      "/replay/share", "/spectate/push"];
+    if (!paths.includes(url.pathname)) return json({ error: "not found" }, 404);
     if (request.method !== "POST") return json({ error: "POST only" }, 405);
     const len = Number(request.headers.get("content-length") || 0);
-    if (len > 20000) return json({ error: "too big" }, 413);
+    const cap = url.pathname === "/replay/share" ? 1_500_000 : url.pathname === "/staff" ? 200_000 : 40_000;
+    if (len > cap) return json({ error: "too big" }, 413);
     const stub = env.PRESENCE.get(env.PRESENCE.idFromName("global"));
     return stub.fetch(request);
   },
 };
 
-// Cloudflare unloads a Durable Object after a minute or two with no requests, which wiped everyone from memory and
-// made logos vanish until each player checked in again. Who's online is now also kept in the object's storage
-// (written at most once a minute per player) and read back when it starts up again.
+// Cloudflare unloads a Durable Object after a minute or two with no requests. Who's online is also kept in the
+// object's storage (written at most once a minute per player) and read back when it starts up again.
 const PERSIST_MS = 60 * 1000;
 
 export class Presence {
@@ -71,9 +120,16 @@ export class Presence {
     this.seen = new Map(); // uuid -> last check-in time
     this.ranks = new Map(); // uuid -> shared tiers
     this.mods = new Set(); // uuids with Mod Mode on
-    this.saved = new Map(); // uuid -> {t, r} as last written to storage
+    this.info = new Map(); // uuid -> {n, v, mc, st, van}
+    this.saved = new Map(); // uuid -> value as last written to storage
     this.lastSweep = 0;
     this.ready = null;
+    this.tokens = new Map(); // token -> {u, n, exp}
+    this.challenges = new Map(); // sid -> {n, exp}
+    this.roles = { at: 0, byName: new Map() };
+    this.boardCache = new Map(); // key -> {at, rows}
+    this.todaySeen = new Set();
+    this.today = "";
   }
 
   load() {
@@ -88,13 +144,80 @@ export class Presence {
           this.seen.set(id, v.t);
           if (v.r) this.ranks.set(id, v.r);
           if (v.m) this.mods.add(id);
+          if (v.i) this.info.set(id, v.i);
           this.saved.set(id, v);
         }
-        if (stale.length) await this.storage.delete(stale.slice(0, 128));
+        for (let i = 0; i < stale.length; i += 128) await this.storage.delete(stale.slice(i, i + 128));
+        const toks = await this.storage.list({ prefix: "tok:" });
+        const old = [];
+        for (const [key, v] of toks) {
+          if (!v || v.exp < now) old.push(key);
+          else this.tokens.set(key.slice(4), v);
+        }
+        for (let i = 0; i < old.length; i += 128) await this.storage.delete(old.slice(i, i + 128));
+        this.cfg = (await this.storage.get("cfg")) || {};
+        this.bans = new Map(Object.entries((await this.storage.get("bans")) || {}));
       })();
     }
     return this.ready;
   }
+
+  // ------------------------------------------------------------------ roles and permissions
+
+  async rolesNow() {
+    const now = Date.now();
+    if (now - this.roles.at < 60_000 && this.roles.byName.size) return this.roles.byName;
+    try {
+      const res = await fetch(ROLES_URL + "?t=" + Math.floor(now / 60000), { headers: { "User-Agent": "Vantage" } });
+      if (res.ok) {
+        const j = await res.json();
+        const m = new Map();
+        for (let i = ROLE_ORDER.length - 1; i >= 0; i--) {
+          const list = j[ROLE_ORDER[i]];
+          if (Array.isArray(list)) for (const n of list) if (typeof n === "string") m.set(n.trim().toLowerCase(), ROLE_ORDER[i]);
+        }
+        this.roles = { at: now, byName: m };
+      }
+    } catch {}
+    return this.roles.byName;
+  }
+
+  async roleOf(name) {
+    if (!name) return "member";
+    return (await this.rolesNow()).get(name.toLowerCase()) || "member";
+  }
+
+  permsFor(role) {
+    if (role === "owner") return PERMS.concat(["owner"]);
+    if (!STAFF.has(role)) return [];
+    const set = (this.cfg.perms && this.cfg.perms[role]) || DEFAULT_PERMS[role] || [];
+    return set.filter((p) => PERMS.includes(p));
+  }
+
+  async saveCfg() {
+    await this.storage.put("cfg", this.cfg);
+  }
+
+  async saveBans() {
+    await this.storage.put("bans", Object.fromEntries(this.bans));
+  }
+
+  async who(tok) {
+    if (typeof tok !== "string") return null;
+    const t = this.tokens.get(tok);
+    if (!t || t.exp < Date.now()) return null;
+    const role = await this.roleOf(t.n);
+    return { u: t.u, n: t.n, role, perms: this.permsFor(role) };
+  }
+
+  banOf(u) {
+    const b = this.bans.get(u);
+    if (!b) return null;
+    if (b.until && b.until < Date.now()) return null;
+    return b;
+  }
+
+  // ------------------------------------------------------------------ requests
 
   async fetch(request) {
     let body;
@@ -103,54 +226,984 @@ export class Presence {
     } catch {
       return json({ error: "bad json" }, 400);
     }
+    if (!body || typeof body !== "object") return json({ error: "bad json" }, 400);
     await this.load();
+    const path = new URL(request.url).pathname;
+    try {
+      switch (path) {
+        case "/sync": return await this.sync(body);
+        case "/auth/start": return await this.authStart(body);
+        case "/auth/finish": return await this.authFinish(body);
+        case "/staff": return await this.staff(body);
+        case "/report": return await this.report(body);
+        case "/reply": return await this.reply(body);
+        case "/crash": return await this.crash(body);
+        case "/board": return await this.board(body);
+        case "/replay/share": return await this.shareReplay(body);
+        case "/spectate/push": return await this.spectatePush(body);
+      }
+    } catch (e) {
+      return json({ error: "server error: " + (e && e.message ? e.message : e) }, 500);
+    }
+    return json({ error: "not found" }, 404);
+  }
+
+  // ------------------------------------------------------------------ sign-in
+
+  async authStart(body) {
+    const name = typeof body.name === "string" && NAME.test(body.name) ? body.name : null;
+    if (!name) return json({ error: "bad name" }, 400);
     const now = Date.now();
-    const me = clean(body && body.me);
+    for (const [k, v] of this.challenges) if (v.exp < now) this.challenges.delete(k);
+    if (this.challenges.size > 5000) return json({ error: "busy" }, 429);
+    const sid = rid().slice(0, 30);
+    this.challenges.set(sid, { n: name, exp: now + 2 * 60 * 1000 });
+    return json({ sid });
+  }
+
+  async authFinish(body) {
+    const sid = typeof body.sid === "string" ? body.sid : "";
+    const c = this.challenges.get(sid);
+    this.challenges.delete(sid);
+    if (!c || c.exp < Date.now() || c.n !== body.name) return json({ error: "expired, try again" }, 400);
+    const res = await fetch("https://sessionserver.mojang.com/session/minecraft/hasJoined?username="
+      + encodeURIComponent(c.n) + "&serverId=" + encodeURIComponent(sid), { headers: { "User-Agent": "Vantage" } });
+    if (res.status !== 200) return json({ error: "Mojang didn't confirm the account" }, 403);
+    const p = await res.json();
+    const u = clean(p && p.id);
+    if (!u || typeof p.name !== "string") return json({ error: "Mojang didn't confirm the account" }, 403);
+    const tok = rid() + rid();
+    const exp = Date.now() + TOKEN_MS;
+    const v = { u, n: p.name, exp };
+    this.tokens.set(tok, v);
+    await this.storage.put("tok:" + tok, v);
+    await this.storage.put("nm:" + p.name.toLowerCase(), u);
+    const role = await this.roleOf(p.name);
+    return json({ tok, exp, role, perms: this.permsFor(role), name: p.name, uuid: u });
+  }
+
+  // ------------------------------------------------------------------ check-in
+
+  async sync(body) {
+    const now = Date.now();
+    const auth = await this.who(body.tok);
+    const me = auth ? auth.u : clean(body.me);
     if (!me) return json({ error: "bad uuid" }, 400);
+    const ban = this.banOf(me);
     this.seen.set(me, now);
     const rank = cleanRank(body.rank);
     if (rank) this.ranks.set(me, rank);
     else this.ranks.delete(me);
-    const mod = body.mod === true;
+    // Mod Mode and vanish need a signed-in staff account once the client can sign in; old clients still send "mod"
+    const staffOk = auth ? STAFF.has(auth.role) : true;
+    const mod = body.mod === true && staffOk;
     if (mod) this.mods.add(me);
     else this.mods.delete(me);
+    const info = {};
+    if (auth) info.n = auth.n;
+    else if (typeof body.name === "string" && NAME.test(body.name)) info.n = body.name;
+    if (typeof body.v === "string" && VER.test(body.v)) info.v = body.v;
+    if (typeof body.mc === "string" && VER.test(body.mc)) info.mc = body.mc;
+    if (auth && body.vanish === true && auth.perms.includes("vanish")) info.van = true;
+    if (auth) info.ok = true;
+    if (body.st && typeof body.st === "object") info.st = { f: int(body.st.f, 0, 1e6), w: int(body.st.w, 0, 1e6), l: int(body.st.l, 0, 1e6) };
+    this.info.set(me, info);
 
     const was = this.saved.get(me);
     const rankJson = rank ? JSON.stringify(rank) : null;
-    if (!was || now - was.t > PERSIST_MS || (was.r ? JSON.stringify(was.r) : null) !== rankJson || !!was.m !== mod) {
+    const infoJson = JSON.stringify(info);
+    if (!was || now - was.t > PERSIST_MS || (was.r ? JSON.stringify(was.r) : null) !== rankJson || !!was.m !== mod
+        || JSON.stringify(was.i || {}) !== infoJson) {
       const v = rank ? { t: now, r: rank } : { t: now };
       if (mod) v.m = true;
+      v.i = info;
       this.saved.set(me, v);
       await this.storage.put("p:" + me, v);
     }
+    await this.countDay(me, info, now);
 
-    if (now - this.lastSweep > 60000) {
-      const gone = [];
-      for (const [id, t] of this.seen) if (now - t > ONLINE_MS) {
-        this.seen.delete(id);
-        this.ranks.delete(id);
-        this.mods.delete(id);
-        if (this.saved.delete(id)) gone.push("p:" + id);
-      }
-      for (let i = 0; i < gone.length; i += 128) await this.storage.delete(gone.slice(i, i + 128));
-      this.lastSweep = now;
-    }
+    // wins and losses since the last check-in, for the leaderboard (signed-in players only)
+    if (auth && !ban && !info.van && (body.fw || body.fl)) await this.addScore(auth, int(body.fw, 0, 20), int(body.fl, 0, 20), rank, now);
+
+    if (now - this.lastSweep > 60000) await this.sweep(now);
 
     const online = [];
     const tiers = {};
     const mods = [];
     const see = Array.isArray(body.see) ? body.see.slice(0, MAX_SEE) : [];
+    const ov = this.cfg.overrides || {};
+    const hide = this.cfg.hidetier || {};
     for (const raw of see) {
       const id = clean(raw);
       if (!id) continue;
       const t = this.seen.get(id);
-      if (t !== undefined && now - t <= ONLINE_MS) {
-        online.push(id);
-        const r = this.ranks.get(id);
-        if (r) tiers[id] = r;
-        if (this.mods.has(id)) mods.push(id);
+      if (t === undefined || now - t > ONLINE_MS) continue;
+      const inf = this.info.get(id);
+      if (inf && inf.van) continue; // vanished staff: no logo, no tier, no tag
+      const b = this.banOf(id);
+      if (b && b.scope !== "board") continue; // blocked from online features
+      online.push(id);
+      let r = this.ranks.get(id);
+      if (hide[id]) r = null;
+      if (ov[id]) r = Object.assign({ k: {} }, r || {}, { o: ov[id].tier });
+      if (r) tiers[id] = r;
+      if (this.mods.has(id)) mods.push(id);
+    }
+    const out = { online, tiers, mods };
+    out.self = { tier: ov[me] ? ov[me].tier : null, hidetier: !!hide[me] };
+    if (ban) out.ban = { scope: ban.scope, reason: ban.reason || "", until: ban.until || 0 };
+    // broadcasts (popups to everyone) the client hasn't shown yet
+    const bc = (this.cfg.bc || []).filter((b) => (!b.until || b.until > now));
+    if (bc.length) out.bc = bc.slice(-5);
+    // config pushed to everyone
+    if (this.cfg.pushAll) out.pushAll = this.cfg.pushAll;
+    if (auth) {
+      const inbox = (await this.storage.get("in:" + me)) || [];
+      if (inbox.length) {
+        out.inbox = inbox;
+        await this.storage.delete("in:" + me);
+      }
+      if (STAFF.has(auth.role) && auth.perms.includes("chat")) {
+        const chat = (await this.storage.get("chat")) || [];
+        out.chat = chat.length ? chat[chat.length - 1].id : 0;
+      }
+      out.role = auth.role;
+      out.perms = auth.perms;
+    }
+    return json(out);
+  }
+
+  async sweep(now) {
+    const gone = [];
+    for (const [id, t] of this.seen) if (now - t > ONLINE_MS) {
+      this.seen.delete(id);
+      this.ranks.delete(id);
+      this.mods.delete(id);
+      this.info.delete(id);
+      if (this.saved.delete(id)) gone.push("p:" + id);
+    }
+    for (let i = 0; i < gone.length; i += 128) await this.storage.delete(gone.slice(i, i + 128));
+    for (const [k, v] of this.tokens) if (v.exp < now) {
+      this.tokens.delete(k);
+      await this.storage.delete("tok:" + k);
+    }
+    this.lastSweep = now;
+  }
+
+  async countDay(me, info, now) {
+    const d = day(now);
+    if (d !== this.today) {
+      this.today = d;
+      this.todaySeen = new Set();
+      this.dayStats = (await this.storage.get("day:" + d)) || { d, uniq: 0, peak: 0, v: {}, mc: {} };
+    }
+    let dirty = false;
+    if (!this.todaySeen.has(me)) {
+      this.todaySeen.add(me);
+      const k = "du:" + d + ":" + me;
+      if (!(await this.storage.get(k))) {
+        await this.storage.put(k, 1);
+        this.dayStats.uniq++;
+        if (info.v) this.dayStats.v[info.v] = (this.dayStats.v[info.v] || 0) + 1;
+        if (info.mc) this.dayStats.mc[info.mc] = (this.dayStats.mc[info.mc] || 0) + 1;
+        dirty = true;
       }
     }
-    return json({ online, tiers, mods });
+    let online = 0;
+    for (const t of this.seen.values()) if (now - t <= ONLINE_MS) online++;
+    if (online > this.dayStats.peak) { this.dayStats.peak = online; dirty = true; }
+    if (dirty) await this.storage.put("day:" + d, this.dayStats);
+  }
+
+  // ------------------------------------------------------------------ leaderboard
+
+  season() {
+    const s = this.cfg.season;
+    if (s && s.id) return s;
+    return { id: "s1", name: "Season 1", start: 0, end: 0 };
+  }
+
+  async addScore(auth, w, l, rank, now) {
+    const s = this.season();
+    const boards = [];
+    if ((!s.start || now >= s.start) && (!s.end || now < s.end)) boards.push(["lb:" + s.id + ":", 1]);
+    let mult = 1;
+    for (const e of this.cfg.events || []) {
+      if (now < e.start || now >= e.end) continue;
+      if (e.kind === "double") mult = Math.max(mult, 2);
+      if (e.kind === "tournament") boards.push(["ev:" + e.id + ":", 1]);
+    }
+    const hide = this.cfg.hidetier || {};
+    const ov = this.cfg.overrides || {};
+    for (const [prefix] of boards) {
+      const k = prefix + auth.u;
+      const row = (await this.storage.get(k)) || { n: auth.n, pts: 0, w: 0, l: 0 };
+      row.n = auth.n;
+      row.w += w;
+      row.l += l;
+      row.pts += w * 3 * (prefix.startsWith("lb:") ? mult : 1);
+      row.tier = ov[auth.u] ? ov[auth.u].tier : hide[auth.u] ? null : rank && rank.o ? rank.o : row.tier || null;
+      row.at = now;
+      await this.storage.put(k, row);
+    }
+  }
+
+  async top(prefix, n) {
+    const now = Date.now();
+    const c = this.boardCache.get(prefix);
+    if (c && now - c.at < 60_000) return c.rows.slice(0, n);
+    const rows = [];
+    let start;
+    for (;;) {
+      const page = await this.storage.list({ prefix, startAfter: start, limit: 1000 });
+      if (page.size === 0) break;
+      for (const [k, v] of page) {
+        start = k;
+        const u = k.slice(prefix.length);
+        const b = this.banOf(u);
+        if (b) continue;
+        rows.push(Object.assign({ u }, v));
+      }
+      if (page.size < 1000) break;
+    }
+    const pinned = this.cfg.pinned || [];
+    rows.sort((a, b) => (pinned.includes(b.u) - pinned.includes(a.u)) || b.pts - a.pts || b.w - a.w);
+    this.boardCache.set(prefix, { at: now, rows });
+    return rows.slice(0, n);
+  }
+
+  async board(body) {
+    const cfg = this.cfg;
+    if (cfg.boardHidden && !(await this.has(body.tok, "board"))) return json({ hidden: true });
+    const now = Date.now();
+    const s = this.season();
+    let show = s;
+    if (typeof body.season === "string") show = (cfg.seasons || []).concat([s]).find((x) => x.id === body.season) || s;
+    else if (cfg.shownSeason) show = (cfg.seasons || []).concat([s]).find((x) => x.id === cfg.shownSeason) || s;
+    const events = (cfg.events || []).filter((e) => e.end > now - 7 * 86400000);
+    let prefix = "lb:" + show.id + ":";
+    let ev = null;
+    if (typeof body.event === "string") {
+      ev = events.find((e) => e.id === body.event && e.kind === "tournament");
+      if (ev) prefix = "ev:" + ev.id + ":";
+    }
+    const rows = (await this.top(prefix, 50)).map((r) => ({ n: r.n, pts: r.pts, w: r.w, l: r.l, tier: r.tier || null,
+      pin: (cfg.pinned || []).includes(r.u) }));
+    return json({ season: show, current: s.id, seasons: (cfg.seasons || []).concat([s]), events, event: ev, rows,
+      hidden: !!cfg.boardHidden });
+  }
+
+  async has(tok, perm) {
+    const a = await this.who(tok);
+    return !!a && a.perms.includes(perm);
+  }
+
+  // ------------------------------------------------------------------ players: reports, replies, crashes
+
+  async limited(key, max, windowMs) {
+    const now = Date.now();
+    const r = (await this.storage.get("rl:" + key)) || { t: now, n: 0 };
+    if (now - r.t > windowMs) { r.t = now; r.n = 0; }
+    r.n++;
+    await this.storage.put("rl:" + key, r);
+    return r.n > max;
+  }
+
+  async report(body) {
+    const a = await this.who(body.tok);
+    if (!a) return json({ error: "sign in first" }, 401);
+    const kind = ["cheat", "bug", "player", "feedback"].includes(body.kind) ? body.kind : "bug";
+    const t = text(body.text, 500);
+    if (!t) return json({ error: "write what happened" }, 400);
+    if (await this.limited("rep:" + a.u, 8, 86400000)) return json({ error: "too many reports today" }, 429);
+    const id = Date.now().toString(36) + rid().slice(0, 4);
+    const r = { id, kind, by: a.n, bu: a.u, target: text(body.target, 16), text: t, at: Date.now(), open: true,
+      v: text(body.v, 40), mc: text(body.mc, 20), server: text(body.server, 80) };
+    await this.storage.put("rep:" + id, r);
+    await this.trim("rep:", 300);
+    return json({ ok: true, id });
+  }
+
+  async reply(body) {
+    const a = await this.who(body.tok);
+    if (!a) return json({ error: "sign in first" }, 401);
+    const to = clean(body.to);
+    const t = text(body.text, 256);
+    if (!to || !t) return json({ error: "nothing to send" }, 400);
+    // players can only answer staff who wrote to them
+    const ok = (await this.storage.get("dmok:" + a.u + ":" + to)) || (STAFF.has(a.role) && a.perms.includes("dm"));
+    if (!ok) return json({ error: "you can only reply to staff who messaged you" }, 403);
+    if (await this.limited("dm:" + a.u, 60, 3600000)) return json({ error: "slow down" }, 429);
+    await this.deliver(to, { k: "dm", from: a.n, fu: a.u, text: t, at: Date.now() });
+    return json({ ok: true });
+  }
+
+  async crash(body) {
+    const t = text(typeof body.text === "string" ? body.text.replace(/\n/g, "\u2028") : "", 6000).replace(/\u2028/g, "\n");
+    if (!t) return json({ error: "empty" }, 400);
+    const first = t.split("\n").slice(0, 6).join("\n");
+    const key = "crash:" + (await this.hash(first));
+    const old = await this.storage.get(key);
+    const c = old || { text: t, v: text(body.v, 40), mc: text(body.mc, 20), n: 0, first: Date.now() };
+    c.n++;
+    c.at = Date.now();
+    await this.storage.put(key, c);
+    await this.trim("crash:", 200);
+    return json({ ok: true });
+  }
+
+  async hash(s) {
+    const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+    return [...new Uint8Array(d)].slice(0, 8).map((x) => x.toString(16).padStart(2, "0")).join("");
+  }
+
+  async trim(prefix, keep) {
+    const all = await this.storage.list({ prefix });
+    if (all.size <= keep) return;
+    const items = [...all].sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+    const drop = items.slice(0, items.length - keep).map((x) => x[0]);
+    for (let i = 0; i < drop.length; i += 128) await this.storage.delete(drop.slice(i, i + 128));
+  }
+
+  async deliver(u, msg) {
+    const box = (await this.storage.get("in:" + u)) || [];
+    box.push(msg);
+    while (box.length > 30) box.shift();
+    await this.storage.put("in:" + u, box);
+  }
+
+  // ------------------------------------------------------------------ replays and spectating
+
+  async shareReplay(body) {
+    const a = await this.who(body.tok);
+    if (!a) return json({ error: "sign in first" }, 401);
+    const data = typeof body.data === "string" ? body.data : "";
+    if (!data || data.length > 1_400_000) return json({ error: "replay too big" }, 413);
+    if (await this.limited("rp:" + a.u, 10, 86400000)) return json({ error: "too many replays today" }, 429);
+    const id = Date.now().toString(36) + rid().slice(0, 4);
+    const parts = [];
+    for (let i = 0; i < data.length; i += 100_000) parts.push(data.slice(i, i + 100_000));
+    for (let i = 0; i < parts.length; i++) await this.storage.put("rpc:" + id + ":" + i, parts[i]);
+    const meta = { id, by: a.n, bu: a.u, opp: text(body.opp, 16), result: text(body.result, 8), note: text(body.note, 200),
+      at: Date.now(), parts: parts.length, size: data.length };
+    await this.storage.put("rp:" + id, meta);
+    // keep the newest 150 replays
+    const all = await this.storage.list({ prefix: "rp:" });
+    if (all.size > 150) {
+      const old = [...all].sort((x, y) => x[1].at - y[1].at).slice(0, all.size - 150);
+      for (const [k, m] of old) {
+        await this.storage.delete(k);
+        for (let i = 0; i < m.parts; i++) await this.storage.delete("rpc:" + m.id + ":" + i);
+      }
+    }
+    return json({ ok: true, id });
+  }
+
+  async spectatePush(body) {
+    const a = await this.who(body.tok);
+    if (!a) return json({ error: "sign in first" }, 401);
+    const s = await this.storage.get("spec:" + a.u);
+    if (!s || s.id !== body.id || s.until < Date.now()) return json({ stop: true });
+    if (body.deny === true) {
+      s.state = "denied";
+      s.until = Date.now() + 60000;
+      await this.storage.put("spec:" + a.u, s);
+      return json({ stop: true });
+    }
+    s.state = "live";
+    s.data = body.data && typeof body.data === "object" ? body.data : {};
+    s.at = Date.now();
+    if (JSON.stringify(s.data).length > 8000) s.data = { error: "too big" };
+    await this.storage.put("spec:" + a.u, s);
+    return json({ ok: true, until: s.until });
+  }
+
+  // ------------------------------------------------------------------ staff tools
+
+  async audit(a, action, target, detail, undo) {
+    const id = Date.now().toString(36) + rid().slice(0, 4);
+    const e = { id, at: Date.now(), by: a.n, role: a.role, action, target: target || "", detail: detail || "" };
+    if (undo) e.undo = undo;
+    await this.storage.put("aud:" + id, e);
+    await this.trim("aud:", 500);
+    return id;
+  }
+
+  /** Counts a staff action toward the role's daily limit; true when over it. */
+  async overLimit(a) {
+    if (a.role === "owner") return false;
+    const lim = this.cfg.limits && this.cfg.limits[a.role];
+    if (!lim || !lim.perDay) return false;
+    const k = "lim:" + a.u + ":" + day(Date.now());
+    const n = ((await this.storage.get(k)) || 0) + 1;
+    await this.storage.put(k, n);
+    return n > lim.perDay;
+  }
+
+  needsApproval(a) {
+    if (a.role === "owner") return false;
+    const lim = this.cfg.limits && this.cfg.limits[a.role];
+    return !!(lim && lim.approval);
+  }
+
+  async findPlayer(q) {
+    if (typeof q !== "string") return null;
+    const u = clean(q);
+    if (u) {
+      const inf = this.info.get(u);
+      return { u, n: (inf && inf.n) || q };
+    }
+    if (!NAME.test(q)) return null;
+    for (const [id, inf] of this.info) if (inf.n && inf.n.toLowerCase() === q.toLowerCase()) return { u: id, n: inf.n };
+    const saved = await this.storage.get("nm:" + q.toLowerCase());
+    if (saved) return { u: saved, n: q };
+    // never seen: ask Mojang for the UUID
+    try {
+      const res = await fetch("https://api.mojang.com/users/profiles/minecraft/" + encodeURIComponent(q), { headers: { "User-Agent": "Vantage" } });
+      if (res.status === 200) {
+        const p = await res.json();
+        const id = clean(p.id);
+        if (id) {
+          await this.storage.put("nm:" + p.name.toLowerCase(), id);
+          return { u: id, n: p.name };
+        }
+      }
+    } catch {}
+    return null;
+  }
+
+  async staff(body) {
+    const a = await this.who(body.tok);
+    if (!a) return json({ error: "sign in again" }, 401);
+    if (!STAFF.has(a.role)) return json({ error: "staff only" }, 403);
+    const act = ACTIONS[body.do];
+    if (!act) return json({ error: "unknown action" }, 400);
+    if (act.perm && !a.perms.includes(act.perm)) return json({ error: "your role can't do that" }, 403);
+    if (act.counts && await this.overLimit(a)) return json({ error: "you've used your actions for today" }, 429);
+    return json(await act.run.call(this, a, body));
+  }
+
+  online() {
+    const now = Date.now();
+    const out = [];
+    for (const [id, t] of this.seen) if (now - t <= ONLINE_MS) out.push(id);
+    return out;
+  }
+
+  async doBan(a, target, ban) {
+    const prev = this.bans.get(target.u) || null;
+    if (ban) this.bans.set(target.u, ban);
+    else this.bans.delete(target.u);
+    await this.saveBans();
+    this.boardCache.clear();
+    await this.audit(a, ban ? "block" : "unblock", target.n, ban ? ban.scope + (ban.reason ? ": " + ban.reason : "") : "",
+      { kind: "ban", u: target.u, n: target.n, prev });
   }
 }
+
+/** Staff actions: "perm" is what the role needs, "counts" toward the role's daily limit. */
+const ACTIONS = {
+  me: { run(a) { return { role: a.role, perms: a.perms, all: PERMS }; } },
+
+  // ---- dashboard
+  dash: {
+    perm: "dashboard",
+    async run(a) {
+      const now = Date.now();
+      const v = {}, mc = {};
+      let signed = 0, vanished = 0;
+      const ids = this.online();
+      for (const id of ids) {
+        const inf = this.info.get(id) || {};
+        v[inf.v || "older"] = (v[inf.v || "older"] || 0) + 1;
+        mc[inf.mc || "?"] = (mc[inf.mc || "?"] || 0) + 1;
+        if (inf.ok) signed++;
+        if (inf.van) vanished++;
+      }
+      const crashes = [...(await this.storage.list({ prefix: "crash:" })).values()].sort((x, y) => y.at - x.at).slice(0, 15);
+      const reps = [...(await this.storage.list({ prefix: "rep:" })).values()];
+      const feedback = reps.filter((r) => r.kind === "feedback").sort((x, y) => y.at - x.at).slice(0, 15);
+      const pending = [...(await this.storage.list({ prefix: "pend:" })).values()];
+      const today = (await this.storage.get("day:" + day(now))) || { uniq: 0, peak: 0 };
+      return { online: ids.length, signed, vanished, versions: v, mcs: mc, today, crashes, feedback,
+        openReports: reps.filter((r) => r.open && r.kind !== "feedback").length, pending: pending.length };
+    },
+  },
+
+  stats: {
+    perm: "stats",
+    async run() {
+      const days = [...(await this.storage.list({ prefix: "day:" })).values()].sort((x, y) => (x.d < y.d ? -1 : 1));
+      return { days };
+    },
+  },
+
+  // ---- players
+  players: {
+    perm: "players",
+    async run(a) {
+      const seeVanished = a.role === "owner" || a.role === "manager";
+      const rows = [];
+      for (const id of this.online()) {
+        const inf = this.info.get(id) || {};
+        if (inf.van && !seeVanished && id !== a.u) continue;
+        const ov = (this.cfg.overrides || {})[id];
+        const r = this.ranks.get(id);
+        rows.push({ u: id, n: inf.n || null, v: inf.v || null, mc: inf.mc || null, st: inf.st || null,
+          tier: ov ? ov.tier : r && r.o ? r.o : null, ovr: !!ov, mod: this.mods.has(id), van: !!inf.van,
+          ban: this.banOf(id), signed: !!inf.ok });
+      }
+      rows.sort((x, y) => String(x.n || "~").localeCompare(String(y.n || "~")));
+      return { rows: rows.slice(0, 500), total: rows.length };
+    },
+  },
+
+  lookup: {
+    perm: "players",
+    async run(a, b) {
+      const p = await this.findPlayer(b.player);
+      if (!p) return { error: "no such player" };
+      const inf = this.info.get(p.u) || null;
+      const t = this.seen.get(p.u);
+      const ov = (this.cfg.overrides || {})[p.u] || null;
+      const r = this.ranks.get(p.u) || null;
+      const s = this.season();
+      const score = await this.storage.get("lb:" + s.id + ":" + p.u);
+      return { u: p.u, n: p.n, online: !!t && Date.now() - t <= ONLINE_MS && !(inf && inf.van && a.role !== "owner"),
+        info: inf, rank: r, override: ov, hidden: !!(this.cfg.hidetier || {})[p.u], ban: this.banOf(p.u), score };
+    },
+  },
+
+  dm: {
+    perm: "dm", counts: true,
+    async run(a, b) {
+      const p = await this.findPlayer(b.player);
+      const t = text(b.text, 256);
+      if (!p || !t) return { error: "no such player, or nothing to send" };
+      await this.deliver(p.u, { k: "dm", from: a.n, fu: a.u, staff: true, text: t, at: Date.now() });
+      await this.storage.put("dmok:" + p.u + ":" + a.u, Date.now());
+      await this.audit(a, "message", p.n, t);
+      return { ok: true, to: p.n };
+    },
+  },
+
+  // ---- staff chat
+  chat_send: {
+    perm: "chat",
+    async run(a, b) {
+      const t = text(b.text, 256);
+      if (!t) return { error: "empty" };
+      const chat = (await this.storage.get("chat")) || [];
+      const id = (chat.length ? chat[chat.length - 1].id : 0) + 1;
+      chat.push({ id, n: a.n, role: a.role, text: t, at: Date.now() });
+      while (chat.length > 200) chat.shift();
+      await this.storage.put("chat", chat);
+      return { ok: true, id };
+    },
+  },
+  chat_read: {
+    perm: "chat",
+    async run(a, b) {
+      const since = int(b.since, 0, 1e12);
+      const chat = (await this.storage.get("chat")) || [];
+      return { lines: chat.filter((c) => c.id > since).slice(-100) };
+    },
+  },
+
+  // ---- announcements (instant popups, alongside the News tab's GitHub ones)
+  announce: {
+    perm: "announce", counts: true,
+    async run(a, b) {
+      const t = text(b.text, 240);
+      if (!t) return { error: "empty" };
+      const bc = (this.cfg.bc || []).filter((x) => !x.until || x.until > Date.now());
+      const id = Date.now().toString(36);
+      bc.push({ id, text: t, style: b.style === "screen" ? "screen" : "chat", until: Date.now() + int(b.hours, 1, 720) * 3600000, by: a.n });
+      while (bc.length > 5) bc.shift();
+      this.cfg.bc = bc;
+      await this.saveCfg();
+      await this.audit(a, "announce", "everyone", t, { kind: "bc", id });
+      return { ok: true };
+    },
+  },
+  announce_clear: {
+    perm: "announce",
+    async run(a) {
+      this.cfg.bc = [];
+      await this.saveCfg();
+      await this.audit(a, "clear announcements", "everyone", "");
+      return { ok: true };
+    },
+  },
+
+  // ---- moderation
+  block: {
+    perm: "moderate", counts: true,
+    async run(a, b) {
+      const p = await this.findPlayer(b.player);
+      if (!p) return { error: "no such player" };
+      if (await this.roleOf(p.n) === "owner") return { error: "can't block the owner" };
+      const scope = ["online", "all", "board"].includes(b.scope) ? b.scope : "online";
+      const hours = int(b.hours, 0, 24 * 365);
+      const ban = { n: p.n, scope, reason: text(b.reason, 160), by: a.n, at: Date.now(), until: hours ? Date.now() + hours * 3600000 : 0 };
+      if (this.needsApproval(a)) {
+        const id = Date.now().toString(36) + rid().slice(0, 4);
+        await this.storage.put("pend:" + id, { id, kind: "block", u: p.u, ban, by: a.n, at: Date.now() });
+        await this.audit(a, "asked to block", p.n, scope + (ban.reason ? ": " + ban.reason : ""));
+        return { ok: true, pending: true };
+      }
+      await this.doBan(a, p, ban);
+      return { ok: true };
+    },
+  },
+  unblock: {
+    perm: "moderate", counts: true,
+    async run(a, b) {
+      const p = await this.findPlayer(b.player);
+      if (!p || !this.bans.has(p.u)) return { error: "that player isn't blocked" };
+      await this.doBan(a, p, null);
+      return { ok: true };
+    },
+  },
+  blocks: {
+    perm: "moderate",
+    async run() {
+      const rows = [];
+      for (const [u, ban] of this.bans) rows.push(Object.assign({ u, active: !!this.banOf(u) }, ban));
+      rows.sort((x, y) => y.at - x.at);
+      const pending = [...(await this.storage.list({ prefix: "pend:" })).values()].sort((x, y) => y.at - x.at);
+      return { rows, pending };
+    },
+  },
+  approve: {
+    perm: "owner",
+    async run(a, b) {
+      const p = await this.storage.get("pend:" + b.id);
+      if (!p) return { error: "already handled" };
+      await this.storage.delete("pend:" + b.id);
+      if (b.yes === true) await this.doBan(Object.assign({}, a, { n: a.n + " (approved " + p.by + ")" }), { u: p.u, n: p.ban.n }, p.ban);
+      else await this.audit(a, "denied block", p.ban.n, "asked by " + p.by);
+      return { ok: true };
+    },
+  },
+  tier_reset: {
+    perm: "moderate", counts: true,
+    async run(a, b) {
+      const p = await this.findPlayer(b.player);
+      if (!p) return { error: "no such player" };
+      const hide = this.cfg.hidetier || {};
+      const prev = { hide: !!hide[p.u], score: await this.storage.get("lb:" + this.season().id + ":" + p.u) || null };
+      if (b.undo === true) delete hide[p.u];
+      else hide[p.u] = { by: a.n, at: Date.now() };
+      this.cfg.hidetier = hide;
+      await this.saveCfg();
+      if (b.undo !== true) await this.storage.delete("lb:" + this.season().id + ":" + p.u);
+      this.boardCache.clear();
+      await this.audit(a, b.undo === true ? "showed tier again" : "reset tier", p.n, "", { kind: "tier", u: p.u, prev });
+      return { ok: true };
+    },
+  },
+
+  // ---- reports
+  reports: {
+    perm: "reports",
+    async run(a, b) {
+      const all = [...(await this.storage.list({ prefix: "rep:" })).values()].filter((r) => r.kind !== "feedback");
+      all.sort((x, y) => (y.open - x.open) || y.at - x.at);
+      return { rows: all.slice(0, 100) };
+    },
+  },
+  report_close: {
+    perm: "reports",
+    async run(a, b) {
+      const r = await this.storage.get("rep:" + b.id);
+      if (!r) return { error: "no such report" };
+      r.open = b.reopen === true;
+      r.closedBy = a.n;
+      r.note = text(b.note, 200);
+      await this.storage.put("rep:" + b.id, r);
+      await this.audit(a, r.open ? "reopened report" : "resolved report", r.target || r.by, r.text.slice(0, 80), { kind: "report", id: r.id });
+      if (!r.open && r.bu) await this.deliver(r.bu, { k: "sys", text: "Your " + r.kind + " report was looked at by Vantage staff" + (r.note ? ": " + r.note : ".") , at: Date.now() });
+      return { ok: true };
+    },
+  },
+  feedback_clear: {
+    perm: "dashboard",
+    async run(a, b) {
+      if (typeof b.id === "string") await this.storage.delete("rep:" + b.id);
+      return { ok: true };
+    },
+  },
+  crash_clear: {
+    perm: "dashboard",
+    async run(a, b) {
+      const all = await this.storage.list({ prefix: "crash:" });
+      for (let i = 0, ks = [...all.keys()]; i < ks.length; i += 128) await this.storage.delete(ks.slice(i, i + 128));
+      return { ok: true };
+    },
+  },
+
+  // ---- spectate (the player is asked first, and can stop it)
+  spectate: {
+    perm: "spectate", counts: true,
+    async run(a, b) {
+      const p = await this.findPlayer(b.player);
+      if (!p) return { error: "no such player" };
+      const id = rid().slice(0, 12);
+      await this.storage.put("spec:" + p.u, { id, by: a.n, bu: a.u, state: "asked", until: Date.now() + 5 * 60000, at: Date.now() });
+      await this.deliver(p.u, { k: "spec", id, from: a.n, at: Date.now() });
+      await this.audit(a, "asked to view live", p.n, "");
+      return { ok: true, u: p.u };
+    },
+  },
+  spectate_get: {
+    perm: "spectate",
+    async run(a, b) {
+      const u = clean(b.u);
+      const s = u ? await this.storage.get("spec:" + u) : null;
+      if (!s || s.bu !== a.u) return { state: "none" };
+      if (s.until < Date.now()) return { state: "ended" };
+      return { state: s.state, data: s.data || null, at: s.at || 0, until: s.until };
+    },
+  },
+  spectate_stop: {
+    perm: "spectate",
+    async run(a, b) {
+      const u = clean(b.u);
+      if (u) await this.storage.delete("spec:" + u);
+      return { ok: true };
+    },
+  },
+
+  // ---- replays
+  replays: {
+    perm: "replays",
+    async run() {
+      const rows = [...(await this.storage.list({ prefix: "rp:" })).values()].sort((x, y) => y.at - x.at).slice(0, 100);
+      return { rows };
+    },
+  },
+  replay_get: {
+    perm: "replays",
+    async run(a, b) {
+      const m = await this.storage.get("rp:" + b.id);
+      if (!m) return { error: "that replay is gone" };
+      let data = "";
+      for (let i = 0; i < m.parts; i++) data += (await this.storage.get("rpc:" + m.id + ":" + i)) || "";
+      return { meta: m, data };
+    },
+  },
+
+  // ---- config push
+  push: {
+    perm: "push", counts: true,
+    async run(a, b) {
+      const settings = b.settings && typeof b.settings === "object" ? b.settings : null;
+      if (!settings || JSON.stringify(settings).length > 60000) return { error: "nothing to push" };
+      const label = text(b.label, 80) || "Recommended settings";
+      const msg = { k: "push", id: Date.now().toString(36), from: a.n, label, settings, at: Date.now() };
+      if (b.player === "*") {
+        const prev = this.cfg.pushAll || null;
+        this.cfg.pushAll = msg;
+        await this.saveCfg();
+        await this.audit(a, "pushed settings", "everyone", label + " (" + Object.keys(settings).length + " settings)", { kind: "cfg", key: "pushAll", prev });
+        return { ok: true };
+      }
+      const p = await this.findPlayer(b.player);
+      if (!p) return { error: "no such player" };
+      await this.deliver(p.u, msg);
+      await this.audit(a, "pushed settings", p.n, label + " (" + Object.keys(settings).length + " settings)");
+      return { ok: true };
+    },
+  },
+  push_clear: {
+    perm: "push",
+    async run(a) {
+      const prev = this.cfg.pushAll || null;
+      delete this.cfg.pushAll;
+      await this.saveCfg();
+      await this.audit(a, "stopped settings push", "everyone", "", { kind: "cfg", key: "pushAll", prev });
+      return { ok: true };
+    },
+  },
+
+  // ---- tiers
+  tier_set: {
+    perm: "tiers", counts: true,
+    async run(a, b) {
+      const p = await this.findPlayer(b.player);
+      if (!p) return { error: "no such player" };
+      const ov = this.cfg.overrides || {};
+      const prev = ov[p.u] || null;
+      if (b.tier === null || b.tier === "") delete ov[p.u];
+      else if (typeof b.tier === "string" && TIER.test(b.tier)) ov[p.u] = { tier: b.tier, n: p.n, label: text(b.label, 40), by: a.n };
+      else return { error: "pick a tier like HT3" };
+      this.cfg.overrides = ov;
+      await this.saveCfg();
+      this.boardCache.clear();
+      await this.audit(a, ov[p.u] ? "set tier" : "cleared tier", p.n, ov[p.u] ? b.tier + (ov[p.u].label ? " (" + ov[p.u].label + ")" : "") : "",
+        { kind: "override", u: p.u, prev });
+      return { ok: true };
+    },
+  },
+  tiers: {
+    perm: "tiers",
+    async run() {
+      return { overrides: this.cfg.overrides || {}, hidden: this.cfg.hidetier || {} };
+    },
+  },
+
+  // ---- events and leaderboard
+  events: {
+    perm: "events",
+    async run() { return { events: this.cfg.events || [] }; },
+  },
+  event_set: {
+    perm: "events",
+    async run(a, b) {
+      const prev = this.cfg.events || [];
+      const ev = (this.cfg.events || []).filter((e) => e.end > Date.now() - 30 * 86400000);
+      if (b.remove) {
+        this.cfg.events = ev.filter((e) => e.id !== b.remove);
+      } else {
+        const start = int(b.start, 0, 1e15) || Date.now();
+        const end = int(b.end, 0, 1e15);
+        if (end <= start) return { error: "the end has to be after the start" };
+        const kind = b.kind === "tournament" ? "tournament" : "double";
+        ev.push({ id: Date.now().toString(36), name: text(b.name, 40) || (kind === "double" ? "Double points" : "Tournament"), kind, start, end, by: a.n });
+        this.cfg.events = ev.slice(-20);
+      }
+      await this.saveCfg();
+      await this.audit(a, b.remove ? "removed event" : "started event", "everyone", b.remove ? "" : text(b.name, 40), { kind: "cfg", key: "events", prev });
+      return { ok: true, events: this.cfg.events };
+    },
+  },
+  board_set: {
+    perm: "board",
+    async run(a, b) {
+      const prev = { season: this.cfg.season || null, seasons: this.cfg.seasons || [], boardHidden: !!this.cfg.boardHidden,
+        shownSeason: this.cfg.shownSeason || null, pinned: this.cfg.pinned || [] };
+      let what = "";
+      if (b.newSeason) {
+        const cur = this.season();
+        this.cfg.seasons = (this.cfg.seasons || []).concat([Object.assign({}, cur, { end: cur.end || Date.now() })]).slice(-20);
+        const n = (this.cfg.seasons.length + 1);
+        this.cfg.season = { id: "s" + Date.now().toString(36), name: text(b.name, 40) || "Season " + n, start: int(b.start, 0, 1e15) || Date.now(), end: int(b.end, 0, 1e15) };
+        delete this.cfg.shownSeason;
+        what = "new season " + this.cfg.season.name;
+      }
+      if (b.dates) {
+        const s = this.season();
+        this.cfg.season = Object.assign({}, s, { start: int(b.start, 0, 1e15), end: int(b.end, 0, 1e15), name: text(b.name, 40) || s.name });
+        what = "season dates";
+      }
+      if (typeof b.hidden === "boolean") { this.cfg.boardHidden = b.hidden; what = b.hidden ? "hid leaderboard" : "showed leaderboard"; }
+      if (b.show !== undefined) {
+        if (b.show) this.cfg.shownSeason = String(b.show); else delete this.cfg.shownSeason;
+        what = "pinned season " + (b.show || "current");
+      }
+      if (b.pin) {
+        const p = await this.findPlayer(b.pin);
+        if (!p) return { error: "no such player" };
+        const pinned = this.cfg.pinned || [];
+        this.cfg.pinned = pinned.includes(p.u) ? pinned.filter((x) => x !== p.u) : pinned.concat([p.u]).slice(-10);
+        what = (pinned.includes(p.u) ? "unpinned " : "pinned ") + p.n;
+      }
+      await this.saveCfg();
+      this.boardCache.clear();
+      await this.audit(a, "leaderboard", "everyone", what, { kind: "board", prev });
+      return { ok: true };
+    },
+  },
+
+  // ---- owner: permissions, limits, audit log
+  perms_get: {
+    perm: "owner",
+    async run() {
+      const out = {};
+      for (const r of ["manager", "dev", "admin", "mod"]) out[r] = this.permsFor(r);
+      return { perms: out, all: PERMS, limits: this.cfg.limits || {} };
+    },
+  },
+  perms_set: {
+    perm: "owner",
+    async run(a, b) {
+      if (!["manager", "dev", "admin", "mod"].includes(b.role)) return { error: "pick a staff role" };
+      const prev = { perms: JSON.parse(JSON.stringify(this.cfg.perms || {})), limits: JSON.parse(JSON.stringify(this.cfg.limits || {})) };
+      if (Array.isArray(b.perms)) {
+        this.cfg.perms = this.cfg.perms || {};
+        this.cfg.perms[b.role] = b.perms.filter((p) => PERMS.includes(p));
+      }
+      if (b.limits && typeof b.limits === "object") {
+        this.cfg.limits = this.cfg.limits || {};
+        this.cfg.limits[b.role] = { perDay: int(b.limits.perDay, 0, 10000), approval: b.limits.approval === true };
+      }
+      await this.saveCfg();
+      await this.audit(a, "changed role", b.role, Array.isArray(b.perms) ? b.perms.join(", ") : "limits", { kind: "perms", prev });
+      return { ok: true };
+    },
+  },
+  audit: {
+    perm: "audit",
+    async run() {
+      const rows = [...(await this.storage.list({ prefix: "aud:" })).values()].sort((x, y) => y.at - x.at).slice(0, 150);
+      return { rows };
+    },
+  },
+  undo: {
+    perm: "owner",
+    async run(a, b) {
+      const e = await this.storage.get("aud:" + b.id);
+      if (!e || !e.undo) return { error: "that can't be undone" };
+      if (e.undone) return { error: "already undone" };
+      const u = e.undo;
+      switch (u.kind) {
+        case "ban":
+          if (u.prev) this.bans.set(u.u, u.prev); else this.bans.delete(u.u);
+          await this.saveBans();
+          break;
+        case "bc":
+          this.cfg.bc = (this.cfg.bc || []).filter((x) => x.id !== u.id);
+          break;
+        case "cfg":
+          if (u.prev) this.cfg[u.key] = u.prev; else delete this.cfg[u.key];
+          break;
+        case "override": {
+          const ov = this.cfg.overrides || {};
+          if (u.prev) ov[u.u] = u.prev; else delete ov[u.u];
+          this.cfg.overrides = ov;
+          break;
+        }
+        case "tier": {
+          const hide = this.cfg.hidetier || {};
+          if (u.prev && u.prev.hide) hide[u.u] = { by: a.n, at: Date.now() }; else delete hide[u.u];
+          this.cfg.hidetier = hide;
+          if (u.prev && u.prev.score) await this.storage.put("lb:" + this.season().id + ":" + u.u, u.prev.score);
+          break;
+        }
+        case "board":
+          for (const k of ["season", "seasons", "boardHidden", "shownSeason", "pinned"]) {
+            if (u.prev[k] === null || u.prev[k] === undefined) delete this.cfg[k]; else this.cfg[k] = u.prev[k];
+          }
+          break;
+        case "perms":
+          this.cfg.perms = u.prev.perms;
+          this.cfg.limits = u.prev.limits;
+          break;
+        case "report": {
+          const r = await this.storage.get("rep:" + u.id);
+          if (r) { r.open = !r.open; await this.storage.put("rep:" + u.id, r); }
+          break;
+        }
+        default:
+          return { error: "that can't be undone" };
+      }
+      await this.saveCfg();
+      this.boardCache.clear();
+      e.undone = a.n;
+      await this.storage.put("aud:" + e.id, e);
+      await this.audit(a, "undid", e.by, e.action + (e.target ? " " + e.target : ""));
+      return { ok: true };
+    },
+  },
+};

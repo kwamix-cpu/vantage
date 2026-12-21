@@ -91,7 +91,10 @@ public final class TierTags {
     public static String shown(UUID id) {
         if (id == null || !Prefs.Tweaks.SHOW_TIERS.on()) return null;
         Minecraft mc = Minecraft.getInstance();
-        Tiers t = mc.player != null && id.equals(mc.player.getUUID()) ? mine() : remote.get(id);
+        boolean self = mc.player != null && id.equals(mc.player.getUUID());
+        if (self && vantage.remote.Hub.tierOverride() != null) return vantage.remote.Hub.tierOverride();
+        if (self && vantage.remote.Hub.tierHidden()) return null;
+        Tiers t = self ? mine() : remote.get(id);
         if (t == null) return null;
         int pick = Prefs.Tweaks.TIER_SHOWN.i();
         if (pick == 1) return t.overall;

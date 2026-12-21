@@ -112,11 +112,97 @@ public final class Remote {
         }
         announce(mc);
         minVersion(mc);
+        maintenanceNotice(mc);
+        partnerNotice(mc);
+    }
+
+    // ------------------------------------------------------------------ owner extras in client.json
+
+    /** True when this name is in the client.json list under this key ("betas", ...). */
+    public static boolean listed(String key, String name) {
+        if (name == null || !(current.get(key) instanceof com.google.gson.JsonArray a)) return false;
+        for (JsonElement e : a) if (e.isJsonPrimitive() && e.getAsString().equalsIgnoreCase(name)) return true;
+        return false;
+    }
+
+    /**
+     * Maintenance mode ("maintenance": {"text", "until", "id"}): a notice for everyone, and online features (check-in,
+     * staff tools, leaderboard) pause for players. Staff keep them. Null when off or over.
+     */
+    public static String maintenance() {
+        if (!(current.get("maintenance") instanceof JsonObject m)) return null;
+        if (m.get("until") instanceof JsonElement u && u.isJsonPrimitive() && u.getAsLong() > 0 && System.currentTimeMillis() > u.getAsLong()) return null;
+        String t = str(m, "text");
+        return t == null ? "Vantage's online features are paused for maintenance." : t;
+    }
+
+    /** Online features are paused for you: maintenance and you're not staff. */
+    public static boolean paused() {
+        return maintenance() != null && !vantage.badge.Roles.isStaff(vantage.badge.Roles.mine());
+    }
+
+    private static String toldMaintenance;
+
+    private static void maintenanceNotice(Minecraft mc) {
+        if (mc.player == null) return;
+        String t = maintenance();
+        if (t == null || t.equals(toldMaintenance)) return;
+        toldMaintenance = t;
+        Mc.chat(Component.literal("\u00a75[Vantage] \u00a7e\u00a7lMaintenance\u00a7r\u00a7f " + t));
+    }
+
+    /** The partner name for a server address ("partners": {"play.example.net": "Example"}), or null. */
+    public static String partner(String ip) {
+        if (ip == null || !(current.get("partners") instanceof JsonObject p)) return null;
+        String host = ip.toLowerCase(java.util.Locale.ROOT).replaceFirst(":\\d+$", "");
+        for (var e : p.entrySet()) {
+            String k = e.getKey().toLowerCase(java.util.Locale.ROOT);
+            if (host.equals(k) || host.endsWith("." + k)) {
+                String n = e.getValue().isJsonPrimitive() ? e.getValue().getAsString().trim() : "";
+                return n.isEmpty() ? e.getKey() : n;
+            }
+        }
+        return null;
+    }
+
+    private static Object toldPartnerFor;
+
+    private static void partnerNotice(Minecraft mc) {
+        var conn = mc.getConnection();
+        if (mc.player == null || conn == null || conn == toldPartnerFor) return;
+        toldPartnerFor = conn;
+        var sd = mc.getCurrentServer();
+        String p = sd == null ? null : partner(sd.ip);
+        if (p != null) Mc.chat(Component.literal("\u00a75[Vantage] \u00a7d\u2726 " + p + " is a Vantage partner server."));
+    }
+
+    /**
+     * Cosmetics the owner gave out ("cosmetics": {"Name": ["theme:gold", "crosshair:crown"]}) or unlocked for
+     * everyone for a while ("giveaway": {"items": [...], "until": ms}).
+     */
+    public static boolean hasCosmetic(String item) {
+        String me = Minecraft.getInstance().getUser().getName();
+        if (current.get("cosmetics") instanceof JsonObject c) {
+            for (var e : c.entrySet()) {
+                if (!e.getKey().equalsIgnoreCase(me) || !(e.getValue() instanceof com.google.gson.JsonArray a)) continue;
+                for (JsonElement i : a) if (i.isJsonPrimitive() && i.getAsString().equalsIgnoreCase(item)) return true;
+            }
+        }
+        if (current.get("giveaway") instanceof JsonObject g && g.get("items") instanceof com.google.gson.JsonArray a) {
+            long until = g.get("until") instanceof JsonElement u && u.isJsonPrimitive() ? u.getAsLong() : 0;
+            if (until == 0 || System.currentTimeMillis() < until)
+                for (JsonElement i : a) if (i.isJsonPrimitive() && i.getAsString().equalsIgnoreCase(item)) return true;
+        }
+        return vantage.badge.Roles.mine() == vantage.badge.Roles.Role.OWNER;
     }
 
     /** One lock, however it was written. */
     public record Lock(JsonElement value, boolean soft, java.util.List<String> mc, boolean playersOnly, String below,
-                       long until, String note) {
+                       long until, String note, java.util.List<String> allow) {
+        public Lock(JsonElement value, boolean soft, java.util.List<String> mc, boolean playersOnly, String below, long until, String note) {
+            this(value, soft, mc, playersOnly, below, until, note, java.util.List.of());
+        }
+
         public JsonObject toJson() {
             JsonObject o = new JsonObject();
             o.add("value", value);
@@ -130,6 +216,11 @@ public final class Remote {
             if (below != null) o.addProperty("below", below);
             if (until > 0) o.addProperty("until", until);
             if (note != null) o.addProperty("note", note);
+            if (allow != null && !allow.isEmpty()) {
+                com.google.gson.JsonArray a = new com.google.gson.JsonArray();
+                allow.forEach(a::add);
+                o.add("allow", a);
+            }
             return o;
         }
 
@@ -138,18 +229,25 @@ public final class Remote {
             if (until > 0 && System.currentTimeMillis() > until) return false;
             if (!mc.isEmpty() && !mc.contains(Updater.mcBuild())) return false;
             if (below != null && !Updater.newer(below, Vantage.VERSION)) return false;
+            // the whitelist: players named here are left out of the lock (a feature only they keep)
+            if (allow != null && !allow.isEmpty()) {
+                String me = Minecraft.getInstance().getUser().getName();
+                for (String n : allow) if (n.equalsIgnoreCase(me)) return false;
+            }
             return !playersOnly || !vantage.badge.Roles.isStaff(vantage.badge.Roles.mine());
         }
 
         public static Lock parse(JsonElement e) {
             if (e == null || e.isJsonNull()) return null;
-            if (!(e instanceof JsonObject o)) return new Lock(e, false, java.util.List.of(), false, null, 0, null);
+            if (!(e instanceof JsonObject o)) return new Lock(e, false, java.util.List.of(), false, null, 0, null, java.util.List.of());
             if (!o.has("value")) return null;
             java.util.List<String> mc = new java.util.ArrayList<>();
             if (o.get("mc") instanceof com.google.gson.JsonArray a) for (JsonElement m : a) if (m.isJsonPrimitive()) mc.add(m.getAsString());
             long until = o.get("until") instanceof JsonElement u && u.isJsonPrimitive() ? u.getAsLong() : 0;
+            java.util.List<String> allow = new java.util.ArrayList<>();
+            if (o.get("allow") instanceof com.google.gson.JsonArray a) for (JsonElement m : a) if (m.isJsonPrimitive()) allow.add(m.getAsString());
             return new Lock(o.get("value"), "default".equals(str(o, "mode")), mc, "players".equals(str(o, "who")),
-                    str(o, "below"), until, str(o, "note"));
+                    str(o, "below"), until, str(o, "note"), allow);
         }
     }
 
@@ -232,7 +330,10 @@ public final class Remote {
         Mc.chat(Component.literal("§5[Vantage] §cThis Vantage is out of date. §f"
                 + (why != null ? why : "Please update to " + min + " or newer.")
                 + (Prefs.Updates.AUTO_UPDATE.i() != 2 ? " Type /vantage update." : "")));
-        if (Prefs.Updates.AUTO_UPDATE.i() == 0) Updater.checkNow();
+        // "min_force": the owner forces the update, so it downloads even for players who only get told
+        boolean force = current.get("min_force") instanceof JsonElement f && f.isJsonPrimitive() && f.getAsBoolean();
+        if (Prefs.Updates.AUTO_UPDATE.i() == 0 || force) Updater.checkNow();
+        if (force) Mc.chat(Component.literal("\u00a75[Vantage] \u00a7fThe Vantage team requires this update: it's downloading now and installs when you close Minecraft."));
     }
 
     /** Every locked setting and the value it's locked to. */

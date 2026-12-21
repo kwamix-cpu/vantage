@@ -108,6 +108,7 @@ public final class Presence {
         String url = Roles.presenceUrl();
         if (conn != lastConnection) { reset(); lastConnection = conn; }
         if (conn == null || mc.player == null || mc.level == null || url == null || !Prefs.Tweaks.CHECK_IN.on()) return;
+        if (vantage.remote.Remote.paused()) return; // maintenance: online features wait
         // every timer here is in seconds: looking at the players around you once a second is plenty
         if (++ticks < 20) return;
         ticks = 0;
@@ -145,11 +146,17 @@ public final class Presence {
             see.addAll(online); // keep the ones we already know
         }
         // your own skill tiers go with the check-in, so other Vantage players can show your tier
-        JsonObject rank = Prefs.Tweaks.SHARE_TIER.on() ? TierTags.mineJson() : null;
+        JsonObject rank = Prefs.Tweaks.SHARE_TIER.on() && !vantage.remote.Hub.blockedOnline() ? TierTags.mineJson() : null;
         boolean mod = vantage.remote.ModMode.active();
+        JsonObject extra = new JsonObject();
+        try {
+            vantage.remote.Hub.fillSync(extra, mc);
+        } catch (Throwable e) {
+            Vantage.LOG.debug("couldn't add sign-in to the check-in", e);
+        }
         Thread t = new Thread(() -> {
             try {
-                sync(url, me, see, rank, mod);
+                sync(url, me, see, rank, mod, extra);
             } catch (Throwable e) {
                 lastResult = "failed (" + e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()) + ")";
                 lastResultAt = System.currentTimeMillis();
@@ -162,9 +169,9 @@ public final class Presence {
         t.start();
     }
 
-    private static void sync(String url, UUID me, Set<UUID> see, JsonObject rank, boolean mod) throws Exception {
+    private static void sync(String url, UUID me, Set<UUID> see, JsonObject rank, boolean mod, JsonObject extra) throws Exception {
         if (http == null) http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
-        JsonObject body = new JsonObject();
+        JsonObject body = extra.deepCopy();
         body.addProperty("me", hex(me));
         JsonArray arr = new JsonArray();
         for (UUID id : see) arr.add(hex(id));
@@ -198,7 +205,12 @@ public final class Presence {
         }
         mods = Set.copyOf(m);
         if (j.getAsJsonObject().get("tiers") instanceof JsonElement tj && tj.isJsonObject()) TierTags.read(tj.getAsJsonObject(), online);
-        lastResult = "ok";
+        try {
+            vantage.remote.Hub.readSync(j.getAsJsonObject());
+        } catch (Throwable e) {
+            Vantage.LOG.debug("couldn't read the check-in extras", e);
+        }
+        lastResult = "ok" + (vantage.remote.Hub.signedIn() ? ", signed in" : "");
     }
 
     private static String hex(UUID id) {

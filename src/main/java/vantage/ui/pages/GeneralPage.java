@@ -11,6 +11,10 @@ import vantage.ui.Widgets;
 
 /** Sharing, resetting settings, and about Vantage. */
 public final class GeneralPage extends Page {
+    private static final String[] REPORT_KINDS = {"Report a player", "Bug", "Idea"};
+    private static int reportKind;
+    private static String reportWho = "", reportText = "";
+
     private static boolean confirm;
 
     @Override public String title() { return "General"; }
@@ -46,6 +50,24 @@ public final class GeneralPage extends Page {
             s.toast("Checking for a new Vantage release...");
         }));
         b.add(Widgets.option(Prefs.Updates.ANNOUNCEMENTS));
+        if (vantage.remote.Updater.betaAllowed()) b.add(Widgets.option(Prefs.Updates.BETA_CHANNEL));
+        b.add(Widgets.option(Prefs.Updates.CRASH_REPORTS));
+        b.end();
+
+        b.card("Tell the Vantage team", "reports, bugs and ideas");
+        b.add(new Widgets.Chips(REPORT_KINDS, () -> reportKind, i -> { reportKind = i; s.requestRebuild(); }));
+        if (reportKind == 0) b.add(new Widgets.TextBox("general.reportWho", "Player name", () -> reportWho, v -> reportWho = v.trim(), 16, Theme.Icon.PEOPLE));
+        b.add(new Widgets.TextBox("general.reportText", reportKind == 0 ? "What did they do?" : reportKind == 1 ? "What went wrong?" : "Your idea or feedback",
+                () -> reportText, v -> reportText = v, 400, Theme.Icon.PAGE));
+        b.add(new Widgets.Button(() -> "Send", Theme.Icon.PLAY, true,
+                () -> !reportText.isBlank() && (reportKind != 0 || !reportWho.isBlank()), () -> {
+            String kind = reportKind == 0 ? "cheat" : reportKind == 1 ? "bug" : "feedback";
+            vantage.remote.Hub.report(kind, reportKind == 0 ? reportWho : null, reportText.trim(), msg -> { s.toast(msg); });
+            reportText = "";
+            s.requestRebuild();
+        }));
+        b.add(new Widgets.Note(() -> "Also /vantage report <player> <what happened>, /vantage bug <text> and /vantage feedback <text>. "
+                + "Sending signs you in with your Minecraft account so nobody can send as you."));
         b.end();
 
         b.card("About");

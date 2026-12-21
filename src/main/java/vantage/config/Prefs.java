@@ -28,6 +28,10 @@ public final class Prefs {
     public static final class Appearance {
         public static final ColorOption ACCENT = new ColorOption("app.accent", "Accent colour",
                 "The highlight colour used across the menu and HUD", 0xFF22C3E6, false);
+        /** Exclusive menu themes the owner hands out or unlocks for giveaways (cosmetics in client.json). */
+        public static final ChoiceOption EXCLUSIVE_THEME = new ChoiceOption("app.exclusiveTheme", "Exclusive theme",
+                "A menu theme from the Vantage team. Only shows once it's been given to you or unlocked in a giveaway", 0,
+                vantage.ui.Cosmetics.THEME_NAMES);
         /** The blue accent every version before 1.3.3-beta.20 started with. */
         static final int OLD_ACCENT = 0xFF405DFF;
         /** Set once the accent has been moved to the new cyan, so a blue picked on purpose later is kept. Not shown anywhere. */
@@ -159,6 +163,10 @@ public final class Prefs {
                 "When you land a hit, the crosshair briefly takes that hit tier's colour and opens up a little", true);
         public static final ChoiceOption FLASH_STYLE = new ChoiceOption("crosshair.flashStyle", "Flash colour",
                 "The hit tier's colour (from the Combat page), or one colour of your own for every hit", 0, "Hit tier", "Custom");
+        /** An exclusive crosshair colour (cosmetics in client.json). */
+        public static final ChoiceOption EXCLUSIVE_COLOR = new ChoiceOption("crosshair.exclusive", "Exclusive colour",
+                "A crosshair colour from the Vantage team, used instead of your Default colour. Only shows once it's yours", 0,
+                vantage.ui.Cosmetics.CROSSHAIR_NAMES);
         public static final ColorOption FLASH_COLOR = new ColorOption("crosshair.flashColor", "Custom flash colour",
                 "Used when Flash colour is Custom", 0xFFFFD43B, false);
         public static final IntOption FLASH_MS = new IntOption("crosshair.flashMs", "Flash duration",
@@ -257,6 +265,20 @@ public final class Prefs {
         /** Staff only: the Mod Mode tag above your name. Not shown on any page except the Staff page. */
         public static final BoolOption MOD_MODE = new BoolOption("staff.modMode", "Mod Mode",
                 "Show a MOD MODE tag above your name to every Vantage player (Vantage staff only)", false);
+        /** Staff only: hidden from the Vantage online list, logos, tiers and the leaderboard. Staff page only. */
+        public static final BoolOption VANISH = new BoolOption("staff.vanish", "Vanish",
+                "Hide yourself from other Vantage players: no logo, tier or Mod Mode tag, and you're left out of the online list and leaderboard (Vantage staff only)", false);
+        /** Staff only: staff chat lines show in your game chat. Staff page only. */
+        public static final BoolOption STAFF_CHAT = new BoolOption("staff.chat", "Staff chat in game chat",
+                "Show new Vantage staff chat messages in your game chat, on any server (Vantage staff only)", true);
+        public static final BoolOption BETA_CHANNEL = new BoolOption("updates.beta", "Beta updates",
+                "Also get Vantage beta releases before everyone else. Only for the owner, testers and players the owner lets in", false);
+        public static final BoolOption CRASH_REPORTS = new BoolOption("updates.crashReports", "Send crash reports",
+                "When the game crashed because of Vantage, send the error (not your files or name) to the Vantage team at the next start", true);
+        /** Popups and pushed settings already shown. Not on any page. */
+        public static final TextOption HUB_SEEN = new TextOption("updates.hubSeen", "", "", "");
+        /** The last crash report looked at. Not on any page. */
+        public static final TextOption CRASH_SENT = new TextOption("updates.crashSent", "", "", "");
     }
 
     /** Live coaching (Coach page). Only reads what you could see or hear yourself. */

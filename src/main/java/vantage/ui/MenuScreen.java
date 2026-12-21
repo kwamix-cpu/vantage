@@ -887,7 +887,10 @@ public class MenuScreen extends VScreen {
         int px = cardX(), pw = cardW();
         Theme.frame(g, px, y, pw, BAR_H, Theme.ROW, Theme.BORDER);
         You.face(g, font, px + 3, y + 3, 12);
-        Theme.text(g, font, Theme.fit(font, You.name(), pw - 24), px + 19, y + 5, Theme.TEXT);
+        int flair = vantage.badge.Roles.flairColor(You.name());
+        Theme.text(g, font, Theme.fit(font, You.name(), pw - 24), px + 19, y + 5, flair >= 0 ? 0xFF000000 | flair : Theme.TEXT);
+        var fl = vantage.badge.Roles.flairOf(You.name());
+        if (fl != null && !fl.banner().isEmpty() && Theme.inside(mx, my, px, y, pw, BAR_H)) chromeTip = fl.banner();
 
         // close
         int clx = closeX();

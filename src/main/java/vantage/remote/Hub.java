@@ -1,0 +1,592 @@
+package vantage.remote;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import vantage.Vantage;
+import vantage.badge.Roles;
+import vantage.compat.Mc;
+import vantage.config.Option;
+import vantage.config.Prefs;
+import vantage.config.Settings;
+import vantage.data.FightRecord;
+import vantage.data.Store;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+
+/**
+ * Vantage's online side, on the check-in server (presence/ in the repo): signing in, private messages, staff chat,
+ * popups, blocks, reports, config pushes, live view requests and the leaderboard.
+ * <p>
+ * Signing in works the way joining a Minecraft server does: the server hands out a code, this client tells Mojang
+ * "I'm joining <code>" with your session (your access token only ever goes to Mojang), and the server asks Mojang
+ * whether you did. So nobody can use staff tools or read your messages by pretending to be you. Roles still come
+ * from roles.json, and what each staff role can do is set by the owner on the Staff page.
+ */
+public final class Hub {
+    private Hub() {}
+
+    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+
+    // sign-in
+    private static volatile String token;
+    private static volatile long tokenExp;
+    private static volatile String role = "member";
+    private static volatile Set<String> perms = Set.of();
+    private static volatile long nextTry;
+    private static volatile String signInStatus = "not signed in yet";
+    private static final java.util.concurrent.atomic.AtomicBoolean signing = new java.util.concurrent.atomic.AtomicBoolean();
+
+    // what the last check-in said about you
+    private static volatile JsonObject ban;
+    private static volatile String tierOverride;
+    private static volatile boolean tierHidden;
+
+    // wins and losses not yet sent for the leaderboard
+    private static long scoredUpTo = Store.SESSION_START;
+    private static long sendingUpTo;
+
+    // staff chat
+    private static volatile long chatSeen = -1;
+    private static volatile long chatLatest;
+    private static long lastChatPoll;
+    private static final List<JsonObject> chatLines = new ArrayList<>();
+    /** The Staff page's chat tab is open: poll faster. */
+    public static volatile boolean chatOpen;
+
+    // staff member you can reply to
+    private static volatile String replyTo, replyName;
+
+    // live view: the staff member who asked, the request id, until when, and when we last sent
+    private static volatile String specId, specBy;
+    private static volatile long specUntil, specSent;
+    private static volatile boolean specOn;
+
+    /** Pushed settings waiting for you to apply them, by id. */
+    private static final java.util.Map<String, JsonObject> pushes = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Popups and pushes already shown, so each shows once. */
+    private static final Set<String> shown = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    // ------------------------------------------------------------------ sign-in
+
+    public static boolean signedIn() { return token != null && System.currentTimeMillis() < tokenExp; }
+
+    public static String token() { return signedIn() ? token : null; }
+
+    public static String role() { return role; }
+
+    /** True when your signed-in role may do this (the owner can do everything). */
+    public static boolean can(String perm) { return signedIn() && (perms.contains("owner") || perms.contains(perm)); }
+
+    public static boolean owner() { return signedIn() && perms.contains("owner"); }
+
+    public static String status() { return signInStatus; }
+
+    private static String base() {
+        String url = Roles.presenceUrl();
+        if (url == null) return null;
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    /** Signs in on a background thread when not signed in (or soon to expire). Safe to call often. */
+    public static void ensureSignedIn() {
+        long now = System.currentTimeMillis();
+        if (signedIn() && tokenExp - now > 30 * 60_000L) return;
+        if (now < nextTry || base() == null || !Prefs.Tweaks.CHECK_IN.on()) return;
+        signIn();
+    }
+
+    /** Signs in now (again). */
+    public static void signIn() {
+        if (!signing.compareAndSet(false, true)) return;
+        nextTry = System.currentTimeMillis() + 10 * 60_000L; // a failed sign-in waits 10 minutes before the next try
+        Thread t = new Thread(() -> {
+            try {
+                String b = base();
+                if (b == null) throw new IllegalStateException("no check-in server set");
+                Minecraft mc = Minecraft.getInstance();
+                var user = mc.getUser();
+                String name = user.getName();
+                JsonObject start = new JsonObject();
+                start.addProperty("name", name);
+                JsonObject r = post(b + "/auth/start", start);
+                String sid = r.get("sid").getAsString();
+                // the same call the game makes when you join a server: only Mojang sees your access token
+                mc.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), sid);
+                JsonObject fin = new JsonObject();
+                fin.addProperty("name", name);
+                fin.addProperty("sid", sid);
+                JsonObject ok = post(b + "/auth/finish", fin);
+                token = ok.get("tok").getAsString();
+                tokenExp = ok.get("exp").getAsLong();
+                role = ok.has("role") ? ok.get("role").getAsString() : "member";
+                perms = readPerms(ok.get("perms"));
+                signInStatus = "signed in as " + ok.get("name").getAsString() + " (" + role + ")";
+                nextTry = 0;
+                vantage.badge.Presence.soon();
+            } catch (Throwable e) {
+                signInStatus = "couldn't sign in: " + msg(e);
+                Vantage.LOG.debug("Vantage sign-in failed", e);
+            } finally {
+                signing.set(false);
+            }
+        }, "Vantage sign-in");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static Set<String> readPerms(JsonElement e) {
+        Set<String> out = new HashSet<>();
+        if (e instanceof JsonArray a) for (JsonElement p : a) if (p.isJsonPrimitive()) out.add(p.getAsString());
+        return Set.copyOf(out);
+    }
+
+    static String msg(Throwable e) {
+        return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+    }
+
+    /** POSTs JSON and returns the answer; an {"error"} answer or a bad status throws with the server's words. */
+    static JsonObject post(String url, JsonObject body) throws Exception {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30))
+                .header("content-type", "application/json").header("User-Agent", "Vantage")
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
+        HttpResponse<String> res = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+        JsonObject o;
+        try {
+            JsonElement j = JsonParser.parseString(res.body());
+            o = j.isJsonObject() ? j.getAsJsonObject() : new JsonObject();
+        } catch (Exception e) {
+            throw new IllegalStateException("the server said " + res.statusCode() + " (is it updated? see presence/DEPLOY.md)");
+        }
+        if (res.statusCode() == 401) { token = null; nextTry = 0; }
+        if (o.has("error")) throw new IllegalStateException(o.get("error").getAsString());
+        if (res.statusCode() != 200) throw new IllegalStateException("the server said " + res.statusCode());
+        return o;
+    }
+
+    /** Calls a staff tool on a background thread; the answer (or {"error": ...}) comes back on the game thread. */
+    public static void staff(String action, JsonObject args, Consumer<JsonObject> done) {
+        call("/staff", action, args, done);
+    }
+
+    /** Calls a player endpoint (/report, /reply, /board ...) with your sign-in. */
+    public static void call(String path, String action, JsonObject args, Consumer<JsonObject> done) {
+        JsonObject body = args == null ? new JsonObject() : args.deepCopy();
+        Thread t = new Thread(() -> {
+            JsonObject out;
+            try {
+                String b = base();
+                if (b == null) throw new IllegalStateException("no check-in server set in roles.json");
+                if (!signedIn() && !"/board".equals(path) && !"/crash".equals(path)) {
+                    signInNowBlocking();
+                    if (!signedIn()) throw new IllegalStateException(signInStatus);
+                }
+                if (token != null) body.addProperty("tok", token);
+                if (action != null) body.addProperty("do", action);
+                out = post(b + path, body);
+            } catch (Throwable e) {
+                out = new JsonObject();
+                out.addProperty("error", msg(e));
+            }
+            JsonObject r = out;
+            if (done != null) Minecraft.getInstance().execute(() -> done.accept(r));
+        }, "Vantage " + (action != null ? action : path));
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static void signInNowBlocking() {
+        nextTry = 0;
+        signIn();
+        for (int i = 0; i < 200 && signing.get(); i++) {
+            try { Thread.sleep(100); } catch (InterruptedException e) { return; }
+        }
+    }
+
+    // ------------------------------------------------------------------ check-in
+
+    /** Adds your sign-in, version, vanish, stats and new wins to a check-in. Game thread. */
+    public static void fillSync(JsonObject body, Minecraft mc) {
+        ensureSignedIn();
+        String t = token();
+        if (t != null) body.addProperty("tok", t);
+        body.addProperty("name", mc.getUser().getName());
+        String v = Vantage.VERSION;
+        int plus = v.indexOf('+');
+        body.addProperty("v", plus >= 0 ? v.substring(0, plus) : v);
+        body.addProperty("mc", Updater.mcBuild());
+        if (Prefs.Updates.VANISH.on() && Roles.isStaff(Roles.mine())) body.addProperty("vanish", true);
+        if (Prefs.Tweaks.SHARE_TIER.on()) {
+            int[] all = Store.record(false);
+            JsonObject st = new JsonObject();
+            st.addProperty("f", all.length > 0 ? all[0] + all[1] + (all.length > 2 ? all[2] : 0) : 0);
+            st.addProperty("w", all.length > 0 ? all[0] : 0);
+            st.addProperty("l", all.length > 1 ? all[1] : 0);
+            body.add("st", st);
+        }
+        if (t != null) {
+            int w = 0, l = 0;
+            long upTo = scoredUpTo;
+            for (FightRecord f : Store.fights()) {
+                if (f.start <= scoredUpTo) continue;
+                if (f.result == FightRecord.WIN) w++;
+                else if (f.result == FightRecord.LOSS) l++;
+                upTo = Math.max(upTo, f.start);
+            }
+            sendingUpTo = upTo;
+            if (w > 0) body.addProperty("fw", Math.min(w, 20));
+            if (l > 0) body.addProperty("fl", Math.min(l, 20));
+        }
+    }
+
+    /** Reads what a check-in answered beyond who's online. Check-in thread. */
+    public static void readSync(JsonObject j) {
+        if (sendingUpTo > scoredUpTo) scoredUpTo = sendingUpTo;
+        ban = j.get("ban") instanceof JsonObject b ? b : null;
+        if (j.get("self") instanceof JsonObject s) {
+            tierOverride = s.get("tier") instanceof JsonElement e && e.isJsonPrimitive() ? e.getAsString() : null;
+            tierHidden = s.has("hidetier") && s.get("hidetier").getAsBoolean();
+        }
+        if (j.has("role")) role = j.get("role").getAsString();
+        if (j.has("perms")) perms = readPerms(j.get("perms"));
+        if (j.get("chat") instanceof JsonElement c && c.isJsonPrimitive()) chatLatest = c.getAsLong();
+        List<JsonObject> msgs = new ArrayList<>();
+        if (j.get("inbox") instanceof JsonArray in) for (JsonElement e : in) if (e instanceof JsonObject o) msgs.add(o);
+        if (j.get("bc") instanceof JsonArray bc) for (JsonElement e : bc) if (e instanceof JsonObject o) { o.addProperty("k", "bc"); msgs.add(o); }
+        if (j.get("pushAll") instanceof JsonObject p) msgs.add(p);
+        if (!msgs.isEmpty()) Minecraft.getInstance().execute(() -> msgs.forEach(Hub::receive));
+    }
+
+    // ------------------------------------------------------------------ what you're told
+
+    /** Your block, if staff blocked you: {"scope": "online"|"all"|"board", "reason", "until"}. */
+    public static JsonObject ban() { return ban; }
+
+    /** Blocked from every Vantage feature (HUD and menu). */
+    public static boolean blockedAll() {
+        JsonObject b = ban;
+        return b != null && "all".equals(Remote.str(b, "scope"));
+    }
+
+    /** Blocked from online features (check-in, tiers, leaderboard, reports). */
+    public static boolean blockedOnline() {
+        JsonObject b = ban;
+        return b != null && !"board".equals(Remote.str(b, "scope"));
+    }
+
+    /** Your tier as set by the owner, or null. */
+    public static String tierOverride() { return tierOverride; }
+
+    /** The owner reset your tier: it isn't shown to anyone. */
+    public static boolean tierHidden() { return tierHidden; }
+
+    private static String seenKey(String kind, String id) { return kind + ":" + id; }
+
+    private static boolean seenBefore(String key) {
+        if (shown.contains(key)) return true;
+        String saved = Prefs.Updates.HUB_SEEN.get();
+        for (String s : saved.split(",")) if (s.equals(key)) { shown.add(key); return true; }
+        return false;
+    }
+
+    private static void markSeen(String key) {
+        shown.add(key);
+        List<String> keep = new ArrayList<>(List.of(Prefs.Updates.HUB_SEEN.get().split(",")));
+        keep.removeIf(String::isBlank);
+        keep.add(key);
+        while (keep.size() > 40) keep.remove(0);
+        Prefs.Updates.HUB_SEEN.set(String.join(",", keep));
+        Settings.save();
+    }
+
+    private static MutableComponent tag() { return Component.literal("\u00a75[Vantage] "); }
+
+    private static MutableComponent button(String label, int color, String command, String hover) {
+        return Component.literal("[" + label + "]").withStyle(Style.EMPTY.withColor(color).withBold(true)
+                .withClickEvent(new ClickEvent.RunCommand(command))
+                .withHoverEvent(new HoverEvent.ShowText(Component.literal(hover))));
+    }
+
+    /** Game thread. */
+    private static void receive(JsonObject m) {
+        String k = Remote.str(m, "k");
+        if (k == null) return;
+        switch (k) {
+            case "dm" -> {
+                String from = Remote.str(m, "from");
+                replyTo = Remote.str(m, "fu");
+                replyName = from;
+                Mc.chat(tag().append(Component.literal("\u00a7d" + from + (m.has("staff") ? " \u00a77(Vantage staff)" : "") + " \u00a77\u2192 you: \u00a7f"
+                        + Remote.str(m, "text") + " ")).append(Component.literal("[Reply]").withStyle(Style.EMPTY.withColor(0x55FFFF).withBold(true)
+                        .withClickEvent(new ClickEvent.SuggestCommand("/vantage r "))
+                        .withHoverEvent(new HoverEvent.ShowText(Component.literal("Reply with /vantage r <message>"))))));
+            }
+            case "sys" -> Mc.chat(tag().append(Component.literal("\u00a7f" + Remote.str(m, "text"))));
+            case "bc" -> {
+                String id = Remote.str(m, "id");
+                if (id == null || seenBefore(seenKey("bc", id)) || !Prefs.Updates.ANNOUNCEMENTS.on()) return;
+                if (Minecraft.getInstance().player == null) return; // shown at the next check-in in a world
+                markSeen(seenKey("bc", id));
+                String text = Remote.str(m, "text");
+                Mc.chat(Component.literal("\u00a75[Vantage] \u00a7d\u00a7lNews\u00a7r\u00a7f " + text));
+                if ("screen".equals(Remote.str(m, "style")))
+                    Mc.title(Component.literal("Vantage").withStyle(st -> st.withColor(0x22C3E6).withBold(true)), Component.literal(text));
+            }
+            case "push" -> {
+                String id = Remote.str(m, "id");
+                if (id == null || seenBefore(seenKey("push", id))) return;
+                if (Minecraft.getInstance().player == null) return;
+                markSeen(seenKey("push", id));
+                pushes.put(id, m);
+                int n = m.get("settings") instanceof JsonObject s ? s.size() : 0;
+                Mc.chat(tag().append(Component.literal("\u00a7f" + Remote.str(m, "from") + " from the Vantage team sent you \u00a7b"
+                        + Remote.str(m, "label") + "\u00a7f (" + n + " settings). "))
+                        .append(button("Apply", 0x55FF55, "/vantage hub apply " + id, "Use these settings. Your old ones are saved so you can undo."))
+                        .append(Component.literal(" "))
+                        .append(button("No thanks", 0xAAAAAA, "/vantage hub ignore " + id, "Keep your own settings")));
+            }
+            case "spec" -> {
+                String id = Remote.str(m, "id");
+                if (id == null) return;
+                specId = id;
+                specBy = Remote.str(m, "from");
+                specOn = false;
+                specUntil = System.currentTimeMillis() + 5 * 60_000L;
+                Mc.chat(tag().append(Component.literal("\u00a7f" + specBy + " (Vantage staff) asks to see your live stats for a few minutes "
+                        + "(health, armour, held item, FPS, ping, CPS and your current fight). Nothing else is shared. "))
+                        .append(button("Allow", 0x55FF55, "/vantage hub allow " + id, "Share for up to 5 minutes. /vantage hub stop ends it."))
+                        .append(Component.literal(" "))
+                        .append(button("Deny", 0xFF5555, "/vantage hub deny " + id, "Don't share")));
+            }
+            default -> { }
+        }
+    }
+
+    /** /vantage hub apply|ignore|allow|deny|stop <id>. */
+    public static String command(String what, String id) {
+        switch (what) {
+            case "apply" -> {
+                JsonObject m = pushes.remove(id);
+                if (m == null || !(m.get("settings") instanceof JsonObject s)) return "That push is gone.";
+                return "Applied " + applySettings(s) + " settings. /vantage hub undo puts yours back.";
+            }
+            case "ignore" -> { pushes.remove(id); return "Kept your own settings."; }
+            case "undo" -> { return undoPush(); }
+            case "allow" -> {
+                if (!id.equals(specId)) return "That request ended.";
+                specOn = true;
+                specSent = 0;
+                return "Sharing your live stats with " + specBy + " for up to 5 minutes. /vantage hub stop ends it.";
+            }
+            case "deny", "stop" -> {
+                String sid = specId;
+                boolean was = specOn;
+                specOn = false;
+                specId = null;
+                if (sid != null) {
+                    JsonObject b = new JsonObject();
+                    b.addProperty("id", sid);
+                    b.addProperty("deny", true);
+                    call("/spectate/push", null, b, null);
+                }
+                return was ? "Stopped sharing." : "Said no.";
+            }
+            default -> { return "Unknown."; }
+        }
+    }
+
+    private static JsonObject undo;
+
+    /** Applies pushed settings (only values each setting accepts), keeping your old ones for undo. Game thread. */
+    public static int applySettings(JsonObject s) {
+        JsonObject before = new JsonObject();
+        int n = 0;
+        for (Option<?> o : Settings.all()) {
+            if (!s.has(o.id) || o == Prefs.Updates.AUTO_UPDATE || o == Prefs.Updates.MOD_MODE || o.id.startsWith("staff.")) continue;
+            before.add(o.id, o.toJson());
+            try {
+                o.fromJson(s.get(o.id));
+                n++;
+            } catch (Throwable t) {
+                o.fromJson(before.get(o.id));
+            }
+        }
+        undo = before;
+        Settings.markDirty();
+        Settings.save();
+        return n;
+    }
+
+    private static String undoPush() {
+        if (undo == null) return "Nothing to undo.";
+        for (Option<?> o : Settings.all()) if (undo.has(o.id)) try { o.fromJson(undo.get(o.id)); } catch (Throwable ignored) {}
+        undo = null;
+        Settings.markDirty();
+        Settings.save();
+        return "Your settings are back.";
+    }
+
+    // ------------------------------------------------------------------ every tick
+
+    public static void tick(Minecraft mc) {
+        long now = System.currentTimeMillis();
+        // staff chat: every 5 seconds while the chat tab is open, every 20 with live staff chat on
+        if (can("chat")) {
+            boolean open = chatOpen && Mc.screen() instanceof vantage.ui.MenuScreen;
+            long gap = open ? 5_000 : Prefs.Updates.STAFF_CHAT.on() ? 20_000 : -1;
+            boolean news = chatLatest > chatSeen && chatSeen >= 0;
+            if ((gap > 0 && now - lastChatPoll > gap) || (news && now - lastChatPoll > 5_000) || chatSeen < 0 && now - lastChatPoll > 60_000) {
+                lastChatPoll = now;
+                pollChat();
+            }
+        }
+        // live view: send your stats every 3 seconds while you allow it
+        if (specOn && specId != null) {
+            if (now > specUntil) { specOn = false; specId = null; Mc.chat(tag().append("\u00a77Stopped sharing your live stats.")); }
+            else if (now - specSent > 3_000 && mc.player != null) {
+                specSent = now;
+                JsonObject b = new JsonObject();
+                b.addProperty("id", specId);
+                b.add("data", LiveStats.snapshot(mc));
+                call("/spectate/push", null, b, r -> { if (r.has("stop") && specOn) { specOn = false; specId = null; } });
+            }
+        }
+    }
+
+    private static volatile boolean polling;
+
+    private static void pollChat() {
+        if (polling) return;
+        polling = true;
+        JsonObject a = new JsonObject();
+        a.addProperty("since", Math.max(0, chatSeen));
+        staff("chat_read", a, r -> {
+            polling = false;
+            if (!(r.get("lines") instanceof JsonArray lines)) return;
+            boolean first = chatSeen < 0;
+            String me = Minecraft.getInstance().getUser().getName();
+            for (JsonElement e : lines) {
+                if (!(e instanceof JsonObject o)) continue;
+                long id = o.get("id").getAsLong();
+                if (id <= chatSeen) continue;
+                chatSeen = id;
+                synchronized (chatLines) {
+                    chatLines.add(o);
+                    while (chatLines.size() > 100) chatLines.remove(0);
+                }
+                if (!first && !me.equalsIgnoreCase(Remote.str(o, "n")) && Prefs.Updates.STAFF_CHAT.on())
+                    Mc.chat(Component.literal("\u00a7c[Staff] \u00a7f" + Remote.str(o, "n") + "\u00a77: \u00a7f" + Remote.str(o, "text")));
+            }
+            if (chatSeen < 0) chatSeen = 0;
+            if (Mc.screen() instanceof vantage.ui.MenuScreen ms) ms.requestRebuild();
+        });
+    }
+
+    public static List<JsonObject> chatLines() {
+        synchronized (chatLines) { return List.copyOf(chatLines); }
+    }
+
+    /** Sends a staff chat line. */
+    public static void sendChat(String text, Consumer<String> done) {
+        JsonObject a = new JsonObject();
+        a.addProperty("text", text);
+        staff("chat_send", a, r -> {
+            lastChatPoll = 0;
+            pollChat();
+            if (done != null) done.accept(r.has("error") ? r.get("error").getAsString() : null);
+        });
+    }
+
+    /** /vantage r: answers the last staff member who messaged you. */
+    public static void reply(String text, Consumer<String> done) {
+        if (replyTo == null) { done.accept("Nobody from the Vantage team has messaged you this session."); return; }
+        JsonObject a = new JsonObject();
+        a.addProperty("to", replyTo);
+        a.addProperty("text", text);
+        String to = replyName;
+        call("/reply", null, a, r -> done.accept(r.has("error") ? "Couldn't send: " + r.get("error").getAsString() : "To " + to + ": " + text));
+    }
+
+    /** Sends a report (cheat, bug, player) or feedback. */
+    public static void report(String kind, String target, String text, Consumer<String> done) {
+        if (blockedOnline()) { done.accept("You're blocked from Vantage's online features."); return; }
+        JsonObject a = new JsonObject();
+        a.addProperty("kind", kind);
+        if (target != null) a.addProperty("target", target);
+        a.addProperty("text", text);
+        a.addProperty("v", Vantage.VERSION);
+        a.addProperty("mc", Updater.mcBuild());
+        var sd = Minecraft.getInstance().getCurrentServer();
+        if (sd != null && ("cheat".equals(kind) || "player".equals(kind))) a.addProperty("server", sd.ip);
+        call("/report", null, a, r -> done.accept(r.has("error") ? "Couldn't send: " + r.get("error").getAsString()
+                : "feedback".equals(kind) ? "Thanks! Your feedback went to the Vantage team." : "Thanks! Vantage staff will look at it."));
+    }
+
+    // ------------------------------------------------------------------ crash reports
+
+    /**
+     * Sends the newest crash report that mentions Vantage, once, at start-up, if you allow it (Settings). Only the
+     * description and the stack trace go, with your user folder taken out.
+     */
+    public static void sendCrashReports() {
+        if (!Prefs.Updates.CRASH_REPORTS.on()) return;
+        Thread t = new Thread(() -> {
+            try {
+                Thread.sleep(30_000);
+                java.nio.file.Path dir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("crash-reports");
+                if (!java.nio.file.Files.isDirectory(dir) || base() == null) return;
+                java.nio.file.Path newest = null;
+                try (var files = java.nio.file.Files.list(dir)) {
+                    for (java.nio.file.Path p : (Iterable<java.nio.file.Path>) files::iterator) {
+                        if (!p.getFileName().toString().endsWith(".txt")) continue;
+                        if (newest == null || java.nio.file.Files.getLastModifiedTime(p).compareTo(java.nio.file.Files.getLastModifiedTime(newest)) > 0) newest = p;
+                    }
+                }
+                if (newest == null) return;
+                String name = newest.getFileName().toString();
+                if (name.equals(Prefs.Updates.CRASH_SENT.get())) return;
+                long age = System.currentTimeMillis() - java.nio.file.Files.getLastModifiedTime(newest).toMillis();
+                String all = java.nio.file.Files.readString(newest);
+                Minecraft.getInstance().execute(() -> { Prefs.Updates.CRASH_SENT.set(name); Settings.save(); });
+                if (age > 7 * 86_400_000L || !all.contains("vantage")) return;
+                StringBuilder out = new StringBuilder();
+                boolean in = false;
+                int lines = 0;
+                for (String line : all.split("\n")) {
+                    if (line.startsWith("Description:")) in = true;
+                    if (in && line.startsWith("A detailed walkthrough")) break;
+                    if (in) { out.append(line).append('\n'); if (++lines > 80) break; }
+                }
+                String home = System.getProperty("user.home");
+                String text = out.toString();
+                if (home != null && !home.isBlank()) text = text.replace(home, "~");
+                text = text.replace(Minecraft.getInstance().getUser().getName(), "<you>");
+                JsonObject b = new JsonObject();
+                b.addProperty("text", text);
+                b.addProperty("v", Vantage.VERSION);
+                b.addProperty("mc", Updater.mcBuild());
+                post(base() + "/crash", b);
+            } catch (Throwable e) {
+                Vantage.LOG.debug("couldn't send the crash report", e);
+            }
+        }, "Vantage crash report");
+        t.setDaemon(true);
+        t.start();
+    }
+}

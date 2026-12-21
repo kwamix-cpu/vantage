@@ -139,4 +139,42 @@ public final class GitHubFiles {
         if (res.statusCode() != 204) throw new IllegalStateException("GitHub said " + res.statusCode());
         Vantage.LOG.info("Started the release workflow on {}", Updater.REPO);
     }
+
+    /** One change to a file on main: its commit, parent commit, message, author and time. */
+    public record Change(String sha, String parent, String message, String author, String date) {}
+
+    /** The last changes to a file on main (newest first). Public repo: works without a token, faster with one. */
+    public static java.util.List<Change> history(String path, int n) throws Exception {
+        String t = token();
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("https://api.github.com/repos/" + Updater.REPO + "/commits?sha=main&per_page=" + n + "&path="
+                        + java.net.URLEncoder.encode(path, StandardCharsets.UTF_8))).timeout(Duration.ofSeconds(20))
+                .header("Accept", "application/vnd.github+json").header("X-GitHub-Api-Version", "2022-11-28").header("User-Agent", "Vantage");
+        if (t != null) b.header("Authorization", "Bearer " + t);
+        HttpResponse<String> res = http().send(b.GET().build(), HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() != 200) throw new IllegalStateException("GitHub said " + res.statusCode());
+        java.util.List<Change> out = new java.util.ArrayList<>();
+        for (JsonElement e : JsonParser.parseString(res.body()).getAsJsonArray()) {
+            JsonObject c = e.getAsJsonObject();
+            JsonObject commit = c.getAsJsonObject("commit");
+            String parent = c.getAsJsonArray("parents").isEmpty() ? null : c.getAsJsonArray("parents").get(0).getAsJsonObject().get("sha").getAsString();
+            String author = c.get("author") instanceof JsonObject a && a.has("login") ? a.get("login").getAsString()
+                    : commit.getAsJsonObject("author").get("name").getAsString();
+            out.add(new Change(c.get("sha").getAsString(), parent, commit.get("message").getAsString().split("\n")[0], author,
+                    commit.getAsJsonObject("author").get("date").getAsString()));
+        }
+        return out;
+    }
+
+    /** A file's text at a commit, or null when it didn't exist there. */
+    public static String textAt(String path, String ref) throws Exception {
+        String t = token();
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(API + path + "?ref=" + ref)).timeout(Duration.ofSeconds(20))
+                .header("Accept", "application/vnd.github+json").header("X-GitHub-Api-Version", "2022-11-28").header("User-Agent", "Vantage");
+        if (t != null) b.header("Authorization", "Bearer " + t);
+        HttpResponse<String> res = http().send(b.GET().build(), HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() == 404) return null;
+        if (res.statusCode() != 200) throw new IllegalStateException("GitHub said " + res.statusCode());
+        JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
+        return new String(Base64.getMimeDecoder().decode(o.get("content").getAsString()), StandardCharsets.UTF_8);
+    }
 }

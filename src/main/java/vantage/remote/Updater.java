@@ -118,6 +118,19 @@ public final class Updater {
         }
     }
 
+    private static final String ALL_RELEASES = "https://api.github.com/repos/" + REPO + "/releases?per_page=10";
+
+    /**
+     * Who may turn on beta updates: the owner, managers, devs and testers in roles.json, and anyone the owner lists
+     * under "betas" in client.json.
+     */
+    public static boolean betaAllowed() {
+        vantage.badge.Roles.Role r = vantage.badge.Roles.mine();
+        if (r == vantage.badge.Roles.Role.OWNER || r == vantage.badge.Roles.Role.MANAGER || r == vantage.badge.Roles.Role.DEV
+                || r == vantage.badge.Roles.Role.TESTER) return true;
+        return Remote.listed("betas", net.minecraft.client.Minecraft.getInstance().getUser().getName());
+    }
+
     private static void check(boolean manual) {
         int mode = Prefs.Updates.AUTO_UPDATE.i(); // 0 install, 1 tell me, 2 off
         if (!manual && mode == 2) return;
@@ -133,14 +146,25 @@ public final class Updater {
             state = State.CHECKING;
             HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
                     .followRedirects(HttpClient.Redirect.NORMAL).build();
-            HttpResponse<String> res = http.send(HttpRequest.newBuilder(URI.create(LATEST)).timeout(Duration.ofSeconds(15))
+            boolean beta = Prefs.Updates.BETA_CHANNEL.on() && betaAllowed();
+            HttpResponse<String> res = http.send(HttpRequest.newBuilder(URI.create(beta ? ALL_RELEASES : LATEST)).timeout(Duration.ofSeconds(15))
                     .header("User-Agent", "Vantage").header("Accept", "application/vnd.github+json").GET().build(),
                     HttpResponse.BodyHandlers.ofString());
             if (res.statusCode() == 404) { state = State.UP_TO_DATE; return; } // no releases yet
             if (res.statusCode() != 200) throw new IllegalStateException("GitHub said " + res.statusCode());
-            JsonObject rel = JsonParser.parseString(res.body()).getAsJsonObject();
-            if (rel.has("draft") && rel.get("draft").getAsBoolean()) { state = State.UP_TO_DATE; return; }
-            if (rel.has("prerelease") && rel.get("prerelease").getAsBoolean()) { state = State.UP_TO_DATE; return; }
+            JsonObject rel = null;
+            JsonElement got = JsonParser.parseString(res.body());
+            if (got.isJsonArray()) {
+                // the beta channel: the newest release or beta that isn't a draft
+                for (JsonElement e : got.getAsJsonArray()) {
+                    if (e.isJsonObject() && !(e.getAsJsonObject().has("draft") && e.getAsJsonObject().get("draft").getAsBoolean())) { rel = e.getAsJsonObject(); break; }
+                }
+                if (rel == null) { state = State.UP_TO_DATE; return; }
+            } else {
+                rel = got.getAsJsonObject();
+                if (rel.has("draft") && rel.get("draft").getAsBoolean()) { state = State.UP_TO_DATE; return; }
+                if (rel.has("prerelease") && rel.get("prerelease").getAsBoolean()) { state = State.UP_TO_DATE; return; }
+            }
 
             // the jar built for this Minecraft version: vantage-1.3.6+26.2.jar
             String mc = mcBuild();

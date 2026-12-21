@@ -82,6 +82,7 @@ public class Vantage implements ModInitializer {
         vantage.badge.Roles.init();
         vantage.remote.Remote.init();
         vantage.remote.Updater.init();
+        vantage.remote.Hub.sendCrashReports();
 
         ClientTickEvents.END_CLIENT_TICK.register(Vantage::tick);
         // Before your player reads its input: toggle sprint / sneak (only when you turn them on).
@@ -189,7 +190,14 @@ public class Vantage implements ModInitializer {
         LOG.info("Vantage {} by KwamiX loaded", VERSION);
     }
 
-    public static void requestMenu() { schedule(Pending.MENU); }
+    public static void requestMenu() {
+        if (vantage.remote.Hub.blockedAll()) {
+            var b = vantage.remote.Hub.ban();
+            say(Minecraft.getInstance(), "The Vantage team blocked you from Vantage" + (b != null && b.has("reason") && !b.get("reason").getAsString().isBlank() ? ": " + b.get("reason").getAsString() : "."));
+            return;
+        }
+        schedule(Pending.MENU);
+    }
 
     public static void requestEditor() { schedule(Pending.EDITOR); }
 
@@ -236,6 +244,7 @@ public class Vantage implements ModInitializer {
         try {
             vantage.remote.Remote.tick(mc);
             vantage.remote.Updater.tick(mc);
+            vantage.remote.Hub.tick(mc);
         } catch (Throwable t) {
             LOG.debug("remote config tick failed", t);
         }
