@@ -34,8 +34,8 @@ public final class TitleMenuScreen extends VScreen {
     }
 
     private final List<Button> buttons = new ArrayList<>();
-    private final float[] hover = new float[8];
-    private Button vanilla;
+    private final float[] hover = new float[9];
+    private Button vanilla, account;
     private long openedAt;
 
     public TitleMenuScreen() { super(Component.literal("Vantage")); }
@@ -64,6 +64,8 @@ public final class TitleMenuScreen extends VScreen {
                 openingVanilla = false;
             }
         }, width - 96, height - 28, 88, 20);
+        int aw = Math.min(170, Theme.width(Minecraft.getInstance().font, You.name()) + 34);
+        account = new Button("", false, () -> Mc.setScreen(MenuScreen.accounts(this)), width - aw - 8, 8, aw, 22);
     }
 
     private int left() { return Math.max(30, width / 10); }
@@ -95,6 +97,10 @@ public final class TitleMenuScreen extends VScreen {
 
         for (int i = 0; i < buttons.size(); i++) drawButton(g, font, buttons.get(i), i, mx, my);
         drawButton(g, font, vanilla, hover.length - 1, mx, my);
+        // who you're playing as: click to switch
+        drawButton(g, font, account, hover.length - 2, mx, my);
+        You.face(g, font, account.x() + 5, account.y() + 5, 12);
+        Theme.text(g, font, Theme.fit(font, You.name(), account.w() - 30), account.x() + 23, account.y() + 7, Theme.TEXT);
 
         String info = "Minecraft " + Mc.minecraftVersion() + "  |  Vantage " + Vantage.VERSION.split("\\+")[0];
         Theme.text(g, font, info, 8, height - 14, 0xA0FFFFFF);
@@ -119,6 +125,7 @@ public final class TitleMenuScreen extends VScreen {
     protected boolean onClick(double mx, double my, int button, boolean doubled) {
         if (button != 0) return false;
         for (Button b : buttons) if (b.over(mx, my)) { Widget.clickSound(); b.action().run(); return true; }
+        if (account != null && account.over(mx, my)) { Widget.clickSound(); account.action().run(); return true; }
         if (vanilla != null && vanilla.over(mx, my)) { Widget.clickSound(); vanilla.action().run(); return true; }
         return false;
     }
