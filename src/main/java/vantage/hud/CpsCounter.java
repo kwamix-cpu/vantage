@@ -9,10 +9,10 @@ import vantage.config.IntOption;
 import vantage.ui.Theme;
 import vantage.compat.Gfx;
 
-/** Attack clicks per second, and (1.3.14) right clicks too if you like. */
+/** Attack clicks per second, and (1.3.13) right clicks too if you like. */
 public final class CpsCounter extends HudModule {
     final BoolOption onlyFights = own(new BoolOption("hud.cps.fights", "Only during fights", "Hide when you're not fighting", false));
-    // 1.3.14
+    // 1.3.13
     final ChoiceOption buttons = own(new ChoiceOption("hud.cps.buttons", "Clicks counted", "Which mouse buttons to count", 0, "Left", "Left and right", "Right"));
     final ChoiceOption format = own(new ChoiceOption("hud.cps.format", "Format", "How it's written", 0, "CPS 9", "9 CPS", "9"));
     final BoolOption colourBy = own(new BoolOption("hud.cps.colourBy", "Colour by speed", "Yellow from the high mark, red above the limit you set", false));

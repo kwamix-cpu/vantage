@@ -15,7 +15,7 @@ public final class PotionEffects extends HudModule {
     final BoolOption bars = own(new BoolOption("hud.effects.bars", "Time bars", "A bar under each effect that empties as it runs out", true));
     final BoolOption blink = own(new BoolOption("hud.effects.blink", "Warn when ending", "The time turns red and blinks in an effect's last 10 seconds", true));
 
-    // 1.3.14
+    // 1.3.13
     final BoolOption showLevel = own(new BoolOption("hud.effects.level", "Show level", "The II, III after the name", true));
     final BoolOption showTime = own(new BoolOption("hud.effects.time", "Show time left", "The time on the right", true));
     final BoolOption effectColours = own(new BoolOption("hud.effects.colours", "Effect colours", "Colour the names by effect (off: plain text)", false));

@@ -80,7 +80,7 @@ public class Vantage implements ModInitializer {
         openKey = Binds.add("Open Vantage", "Opens this menu", 260); // Insert
         crosshairKey = Binds.add("Toggle custom crosshair", "Turns Vantage's crosshair on or off", -1); // unbound until you pick a key
         recordKey = Binds.add("Start / stop recording", "Records the game to an MP4, or stops recording", 298); // F9
-        // 1.3.14
+        // 1.3.13
         editHudKey = Binds.add("Edit HUD layout", "Opens the editor to move and resize HUD elements", -1);
         hideHudKey = Binds.add("Hide Vantage HUD", "Hides every Vantage HUD element until you press it again", -1);
         aimHudKey = Binds.add("Toggle Aim HUD", "Turns the pitch readout under your crosshair on or off", -1);

@@ -20,7 +20,7 @@ public final class HitMap extends HudModule {
     final BoolOption crosshair = own(new BoolOption("hud.hitmap.cross", "Live crosshair", "Show where your crosshair is on their box right now", true));
     final BoolOption fade = own(new BoolOption("hud.hitmap.fade", "Fade old dots", "Older swings fade out", true));
     final BoolOption stats = own(new BoolOption("hud.hitmap.stats", "Hit rate", "Hits out of every swing this fight (the last fight between fights)", true));
-    // 1.3.14
+    // 1.3.13
     final IntOption dotSize = own(new IntOption("hud.hitmap.dotSize", "Dot size", "How big each dot is", 2, 1, 4, 1, v -> v + " px"));
     final vantage.config.ColorOption hitColor = own(new vantage.config.ColorOption("hud.hitmap.hitColor", "Hit colour", "The colour of swings that hit", Theme.GOOD, false));
     final vantage.config.ColorOption missColor = own(new vantage.config.ColorOption("hud.hitmap.missColor", "Miss colour", "The colour of swings that missed", Theme.BAD, false));

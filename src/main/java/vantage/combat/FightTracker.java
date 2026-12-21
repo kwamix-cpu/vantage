@@ -448,7 +448,7 @@ public final class FightTracker {
 
     /**
      * How long after your last hit on them a death of theirs is your kill, and how long after their last hit on you a
-     * death of yours is a loss to them (1.3.14). The result is about the player you're fighting: you killed them (WIN),
+     * death of yours is a loss to them (1.3.13). The result is about the player you're fighting: you killed them (WIN),
      * you died to them (LOSS), or neither happened (ENDED). A death to someone or something else isn't a result.
      */
     static final long CREDIT_MS = 15000;
@@ -533,7 +533,7 @@ public final class FightTracker {
         // your health jumped back up to full as you were teleported: you respawned
         if (youJumped && prevTickHealth >= 0 && prevTickHealth <= 8 && lastHealth >= prevTickHealth + 8 && youRecentlyHurt) return FightRecord.LOSS;
         if (youJumped && (oppGone || oppJumped) && (youRecentlyHurt || themRecentlyHit)) {
-            // both moved at once (round over): the one who was lower on health lost (1.3.14), and when that can't be
+            // both moved at once (round over): the one who was lower on health lost (1.3.13), and when that can't be
             // told, whoever took the last hit. Before, a trade where you landed the last hit but died read as a win
             float mine = prevTickHealth >= 0 ? prevTickHealth : lastHealth;
             float theirs = oppSeenAlive ? (prevOppHp >= 0 ? prevOppHp : oppHp) : -1;
@@ -1052,7 +1052,7 @@ public final class FightTracker {
                 + (r.dmgHits > 0 ? String.format(" \u00a78\u00b7 \u00a77dmg \u00a7f%.1f\u00a77/\u00a7c%.1f \u2764", r.damageDealt / 2.0, r.damageTaken / 2.0) : "")
                 + " \u00a78\u00b7 \u00a77" + Theme.clock(r.durationMs);
         Mc.chat(Component.literal(line));
-        // the fight's own results, graded F to S (1.3.14)
+        // the fight's own results, graded F to S (1.3.13)
         try {
             vantage.coach.Profile.FightGrades g = vantage.coach.Profile.fightGrades(r);
             if (!g.empty() && g.overall() >= 0) {

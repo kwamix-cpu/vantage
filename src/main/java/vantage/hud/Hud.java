@@ -28,9 +28,9 @@ public final class Hud {
     public static final ArmorStatus ARMOR = new ArmorStatus();
     public static final PotionEffects EFFECTS = new PotionEffects();
     public static final FpsPing FPS = new FpsPing();
-    /** 1.3.14: ping on its own (it was part of FPS). */
+    /** 1.3.13: ping on its own (it was part of FPS). */
     public static final PingHud PING = new PingHud();
-    /** 1.3.14: Aim HUD, the pitch under the crosshair. */
+    /** 1.3.13: Aim HUD, the pitch under the crosshair. */
     public static final PitchHud PITCH = new PitchHud();
     // 1.3.3-beta.22: info elements (ideas from EvergreenHUD and PolySprint)
     public static final Coordinates COORDS = new Coordinates();
@@ -60,7 +60,7 @@ public final class Hud {
     public static void init() {}
 
     /**
-     * Runs once after the settings load. Before 1.3.14 FPS and ping were one element with a "Show" choice:
+     * Runs once after the settings load. Before 1.3.13 FPS and ping were one element with a "Show" choice:
      * whoever showed ping gets the new Ping element, in the same place when it was ping only.
      */
     public static void migrate() {

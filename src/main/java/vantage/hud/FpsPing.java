@@ -9,11 +9,11 @@ import vantage.compat.Gfx;
 import vantage.compat.Mc;
 
 /**
- * Frames per second, coloured by how good they are. Ping was part of it before 1.3.14 and is its own
+ * Frames per second, coloured by how good they are. Ping was part of it before 1.3.13 and is its own
  * element now ({@link PingHud}); {@link #show} only stays so old settings can be moved over once.
  */
 public final class FpsPing extends HudModule {
-    /** Before 1.3.14: "FPS and ping", "FPS only", "Ping only". Read once by {@link Hud#migrate()}, never shown. */
+    /** Before 1.3.13: "FPS and ping", "FPS only", "Ping only". Read once by {@link Hud#migrate()}, never shown. */
     final ChoiceOption show = new ChoiceOption("hud.fps.show", "Show", "Which numbers to show", 0, "FPS and ping", "FPS only", "Ping only");
     final ChoiceOption format = own(new ChoiceOption("hud.fps.format", "Format", "How the number is written", 0, "FPS 240", "240 FPS", "240"));
     final BoolOption colourBy = own(new BoolOption("hud.fps.colourBy", "Colour by FPS", "Green when it's high, yellow and red when it drops (off: the element's colour)", true));

@@ -666,7 +666,7 @@ public final class Profile {
     }
 
     /**
-     * A single skill's score as a letter grade, F to S (1.3.14). The overall Skill tier stays a PvP tier (LT5 to HT1);
+     * A single skill's score as a letter grade, F to S (1.3.13). The overall Skill tier stays a PvP tier (LT5 to HT1);
      * each skill under it, and each fight's own results, are graded F to S like a regular tier list.
      */
     public static String grade(int score) { return letter(score); }
@@ -762,7 +762,7 @@ public final class Profile {
     }
 
     /**
-     * One fight's results, graded (1.3.14): its kit's skills that this fight had enough of to judge, each with its own
+     * One fight's results, graded (1.3.13): its kit's skills that this fight had enough of to judge, each with its own
      * score, in the order the Profile shows them. {@code skills[i]} goes with {@code scores[i]}; {@code overall} is
      * the fight's grade (the mean), or -1 when nothing could be graded.
      */

@@ -5,7 +5,7 @@ import net.minecraft.client.KeyMapping;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Every keybind Vantage has, in the order the Keybinds menu lists them (1.3.14). */
+/** Every keybind Vantage has, in the order the Keybinds menu lists them (1.3.13). */
 public final class Binds {
     private Binds() {}
 

@@ -14,7 +14,7 @@ public final class Coordinates extends HudModule {
     final BoolOption facing = own(new BoolOption("hud.coords.facing", "Facing", "The direction you look, like \"North (-Z)\"", true));
     final BoolOption biome = own(new BoolOption("hud.coords.biome", "Biome", "The biome you stand in", false));
 
-    // 1.3.14
+    // 1.3.13
     final ChoiceOption layout = own(new ChoiceOption("hud.coords.layout", "Layout", "One axis per line, or all on one line", 0, "Lines", "One line"));
     final BoolOption axisLabels = own(new BoolOption("hud.coords.axis", "Axis letters", "The X, Y and Z in front of the numbers", true));
     final BoolOption angles = own(new BoolOption("hud.coords.angles", "Yaw and pitch", "Which way you look, in degrees", false));

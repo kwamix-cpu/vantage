@@ -415,7 +415,7 @@ public final class ProfilePage extends Page {
         return step == 2 ? base : Theme.mix(base, Theme.DIM, step == 1 ? 0.2f : 0.4f);
     }
 
-    /** A letter grade's colour (1.3.14): F red, D orange, C amber, B soft green, A green, S cyan; grey for none. */
+    /** A letter grade's colour (1.3.13): F red, D orange, C amber, B soft green, A green, S cyan; grey for none. */
     public static int letterColor(int score) {
         return switch (Profile.letterIndex(score)) {
             case 0 -> Theme.BAD;

@@ -9,7 +9,7 @@ import vantage.ui.Theme;
  * The width follows a template of the longest value, so the panel doesn't twitch as numbers change.
  */
 abstract class InfoLine extends HudModule {
-    // 1.3.14: the same three text settings on every one-line element
+    // 1.3.13: the same three text settings on every one-line element
     final vantage.config.BoolOption showLabel;
     final vantage.config.ChoiceOption labelCase;
     final vantage.config.ChoiceOption brackets;

@@ -43,7 +43,7 @@ public final class Updater {
 
     public static final String REPO = "kwamix-cpu/vantage"; // its name (matched without case, in case it changes again)
     private static final String LATEST = "https://api.github.com/repos/" + REPO + "/releases/latest";
-    /** How often to look for a new release while the game is open (1.3.14: every 30 minutes, was 6 hours). */
+    /** How often to look for a new release while the game is open (1.3.13: every 30 minutes, was 6 hours). */
     private static final long EVERY_MINUTES = 30;
 
     public enum State { IDLE, CHECKING, UP_TO_DATE, AVAILABLE, DOWNLOADING, READY, FAILED, UNSUPPORTED }
@@ -239,7 +239,7 @@ public final class Updater {
     private static boolean wasInWorld;
 
     /**
-     * Called every tick: shows an update message once you're in a world, and (1.3.14) says it again each time you
+     * Called every tick: shows an update message once you're in a world, and (1.3.13) says it again each time you
      * join a world or server while an update waits for a restart, so nobody misses it.
      */
     public static void tick(Minecraft mc) {

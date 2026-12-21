@@ -13,7 +13,7 @@ public final class HitIndicator extends HudModule {
     final BoolOption showTier = own(new BoolOption("hud.hit.tier", "Show hit tier", "3-BLOCK CRIT, SPRINT, ...", true));
     final IntOption duration = own(new IntOption("hud.hit.duration", "Shown for", "How long the pill stays after a hit", 1200, 300, 5000, 100, v -> String.format("%.1f s", v / 1000.0)));
     final BoolOption bar = own(new BoolOption("hud.hit.bar", "Colour bar", "A strip in the tier colour on the left", true));
-    // 1.3.14
+    // 1.3.13
     final BoolOption fadeOut = own(new BoolOption("hud.hit.fade", "Fade out", "Fade away at the end instead of vanishing", true));
     final BoolOption tierColours = own(new BoolOption("hud.hit.tierColours", "Tier colours", "Colour the text by how good the hit was (off: the element's colour)", true));
     final vantage.config.IntOption decimals = own(new vantage.config.IntOption("hud.hit.decimals", "Reach decimals", "How exact the reach is", 2, 0, 3, 1, String::valueOf));
