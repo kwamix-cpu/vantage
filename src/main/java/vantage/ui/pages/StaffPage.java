@@ -749,7 +749,10 @@ public final class StaffPage extends Page {
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
         a.card("Give a cosmetic", "exclusive menu themes and crosshair colours");
-        a.add(new Widgets.Chips(items, () -> cosItem, i -> { cosItem = i; s.requestRebuild(); }));
+        String[] names = new String[items.length];
+        for (int i = 0; i < items.length; i++) names[i] = cosmeticName(items[i]);
+        if (cosItem >= items.length) cosItem = 0;
+        a.add(new Widgets.Chips(names, () -> cosItem, i -> { cosItem = i; s.requestRebuild(); }));
         a.add(new Widgets.TextBox("staff.cosName", "Player name", () -> cosName, v -> cosName = v.trim(), 16, Theme.Icon.PEOPLE));
         a.row(new Widgets.Button(() -> "Give", Theme.Icon.SHIELD, true, () -> !cosName.isEmpty(), () -> {
                     JsonObject m = client.get("cosmetics") instanceof JsonObject x ? x : new JsonObject();
@@ -761,24 +764,25 @@ public final class StaffPage extends Page {
                     m.add(cosName, have);
                     client.add("cosmetics", m);
                     clientChanged = true;
-                    s.toast(cosName + " gets " + items[cosItem] + " (not saved yet).");
+                    s.toast(cosName + " gets " + cosmeticName(items[cosItem]) + " (not saved yet).");
                     s.requestRebuild();
                 }));
         a.add(new Widgets.Note(() -> "They pick it on the Appearance page (themes) or the Crosshair page (colours). You always have every cosmetic."));
         if (client.get("cosmetics") instanceof JsonObject m) {
             for (var e : m.entrySet()) {
                 String name = e.getKey();
-                a.add(new Widgets.ActionRow(name, e.getValue().toString().replace("\"", ""), "Take all", false, () -> { m.remove(name); clientChanged = true; s.requestRebuild(); }));
+                a.add(new Widgets.ActionRow(name, cosmeticNames(e.getValue()), "Take all", false, () -> { m.remove(name); clientChanged = true; s.requestRebuild(); }));
             }
         }
         a.end();
 
         b.card("Giveaway", "unlock a cosmetic for everyone");
         JsonObject g = client.get("giveaway") instanceof JsonObject x ? x : null;
-        b.add(new Widgets.Note(() -> g == null ? "No giveaway running." : "Now: " + g.get("items") + (g.has("until") ? ", ends in "
+        b.add(new Widgets.Note(() -> g == null ? "No giveaway running." : "Now: " + cosmeticNames(g.get("items")) + (g.has("until") ? ", ends in "
                 + duration(Math.max(0, g.get("until").getAsLong() - System.currentTimeMillis())) : ", no end")));
+        b.add(new Widgets.Note(() -> "Pick the cosmetic on the left, then how long everyone gets it: " + cosmeticName(items[cosItem]) + "."));
         b.add(new Widgets.Chips(GIVEAWAY, () -> cosGiveaway, i -> { cosGiveaway = i; s.requestRebuild(); }));
-        b.row(new Widgets.Button(() -> "Unlock " + items[cosItem] + " for everyone", Theme.Icon.PLAY, true, () -> true, () -> {
+        b.row(new Widgets.Button(() -> "Unlock for everyone", Theme.Icon.PLAY, true, () -> true, () -> {
                     JsonObject ng = g != null ? g : new JsonObject();
                     JsonArray it = ng.get("items") instanceof JsonArray x ? x : new JsonArray();
                     boolean has = false;
@@ -793,6 +797,23 @@ public final class StaffPage extends Page {
                 new Widgets.Button(() -> "End giveaway", Theme.Icon.TRASH, false, () -> g != null, () -> { client.remove("giveaway"); clientChanged = true; s.requestRebuild(); }));
         b.end();
         l.join(a, b);
+    }
+
+    /** "theme:rainbow" as "Rainbow theme", for any kind of cosmetic (themes, crosshairs and wearables to come). */
+    static String cosmeticName(String item) {
+        int c = item.indexOf(':');
+        if (c < 0) return item;
+        String kind = item.substring(0, c), name = item.substring(c + 1).replace('_', ' ').replace('-', ' ');
+        if (name.isEmpty()) return item;
+        return Character.toUpperCase(name.charAt(0)) + name.substring(1) + " " + kind;
+    }
+
+    /** A JSON list of cosmetics as readable names. */
+    private static String cosmeticNames(JsonElement e) {
+        if (!(e instanceof JsonArray a) || a.isEmpty()) return "none";
+        List<String> out = new ArrayList<>();
+        for (JsonElement x : a) if (x.isJsonPrimitive()) out.add(cosmeticName(x.getAsString()));
+        return String.join(", ", out);
     }
 
     // ------------------------------------------------------------------ Partners (client.json)
