@@ -74,11 +74,6 @@ public class MenuScreen extends VScreen {
         this.parent = parent;
     }
 
-    /** The menu open on the account switcher; closing it goes back to {@code parent}. */
-    public static MenuScreen accounts(Screen parent) {
-        return new MenuScreen(Pages.SETTINGS.at(vantage.ui.pages.SettingsPage.ACCOUNTS)).from(parent);
-    }
-
     /** Bumps each time the menu opens, so pages can reset what they're viewing (the kit tabs) to what you play. */
     public static int opens;
 
@@ -1052,7 +1047,7 @@ public class MenuScreen extends VScreen {
                 return true;
             }
             if (Theme.inside(mx, my, cogX(), y, BAR_H, BAR_H)) { Widget.clickSound(); open(Pages.SETTINGS.at(vantage.ui.pages.SettingsPage.LOOK)); return true; }
-            if (Theme.inside(mx, my, cardX(), y, cardW(), BAR_H)) { Widget.clickSound(); open(Pages.SETTINGS.at(vantage.ui.pages.SettingsPage.ACCOUNTS)); return true; }
+            if (Theme.inside(mx, my, cardX(), y, cardW(), BAR_H)) { Widget.clickSound(); You.switchAccount(this); return true; }
             if (Theme.inside(mx, my, keysX(), y, keysW(), BAR_H)) {
                 Widget.clickSound();
                 open(new vantage.ui.pages.KeybindsPage()); // 1.3.13: Vantage's own list, not the game's Controls

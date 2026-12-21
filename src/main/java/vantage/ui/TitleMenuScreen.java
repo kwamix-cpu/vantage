@@ -65,7 +65,7 @@ public final class TitleMenuScreen extends VScreen {
             }
         }, width - 96, height - 28, 88, 20);
         int aw = Math.min(170, Theme.width(Minecraft.getInstance().font, You.name()) + 34);
-        account = new Button("", false, () -> Mc.setScreen(MenuScreen.accounts(this)), width - aw - 8, 8, aw, 22);
+        account = new Button("", false, () -> You.switchAccount(this), width - aw - 8, 8, aw, 22);
     }
 
     private int left() { return Math.max(30, width / 10); }

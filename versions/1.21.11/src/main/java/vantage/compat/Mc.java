@@ -53,9 +53,6 @@ public final class Mc {
         return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(net.minecraft.resources.Identifier.parse(id)).orElse(null);
     }
 
-    /** Opens a web page in the player's browser. */
-    public static void openUrl(String url) { net.minecraft.util.Util.getPlatform().openUri(java.net.URI.create(url)); }
-
     /** Opens a file or folder with the system's default app. */
     public static boolean openPath(java.nio.file.Path file) {
         try {

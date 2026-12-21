@@ -1,0 +1,39 @@
+// Builds the unmodified In-Game Account Switcher sources for one Minecraft version.
+// -Pvantage=<Vantage repo> gives the versions, -Pmc=<version>, -Psrc=<output of prepare.py>. Run by build.sh.
+buildscript {
+    def vp = new Properties()
+    file("${project.property('vantage')}/versions/${project.property('mc')}/gradle.properties").withInputStream { vp.load(it) }
+    repositories {
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies { classpath "net.fabricmc:fabric-loom:${vp.getProperty('loom_version').trim()}" }
+}
+def mc = project.property('mc')
+def vantage = project.property('vantage')
+def vp = new Properties()
+file("${vantage}/versions/${mc}/gradle.properties").withInputStream { vp.load(it) }
+def obf = vp.obfuscated.trim() == 'true'
+apply plugin: obf ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+group = 'ru.vidtu.ias'
+version = "9.0.9-SNAPSHOT+${mc}-fabric"
+base { archivesName = 'IAS' }
+sourceSets.main.java.srcDirs = ["${project.property('src')}/java", "${project.property('src')}/stubs"]
+sourceSets.main.resources.srcDirs = ["${project.property('src')}/resources"]
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    if (obf) mappings loom.officialMojangMappings()
+    def impl = obf ? 'modImplementation' : 'implementation'
+    add(impl, "net.fabricmc:fabric-loader:${vp.loader_version.trim()}")
+    add(impl, "net.fabricmc.fabric-api:fabric-api:${vp.fabric_version.trim()}")
+    compileOnly 'org.jspecify:jspecify:1.0.1'
+    compileOnly 'org.jetbrains:annotations:26.1.0'
+    compileOnly 'com.google.errorprone:error_prone_annotations:2.53.0'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release.set(vp.java_version.trim() as int); options.compilerArgs << '-g' }
+jar {
+    exclude('com/terraformersmc/**', '**/package-info.class')
+    manifest.attributes('Implementation-Title': 'IAS', 'Implementation-Version': project.version)
+}

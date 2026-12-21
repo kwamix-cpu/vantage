@@ -79,6 +79,13 @@ memory when you leave the window, in `vantage.perf.Performance`) follow the idea
 
 ## In-Game Account Switcher
 
-The idea of Vantage's account switcher (`vantage.account`), and which parts of Minecraft have to be rebuilt when the
-account changes, come from In-Game Account Switcher by The_Fireplace and VidTu (GNU LGPL 3.0). Vantage's version is
-written from scratch: none of its code is included.
+Vantage's account switcher is In-Game Account Switcher 9.0.9-SNAPSHOT, a separate mod included unchanged in Vantage's
+jar (`META-INF/jars/`).
+
+Copyright (C) 2015-2022 The_Fireplace
+Copyright (C) 2021-2026 VidTu
+
+It is free software under the GNU Lesser General Public License, version 3 or (at your option) any later version. The
+licence texts are in the jar as `LICENSE_IAS` and `GPL_IAS`. Its full source code and how to rebuild or replace it are at
+https://github.com/kwamix-cpu/vantage/tree/main/third_party/ias, and the original project is at
+https://github.com/The-Fireplace-Minecraft-Mods/In-Game-Account-Switcher.

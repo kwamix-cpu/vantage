@@ -9,7 +9,7 @@ import vantage.compat.Gfx;
 public final class You {
     private You() {}
 
-    /** The skin of each account shown, by its id: yours and the ones in the account switcher. */
+    /** The skin of each account you've played as, by its id. */
     private static final java.util.Map<java.util.UUID, java.util.function.Supplier<PlayerSkin>> SKINS = new java.util.concurrent.ConcurrentHashMap<>();
 
     public static String name() {
@@ -35,24 +35,12 @@ public final class You {
         letter(g, font, name(), x, y, size);
     }
 
-    /** The face of one of your other accounts. Their skin is asked for once, in the background; a default one shows until then. */
-    public static void face(Gfx g, net.minecraft.client.gui.Font font, java.util.UUID id, String name, int x, int y, int size) {
-        Minecraft mc = Minecraft.getInstance();
-        if (id.equals(mc.getUser().getProfileId())) { face(g, font, x, y, size); return; }
+    /** Opens the account switcher (the In-Game Account Switcher mod inside Vantage's jar); closing it goes back to {@code parent}. */
+    public static void switchAccount(net.minecraft.client.gui.screens.Screen parent) {
         try {
-            var skin = SKINS.get(id);
-            if (skin == null) {
-                SKINS.put(id, skin = mc.getSkinManager().createLookup(new com.mojang.authlib.GameProfile(id, name), false));
-                Thread t = new Thread(() -> {
-                    var found = mc.services().sessionService().fetchProfile(id, false);
-                    if (found != null) mc.execute(() -> SKINS.put(id, mc.getSkinManager().createLookup(found.profile(), false)));
-                }, "Vantage account skin");
-                t.setDaemon(true);
-                t.start();
-            }
-            g.face(skin.get(), x, y, size);
-        } catch (Throwable e) {
-            letter(g, font, name, x, y, size);
+            vantage.compat.Mc.setScreen(new ru.vidtu.ias.screen.AccountScreen(parent));
+        } catch (LinkageError e) {
+            vantage.Vantage.LOG.warn("In-Game Account Switcher isn't loaded", e); // someone took it out, or put in one that has changed
         }
     }
 
