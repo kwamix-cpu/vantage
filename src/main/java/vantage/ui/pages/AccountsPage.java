@@ -43,7 +43,7 @@ public final class AccountsPage extends Page {
         } else {
             boolean ready = Accounts.appId() != null;
             b.add(new Widgets.Button(() -> "Sign in with Microsoft", Theme.Icon.PEOPLE, true, () -> ready && !Accounts.busy(), Accounts::add));
-            if (!ready) b.add(new Widgets.Note(() -> "Adding accounts isn't available yet: Vantage's Microsoft sign-in is waiting for approval."));
+            if (!ready) b.add(new Widgets.Note(() -> "Adding accounts isn't available yet: Vantage's Microsoft sign-in hasn't been switched on."));
         }
         b.add(new Widgets.Note(() -> "You sign in on Microsoft's own page, so Vantage never sees your password. The sign-in is saved encrypted on this "
                 + "computer and only ever sent to Microsoft. Remove deletes it."));

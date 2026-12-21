@@ -76,3 +76,9 @@ SOFTWARE.
 The frame-rate states on the Performance tab (a lower cap while minimized, in the background or idle, and tidying
 memory when you leave the window, in `vantage.perf.Performance`) follow the idea of Dynamic FPS by Julian Dunskus
 (MIT License). No Dynamic FPS code is used.
+
+## In-Game Account Switcher
+
+The idea of Vantage's account switcher (`vantage.account`), and which parts of Minecraft have to be rebuilt when the
+account changes, come from In-Game Account Switcher by The_Fireplace and VidTu (GNU LGPL 3.0). Vantage's version is
+written from scratch: none of its code is included.
