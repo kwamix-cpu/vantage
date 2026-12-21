@@ -74,6 +74,11 @@ public class MenuScreen extends VScreen {
         this.parent = parent;
     }
 
+    /** The menu open on the account switcher; closing it goes back to {@code parent}. */
+    public static MenuScreen accounts(Screen parent) {
+        return new MenuScreen(Pages.SETTINGS.at(vantage.ui.pages.SettingsPage.ACCOUNTS)).from(parent);
+    }
+
     /** Bumps each time the menu opens, so pages can reset what they're viewing (the kit tabs) to what you play. */
     public static int opens;
 
@@ -885,12 +890,14 @@ public class MenuScreen extends VScreen {
 
         // you: your face and name
         int px = cardX(), pw = cardW();
-        Theme.frame(g, px, y, pw, BAR_H, Theme.ROW, Theme.BORDER);
+        boolean youHot = Theme.inside(mx, my, px, y, pw, BAR_H);
+        Theme.frame(g, px, y, pw, BAR_H, youHot ? Theme.ROW_HOVER : Theme.ROW, youHot ? Theme.BORDER_HOT : Theme.BORDER);
+        if (youHot) chromeTip = "Switch account";
         You.face(g, font, px + 3, y + 3, 12);
         int flair = vantage.badge.Roles.flairColor(You.name());
         Theme.text(g, font, Theme.fit(font, You.name(), pw - 24), px + 19, y + 5, flair >= 0 ? 0xFF000000 | flair : Theme.TEXT);
         var fl = vantage.badge.Roles.flairOf(You.name());
-        if (fl != null && !fl.banner().isEmpty() && Theme.inside(mx, my, px, y, pw, BAR_H)) chromeTip = fl.banner();
+        if (fl != null && !fl.banner().isEmpty() && youHot) chromeTip = fl.banner() + " · Click to switch account";
 
         // close
         int clx = closeX();
@@ -1045,6 +1052,7 @@ public class MenuScreen extends VScreen {
                 return true;
             }
             if (Theme.inside(mx, my, cogX(), y, BAR_H, BAR_H)) { Widget.clickSound(); open(Pages.SETTINGS.at(vantage.ui.pages.SettingsPage.LOOK)); return true; }
+            if (Theme.inside(mx, my, cardX(), y, cardW(), BAR_H)) { Widget.clickSound(); open(Pages.SETTINGS.at(vantage.ui.pages.SettingsPage.ACCOUNTS)); return true; }
             if (Theme.inside(mx, my, keysX(), y, keysW(), BAR_H)) {
                 Widget.clickSound();
                 open(new vantage.ui.pages.KeybindsPage()); // 1.3.13: Vantage's own list, not the game's Controls

@@ -102,6 +102,18 @@ public final class Hub {
         }
     }
 
+    /** The account switcher changed who you are: forget what belonged to the last account. Game thread. */
+    public static void accountChanged() {
+        token = null;
+        role = "member";
+        perms = Set.of();
+        nextTry = 0;
+        fails = 0;
+        tierOverride = null;
+        tierHidden = false;
+        scoredUpTo = sendingUpTo = System.currentTimeMillis(); // the last account's fights aren't this one's points
+    }
+
     /** True while an automatic sign-in is running. */
     public static boolean signing() { return signing.get(); }
 
