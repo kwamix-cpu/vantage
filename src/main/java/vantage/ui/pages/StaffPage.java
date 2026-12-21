@@ -41,7 +41,7 @@ public final class StaffPage extends Page {
     private static final String[] ROLE_NAMES = {"Owner", "Manager", "Dev", "Admin", "Mod", "Creator", "Member"};
     private static final String[] OWNER_TABS = {"Mod Mode", "Players", "Roles", "Locks", "News", "Updates"};
     private static final int MOD = 0, PLAYERS = 1, ROLES_TAB = 2, LOCKS = 3, NEWS = 4, UPDATES = 5;
-    private static final String[] MC = {"All versions", "1.21.11", "26.2"};
+    private static final String[] MC = {"All versions", "1.21.11", "26.2", "26.3"};
     private static final String[] EXPIRES = {"Never", "1 hour", "1 day", "7 days", "30 days"};
     private static final long[] EXPIRES_MS = {0, 3_600_000L, 86_400_000L, 7 * 86_400_000L, 30 * 86_400_000L};
     private static final String[] TAG_COLORS = {"Role colour", "Red", "Gold", "Green", "Aqua", "Purple", "White"};
@@ -690,7 +690,7 @@ public final class StaffPage extends Page {
             String path = ".github/release-notes/v" + version + ".md";
             GitHubFiles.Text old = GitHubFiles.loadText(path);
             if (!lines.isEmpty()) {
-                StringBuilder md = new StringBuilder("Vantage " + version + " for Minecraft 26.2 and 1.21.11.\n\n");
+                StringBuilder md = new StringBuilder("Vantage " + version + " for Minecraft 26.3, 26.2 and 1.21.11.\n\n");
                 for (String line : lines) md.append("- ").append(line).append('\n');
                 GitHubFiles.saveText(path, md.toString(), old.sha(), "Vantage " + version + ": release notes");
             } else if (old.text() == null) {
