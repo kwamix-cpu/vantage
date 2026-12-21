@@ -90,7 +90,10 @@ public final class Theme {
     /** A label or chip background drawn over the game, faded by the menu opacity setting. */
     public static int floating(int argb) { return fade(argb, opacity); }
 
-    public static int accent() { return Prefs.Appearance.ACCENT.argb(); }
+    public static int accent() {
+        int ex = Cosmetics.themeAccent();
+        return ex != 0 ? ex : Prefs.Appearance.ACCENT.argb();
+    }
 
     /** The accent mixed 40% toward white, for text on dark backgrounds. */
     public static int accentSoft() { return mix(accent(), 0xFFFFFFFF, 0.4f); }

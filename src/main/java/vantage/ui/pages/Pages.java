@@ -15,6 +15,8 @@ public final class Pages {
     // after the fight
     public static final Page OVERVIEW = new OverviewPage();
     public static final Page PROFILE = new ProfilePage();
+    /** Points for wins this season, from every signed-in Vantage player (1.3.11). */
+    public static final Page LEADERBOARD = new LeaderboardPage();
     /** Replays, fights, opponents, recordings and the replay settings (Fight Logs before 1.3.4-beta.12). */
     public static final Page FIGHT_LOGS = new FightLogsPage();
     // the mod itself: profiles, look, optimizer, general
@@ -29,8 +31,8 @@ public final class Pages {
     private Pages() {}
 
     public static List<Page> main() {
-        if (StaffPage.visible()) return List.of(HUD, COACH, OVERVIEW, PROFILE, FIGHT_LOGS, SETTINGS, STAFF);
-        return List.of(HUD, COACH, OVERVIEW, PROFILE, FIGHT_LOGS, SETTINGS);
+        if (StaffPage.visible()) return List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, SETTINGS, STAFF);
+        return List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, SETTINGS);
     }
 
     /**
@@ -49,7 +51,7 @@ public final class Pages {
     /** The group a page ships in (the label above the first page of it), whatever order the owner put the sidebar in. */
     public static String groupOf(Page p) {
         String g = null;
-        for (Page x : List.of(HUD, COACH, OVERVIEW, PROFILE, FIGHT_LOGS, SETTINGS, STAFF)) {
+        for (Page x : List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, SETTINGS, STAFF)) {
             String l = GROUP_LABELS.get(x);
             if (l != null) g = l;
             if (x == p) return g;

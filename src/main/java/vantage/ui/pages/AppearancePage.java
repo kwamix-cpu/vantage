@@ -21,6 +21,7 @@ public final class AppearancePage extends Page {
         Layout a = c[0], b = c[1];
         a.card("Colour");
         a.add(Widgets.option(Prefs.Appearance.ACCENT));
+        if (vantage.ui.Cosmetics.anyTheme()) a.add(Widgets.option(Prefs.Appearance.EXCLUSIVE_THEME));
         a.end();
 
         a.card("Menu style");

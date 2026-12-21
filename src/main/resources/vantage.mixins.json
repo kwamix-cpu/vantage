@@ -48,7 +48,8 @@
     "GuiStateAccessor",
     "ModModeTagMixin",
     "LivingSwingAccessor",
-    "SwingStateAccessor"
+    "SwingStateAccessor",
+    "PartnerServerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -17,6 +17,7 @@ import vantage.config.Prefs;
 import vantage.config.Settings;
 import vantage.config.TextOption;
 import vantage.remote.GitHubFiles;
+import vantage.remote.Hub;
 import vantage.remote.ModMode;
 import vantage.remote.Remote;
 import vantage.remote.Updater;
@@ -38,16 +39,17 @@ import java.util.UUID;
  */
 public final class StaffPage extends Page {
     private static final Roles.Role[] ROLES = Roles.Role.values();
-    private static final String[] ROLE_NAMES = {"Owner", "Manager", "Dev", "Admin", "Mod", "Creator", "Member"};
-    private static final String[] OWNER_TABS = {"Mod Mode", "Players", "Roles", "Locks", "News", "Updates"};
-    private static final int MOD = 0, PLAYERS = 1, ROLES_TAB = 2, LOCKS = 3, NEWS = 4, UPDATES = 5;
+    private static final String[] ROLE_NAMES = {"Owner", "Manager", "Dev", "Admin", "Mod", "Creator", "Tester", "Partner", "Member"};
+    static final int T_MOD = 0, T_LIVE = 1, T_PLAYERS = 2, T_REPORTS = 3, T_CONTENT = 4, T_BOARD = 5, T_OWNER = 6, T_UPDATES = 7;
+    private static final String[] TAB_NAMES = {"Mod Mode", "Live", "Players", "Reports", "Content", "Board", "Owner", "Updates"};
     private static final String[] MC = {"All versions", "1.21.11", "26.2", "26.3"};
     private static final String[] EXPIRES = {"Never", "1 hour", "1 day", "7 days", "30 days"};
     private static final long[] EXPIRES_MS = {0, 3_600_000L, 86_400_000L, 7 * 86_400_000L, 30 * 86_400_000L};
     private static final String[] TAG_COLORS = {"Role colour", "Red", "Gold", "Green", "Aqua", "Purple", "White"};
     private static final int[] TAG_COLOR_RGB = {-1, 0xFF5555, 0xFFAA00, 0x55FF55, 0x55FFFF, 0xAA55FF, 0xFFFFFF};
 
-    private int tab;
+    /** The tab shown (one of T_...). Static, so another tab can send you here. */
+    private static int tabId;
 
     // what's loaded from GitHub and being edited (game thread, except where the worker hands results back)
     private static JsonObject roles, client;
@@ -73,34 +75,84 @@ public final class StaffPage extends Page {
     private static JsonElement draftValue;
     private static int draftMode, draftMc, draftWho, draftExpires;
     private static long draftKeepUntil;
-    private static String draftBelow = "", draftNote = "";
+    private static String draftBelow = "", draftNote = "", draftAllow = "";
 
     @Override public String title() { return "Staff"; }
 
     @Override public Theme.Icon icon() { return Theme.Icon.SHIELD; }
 
-    @Override public String subtitle() { return owner() ? "Mod Mode and live control of every Vantage client" : "Mod Mode"; }
+    @Override public String subtitle() { return owner() ? "Owner tools: live control of every Vantage client" : "Mod Mode and staff tools"; }
 
-    @Override public List<String> tabs() { return owner() ? List.of(OWNER_TABS) : null; }
+    /** The tabs you can open, by your role and what the owner lets it do. */
+    private static List<Integer> shown() {
+        List<Integer> t = new ArrayList<>();
+        boolean o = owner();
+        t.add(T_MOD);
+        if (o || Hub.can("dashboard") || Hub.can("chat") || Hub.can("announce") || Hub.can("stats")) t.add(T_LIVE);
+        if (o || Hub.can("players")) t.add(T_PLAYERS);
+        if (o || Hub.can("reports") || Hub.can("moderate") || Hub.can("replays")) t.add(T_REPORTS);
+        if (o) t.add(T_CONTENT);
+        if (o || Hub.can("events") || Hub.can("board") || Hub.can("tiers")) t.add(T_BOARD);
+        if (o || Hub.can("audit")) t.add(T_OWNER);
+        if (o) t.add(T_UPDATES);
+        return t;
+    }
 
-    @Override public int selectedTab() { return owner() ? tab : 0; }
+    @Override public List<String> tabs() {
+        List<Integer> t = shown();
+        if (t.size() <= 1) return null;
+        List<String> out = new ArrayList<>();
+        for (int i : t) out.add(TAB_NAMES[i]);
+        return out;
+    }
 
-    @Override public void selectTab(int i) { tab = Math.max(0, Math.min(OWNER_TABS.length - 1, i)); }
+    @Override public int selectedTab() { return Math.max(0, shown().indexOf(tabId)); }
+
+    @Override public void selectTab(int i) {
+        List<Integer> t = shown();
+        tabId = t.get(Math.max(0, Math.min(t.size() - 1, i)));
+    }
+
+    static void showTab(int id) { tabId = id; }
 
     static boolean visible() { return Roles.isStaff(Roles.mine()); }
 
     private static boolean owner() { return Roles.mine() == Roles.Role.OWNER; }
 
     @Override public void build(MenuScreen s, Layout l) {
-        if (!owner()) { modMode(s, l); return; }
-        if (tab != MOD && tab != UPDATES) githubBar(s, l);
-        switch (tab) {
-            case PLAYERS -> players(s, l);
-            case ROLES_TAB -> roles(s, l);
-            case LOCKS -> locks(s, l);
-            case NEWS -> news(s, l);
-            case UPDATES -> updates(s, l);
+        Hub.ensureSignedIn();
+        if (!shown().contains(tabId)) tabId = T_MOD;
+        Hub.chatOpen = tabId == T_LIVE;
+        switch (tabId) {
+            case T_LIVE -> StaffTools.live(s, l);
+            case T_PLAYERS -> StaffTools.players(s, l, owner() ? () -> players(s, l) : null);
+            case T_REPORTS -> StaffTools.reports(s, l);
+            case T_CONTENT -> content(s, l);
+            case T_BOARD -> StaffTools.boardTab(s, l);
+            case T_OWNER -> StaffTools.owner(s, l, owner() ? () -> history(s, l) : null);
+            case T_UPDATES -> updates(s, l);
             default -> modMode(s, l);
+        }
+    }
+
+    // ------------------------------------------------------------------ Content (GitHub: roles.json and client.json)
+
+    private static final String[] CONTENT = {"Roles", "Tags & flair", "Cosmetics", "Partners", "Locks", "News", "Betas & maintenance"};
+    private static int contentTab;
+
+    private void content(MenuScreen s, Layout l) {
+        githubBar(s, l);
+        l.card("Edit", "saved to GitHub with Save to GitHub above");
+        l.add(new Widgets.Chips(CONTENT, () -> contentTab, i -> { contentTab = i; Widgets.TextBox.focused = null; s.requestRebuild(); }));
+        l.end();
+        switch (contentTab) {
+            case 1 -> tagsAndFlair(s, l);
+            case 2 -> cosmetics(s, l);
+            case 3 -> partners(s, l);
+            case 4 -> locks(s, l);
+            case 5 -> news(s, l);
+            case 6 -> betas(s, l);
+            default -> { roles(s, l); players(s, l); }
         }
     }
 
@@ -117,6 +169,20 @@ public final class StaffPage extends Page {
             s.requestRebuild();
         }));
         a.add(new Widgets.Note(() -> "Others see it at their next check-in (within about two minutes). Only players listed as staff in roles.json can show it."));
+        if (owner() || Hub.can("vanish")) {
+            a.add(new Widgets.ActionRow("Vanish", "No logo, tier or Mod Mode tag for you, and you're left out of the online list and leaderboard. Also /vantage vanish.",
+                    Prefs.Updates.VANISH.on() ? "Reappear" : "Vanish", !Prefs.Updates.VANISH.on(), () -> {
+                Prefs.Updates.VANISH.set(!Prefs.Updates.VANISH.on());
+                Settings.save();
+                Presence.soon();
+                s.toast(Prefs.Updates.VANISH.on() ? "Vanished (from your next check-in)." : "Visible again.");
+                s.requestRebuild();
+            }));
+        }
+        a.add(new Widgets.ActionRow("Staff tools sign-in", Hub.status(), Hub.signedIn() ? "Sign in again" : "Sign in", !Hub.signedIn(), () -> {
+            Hub.signIn();
+            s.toast("Signing in with your Minecraft account...");
+        }));
         a.end();
         if (!owner()) { l.join(a, b); return; }
 
@@ -391,12 +457,13 @@ public final class StaffPage extends Page {
             draftWho = lk.playersOnly() ? 1 : 0;
             draftBelow = lk.below() == null ? "" : lk.below();
             draftNote = lk.note() == null ? "" : lk.note();
+            draftAllow = String.join(", ", lk.allow());
             draftKeepUntil = lk.until();
             draftExpires = lk.until() > 0 ? -1 : 0; // -1 keeps the end time it has
         } else {
             draftValue = o.toJson(); // your own value, to start from
             draftMode = draftMc = draftWho = 0;
-            draftBelow = draftNote = "";
+            draftBelow = draftNote = draftAllow = "";
             draftKeepUntil = 0;
             draftExpires = 0;
         }
@@ -419,14 +486,18 @@ public final class StaffPage extends Page {
         l.add(new Widgets.Heading("Ends", draftExpires < 0 ? "now ends in " + duration(Math.max(0, draftKeepUntil - System.currentTimeMillis())) : null));
         l.add(new Widgets.Chips(EXPIRES, () -> draftExpires, i -> { draftExpires = i; s.requestRebuild(); }));
         l.add(new Widgets.TextBox("staff.note", "Note players see on the locked setting (optional)", () -> draftNote, v -> draftNote = v, 80, Theme.Icon.PAGE));
+        l.add(new Widgets.Heading("Whitelist", "players who keep their own value"));
+        l.add(new Widgets.TextBox("staff.allow", "Names, separated by commas (empty: nobody)", () -> draftAllow, v -> draftAllow = v, 400, Theme.Icon.PEOPLE));
         l.row(new Widgets.Button(() -> locks.has(o.id) ? "Update lock" : "Lock for everyone", Theme.Icon.SHIELD, true, () -> draftValue != null, () -> {
                     long until = draftExpires < 0 ? draftKeepUntil : draftExpires == 0 ? 0 : System.currentTimeMillis() + EXPIRES_MS[draftExpires];
                     String below = draftBelow.isBlank() ? null : draftBelow.trim();
                     if (below != null && !Updater.newer(below, "0.0.1")) { s.toast("That isn't a version number, like 1.3.7."); return; }
+                    List<String> allow = new ArrayList<>();
+                    for (String n : draftAllow.split(",")) if (!n.isBlank()) allow.add(n.trim());
                     Remote.Lock lk = new Remote.Lock(draftValue, draftMode == 1, draftMc == 0 ? List.of() : List.of(MC[draftMc]),
-                            draftWho == 1, below, until, draftNote.isBlank() ? null : draftNote.trim());
+                            draftWho == 1, below, until, draftNote.isBlank() ? null : draftNote.trim(), allow);
                     // a plain lock stays a plain value, so older Vantage versions read it too
-                    boolean plain = !lk.soft() && lk.mc().isEmpty() && !lk.playersOnly() && below == null && until == 0 && lk.note() == null;
+                    boolean plain = !lk.soft() && lk.mc().isEmpty() && !lk.playersOnly() && below == null && until == 0 && lk.note() == null && allow.isEmpty();
                     locks.add(o.id, plain ? draftValue : lk.toJson());
                     putLocks(locks);
                     editing = null;
@@ -563,12 +634,279 @@ public final class StaffPage extends Page {
                 new Widgets.Button(() -> "Clear", Theme.Icon.TRASH, false, () -> client.has("min_version"), () -> {
                     client.remove("min_version");
                     client.remove("min_text");
+                    client.remove("min_force");
                     minVersion = "";
+                    clientChanged = true;
+                    s.requestRebuild();
+                }));
+        boolean force = client.get("min_force") instanceof JsonElement f && f.isJsonPrimitive() && f.getAsBoolean();
+        b.add(new Widgets.ActionRow("Force the update", force ? "On: older versions download it right away, even with auto-update set to Just tell me or Off"
+                : "Off: only players on auto-update download it by themselves", force ? "Turn off" : "Turn on", !force, () -> {
+            if (force) client.remove("min_force"); else client.addProperty("min_force", true);
+            clientChanged = true;
+            s.requestRebuild();
+        }));
+        b.end();
+        l.join(a, b);
+    }
+
+    // ------------------------------------------------------------------ Tags & flair (roles.json)
+
+    private static String flairName = "", flairBanner = "", ntName = "", ntText = "";
+    private static int flairColor, ntColor = 2;
+    private static boolean flairAnim = true;
+    private static final String[] NAME_COLORS = {"Rainbow", "Red", "Gold", "Green", "Aqua", "Purple", "White"};
+    private static final int[] NAME_RGB = {-1, 0xFF5555, 0xFFAA00, 0x55FF55, 0x55FFFF, 0xAA55FF, 0xFFFFFF};
+
+    private void tagsAndFlair(MenuScreen s, Layout l) {
+        if (needLoad(l, "Tags & flair")) return;
+        Layout[] c = l.columns();
+        Layout a = c[0], b = c[1];
+        a.card("Name tag badges", "a short tag next to the Vantage logo");
+        a.add(new Widgets.TextBox("staff.ntName", "Player name", () -> ntName, v -> ntName = v.trim(), 16, Theme.Icon.PEOPLE));
+        a.add(new Widgets.TextBox("staff.ntText", "Tag, like OG or GOAT (12 letters)", () -> ntText, v -> ntText = v, 12, Theme.Icon.PAGE));
+        a.add(new Widgets.Chips(java.util.Arrays.copyOfRange(TAG_COLORS, 1, TAG_COLORS.length), () -> ntColor, i -> { ntColor = i; s.requestRebuild(); }));
+        a.row(new Widgets.Button(() -> "Give tag", Theme.Icon.SHIELD, true, () -> !ntName.isEmpty() && !ntText.isBlank(), () -> {
+                    JsonObject m = roles.get("tags") instanceof JsonObject x ? x : new JsonObject();
+                    JsonObject t = new JsonObject();
+                    t.addProperty("text", ntText.trim());
+                    t.addProperty("color", String.format("#%06X", TAG_COLOR_RGB[ntColor + 1]));
+                    removeKey(m, ntName);
+                    m.add(ntName, t);
+                    roles.add("tags", m);
+                    rolesChanged = true;
+                    s.toast(ntName + " gets " + ntText.trim() + " (not saved yet).");
+                    s.requestRebuild();
+                }));
+        if (roles.get("tags") instanceof JsonObject m) {
+            for (var e : m.entrySet()) {
+                String name = e.getKey();
+                String text = e.getValue() instanceof JsonObject o && o.has("text") ? o.get("text").getAsString() : "";
+                a.add(new Widgets.ActionRow(name, text, "Remove", false, () -> { removeKey(m, name); rolesChanged = true; s.requestRebuild(); }));
+            }
+        }
+        a.end();
+
+        b.card("Profile flair", "animated logo, name colour and banner");
+        if (flairName.isEmpty()) flairName = Minecraft.getInstance().getUser().getName();
+        b.add(new Widgets.TextBox("staff.flairName", "Player name", () -> flairName, v -> flairName = v.trim(), 16, Theme.Icon.PEOPLE));
+        b.add(new Widgets.Chips(new String[]{"Animated logo", "Still logo"}, () -> flairAnim ? 0 : 1, i -> { flairAnim = i == 0; s.requestRebuild(); }));
+        b.add(new Widgets.Chips(NAME_COLORS, () -> flairColor, i -> { flairColor = i; s.requestRebuild(); }));
+        b.add(new Widgets.TextBox("staff.flairBanner", "Banner, like Founder of Vantage (shown on their name card)", () -> flairBanner, v -> flairBanner = v, 48, Theme.Icon.PAGE));
+        b.row(new Widgets.Button(() -> "Give flair", Theme.Icon.SHIELD, true, () -> !flairName.isEmpty(), () -> {
+                    JsonObject m = roles.get("flair") instanceof JsonObject x ? x : new JsonObject();
+                    JsonObject f = new JsonObject();
+                    f.addProperty("animated", flairAnim);
+                    if (NAME_RGB[flairColor] >= 0) f.addProperty("name", String.format("#%06X", NAME_RGB[flairColor]));
+                    if (!flairBanner.isBlank()) f.addProperty("banner", flairBanner.trim());
+                    removeKey(m, flairName);
+                    m.add(flairName, f);
+                    roles.add("flair", m);
+                    rolesChanged = true;
+                    s.toast(flairName + " gets flair (not saved yet).");
+                    s.requestRebuild();
+                }));
+        b.add(new Widgets.Note(() -> "Rainbow cycles the name colour. Everyone with Vantage sees the logo and name colour on nametags and the tab list."));
+        if (roles.get("flair") instanceof JsonObject m) {
+            for (var e : m.entrySet()) {
+                String name = e.getKey();
+                b.add(new Widgets.ActionRow(name, e.getValue().toString(), "Remove", false, () -> { removeKey(m, name); rolesChanged = true; s.requestRebuild(); }));
+            }
+        }
+        b.end();
+        l.join(a, b);
+    }
+
+    // ------------------------------------------------------------------ Cosmetics (client.json)
+
+    private static String cosName = "";
+    private static int cosItem, cosGiveaway = 2;
+    private static final String[] GIVEAWAY = {"1 hour", "1 day", "7 days", "Forever"};
+    private static final long[] GIVEAWAY_MS = {3_600_000L, 86_400_000L, 7 * 86_400_000L, 0};
+
+    private void cosmetics(MenuScreen s, Layout l) {
+        if (needLoad(l, "Cosmetics")) return;
+        String[] items = vantage.ui.Cosmetics.ITEMS;
+        Layout[] c = l.columns();
+        Layout a = c[0], b = c[1];
+        a.card("Give a cosmetic", "exclusive menu themes and crosshair colours");
+        a.add(new Widgets.Chips(items, () -> cosItem, i -> { cosItem = i; s.requestRebuild(); }));
+        a.add(new Widgets.TextBox("staff.cosName", "Player name", () -> cosName, v -> cosName = v.trim(), 16, Theme.Icon.PEOPLE));
+        a.row(new Widgets.Button(() -> "Give", Theme.Icon.SHIELD, true, () -> !cosName.isEmpty(), () -> {
+                    JsonObject m = client.get("cosmetics") instanceof JsonObject x ? x : new JsonObject();
+                    JsonArray have = new JsonArray();
+                    for (String k : new ArrayList<>(m.keySet())) if (k.equalsIgnoreCase(cosName) && m.get(k) instanceof JsonArray h) { have = h; m.remove(k); }
+                    boolean already = false;
+                    for (JsonElement e : have) if (e.getAsString().equalsIgnoreCase(items[cosItem])) already = true;
+                    if (!already) have.add(items[cosItem]);
+                    m.add(cosName, have);
+                    client.add("cosmetics", m);
+                    clientChanged = true;
+                    s.toast(cosName + " gets " + items[cosItem] + " (not saved yet).");
+                    s.requestRebuild();
+                }));
+        a.add(new Widgets.Note(() -> "They pick it on the Appearance page (themes) or the Crosshair page (colours). You always have every cosmetic."));
+        if (client.get("cosmetics") instanceof JsonObject m) {
+            for (var e : m.entrySet()) {
+                String name = e.getKey();
+                a.add(new Widgets.ActionRow(name, e.getValue().toString().replace("\"", ""), "Take all", false, () -> { m.remove(name); clientChanged = true; s.requestRebuild(); }));
+            }
+        }
+        a.end();
+
+        b.card("Giveaway", "unlock a cosmetic for everyone");
+        JsonObject g = client.get("giveaway") instanceof JsonObject x ? x : null;
+        b.add(new Widgets.Note(() -> g == null ? "No giveaway running." : "Now: " + g.get("items") + (g.has("until") ? ", ends in "
+                + duration(Math.max(0, g.get("until").getAsLong() - System.currentTimeMillis())) : ", no end")));
+        b.add(new Widgets.Chips(GIVEAWAY, () -> cosGiveaway, i -> { cosGiveaway = i; s.requestRebuild(); }));
+        b.row(new Widgets.Button(() -> "Unlock " + items[cosItem] + " for everyone", Theme.Icon.PLAY, true, () -> true, () -> {
+                    JsonObject ng = g != null ? g : new JsonObject();
+                    JsonArray it = ng.get("items") instanceof JsonArray x ? x : new JsonArray();
+                    boolean has = false;
+                    for (JsonElement e : it) if (e.getAsString().equals(items[cosItem])) has = true;
+                    if (!has) it.add(items[cosItem]);
+                    ng.add("items", it);
+                    if (GIVEAWAY_MS[cosGiveaway] > 0) ng.addProperty("until", System.currentTimeMillis() + GIVEAWAY_MS[cosGiveaway]); else ng.remove("until");
+                    client.add("giveaway", ng);
+                    clientChanged = true;
+                    s.requestRebuild();
+                }),
+                new Widgets.Button(() -> "End giveaway", Theme.Icon.TRASH, false, () -> g != null, () -> { client.remove("giveaway"); clientChanged = true; s.requestRebuild(); }));
+        b.end();
+        l.join(a, b);
+    }
+
+    // ------------------------------------------------------------------ Partners (client.json)
+
+    private static String partnerIp = "", partnerName = "";
+
+    private void partners(MenuScreen s, Layout l) {
+        if (needLoad(l, "Server partners")) return;
+        l.card("Server partners", "players see a partner tag in the server list and a note when they join");
+        l.add(new Widgets.TextBox("staff.partnerIp", "Server address, like play.example.net", () -> partnerIp, v -> partnerIp = v.trim().toLowerCase(Locale.ROOT), 64, Theme.Icon.SIGNAL));
+        l.add(new Widgets.TextBox("staff.partnerName", "Name to show (optional)", () -> partnerName, v -> partnerName = v, 32, Theme.Icon.PAGE));
+        l.add(new Widgets.Button(() -> "Add partner", Theme.Icon.SHIELD, true, () -> partnerIp.contains("."), () -> {
+            JsonObject m = client.get("partners") instanceof JsonObject x ? x : new JsonObject();
+            m.addProperty(partnerIp, partnerName.trim());
+            client.add("partners", m);
+            clientChanged = true;
+            partnerIp = partnerName = "";
+            s.requestRebuild();
+        }));
+        if (client.get("partners") instanceof JsonObject m) {
+            for (var e : m.entrySet()) {
+                String ip = e.getKey();
+                l.add(new Widgets.ActionRow(ip, e.getValue().getAsString(), "Remove", false, () -> { m.remove(ip); clientChanged = true; s.requestRebuild(); }));
+            }
+        }
+        l.add(new Widgets.Note(() -> "Subdomains count too: example.net covers play.example.net."));
+        l.end();
+    }
+
+    // ------------------------------------------------------------------ Betas, whitelist and maintenance (client.json)
+
+    private static String betaName = "", maintText = "";
+    private static int maintFor = 1;
+
+    private void betas(MenuScreen s, Layout l) {
+        if (needLoad(l, "Betas & maintenance")) return;
+        Layout[] c = l.columns();
+        Layout a = c[0], b = c[1];
+        a.card("Beta testers", "who can turn on Beta updates");
+        a.add(new Widgets.Note(() -> "The owner, managers, devs and Testers (roles) always can. Add anyone else here. Publish a beta as a pre-release on GitHub: "
+                + "only players with Beta updates on get it. Your own Beta updates switch is on the General page."));
+        a.add(new Widgets.TextBox("staff.betaName", "Player name", () -> betaName, v -> betaName = v.trim(), 16, Theme.Icon.PEOPLE));
+        a.add(new Widgets.Button(() -> "Let them in", Theme.Icon.SHIELD, true, () -> !betaName.isEmpty(), () -> {
+            JsonArray arr = client.get("betas") instanceof JsonArray x ? x : new JsonArray();
+            arr.add(betaName);
+            client.add("betas", arr);
+            clientChanged = true;
+            betaName = "";
+            s.requestRebuild();
+        }));
+        if (client.get("betas") instanceof JsonArray arr) {
+            for (int i = 0; i < arr.size(); i++) {
+                int k = i;
+                a.add(new Widgets.ActionRow(arr.get(i).getAsString(), "Beta tester", "Remove", false, () -> { arr.remove(k); clientChanged = true; s.requestRebuild(); }));
+            }
+        }
+        a.add(new Widgets.Note(() -> "To keep one feature to some players only, lock it on Locks and list them under Whitelist."));
+        a.end();
+
+        b.card("Maintenance mode", "pauses online features for players");
+        String now = client.get("maintenance") instanceof JsonObject m ? (m.has("text") ? m.get("text").getAsString() : "on") : null;
+        b.add(new Widgets.Note(() -> now == null ? "Off." : "On: " + now + ". Players' check-in, leaderboard and reports pause; staff keep everything."));
+        b.add(new Widgets.TextBox("staff.maint", "Notice, like Back in 30 minutes!", () -> maintText, v -> maintText = v, 160, Theme.Icon.PAGE));
+        b.add(new Widgets.Chips(EXPIRES, () -> maintFor, i -> { maintFor = i; s.requestRebuild(); }));
+        b.row(new Widgets.Button(() -> "Start maintenance", Theme.Icon.SHIELD, true, () -> true, () -> {
+                    JsonObject m = new JsonObject();
+                    m.addProperty("id", String.valueOf(System.currentTimeMillis()));
+                    m.addProperty("text", maintText.isBlank() ? "Vantage's online features are paused for maintenance." : maintText.trim());
+                    if (maintFor > 0) m.addProperty("until", System.currentTimeMillis() + EXPIRES_MS[maintFor]);
+                    client.add("maintenance", m);
+                    clientChanged = true;
+                    s.requestRebuild();
+                }),
+                new Widgets.Button(() -> "End it", Theme.Icon.TRASH, false, () -> client.has("maintenance"), () -> {
+                    client.remove("maintenance");
                     clientChanged = true;
                     s.requestRebuild();
                 }));
         b.end();
         l.join(a, b);
+    }
+
+    // ------------------------------------------------------------------ GitHub history (undo roles.json / client.json changes)
+
+    private static List<Object[]> hist; // {path, Change}
+    private static String histStatus = "", histConfirm;
+
+    private static void history(MenuScreen s, Layout l) {
+        l.card("GitHub history", "roles.json and client.json");
+        if (hist == null) {
+            l.add(new Widgets.Note(() -> "Every change saved from this page (roles, tags, locks, news, cosmetics...) is a commit on GitHub. Load them to undo one."));
+            l.add(new Widgets.Button(() -> working ? "Loading..." : "Load history", Theme.Icon.RESET, true, () -> !working, () -> {
+                working = true;
+                run(() -> {
+                    List<Object[]> out = new ArrayList<>();
+                    for (String path : new String[]{"roles.json", "client.json"})
+                        for (GitHubFiles.Change ch : GitHubFiles.history(path, 15)) out.add(new Object[]{path, ch});
+                    out.sort((x, y) -> ((GitHubFiles.Change) y[1]).date().compareTo(((GitHubFiles.Change) x[1]).date()));
+                    Minecraft.getInstance().execute(() -> hist = out);
+                });
+            }));
+        } else {
+            for (Object[] h : hist) {
+                String path = (String) h[0];
+                GitHubFiles.Change ch = (GitHubFiles.Change) h[1];
+                String key = path + ch.sha();
+                boolean sure = key.equals(histConfirm);
+                l.add(new Widgets.ActionRow(ch.message(), path + ", " + ch.author() + ", " + ch.date().replace('T', ' ').replace("Z", " UTC"),
+                        sure ? "Sure? Undo" : "Undo", false, () -> {
+                    if (!sure) { histConfirm = key; s.requestRebuild(); return; }
+                    histConfirm = null;
+                    if (ch.parent() == null || !GitHubFiles.hasToken()) { s.toast("Paste your GitHub token on the Content tab first."); return; }
+                    working = true;
+                    histStatus = "Undoing...";
+                    run(() -> {
+                        String before = GitHubFiles.textAt(path, ch.parent());
+                        GitHubFiles.Text cur = GitHubFiles.loadText(path);
+                        if (before == null) throw new IllegalStateException("the file didn't exist before that change");
+                        GitHubFiles.saveText(path, before, cur.sha(), "Undo: " + ch.message());
+                        Minecraft.getInstance().execute(() -> {
+                            histStatus = "Put " + path + " back to before \"" + ch.message() + "\". Every player gets it within 10 minutes.";
+                            hist = null;
+                            roles = null; // load again before editing
+                            Remote.refresh();
+                        });
+                    });
+                }));
+            }
+            l.add(new Widgets.Button(() -> "Reload history", Theme.Icon.RESET, false, () -> !working, () -> { hist = null; s.requestRebuild(); }));
+        }
+        if (!histStatus.isEmpty()) l.add(new Widgets.Note(() -> histStatus));
+        l.add(new Widgets.Note(() -> "Undo puts the whole file back to how it was just before that change, so later changes to the same file go too."));
+        l.end();
     }
 
     // ------------------------------------------------------------------ Updates

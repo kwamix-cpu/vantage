@@ -1,0 +1,27 @@
+# Deploys the check-in server (presence/) to Cloudflare when it changes on main, or when started by hand.
+# Needs one repo secret: CLOUDFLARE_API_TOKEN (Cloudflare > My Profile > API Tokens > "Edit Cloudflare Workers").
+# Without the secret this does nothing; deploy by hand with: cd presence && npx wrangler deploy
+name: presence
+on:
+  push:
+    branches: [main]
+    paths: ['presence/**']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "No CLOUDFLARE_API_TOKEN secret: skipping. Deploy by hand with: cd presence && npx wrangler deploy"
+            exit 0
+          fi
+          cd presence && npx --yes wrangler@4 deploy

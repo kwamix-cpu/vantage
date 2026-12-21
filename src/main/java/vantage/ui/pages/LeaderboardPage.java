@@ -1,0 +1,117 @@
+package vantage.ui.pages;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import net.minecraft.client.Minecraft;
+import vantage.remote.Hub;
+import vantage.ui.Layout;
+import vantage.ui.MenuScreen;
+import vantage.ui.Page;
+import vantage.ui.Theme;
+import vantage.ui.Widgets;
+
+import java.util.function.Consumer;
+
+/**
+ * The Vantage leaderboard: points for wins this season (3 a win, more during events), from every signed-in Vantage
+ * player. Kept on the check-in server; the owner runs seasons and events from the Staff page.
+ */
+public final class LeaderboardPage extends Page {
+    private static String event;
+
+    @Override public String title() { return "Leaderboard"; }
+
+    @Override public Theme.Icon icon() { return Theme.Icon.LIST; }
+
+    @Override public String subtitle() { return "Vantage players this season"; }
+
+    @Override public void build(MenuScreen s, Layout l) {
+        if (vantage.remote.Remote.paused()) {
+            l.card("Leaderboard");
+            l.add(new Widgets.Note(() -> "Paused for maintenance: " + vantage.remote.Remote.maintenance()));
+            l.end();
+            return;
+        }
+        JsonObject bd = StaffTools.board(null);
+        Layout[] c = l.columns();
+        Layout a = c[0], b = c[1];
+        if (event != null) {
+            JsonObject ev = eventBoard(event);
+            table(s, a, ev, null);
+        } else {
+            table(s, a, bd, null);
+        }
+        b.card("Events", null);
+        boolean any = false;
+        if (bd != null && bd.get("events") instanceof JsonArray evs) {
+            long now = System.currentTimeMillis();
+            for (JsonElement e : evs) {
+                JsonObject o = e.getAsJsonObject();
+                boolean live = now >= StaffTools.num(o, "start") && now < StaffTools.num(o, "end");
+                boolean tour = "tournament".equals(StaffTools.str(o, "kind"));
+                any = true;
+                String when = live ? "on now, " + StaffTools.until(StaffTools.num(o, "end")).replace("for ", "") + " left"
+                        : now < StaffTools.num(o, "start") ? "coming up" : "ended";
+                if (tour) b.add(new Widgets.ActionRow(StaffTools.str(o, "name"), "Tournament, " + when, event != null && event.equals(StaffTools.str(o, "id")) ? "Season" : "Board",
+                        false, () -> { event = event != null && event.equals(StaffTools.str(o, "id")) ? null : StaffTools.str(o, "id"); evAt = 0; s.requestRebuild(); }));
+                else b.add(new Widgets.InfoRow(StaffTools.str(o, "name"), "Wins count double, " + when, () -> live ? "x2" : ""));
+            }
+        }
+        if (!any) b.add(new Widgets.Note(() -> "No events right now."));
+        b.end();
+        b.card("How it works");
+        b.add(new Widgets.Note(() -> "Every win while you play with Vantage earns 3 points (6 during double points). Your name and tier show here. "
+                + "Turn off Show others you use Vantage (Nametags page) to stay off it. Status: " + Hub.status() + "."));
+        b.add(new Widgets.Button(() -> "Refresh", Theme.Icon.RESET, false, () -> true, () -> { StaffTools.board(null); evAt = 0; s.requestRebuild(); }));
+        b.end();
+        l.join(a, b);
+    }
+
+    private static JsonObject ev;
+    private static long evAt;
+    private static String evId;
+
+    private static JsonObject eventBoard(String id) {
+        long now = System.currentTimeMillis();
+        if (now - evAt > 30_000 || !id.equals(evId)) {
+            evAt = now;
+            evId = id;
+            JsonObject a = new JsonObject();
+            a.addProperty("event", id);
+            Hub.call("/board", null, a, r -> { ev = r; StaffTools.rebuild(); });
+        }
+        return ev;
+    }
+
+    /** The table, for this page and the Staff page. pin: staff pinning a name (null for players). */
+    static void table(MenuScreen s, Layout l, JsonObject bd, Consumer<String> pin) {
+        String title = bd == null ? "Leaderboard" : bd.get("event") instanceof JsonObject e ? StaffTools.str(e, "name")
+                : bd.get("season") instanceof JsonObject so ? StaffTools.str(so, "name") : "Leaderboard";
+        String right = null;
+        if (bd != null && bd.get("season") instanceof JsonObject so && StaffTools.num(so, "end") > 0)
+            right = StaffTools.num(so, "end") > System.currentTimeMillis() ? "ends " + StaffTools.until(StaffTools.num(so, "end")).replace("for ", "in ") : "ended";
+        l.card(title, right);
+        if (bd == null) { l.add(new Widgets.Note(() -> "Loading...")); l.end(); return; }
+        if (bd.has("error")) { String e = bd.get("error").getAsString(); l.add(new Widgets.Note(() -> "Couldn't load: " + e)); l.end(); return; }
+        if (bd.has("hidden") && bd.get("hidden").getAsBoolean() && !bd.has("rows")) { l.add(new Widgets.Note(() -> "The leaderboard is hidden right now.")); l.end(); return; }
+        if (bd.has("hidden") && bd.get("hidden").getAsBoolean()) l.add(new Widgets.Note(() -> "Hidden from players right now."));
+        JsonArray rows = bd.get("rows") instanceof JsonArray r ? r : new JsonArray();
+        if (rows.isEmpty()) l.add(new Widgets.Note(() -> "Nobody has points yet. Win a fight while signed in to get on it."));
+        String me = Minecraft.getInstance().getUser().getName();
+        int i = 0;
+        for (JsonElement e : rows) {
+            JsonObject o = e.getAsJsonObject();
+            int place = ++i;
+            String n = StaffTools.str(o, "n");
+            boolean pinned = o.has("pin") && o.get("pin").getAsBoolean();
+            String line = StaffTools.num(o, "w") + " W / " + StaffTools.num(o, "l") + " L" + (StaffTools.str(o, "tier").isEmpty() ? "" : ", " + StaffTools.str(o, "tier"))
+                    + (pinned ? ", pinned" : "");
+            String label = (pinned ? "\u2605 " : "#" + place + "  ") + n;
+            if (pin != null) l.add(new Widgets.ActionRow(label, line + ", " + StaffTools.num(o, "pts") + " pts", pinned ? "Unpin" : "Pin", false, () -> pin.accept(n)));
+            else l.add(new Widgets.InfoRow(label, line, () -> StaffTools.num(o, "pts") + " pts",
+                    () -> n.equalsIgnoreCase(me) ? Theme.accentSoft() : place <= 3 ? 0xFFE8BA3A : Theme.TEXT));
+        }
+        l.end();
+    }
+}

@@ -19,3 +19,22 @@ Lets every Vantage player see the grey Vantage logo on other Vantage players. Ru
 
 Only Minecraft UUIDs of players who run Vantage, in memory, for 6 minutes after their last check-in.
 Nothing is written to disk. The free plan allows 100,000 check-ins a day (one per player every 3 minutes).
+
+## Staff tools (1.3.11)
+
+Since Vantage 1.3.11 this server also runs the staff tools: sign-in with Minecraft accounts, private messages,
+staff chat, popups, blocks, reports, live view, shared replays, the leaderboard, events, role permissions and the
+audit log. After updating the code, deploy it again:
+
+       cd presence
+       npx wrangler deploy
+
+Or deploy it automatically: add a repo secret called `CLOUDFLARE_API_TOKEN` (Cloudflare > My Profile > API Tokens >
+Create Token > "Edit Cloudflare Workers") and the `presence` workflow deploys every change to `presence/` on main.
+
+Sign-in uses Mojang's session server, the same check a Minecraft server makes, so no password or secret is needed.
+Who is staff still comes from `roles.json`; what each staff role can do is set in game on Staff > Owner.
+
+What it keeps, besides who's online: reports and feedback (newest 300), crash reports (newest 200), shared replays
+(newest 150), staff chat (last 200 lines), the audit log (last 500 actions), blocks, the leaderboard per season, and
+daily player counts. Messages wait for their player for up to 30 per player.

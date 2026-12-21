@@ -46,6 +46,8 @@ public final class Roles {
         ADMIN("admin", 0xFF5555),     // light red
         MOD("mod", 0x55FF55),         // green
         CREATOR("creator", 0xFFFF55), // yellow: famous players and content creators
+        TESTER("tester", 0xFFAA00),   // orange: beta testers
+        PARTNER("partner", 0xFF55FF), // pink: partner servers and teams
         MEMBER("member", 0xAAAAAA);   // grey: everyone else on Vantage
 
         public final String key;
@@ -130,7 +132,7 @@ public final class Roles {
         if (profile == null) return shown;
         Role r = roleOf(profile.id(), profile.name());
         // the tab list asks for every name every frame while it's open: build each decorated name once
-        Component own = label(r, profile.id());
+        Component own = label(r, profile.id(), profile.name());
         Deco d = tabDeco.get(info);
         long ver = textNamesVersion();
         if (d != null && d.ver == ver && d.stamp == own && (d.key == shown || d.key.equals(shown))) return d.out;
@@ -140,11 +142,11 @@ public final class Roles {
             // its text just shows their name. Look for a Vantage player's name in it.
             String lower = shown.getString().toLowerCase(Locale.ROOT);
             for (Map.Entry<String, Named> e : textNames.entrySet()) {
-                if (ServerTags.indexOfName(lower, e.getKey()) >= 0) { use = label(e.getValue().role, e.getValue().id); break; }
+                if (ServerTags.indexOfName(lower, e.getKey()) >= 0) { use = label(e.getValue().role, e.getValue().id, e.getKey()); break; }
             }
         }
         // 1.3.6-beta.23: the logo leads the whole entry, in front of any server rank, so it lines up for everyone
-        Component out = use == null ? shown : Component.empty().append(use).append(shown);
+        Component out = use == null ? shown : Component.empty().append(use).append(own != null && shown.getString().equals(profile.name()) ? flairName(profile.name(), shown) : shown);
         if (tabDeco.size() > 2048) tabDeco.clear();
         tabDeco.put(info, new Deco(shown, own, ver, out));
         return out;
@@ -227,19 +229,82 @@ public final class Roles {
         Component c = built.get(key);
         if (c != null) return c;
         net.minecraft.network.chat.MutableComponent m = Component.empty().append(badge(r)).append(" ");
-        if (tier != null) {
-            int col = colors == 1 ? r.color : colors == 2 ? 0xFFFFFF : TierTags.color(tier);
-            Style ts = Style.EMPTY.withColor(col), gray = Style.EMPTY.withColor(0xAAAAAA);
-            switch (sep) {
-                case 1 -> m.append(Component.literal(tier).withStyle(ts)).append(Component.literal(" \u2022 ").withStyle(gray));
-                case 2 -> m.append(Component.literal("[").withStyle(gray)).append(Component.literal(tier).withStyle(ts))
-                        .append(Component.literal("] ").withStyle(gray));
-                case 3 -> m.append(Component.literal(tier + " ").withStyle(ts));
-                default -> m.append(Component.literal(tier).withStyle(ts)).append(Component.literal(" | ").withStyle(gray));
-            }
-        }
+        appendTier(m, r, tier);
         built.put(key, m);
         return m;
+    }
+
+    private static void appendTier(MutableComponent m, Role r, String tier) {
+        if (tier == null) return;
+        int colors = Prefs.Tweaks.TIER_COLORS.i(), sep = Prefs.Tweaks.TIER_SEPARATOR.i();
+        int col = colors == 1 ? r.color : colors == 2 ? 0xFFFFFF : TierTags.color(tier);
+        Style ts = Style.EMPTY.withColor(col), gray = Style.EMPTY.withColor(0xAAAAAA);
+        switch (sep) {
+            case 1 -> m.append(Component.literal(tier).withStyle(ts)).append(Component.literal(" \u2022 ").withStyle(gray));
+            case 2 -> m.append(Component.literal("[").withStyle(gray)).append(Component.literal(tier).withStyle(ts))
+                    .append(Component.literal("] ").withStyle(gray));
+            case 3 -> m.append(Component.literal(tier + " ").withStyle(ts));
+            default -> m.append(Component.literal(tier).withStyle(ts)).append(Component.literal(" | ").withStyle(gray));
+        }
+    }
+
+    // ------------------------------------------------------------------ tags and flair (roles.json)
+
+    /** A name tag badge the owner gave a player ("tags": {"Name": {"text": "OG", "color": "#FFAA00"}}). */
+    public record Tag(String text, int color) {}
+
+    /** Owner flair ("flair": {"Name": {"animated": true, "name": "#FF5555", "banner": "Founder"}}). */
+    public record Flair(boolean animated, int nameColor, String banner) {}
+
+    private static volatile Map<String, Tag> tags = Map.of();
+    private static volatile Map<String, Flair> flairs = Map.of();
+
+    public static Tag tagOf(String name) { return name == null ? null : tags.get(name); }
+
+    public static Flair flairOf(String name) { return name == null ? null : flairs.get(name); }
+
+    /** The colour a name with flair is drawn in right now (animated flair cycles), or -1. */
+    public static int flairColor(String name) {
+        Flair f = flairOf(name);
+        if (f == null) return -1;
+        if (f.animated && f.nameColor < 0) return rainbow(System.currentTimeMillis() / 100);
+        return f.nameColor;
+    }
+
+    private static int rainbow(long step) {
+        float h = (step % 40) / 40f;
+        return java.awt.Color.HSBtoRGB(h, 0.65f, 1f) & 0xFFFFFF;
+    }
+
+    /** Built labels with a tag or animated badge, per name: {base label, time step, tag, result}. */
+    private static final Map<String, Object[]> EXTRA = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Like {@link #label(Role, java.util.UUID)}, plus the player's tag and animated flair badge. */
+    public static Component label(Role r, java.util.UUID id, String name) {
+        Component base = label(r, id);
+        if (base == null || name == null) return base;
+        Tag t = tagOf(name);
+        Flair f = flairOf(name);
+        boolean anim = f != null && f.animated;
+        if (t == null && !anim) return base;
+        long step = anim ? System.currentTimeMillis() / 100 : 0;
+        String key = name.toLowerCase(Locale.ROOT);
+        Object[] c = EXTRA.get(key);
+        if (c != null && c[0] == base && (long) c[1] == step && c[2] == t) return (Component) c[3];
+        MutableComponent m = Component.empty();
+        m.append(anim ? Component.literal(GLYPH).withStyle(Style.EMPTY.withFont(FONT).withColor(rainbow(step))) : badge(r)).append(" ");
+        if (t != null) m.append(Component.literal(t.text).withStyle(Style.EMPTY.withColor(t.color).withBold(true))).append(" ");
+        appendTier(m, r, TierTags.shown(id));
+        if (EXTRA.size() > 512) EXTRA.clear();
+        EXTRA.put(key, new Object[]{base, step, t, m});
+        return m;
+    }
+
+    /** The name itself, in the flair colour when the player has one. */
+    private static Component flairName(String plain, Component name) {
+        int c = flairColor(plain);
+        if (c < 0) return name;
+        return Component.literal(name.getString()).withStyle(Style.EMPTY.withColor(c));
     }
 
     /** The logo tinted for a role. */
@@ -261,11 +326,12 @@ public final class Roles {
             if (r == null) return name;
             // 1.3.7-beta.4: the same decorated name comes back while the name and logo stay the same, so the game
             // keeps its text layout and health / ping after the name isn't rebuilt every frame
-            Component l = label(r, p.getUUID());
+            String plain = p.getName().getString();
+            Component l = label(r, p.getUUID(), plain);
             Deco d = tagDeco.get(e);
-            if (d != null && d.stamp == l && (d.key == name || d.key.equals(name))) return d.out;
+            if (d != null && d.stamp == l && (d.key == name || d.key.equals(name)) && flairOf(plain) == null) return d.out;
             if (tagDeco.size() > 4096) tagDeco.clear();
-            Component out = Component.empty().append(l).append(name);
+            Component out = Component.empty().append(l).append(name.getString().equals(plain) ? flairName(plain, name) : name);
             tagDeco.put(e, new Deco(name, l, 0, out));
             return out;
         }
@@ -276,7 +342,7 @@ public final class Roles {
         Role r = roleOf(owner);
         if (r == null) return name;
         ServerTags.markSeen(owner);
-        Component l = label(r, owner.getUUID());
+        Component l = label(r, owner.getUUID(), owner.getName().getString());
         if (key == null) return ServerTags.insert(name, owner.getName().getString(), l);
         Deco d = tagDeco.get(e);
         if (d != null && d.key == key && d.stamp == l) return d.out;
@@ -322,6 +388,8 @@ public final class Roles {
     private static void load(JsonElement json) {
         byName = parse(json);
         modTags = parseModTags(json);
+        tags = parseTags(json);
+        flairs = parseFlair(json);
         String p = null;
         if (json != null && json.isJsonObject() && json.getAsJsonObject().get("presence") instanceof JsonElement e
                 && e.isJsonPrimitive()) {
@@ -354,6 +422,49 @@ public final class Roles {
         Map<String, ModTag> any = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         any.putAll(out);
         return java.util.Collections.unmodifiableMap(any);
+    }
+
+    private static int color(JsonElement c, int def) {
+        if (c == null || !c.isJsonPrimitive()) return def;
+        try {
+            return Integer.parseInt(c.getAsString().replace("#", "").trim(), 16) & 0xFFFFFF;
+        } catch (NumberFormatException e) {
+            return def;
+        }
+    }
+
+    private static <T> Map<String, T> caseless(Map<String, T> m) {
+        Map<String, T> any = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        any.putAll(m);
+        return java.util.Collections.unmodifiableMap(any);
+    }
+
+    /** "tags": {"Name": {"text": "OG", "color": "#FFAA00"}}. Plain text, at most 12 characters. */
+    static Map<String, Tag> parseTags(JsonElement json) {
+        Map<String, Tag> out = new HashMap<>();
+        if (json == null || !json.isJsonObject() || !(json.getAsJsonObject().get("tags") instanceof JsonObject m)) return Map.of();
+        for (Map.Entry<String, JsonElement> e : m.entrySet()) {
+            if (!(e.getValue() instanceof JsonObject o) || !(o.get("text") instanceof JsonElement t) || !t.isJsonPrimitive()) continue;
+            String text = t.getAsString().replace('\u00a7', ' ').trim();
+            if (text.isEmpty()) continue;
+            if (text.length() > 12) text = text.substring(0, 12);
+            out.put(e.getKey(), new Tag(text, color(o.get("color"), 0xFFFFFF)));
+        }
+        return caseless(out);
+    }
+
+    /** "flair": {"Name": {"animated": true, "name": "#FF5555", "banner": "Founder"}}. */
+    static Map<String, Flair> parseFlair(JsonElement json) {
+        Map<String, Flair> out = new HashMap<>();
+        if (json == null || !json.isJsonObject() || !(json.getAsJsonObject().get("flair") instanceof JsonObject m)) return Map.of();
+        for (Map.Entry<String, JsonElement> e : m.entrySet()) {
+            if (!(e.getValue() instanceof JsonObject o)) continue;
+            boolean anim = o.get("animated") instanceof JsonElement a && a.isJsonPrimitive() && a.getAsBoolean();
+            String banner = o.get("banner") instanceof JsonElement b && b.isJsonPrimitive() ? b.getAsString().replace('\u00a7', ' ').trim() : "";
+            if (banner.length() > 48) banner = banner.substring(0, 48);
+            out.put(e.getKey(), new Flair(anim, color(o.get("name"), -1), banner));
+        }
+        return caseless(out);
     }
 
     /** { "owner": ["Name"], "dev": [...], ... }. A name in two lists keeps the higher role. */

@@ -1,0 +1,730 @@
+package vantage.ui.pages;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import net.minecraft.client.Minecraft;
+import vantage.compat.Mc;
+import vantage.config.Option;
+import vantage.config.Prefs;
+import vantage.config.Settings;
+import vantage.remote.Hub;
+import vantage.remote.SharedReplays;
+import vantage.ui.Layout;
+import vantage.ui.MenuScreen;
+import vantage.ui.Theme;
+import vantage.ui.Widgets;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The Staff page's online tools, run on the check-in server with your Mojang-checked sign-in: the dashboard, staff
+ * chat, popups, every Vantage player online, messages, live view, tiers, blocks, reports, shared replays, the
+ * leaderboard and events, role permissions and limits, and the audit log. What shows depends on what your role may do.
+ */
+final class StaffTools {
+    private StaffTools() {}
+
+    // ------------------------------------------------------------------ answers from the server
+
+    private static final Map<String, JsonObject> got = new HashMap<>();
+    private static final Map<String, Long> gotAt = new HashMap<>();
+    private static final Set<String> busy = new HashSet<>();
+
+    /** The last answer for this action (null until it comes), asking again when it's older than maxAge. */
+    static JsonObject get(String action, JsonObject args, long maxAgeMs) {
+        String key = action + (args == null ? "" : args.toString());
+        Long at = gotAt.get(key);
+        long now = System.currentTimeMillis();
+        if (!busy.contains(key) && (at == null || now - at > maxAgeMs)) {
+            busy.add(key);
+            gotAt.put(key, now);
+            Hub.staff(action, args, r -> {
+                busy.remove(key);
+                got.put(key, r);
+                rebuild();
+            });
+        }
+        return got.get(key);
+    }
+
+    /** Asks for fresh answers next time. */
+    static void stale(String action) {
+        gotAt.keySet().removeIf(k -> k.startsWith(action));
+    }
+
+    static void rebuild() {
+        if (Mc.screen() instanceof MenuScreen ms) ms.requestRebuild();
+    }
+
+    /** Runs a staff action, toasts the result, and refreshes the given answers. */
+    static void act(MenuScreen s, String action, JsonObject args, String ok, String... refresh) {
+        Hub.staff(action, args, r -> {
+            if (r.has("error")) s.toast("Couldn't: " + r.get("error").getAsString());
+            else s.toast(r.has("pending") && r.get("pending").getAsBoolean() ? "Sent to the owner to approve." : ok);
+            for (String a : refresh) stale(a);
+            rebuild();
+        });
+    }
+
+    static JsonObject args(Object... kv) {
+        JsonObject o = new JsonObject();
+        for (int i = 0; i + 1 < kv.length; i += 2) {
+            Object v = kv[i + 1];
+            String k = (String) kv[i];
+            if (v == null) continue;
+            if (v instanceof Boolean b) o.addProperty(k, b);
+            else if (v instanceof Number n) o.addProperty(k, n);
+            else if (v instanceof JsonElement e) o.add(k, e);
+            else o.addProperty(k, v.toString());
+        }
+        return o;
+    }
+
+    static String str(JsonObject o, String k) {
+        if (o == null || !(o.get(k) instanceof JsonElement e) || !e.isJsonPrimitive()) return "";
+        return e.getAsString();
+    }
+
+    static long num(JsonObject o, String k) {
+        try {
+            return o != null && o.get(k) instanceof JsonElement e && e.isJsonPrimitive() ? e.getAsLong() : 0;
+        } catch (Exception ex) {
+            return 0;
+        }
+    }
+
+    static String ago(long at) {
+        if (at <= 0) return "";
+        long m = (System.currentTimeMillis() - at) / 60000;
+        if (m < 1) return "just now";
+        if (m < 60) return m + " min ago";
+        if (m < 48 * 60) return (m / 60) + "h ago";
+        return (m / 1440) + " days ago";
+    }
+
+    static String until(long at) {
+        if (at <= 0) return "forever";
+        long m = (at - System.currentTimeMillis()) / 60000;
+        if (m <= 0) return "ended";
+        if (m < 60) return "for " + m + " min";
+        if (m < 48 * 60) return "for " + (m / 60) + "h";
+        return "for " + (m / 1440) + " days";
+    }
+
+    /** True (and draws a sign-in card) when you aren't signed in to the staff tools yet. */
+    static boolean needSignIn(MenuScreen s, Layout l) {
+        if (Hub.signedIn()) return false;
+        l.card("Sign in", "staff tools");
+        l.add(new Widgets.Note(() -> "Staff tools sign you in with your Minecraft account, the same way joining a server does, so nobody can use them "
+                + "by pretending to be you. Status: " + Hub.status() + "."));
+        l.add(new Widgets.Button(() -> "Sign in", Theme.Icon.KEYS, true, () -> true, () -> {
+            Hub.signIn();
+            s.toast("Signing in...");
+        }));
+        l.end();
+        return true;
+    }
+
+    static boolean err(Layout l, JsonObject r) {
+        if (r == null) { l.add(new Widgets.Note(() -> "Loading...")); return true; }
+        if (r.has("error")) { String e = r.get("error").getAsString(); l.add(new Widgets.Note(() -> "Couldn't load: " + e)); return true; }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ Live: dashboard, staff chat, popups, export
+
+    private static String chatText = "", popupText = "";
+    private static int popupStyle, popupHours = 2;
+    private static final String[] HOURS = {"1 hour", "6 hours", "1 day", "3 days"};
+    private static final int[] HOURS_N = {1, 6, 24, 72};
+
+    static void live(MenuScreen s, Layout l) {
+        if (needSignIn(s, l)) return;
+        Layout[] c = l.columns();
+        Layout a = c[0], b = c[1];
+        if (Hub.can("dashboard")) {
+            JsonObject d = get("dash", null, 30_000);
+            a.card("Dashboard", "every Vantage player");
+            if (!err(a, d)) {
+                JsonObject today = d.get("today") instanceof JsonObject t ? t : new JsonObject();
+                a.add(new Widgets.StatGrid("Right now", () -> new String[]{
+                        "Online", String.valueOf(num(d, "online")), "Signed in", String.valueOf(num(d, "signed")),
+                        "Vanished", String.valueOf(num(d, "vanished")), "Today", String.valueOf(num(today, "uniq")),
+                        "Today's peak", String.valueOf(num(today, "peak")), "Open reports", String.valueOf(num(d, "openReports")),
+                        "Blocks to approve", String.valueOf(num(d, "pending"))}));
+                a.add(new Widgets.Heading("Vantage versions online", null));
+                if (d.get("versions") instanceof JsonObject v) for (var e : sortedByCount(v)) a.add(new Widgets.InfoRow(e.getKey(), "", () -> e.getValue() + " online"));
+                a.add(new Widgets.Heading("Minecraft versions online", null));
+                if (d.get("mcs") instanceof JsonObject v) for (var e : sortedByCount(v)) a.add(new Widgets.InfoRow(e.getKey(), "", () -> e.getValue() + " online"));
+                a.row(new Widgets.Button(() -> "Refresh", Theme.Icon.RESET, false, () -> true, () -> { stale("dash"); rebuild(); }));
+            }
+            a.end();
+
+            a.card("Crash reports", "sent by players' games");
+            if (d != null && d.get("crashes") instanceof JsonArray cr) {
+                if (cr.isEmpty()) a.add(new Widgets.Note(() -> "No crashes reported."));
+                for (JsonElement e : cr) {
+                    JsonObject o = e.getAsJsonObject();
+                    String text = str(o, "text");
+                    String first = text.lines().filter(x -> !x.isBlank()).skip(1).findFirst().orElse(text.lines().findFirst().orElse(""));
+                    a.add(new Widgets.ActionRow(first.trim(), num(o, "n") + "x, " + str(o, "v") + ", last " + ago(num(o, "at")), "Copy", false, () -> {
+                        Minecraft.getInstance().keyboardHandler.setClipboard(text);
+                        s.toast("Crash report copied.");
+                    }));
+                }
+                if (!cr.isEmpty()) a.add(new Widgets.Button(() -> "Clear crash reports", Theme.Icon.TRASH, false, () -> true,
+                        () -> act(s, "crash_clear", null, "Cleared.", "dash")));
+            }
+            a.end();
+
+            b.card("Feedback", "ideas from players");
+            if (d != null && d.get("feedback") instanceof JsonArray fb) {
+                if (fb.isEmpty()) b.add(new Widgets.Note(() -> "No feedback yet. Players send it from the General page or /vantage feedback."));
+                for (JsonElement e : fb) {
+                    JsonObject o = e.getAsJsonObject();
+                    b.add(new Widgets.ActionRow(str(o, "by") + ": " + str(o, "text"), ago(num(o, "at")) + ", " + str(o, "v"), "Done", false,
+                            () -> act(s, "feedback_clear", args("id", str(o, "id")), "Removed.", "dash")));
+                }
+            }
+            b.end();
+        }
+        if (Hub.can("chat")) {
+            b.card("Staff chat", "works on any server");
+            List<JsonObject> lines = Hub.chatLines();
+            int from = Math.max(0, lines.size() - 14);
+            if (lines.isEmpty()) b.add(new Widgets.Note(() -> "No messages yet."));
+            for (int i = from; i < lines.size(); i++) {
+                JsonObject o = lines.get(i);
+                b.add(new Widgets.Note(() -> str(o, "n") + " (" + str(o, "role") + "): " + str(o, "text")));
+            }
+            b.add(new Widgets.TextBox("staff.chatText", "Message the staff team", () -> chatText, v -> chatText = v, 256, Theme.Icon.PAGE));
+            b.row(new Widgets.Button(() -> "Send", Theme.Icon.PLAY, true, () -> !chatText.isBlank(), () -> {
+                String t = chatText.trim();
+                chatText = "";
+                Hub.sendChat(t, e -> { if (e != null) s.toast("Couldn't send: " + e); });
+                s.requestRebuild();
+            }));
+            b.add(Widgets.option(Prefs.Updates.STAFF_CHAT));
+            b.add(new Widgets.Note(() -> "Also /vantage sc <message> from any server."));
+            b.end();
+        }
+        if (Hub.can("announce")) {
+            b.card("Popup now", "reaches everyone online within 2 minutes");
+            b.add(new Widgets.TextBox("staff.popup", "Message for every Vantage player", () -> popupText, v -> popupText = v, 240, Theme.Icon.PAGE));
+            b.add(new Widgets.Chips(new String[]{"Chat", "Chat + on screen"}, () -> popupStyle, i -> { popupStyle = i; s.requestRebuild(); }));
+            b.add(new Widgets.Chips(HOURS, () -> popupHours, i -> { popupHours = i; s.requestRebuild(); }));
+            b.row(new Widgets.Button(() -> "Send to everyone", Theme.Icon.PLAY, true, () -> !popupText.isBlank(), () -> {
+                        act(s, "announce", args("text", popupText.trim(), "style", popupStyle == 1 ? "screen" : "chat", "hours", HOURS_N[popupHours]), "Sent.", "dash");
+                        popupText = "";
+                    }),
+                    new Widgets.Button(() -> "Clear popups", Theme.Icon.TRASH, false, () -> true, () -> act(s, "announce_clear", null, "Cleared.")));
+            b.add(new Widgets.Note(() -> "For news that also reaches players who join later, use Content > News (saved to GitHub)."));
+            b.end();
+        }
+        if (Hub.can("stats")) {
+            b.card("Stats export", "players per day, for socials or sponsors");
+            b.add(new Widgets.ActionRow("Export stats", "Saves a CSV of daily players, peak online and versions to config/vantage/exports and opens the folder",
+                    "Export", true, () -> Hub.staff("stats", null, r -> {
+                if (r.has("error")) { s.toast("Couldn't: " + r.get("error").getAsString()); return; }
+                try {
+                    java.nio.file.Path f = exportCsv(r.getAsJsonArray("days"));
+                    vantage.compat.Mc.openPath(f.getParent());
+                    s.toast("Saved " + f.getFileName());
+                } catch (Exception e) {
+                    s.toast("Couldn't save: " + e.getMessage());
+                }
+            })));
+            b.end();
+        }
+        l.join(a, b);
+    }
+
+    private static List<Map.Entry<String, Long>> sortedByCount(JsonObject o) {
+        List<Map.Entry<String, Long>> out = new ArrayList<>();
+        for (var e : o.entrySet()) out.add(Map.entry(e.getKey(), e.getValue().getAsLong()));
+        out.sort((x, y) -> Long.compare(y.getValue(), x.getValue()));
+        return out;
+    }
+
+    private static java.nio.file.Path exportCsv(JsonArray days) throws Exception {
+        Set<String> vs = new java.util.TreeSet<>(), mcs = new java.util.TreeSet<>();
+        for (JsonElement e : days) {
+            JsonObject d = e.getAsJsonObject();
+            if (d.get("v") instanceof JsonObject v) vs.addAll(v.keySet());
+            if (d.get("mc") instanceof JsonObject m) mcs.addAll(m.keySet());
+        }
+        StringBuilder b = new StringBuilder("date,players,peak online");
+        for (String v : vs) b.append(",Vantage ").append(v);
+        for (String m : mcs) b.append(",Minecraft ").append(m);
+        b.append('\n');
+        for (JsonElement e : days) {
+            JsonObject d = e.getAsJsonObject();
+            b.append(str(d, "d")).append(',').append(num(d, "uniq")).append(',').append(num(d, "peak"));
+            JsonObject v = d.get("v") instanceof JsonObject x ? x : new JsonObject(), m = d.get("mc") instanceof JsonObject x ? x : new JsonObject();
+            for (String k : vs) b.append(',').append(num(v, k));
+            for (String k : mcs) b.append(',').append(num(m, k));
+            b.append('\n');
+        }
+        java.nio.file.Path dir = Settings.dir().resolve("exports");
+        java.nio.file.Files.createDirectories(dir);
+        java.nio.file.Path f = dir.resolve("vantage-stats-" + java.time.LocalDate.now() + ".csv");
+        java.nio.file.Files.writeString(f, b.toString());
+        return f;
+    }
+
+    // ------------------------------------------------------------------ Players
+
+    static String selected = "";
+    private static String query = "", dmText = "", tierText = "", tierLabel = "", blockReason = "", pushLabel = "", listFilter = "";
+    private static int blockScope, blockTime = 3, pushWhat;
+    private static final String[] SCOPES = {"Online features", "All of Vantage", "Leaderboard only"};
+    private static final String[] SCOPE_KEYS = {"online", "all", "board"};
+    private static final String[] TIMES = {"1 day", "7 days", "30 days", "Forever"};
+    private static final int[] TIMES_H = {24, 168, 720, 0};
+    private static final String[] PUSH = {"My HUD layout", "My crosshair", "My combat settings", "All my settings"};
+    private static long specAt;
+
+    static void players(MenuScreen s, Layout l, Runnable extra) {
+        if (needSignIn(s, l)) return;
+        l.card("Find a player", "any Vantage player, online or not");
+        l.add(new Widgets.TextBox("staff.find", "Player name", () -> query, v -> query = v.trim(), 16, Theme.Icon.SEARCH));
+        l.add(new Widgets.Button(() -> "Look up " + (query.isEmpty() ? "" : query), Theme.Icon.SEARCH, true, () -> !query.isEmpty(), () -> {
+            selected = query;
+            stale("lookup");
+            s.requestRebuild();
+        }));
+        l.end();
+        if (!selected.isEmpty()) player(s, l);
+
+        JsonObject r = get("players", null, 30_000);
+        l.card("Vantage players online", r != null && r.has("total") ? num(r, "total") + " online" : null);
+        l.add(new Widgets.TextBox("staff.filter", "Filter by name or version", () -> listFilter, v -> { listFilter = v; s.requestRebuild(); }, 20, Theme.Icon.SEARCH));
+        if (!err(l, r)) {
+            int shown = 0;
+            String f = listFilter.trim().toLowerCase(Locale.ROOT);
+            for (JsonElement e : r.getAsJsonArray("rows")) {
+                JsonObject o = e.getAsJsonObject();
+                String n = str(o, "n").isEmpty() ? str(o, "u").substring(0, 8) : str(o, "n");
+                String line = (str(o, "v").isEmpty() ? "older Vantage" : str(o, "v")) + " on " + (str(o, "mc").isEmpty() ? "?" : str(o, "mc"))
+                        + (str(o, "tier").isEmpty() ? "" : ", " + str(o, "tier") + (o.has("ovr") && o.get("ovr").getAsBoolean() ? " (set)" : ""))
+                        + (o.get("mod").getAsBoolean() ? ", Mod Mode" : "") + (o.get("van").getAsBoolean() ? ", vanished" : "")
+                        + (o.get("ban") instanceof JsonObject ? ", blocked" : "") + (o.get("signed").getAsBoolean() ? "" : ", not signed in");
+                if (!f.isEmpty() && !n.toLowerCase(Locale.ROOT).contains(f) && !line.toLowerCase(Locale.ROOT).contains(f)) continue;
+                if (++shown > 60) { l.add(new Widgets.Note(() -> "More players: filter to find them.")); break; }
+                String target = str(o, "n").isEmpty() ? str(o, "u") : str(o, "n");
+                l.add(new Widgets.ActionRow(n, line, "Open", false, () -> { selected = target; stale("lookup"); s.requestRebuild(); }));
+            }
+            if (shown == 0) l.add(new Widgets.Note(() -> "Nobody matches."));
+            l.add(new Widgets.Button(() -> "Refresh", Theme.Icon.RESET, false, () -> true, () -> { stale("players"); rebuild(); }));
+        }
+        l.end();
+        if (extra != null) extra.run();
+    }
+
+    private static void player(MenuScreen s, Layout l) {
+        String who = selected;
+        JsonObject p = get("lookup", args("player", who), 20_000);
+        l.card(who, "player");
+        if (err(l, p)) { l.add(new Widgets.Button(() -> "Close", Theme.Icon.BACK, false, () -> true, () -> { selected = ""; s.requestRebuild(); })); l.end(); return; }
+        String name = str(p, "n");
+        JsonObject info = p.get("info") instanceof JsonObject i ? i : new JsonObject();
+        JsonObject st = info.get("st") instanceof JsonObject x ? x : null;
+        JsonObject score = p.get("score") instanceof JsonObject x ? x : null;
+        JsonObject rank = p.get("rank") instanceof JsonObject x ? x : null;
+        JsonObject ov = p.get("override") instanceof JsonObject x ? x : null;
+        JsonObject ban = p.get("ban") instanceof JsonObject x ? x : null;
+        l.add(new Widgets.StatGrid("Now", () -> new String[]{
+                "Online", p.get("online").getAsBoolean() ? "Yes" : "No",
+                "Vantage", str(info, "v").isEmpty() ? "-" : str(info, "v"), "Minecraft", str(info, "mc").isEmpty() ? "-" : str(info, "mc"),
+                "Tier", ov != null ? str(ov, "tier") + " (set)" : rank != null && !str(rank, "o").isEmpty() ? str(rank, "o") : p.has("hidden") && p.get("hidden").getAsBoolean() ? "reset" : "-",
+                "Fights", st != null ? String.valueOf(num(st, "f")) : "-", "W / L", st != null ? num(st, "w") + " / " + num(st, "l") : "-",
+                "Season points", score != null ? String.valueOf(num(score, "pts")) : "0", "Role", vantage.badge.Roles.listed(name) == null ? "-" : vantage.badge.Roles.listed(name).key,
+                "Blocked", ban != null ? str(ban, "scope") + " " + until(num(ban, "until")) : "No"}));
+        if (ban != null && !str(ban, "reason").isEmpty()) l.add(new Widgets.Note(() -> "Blocked by " + str(ban, "by") + ": " + str(ban, "reason")));
+        if (rank != null && rank.get("k") instanceof JsonObject k && !k.isEmpty()) {
+            StringBuilder kits = new StringBuilder();
+            for (var e : k.entrySet()) kits.append(kits.length() > 0 ? ", " : "").append(e.getKey().toLowerCase(Locale.ROOT)).append(' ').append(e.getValue().getAsString());
+            l.add(new Widgets.Note(() -> "Kit tiers: " + kits));
+        }
+        if (Hub.can("dm")) {
+            l.add(new Widgets.Heading("Message", "shows in their chat at their next check-in"));
+            l.add(new Widgets.TextBox("staff.dm", "Message " + name, () -> dmText, v -> dmText = v, 256, Theme.Icon.PAGE));
+            l.add(new Widgets.Button(() -> "Send", Theme.Icon.PLAY, true, () -> !dmText.isBlank(), () -> {
+                act(s, "dm", args("player", name, "text", dmText.trim()), "Sent to " + name + ".");
+                dmText = "";
+            }));
+        }
+        if (Hub.can("spectate")) {
+            l.add(new Widgets.Heading("Live view", "they're asked first and can stop it"));
+            JsonObject sp = p.has("u") ? get("spectate_get", args("u", str(p, "u")), 3_000) : null;
+            String state = sp == null ? "none" : str(sp, "state");
+            if ("live".equals(state) && sp.get("data") instanceof JsonObject d) {
+                l.add(new Widgets.StatGrid("Live, " + ago(num(sp, "at")), () -> new String[]{
+                        "Health", str(d, "hp") + " / " + str(d, "maxhp"), "Food", str(d, "food"), "Armour", str(d, "armor"),
+                        "Holding", str(d, "held"), "FPS", str(d, "fps"), "Ping", str(d, "ping").isEmpty() ? "-" : str(d, "ping") + " ms",
+                        "CPS", str(d, "cps"), "Fighting", str(d, "opp").isEmpty() ? "nobody" : str(d, "opp"),
+                        "Hits / swings", str(d, "opp").isEmpty() ? "-" : str(d, "hits") + " / " + str(d, "swings"),
+                        "Combo", str(d, "opp").isEmpty() ? "-" : str(d, "combo"), "Reach", str(d, "opp").isEmpty() ? "-" : str(d, "reach")}).cols(4));
+                if (System.currentTimeMillis() - specAt > 3_000) { specAt = System.currentTimeMillis(); }
+            } else {
+                l.add(new Widgets.Note(() -> switch (state) {
+                    case "asked" -> "Waiting for " + name + " to allow it (they see the request at their next check-in).";
+                    case "denied" -> name + " said no.";
+                    case "ended" -> "The live view ended.";
+                    default -> "Ask to see their health, armour, held item, FPS, ping, CPS and current fight for up to 5 minutes.";
+                }));
+            }
+            l.row(new Widgets.Button(() -> "Ask to view live", Theme.Icon.SIGNAL, true, () -> p.get("online").getAsBoolean(), () -> {
+                        act(s, "spectate", args("player", name), "Asked " + name + ".", "spectate_get");
+                    }),
+                    new Widgets.Button(() -> "Stop", Theme.Icon.TRASH, false, () -> "live".equals(state) || "asked".equals(state),
+                            () -> act(s, "spectate_stop", args("u", str(p, "u")), "Stopped.", "spectate_get")));
+        }
+        if (Hub.can("tiers")) {
+            l.add(new Widgets.Heading("Tier", "set by hand, like a verified pro or a placement"));
+            l.add(new Widgets.TextBox("staff.tier", "Tier, like HT3", () -> tierText, v -> tierText = v.trim().toUpperCase(Locale.ROOT), 3, Theme.Icon.SHIELD));
+            l.add(new Widgets.TextBox("staff.tierLabel", "Why (optional), like Verified", () -> tierLabel, v -> tierLabel = v, 40, Theme.Icon.PAGE));
+            l.row(new Widgets.Button(() -> "Set tier", Theme.Icon.SHIELD, true, () -> tierText.matches("(LT|MT|HT)[1-5]"),
+                            () -> act(s, "tier_set", args("player", name, "tier", tierText, "label", tierLabel.trim()), name + " is now " + tierText + ".", "lookup", "players", "tiers")),
+                    new Widgets.Button(() -> "Clear", Theme.Icon.RESET, false, () -> ov != null,
+                            () -> act(s, "tier_set", args("player", name, "tier", ""), "Tier cleared.", "lookup", "players", "tiers")));
+        }
+        if (Hub.can("moderate")) {
+            l.add(new Widgets.Heading("Block", ban != null ? "blocked " + until(num(ban, "until")) : null));
+            l.add(new Widgets.Chips(SCOPES, () -> blockScope, i -> { blockScope = i; s.requestRebuild(); }));
+            l.add(new Widgets.Note(() -> switch (blockScope) {
+                case 0 -> "No logo, tier, reports or leaderboard for them, and nobody sees them as a Vantage player.";
+                case 1 -> "Online features off, plus their Vantage HUD and menu stop working.";
+                default -> "Left off the leaderboard; everything else keeps working.";
+            }));
+            l.add(new Widgets.Chips(TIMES, () -> blockTime, i -> { blockTime = i; s.requestRebuild(); }));
+            l.add(new Widgets.TextBox("staff.reason", "Reason (they see it)", () -> blockReason, v -> blockReason = v, 160, Theme.Icon.PAGE));
+            l.row(new Widgets.Button(() -> "Block", Theme.Icon.SHIELD, true, () -> true, () -> act(s, "block",
+                            args("player", name, "scope", SCOPE_KEYS[blockScope], "hours", TIMES_H[blockTime], "reason", blockReason.trim()),
+                            name + " blocked.", "lookup", "players", "blocks", "dash")),
+                    new Widgets.Button(() -> "Unblock", Theme.Icon.RESET, false, () -> ban != null,
+                            () -> act(s, "unblock", args("player", name), name + " unblocked.", "lookup", "players", "blocks")),
+                    new Widgets.Button(() -> "Reset tier", Theme.Icon.TRASH, false, () -> true,
+                            () -> act(s, "tier_reset", args("player", name), name + "'s tier is hidden and season points reset.", "lookup", "players")));
+        }
+        if (Hub.can("push")) {
+            l.add(new Widgets.Heading("Send settings", "they choose whether to apply them"));
+            l.add(new Widgets.Chips(PUSH, () -> pushWhat, i -> { pushWhat = i; s.requestRebuild(); }));
+            l.add(new Widgets.TextBox("staff.pushLabel", "What it is, like Recommended PvP HUD", () -> pushLabel, v -> pushLabel = v, 80, Theme.Icon.PAGE));
+            l.row(new Widgets.Button(() -> "Send to " + name, Theme.Icon.PLAY, true, () -> true, () -> push(s, name)),
+                    new Widgets.Button(() -> "Send to everyone", Theme.Icon.PEOPLE, false, () -> true, () -> push(s, "*")));
+        }
+        l.add(new Widgets.Button(() -> "Close", Theme.Icon.BACK, false, () -> true, () -> { selected = ""; s.requestRebuild(); }));
+        l.end();
+    }
+
+    /** Your own settings of the chosen kind, to push. */
+    private static void push(MenuScreen s, String to) {
+        JsonObject set = new JsonObject();
+        for (Option<?> o : Settings.all()) {
+            if (o.label.isEmpty() || o.id.startsWith("staff.") || o.id.startsWith("updates.")) continue;
+            boolean take = switch (pushWhat) {
+                case 0 -> o.id.startsWith("hud.");
+                case 1 -> o.id.startsWith("crosshair.");
+                case 2 -> o.id.startsWith("combat.") || o.id.startsWith("hitreg.") || o.id.startsWith("tweaks.");
+                default -> true;
+            };
+            if (take) set.add(o.id, o.toJson());
+        }
+        if (pushWhat == 0) for (Option<?> o : Settings.all()) if (o.id.startsWith("hud.") && o.label.isEmpty()) set.add(o.id, o.toJson()); // positions too
+        String label = pushLabel.isBlank() ? PUSH[pushWhat].replace("My", "Recommended").replace("All my settings", "Recommended settings") : pushLabel.trim();
+        act(s, "push", args("player", to, "settings", set, "label", label), "*".equals(to) ? "Sent to everyone." : "Sent to " + to + ".");
+    }
+
+    // ------------------------------------------------------------------ Reports: approvals, reports, blocks, replays
+
+    private static int reportFilter;
+
+    static void reports(MenuScreen s, Layout l) {
+        if (needSignIn(s, l)) return;
+        Layout[] c = l.columns();
+        Layout a = c[0], b = c[1];
+        JsonObject bl = Hub.can("moderate") ? get("blocks", null, 30_000) : null;
+        if (Hub.owner() && bl != null && bl.get("pending") instanceof JsonArray pend && !pend.isEmpty()) {
+            a.card("Blocks to approve", pend.size() + " waiting");
+            for (JsonElement e : pend) {
+                JsonObject o = e.getAsJsonObject();
+                JsonObject ban = o.getAsJsonObject("ban");
+                a.add(new Widgets.InfoRow(str(ban, "n"), str(o, "by") + " asks: " + str(ban, "scope") + " " + until(num(ban, "until") == 0 ? 0
+                        : System.currentTimeMillis() + (num(ban, "until") - num(ban, "at"))) + (str(ban, "reason").isEmpty() ? "" : ", " + str(ban, "reason")), () -> ago(num(o, "at"))));
+                a.row(new Widgets.Button(() -> "Approve", Theme.Icon.SHIELD, true, () -> true,
+                                () -> act(s, "approve", args("id", str(o, "id"), "yes", true), "Approved.", "blocks", "dash")),
+                        new Widgets.Button(() -> "Deny", Theme.Icon.TRASH, false, () -> true,
+                                () -> act(s, "approve", args("id", str(o, "id"), "yes", false), "Denied.", "blocks", "dash")));
+            }
+            a.end();
+        }
+        if (Hub.can("reports")) {
+            JsonObject r = get("reports", null, 30_000);
+            a.card("Reports", "cheaters, players and bugs");
+            a.add(new Widgets.Chips(new String[]{"Open", "All"}, () -> reportFilter, i -> { reportFilter = i; s.requestRebuild(); }));
+            if (!err(a, r)) {
+                int n = 0;
+                for (JsonElement e : r.getAsJsonArray("rows")) {
+                    JsonObject o = e.getAsJsonObject();
+                    boolean open = o.get("open").getAsBoolean();
+                    if (reportFilter == 0 && !open) continue;
+                    n++;
+                    String kind = str(o, "kind");
+                    String head = (kind.equals("bug") ? "Bug" : "Report") + (str(o, "target").isEmpty() ? "" : ": " + str(o, "target")) + " (by " + str(o, "by") + ")";
+                    a.add(new Widgets.InfoRow(head, str(o, "text") + (str(o, "server").isEmpty() ? "" : " | " + str(o, "server")) + " | " + str(o, "v"),
+                            () -> ago(num(o, "at")) + (open ? "" : ", done"), () -> open ? Theme.TEXT : Theme.DIM));
+                    List<Widgets.Button> btns = new ArrayList<>();
+                    btns.add(new Widgets.Button(() -> open ? "Resolve" : "Reopen", open ? Theme.Icon.SHIELD : Theme.Icon.RESET, open, () -> true,
+                            () -> act(s, "report_close", args("id", str(o, "id"), "reopen", !open), open ? "Resolved; they're told." : "Reopened.", "reports", "dash")));
+                    if (!str(o, "target").isEmpty() && Hub.can("players"))
+                        btns.add(new Widgets.Button(() -> "Look up " + str(o, "target"), Theme.Icon.SEARCH, false, () -> true, () -> {
+                            selected = str(o, "target");
+                            StaffPage.showTab(StaffPage.T_PLAYERS);
+                            s.requestRebuild();
+                        }));
+                    a.row(btns.toArray(new Widgets.Button[0]));
+                }
+                if (n == 0) a.add(new Widgets.Note(() -> reportFilter == 0 ? "No open reports." : "No reports yet."));
+                a.add(new Widgets.Button(() -> "Refresh", Theme.Icon.RESET, false, () -> true, () -> { stale("reports"); rebuild(); }));
+            }
+            a.end();
+        }
+        if (Hub.can("moderate")) {
+            b.card("Blocked players", null);
+            if (!err(b, bl)) {
+                int n = 0;
+                for (JsonElement e : bl.getAsJsonArray("rows")) {
+                    JsonObject o = e.getAsJsonObject();
+                    if (!o.get("active").getAsBoolean()) continue;
+                    n++;
+                    b.add(new Widgets.ActionRow(str(o, "n"), str(o, "scope") + " " + until(num(o, "until")) + ", by " + str(o, "by")
+                            + (str(o, "reason").isEmpty() ? "" : ": " + str(o, "reason")), "Unblock", false,
+                            () -> act(s, "unblock", args("player", str(o, "u")), "Unblocked.", "blocks", "players", "lookup")));
+                }
+                if (n == 0) b.add(new Widgets.Note(() -> "Nobody is blocked."));
+            }
+            b.end();
+        }
+        if (Hub.can("replays")) {
+            JsonObject r = get("replays", null, 60_000);
+            b.card("Shared replays", "fights players sent with /vantage sharereplay");
+            if (!err(b, r)) {
+                JsonArray rows = r.getAsJsonArray("rows");
+                if (rows.isEmpty()) b.add(new Widgets.Note(() -> "No shared replays yet."));
+                for (JsonElement e : rows) {
+                    JsonObject o = e.getAsJsonObject();
+                    b.add(new Widgets.ActionRow(str(o, "by") + " vs " + str(o, "opp") + " (" + str(o, "result") + ")",
+                            ago(num(o, "at")) + (str(o, "note").isEmpty() ? "" : ": " + str(o, "note")), "Open", false, () -> {
+                        s.toast("Downloading the replay...");
+                        SharedReplays.open(str(o, "id"), err -> { if (err != null) s.toast(err); });
+                    }));
+                }
+            }
+            b.end();
+        }
+        l.join(a, b);
+    }
+
+    // ------------------------------------------------------------------ Board: leaderboard, seasons, events, tiers
+
+    private static String seasonName = "", eventName = "", pinName = "";
+    private static int eventKind, eventLen = 2, seasonLen;
+    private static final String[] EVENT_LEN = {"1 hour", "3 hours", "1 day", "3 days", "7 days"};
+    private static final long[] EVENT_MS = {3_600_000L, 3 * 3_600_000L, 86_400_000L, 3 * 86_400_000L, 7 * 86_400_000L};
+    private static final String[] SEASON_LEN = {"No end", "2 weeks", "1 month", "3 months"};
+    private static final long[] SEASON_MS = {0, 14 * 86_400_000L, 30 * 86_400_000L, 90 * 86_400_000L};
+    private static JsonObject board;
+    private static long boardAt;
+    private static String boardSeason;
+
+    static JsonObject board(String season) {
+        long now = System.currentTimeMillis();
+        if (now - boardAt > 30_000 || !java.util.Objects.equals(season, boardSeason)) {
+            boardAt = now;
+            boardSeason = season;
+            Hub.call("/board", null, season == null ? new JsonObject() : args("season", season), r -> { board = r; rebuild(); });
+        }
+        return board;
+    }
+
+    static void boardTab(MenuScreen s, Layout l) {
+        if (needSignIn(s, l)) return;
+        Layout[] c = l.columns();
+        Layout a = c[0], b = c[1];
+        JsonObject bd = board(boardSeason);
+        LeaderboardPage.table(s, a, bd, Hub.can("board") ? n -> act(s, "board_set", args("pin", n), "Pin changed.") : null);
+        if (bd != null && bd.get("seasons") instanceof JsonArray ss && ss.size() > 1) {
+            a.card("Seasons", "look at an older one");
+            List<String> names = new ArrayList<>(), ids = new ArrayList<>();
+            for (JsonElement e : ss) { names.add(str(e.getAsJsonObject(), "name")); ids.add(str(e.getAsJsonObject(), "id")); }
+            String shown = bd.get("season") instanceof JsonObject so ? str(so, "id") : "";
+            a.add(new Widgets.Chips(names.toArray(new String[0]), () -> Math.max(0, ids.indexOf(shown)), i -> { boardAt = 0; boardSeason = ids.get(i); s.requestRebuild(); }));
+            if (Hub.can("board")) a.add(new Widgets.Button(() -> "Show this season to everyone", Theme.Icon.SHIELD, false, () -> true,
+                    () -> act(s, "board_set", args("show", shown.equals(str(bd, "current")) ? "" : shown), "Done.")));
+            a.end();
+        }
+        if (Hub.can("board")) {
+            b.card("Season", bd != null && bd.get("season") instanceof JsonObject so ? str(so, "name") : null);
+            b.add(new Widgets.TextBox("staff.seasonName", "New season name, like Season 2", () -> seasonName, v -> seasonName = v, 40, Theme.Icon.PAGE));
+            b.add(new Widgets.Chips(SEASON_LEN, () -> seasonLen, i -> { seasonLen = i; s.requestRebuild(); }));
+            b.row(new Widgets.Button(() -> "End season, start new", Theme.Icon.RESET, true, () -> true, () -> {
+                        long now = System.currentTimeMillis();
+                        act(s, "board_set", args("newSeason", true, "name", seasonName.trim(), "start", now, "end", SEASON_MS[seasonLen] == 0 ? 0 : now + SEASON_MS[seasonLen]), "New season started.");
+                        boardAt = 0;
+                        boardSeason = null;
+                    }),
+                    new Widgets.Button(() -> "Set end date", Theme.Icon.PAGE, false, () -> true, () -> {
+                        JsonObject so = bd != null && bd.get("season") instanceof JsonObject x ? x : new JsonObject();
+                        long start = num(so, "start");
+                        act(s, "board_set", args("dates", true, "start", start, "end", SEASON_MS[seasonLen] == 0 ? 0 : System.currentTimeMillis() + SEASON_MS[seasonLen],
+                                "name", seasonName.trim()), "Season dates set.");
+                        boardAt = 0;
+                    }));
+            boolean hidden = bd != null && bd.has("hidden") && bd.get("hidden").getAsBoolean();
+            b.add(new Widgets.ActionRow("Leaderboard", hidden ? "Hidden from players" : "Players can see it (Leaderboard page, /vantage board)",
+                    hidden ? "Show" : "Hide", false, () -> { act(s, "board_set", args("hidden", !hidden), hidden ? "Shown." : "Hidden."); boardAt = 0; }));
+            b.add(new Widgets.TextBox("staff.pin", "Pin a player to the top", () -> pinName, v -> pinName = v.trim(), 16, Theme.Icon.PEOPLE));
+            b.add(new Widgets.Button(() -> "Pin / unpin", Theme.Icon.SHIELD, false, () -> !pinName.isEmpty(), () -> { act(s, "board_set", args("pin", pinName), "Done."); boardAt = 0; }));
+            b.add(new Widgets.Note(() -> "Players earn 3 points per win while signed in. Blocked and vanished players are left out."));
+            b.end();
+        }
+        if (Hub.can("events")) {
+            JsonObject ev = get("events", null, 60_000);
+            b.card("Events", "double points or a tournament board");
+            b.add(new Widgets.TextBox("staff.eventName", "Event name, like Weekend Double XP", () -> eventName, v -> eventName = v, 40, Theme.Icon.PAGE));
+            b.add(new Widgets.Chips(new String[]{"Double points", "Tournament"}, () -> eventKind, i -> { eventKind = i; s.requestRebuild(); }));
+            b.add(new Widgets.Note(() -> eventKind == 0 ? "Wins count double on the season leaderboard while it runs."
+                    : "Its own leaderboard, counting only wins during the event."));
+            b.add(new Widgets.Chips(EVENT_LEN, () -> eventLen, i -> { eventLen = i; s.requestRebuild(); }));
+            b.add(new Widgets.Button(() -> "Start now", Theme.Icon.PLAY, true, () -> true, () -> {
+                long now = System.currentTimeMillis();
+                act(s, "event_set", args("name", eventName.trim(), "kind", eventKind == 0 ? "double" : "tournament", "start", now, "end", now + EVENT_MS[eventLen]),
+                        "Event started.", "events");
+                eventName = "";
+                boardAt = 0;
+            }));
+            if (!err(b, ev)) {
+                for (JsonElement e : ev.getAsJsonArray("events")) {
+                    JsonObject o = e.getAsJsonObject();
+                    long now = System.currentTimeMillis();
+                    String when = now < num(o, "start") ? "starts in " + until(num(o, "start")).replace("for ", "")
+                            : now < num(o, "end") ? "running, " + until(num(o, "end")).replace("for ", "") + " left" : "ended";
+                    b.add(new Widgets.ActionRow(str(o, "name"), ("double".equals(str(o, "kind")) ? "Double points" : "Tournament") + ", " + when, "Remove", false,
+                            () -> act(s, "event_set", args("remove", str(o, "id")), "Removed.", "events")));
+                }
+            }
+            b.end();
+        }
+        if (Hub.can("tiers")) {
+            JsonObject t = get("tiers", null, 60_000);
+            b.card("Tiers set by hand", "set them from a player on the Players tab");
+            if (!err(b, t)) {
+                JsonObject ov = t.getAsJsonObject("overrides");
+                if (ov.isEmpty()) b.add(new Widgets.Note(() -> "None."));
+                for (var e : ov.entrySet()) {
+                    JsonObject o = e.getValue().getAsJsonObject();
+                    b.add(new Widgets.ActionRow(str(o, "n"), str(o, "tier") + (str(o, "label").isEmpty() ? "" : ", " + str(o, "label")) + ", by " + str(o, "by"),
+                            "Clear", false, () -> act(s, "tier_set", args("player", e.getKey(), "tier", ""), "Cleared.", "tiers", "players")));
+                }
+            }
+            b.end();
+        }
+        l.join(a, b);
+    }
+
+    // ------------------------------------------------------------------ Owner: role permissions and limits, audit log
+
+    private static int permRole = 3;
+    private static final String[] PERM_ROLES = {"Manager", "Dev", "Admin", "Mod"};
+    private static final String[] PERM_KEYS = {"manager", "dev", "admin", "mod"};
+    private static final Map<String, String> PERM_TEXT = new java.util.LinkedHashMap<>();
+    static {
+        PERM_TEXT.put("players", "See every Vantage player online, their version, stats and tier");
+        PERM_TEXT.put("dm", "Message any Vantage player");
+        PERM_TEXT.put("chat", "Staff chat");
+        PERM_TEXT.put("announce", "Popups to every player");
+        PERM_TEXT.put("moderate", "Block players and reset tiers");
+        PERM_TEXT.put("reports", "Read and resolve reports");
+        PERM_TEXT.put("spectate", "Ask to view a player live");
+        PERM_TEXT.put("replays", "Open shared replays");
+        PERM_TEXT.put("push", "Send settings to players");
+        PERM_TEXT.put("tiers", "Set tiers by hand");
+        PERM_TEXT.put("vanish", "Vanish");
+        PERM_TEXT.put("dashboard", "Dashboard, crash reports and feedback");
+        PERM_TEXT.put("audit", "See the audit log");
+        PERM_TEXT.put("events", "Start events");
+        PERM_TEXT.put("board", "Leaderboard and seasons");
+        PERM_TEXT.put("stats", "Export stats");
+    }
+    private static final String[] LIMITS = {"No limit", "10 a day", "25 a day", "50 a day", "100 a day"};
+    private static final int[] LIMITS_N = {0, 10, 25, 50, 100};
+
+    static void owner(MenuScreen s, Layout l, Runnable githubHistory) {
+        if (needSignIn(s, l)) return;
+        Layout[] c = l.columns();
+        Layout a = c[0], b = c[1];
+        if (Hub.owner()) {
+            JsonObject p = get("perms_get", null, 60_000);
+            a.card("What each role can do", "staff tools");
+            a.add(new Widgets.Chips(PERM_ROLES, () -> permRole, i -> { permRole = i; s.requestRebuild(); }));
+            if (!err(a, p)) {
+                String role = PERM_KEYS[permRole];
+                Set<String> has = new HashSet<>();
+                if (p.getAsJsonObject("perms").get(role) instanceof JsonArray arr) for (JsonElement e : arr) has.add(e.getAsString());
+                for (var e : PERM_TEXT.entrySet()) {
+                    boolean on = has.contains(e.getKey());
+                    a.add(new Widgets.ActionRow(e.getValue(), on ? "Allowed" : "Not allowed", on ? "Take away" : "Allow", !on, () -> {
+                        Set<String> next = new HashSet<>(has);
+                        if (on) next.remove(e.getKey()); else next.add(e.getKey());
+                        JsonArray arr = new JsonArray();
+                        next.forEach(arr::add);
+                        act(s, "perms_set", args("role", role, "perms", arr), PERM_ROLES[permRole] + " updated.", "perms_get");
+                    }));
+                }
+                JsonObject lim = p.getAsJsonObject("limits").get(role) instanceof JsonObject x ? x : new JsonObject();
+                int perDay = (int) num(lim, "perDay");
+                boolean approval = lim.has("approval") && lim.get("approval").getAsBoolean();
+                a.add(new Widgets.Heading("Limits", "blocks, messages, popups, tiers and pushes count"));
+                int at = 0;
+                for (int i = 0; i < LIMITS_N.length; i++) if (LIMITS_N[i] == perDay) at = i;
+                int sel = at;
+                a.add(new Widgets.Chips(LIMITS, () -> sel, i -> act(s, "perms_set", args("role", role, "limits", args("perDay", LIMITS_N[i], "approval", approval)), "Limit set.", "perms_get")));
+                a.add(new Widgets.ActionRow("Blocks need my approval", approval ? "Their blocks wait for you on the Reports tab" : "Their blocks happen right away",
+                        approval ? "Turn off" : "Turn on", !approval,
+                        () -> act(s, "perms_set", args("role", role, "limits", args("perDay", perDay, "approval", !approval)), "Done.", "perms_get")));
+                a.add(new Widgets.Note(() -> "Who has which role is on Content > Roles (roles.json). Managers start with everything; you can always undo changes in the audit log."));
+            }
+            a.end();
+        }
+        if (Hub.can("audit")) {
+            JsonObject r = get("audit", null, 30_000);
+            b.card("Audit log", "every staff action");
+            if (!err(b, r)) {
+                JsonArray rows = r.getAsJsonArray("rows");
+                if (rows.isEmpty()) b.add(new Widgets.Note(() -> "Nothing yet."));
+                int n = 0;
+                for (JsonElement e : rows) {
+                    if (++n > 60) break;
+                    JsonObject o = e.getAsJsonObject();
+                    String line = str(o, "by") + " " + str(o, "action") + (str(o, "target").isEmpty() ? "" : " " + str(o, "target"));
+                    String desc = ago(num(o, "at")) + (str(o, "detail").isEmpty() ? "" : ": " + str(o, "detail")) + (o.has("undone") ? " (undone by " + str(o, "undone") + ")" : "");
+                    if (Hub.owner() && o.has("undo") && !o.has("undone"))
+                        b.add(new Widgets.ActionRow(line, desc, "Undo", false, () -> act(s, "undo", args("id", str(o, "id")), "Undone.", "audit", "blocks", "players", "tiers", "events", "perms_get", "dash")));
+                    else b.add(new Widgets.InfoRow(line, desc, () -> ""));
+                }
+                b.add(new Widgets.Button(() -> "Refresh", Theme.Icon.RESET, false, () -> true, () -> { stale("audit"); rebuild(); }));
+            }
+            b.end();
+        }
+        l.join(a, b);
+        if (githubHistory != null) githubHistory.run();
+    }
+}

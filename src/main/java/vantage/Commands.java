@@ -158,8 +158,103 @@ final class Commands {
 
             root.then(lit("hud").executes(ctx -> { Vantage.requestEditor(); return 1; }));
 
+            // ---- the Vantage team: reports, feedback, replies, shared replays, the leaderboard
+            root.then(lit("report")
+                    .then(arg("player", StringArgumentType.word())
+                            .then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
+                                vantage.remote.Hub.report("cheat", StringArgumentType.getString(ctx, "player"), StringArgumentType.getString(ctx, "text"), Commands::tell);
+                                say(ctx, "Sending your report...");
+                                return 1;
+                            }))));
+            root.then(lit("bug").then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
+                vantage.remote.Hub.report("bug", null, StringArgumentType.getString(ctx, "text"), Commands::tell);
+                say(ctx, "Sending your bug report...");
+                return 1;
+            })));
+            root.then(lit("feedback").then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
+                vantage.remote.Hub.report("feedback", null, StringArgumentType.getString(ctx, "text"), Commands::tell);
+                say(ctx, "Sending your feedback...");
+                return 1;
+            })));
+            root.then(lit("r").then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
+                vantage.remote.Hub.reply(StringArgumentType.getString(ctx, "text"), Commands::tell);
+                return 1;
+            })));
+            root.then(lit("sharereplay")
+                    .executes(ctx -> shareReplay(ctx, null))
+                    .then(arg("note", StringArgumentType.greedyString()).executes(ctx -> shareReplay(ctx, StringArgumentType.getString(ctx, "note")))));
+            root.then(lit("board").executes(ctx -> {
+                vantage.remote.Hub.call("/board", null, null, r -> {
+                    if (r.has("error")) { tell("Couldn't load the leaderboard: " + r.get("error").getAsString()); return; }
+                    if (!(r.get("rows") instanceof com.google.gson.JsonArray rows)) { tell("The leaderboard is hidden right now."); return; }
+                    String season = r.get("season") instanceof com.google.gson.JsonObject so && so.has("name") ? so.get("name").getAsString() : "Leaderboard";
+                    tell("\u00a7l" + season + "\u00a7r (top 10, open /vantage for all):");
+                    int i = 0;
+                    for (var e : rows) {
+                        if (++i > 10) break;
+                        var o = e.getAsJsonObject();
+                        tell("#" + i + " " + o.get("n").getAsString() + " \u00a77" + o.get("pts").getAsLong() + " pts, " + o.get("w").getAsLong() + "W " + o.get("l").getAsLong() + "L");
+                    }
+                    if (rows.isEmpty()) tell("Nobody has points yet.");
+                });
+                return 1;
+            }));
+            root.then(lit("signin").executes(ctx -> {
+                vantage.remote.Hub.signIn();
+                say(ctx, "Signing in with your Minecraft account... (" + vantage.remote.Hub.status() + ")");
+                return 1;
+            }));
+            // answers to messages from the Vantage team (clicked in chat)
+            root.then(lit("hub")
+                    .then(lit("undo").executes(ctx -> { say(ctx, vantage.remote.Hub.command("undo", "")); return 1; }))
+                    .then(lit("stop").executes(ctx -> { say(ctx, vantage.remote.Hub.command("stop", "")); return 1; }))
+                    .then(arg("what", StringArgumentType.word()).then(arg("id", StringArgumentType.word()).executes(ctx -> {
+                        say(ctx, vantage.remote.Hub.command(StringArgumentType.getString(ctx, "what"), StringArgumentType.getString(ctx, "id")));
+                        return 1;
+                    }))));
+
+            // ---- staff: staff chat, messages, vanish
+            root.then(lit("sc").then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
+                if (!vantage.remote.Hub.can("chat")) { say(ctx, "Staff chat is for Vantage staff (signed in)."); return 0; }
+                String t = StringArgumentType.getString(ctx, "text");
+                vantage.remote.Hub.sendChat(t, err -> tell(err == null ? "\u00a7c[Staff] \u00a7fyou\u00a77: \u00a7f" + t : "Couldn't send: " + err));
+                return 1;
+            })));
+            root.then(lit("msg").then(arg("player", StringArgumentType.word()).then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
+                if (!vantage.remote.Hub.can("dm")) { say(ctx, "Messaging players is for Vantage staff whose role allows it."); return 0; }
+                String who = StringArgumentType.getString(ctx, "player"), t = StringArgumentType.getString(ctx, "text");
+                com.google.gson.JsonObject a = new com.google.gson.JsonObject();
+                a.addProperty("player", who);
+                a.addProperty("text", t);
+                vantage.remote.Hub.staff("dm", a, r -> tell(r.has("error") ? "Couldn't send: " + r.get("error").getAsString() : "To " + who + ": " + t));
+                return 1;
+            }))));
+            root.then(lit("vanish").executes(ctx -> {
+                if (!vantage.badge.Roles.isStaff(vantage.badge.Roles.mine())) { say(ctx, "Vanish is for Vantage staff."); return 0; }
+                boolean on = !vantage.config.Prefs.Updates.VANISH.on();
+                vantage.config.Prefs.Updates.VANISH.set(on);
+                vantage.config.Settings.save();
+                vantage.badge.Presence.soon();
+                say(ctx, on ? "Vanished: other Vantage players stop seeing you at your next check-in." : "Visible again.");
+                return 1;
+            }));
+
             dispatcher.register(root);
         });
+    }
+
+    /** A message in chat later (after a server answers). */
+    private static void tell(String msg) {
+        vantage.compat.Mc.chat(Component.literal("\u00a75[Vantage] \u00a7f" + msg));
+    }
+
+    private static int shareReplay(CommandContext<FabricClientCommandSource> ctx, String note) {
+        FightRecord last = null;
+        for (FightRecord f : Store.fights()) if (f.has3d() && (last == null || f.start > last.start)) last = f;
+        if (last == null) { say(ctx, "No 3D replays yet. Fight someone first."); return 0; }
+        say(ctx, "Sharing your last fight (against " + last.opponent + ") with the Vantage team...");
+        vantage.remote.SharedReplays.share(last, note, Commands::tell);
+        return 1;
     }
 
     private static void say(CommandContext<FabricClientCommandSource> ctx, String msg) {

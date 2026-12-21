@@ -53,6 +53,7 @@ public final class Hud {
     public static void init() {}
 
     public static void render(Gfx g) {
+        if (vantage.remote.Hub.blockedAll()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         if (vantage.session.SessionPlayer.active() != null) return; // watching a session: the replay is the picture
