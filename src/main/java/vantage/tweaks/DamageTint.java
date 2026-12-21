@@ -18,6 +18,11 @@ public final class DamageTint {
     static int wanted() {
         if (!Prefs.Tweaks.TINT.on()) return VANILLA;
         int a = Math.round(Prefs.Tweaks.TINT_OPACITY.i() * 2.55f);
+        if (Prefs.Tweaks.TINT_RAINBOW.on()) {
+            // a step every tick at most; the hue goes round once in 20 s at speed 1, once a second at 20
+            float hue = (System.currentTimeMillis() % 20000L) / 20000f * Prefs.Tweaks.TINT_RAINBOW_SPEED.i() % 1f;
+            return (a << 24) | (java.awt.Color.HSBtoRGB(hue, 1f, 1f) & 0xFFFFFF);
+        }
         return (a << 24) | (Prefs.Tweaks.TINT_COLOR.argb() & 0xFFFFFF);
     }
 

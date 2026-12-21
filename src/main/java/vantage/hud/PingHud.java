@@ -1,0 +1,87 @@
+package vantage.hud;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import vantage.config.BoolOption;
+import vantage.config.ChoiceOption;
+import vantage.config.IntOption;
+import vantage.ui.Theme;
+import vantage.compat.Gfx;
+
+/** Your ping to the server, coloured by how good it is (1.3.14: its own element, split from FPS). */
+public final class PingHud extends HudModule {
+    final ChoiceOption format = own(new ChoiceOption("hud.ping.format", "Format", "How the number is written", 0, "Ping 32 ms", "32 ms", "32"));
+    final BoolOption colourBy = own(new BoolOption("hud.ping.colourBy", "Colour by ping", "Green when it's low, yellow and red when it climbs (off: the element's colour)", true));
+    final IntOption good = own(new IntOption("hud.ping.good", "Good below", "Ping under this is green", 80, 10, 300, 5, v -> v + " ms"));
+    final IntOption bad = own(new IntOption("hud.ping.bad", "Bad from", "Ping at or above this is red", 150, 20, 600, 10, v -> v + " ms"));
+    final BoolOption bars = own(new BoolOption("hud.ping.bars", "Signal bars", "Four little bars, like the tab list", true));
+    final BoolOption singleplayer = own(new BoolOption("hud.ping.singleplayer", "Show in singleplayer", "Show \"local\" in singleplayer (off: hide it there)", true));
+    final BoolOption smooth = own(new BoolOption("hud.ping.smooth", "Smooth", "Average out quick jumps, so the number is easier to read", false));
+
+    PingHud() {
+        super("ping", "Ping", "Your ping to the server, coloured by how good it is", false, 0, 6, 176, true, 0);
+    }
+
+    @Override public Theme.Icon icon() { return Theme.Icon.SIGNAL; }
+
+    private float avg = -1;
+
+    static int ping() {
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            if (mc.player == null || mc.getConnection() == null || mc.hasSingleplayerServer()) return -1;
+            var info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+            return info == null ? -1 : info.getLatency();
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    private int current() {
+        int p = ping();
+        if (p < 0 || !smooth.on()) { avg = p; return p; }
+        avg = avg < 0 ? p : avg * 0.8f + p * 0.2f;
+        return Math.round(avg);
+    }
+
+    private String value(int ping) {
+        if (ping < 0) return "local";
+        return format.i() == 2 ? String.valueOf(ping) : ping + " ms";
+    }
+
+    private String lab() { return format.i() == 0 ? "Ping " : ""; }
+
+    @Override public int width(Font f) { return Theme.width(f, lab() + value(888)) + 10 + (bars.on() ? 12 : 0); }
+
+    @Override public int height(Font f) { return 14; }
+
+    @Override public boolean active() { return singleplayer.on() || ping() >= 0; }
+
+    int colourFor(int ping) {
+        if (ping < 0) return labelCol();
+        if (!colourBy.on()) return highlight();
+        return ping < good.i() ? Theme.GOOD : ping < bad.i() ? Theme.WARN : Theme.BAD;
+    }
+
+    @Override public void draw(Gfx g, Font f, boolean p) {
+        int ping = p ? 32 : current();
+        String l = lab(), v = value(ping);
+        int w = Math.max(width(f), Theme.width(f, l + v) + 10 + (bars.on() ? 12 : 0));
+        panel(g, w, 14, false);
+        int x = 5;
+        if (!l.isEmpty()) {
+            text(g, f, l, x, 3, labelCol());
+            x += Theme.width(f, l);
+        }
+        int col = colourFor(ping);
+        text(g, f, v, x, 3, col);
+        if (bars.on()) {
+            int n = ping < 0 ? 4 : ping < 80 ? 4 : ping < 150 ? 3 : ping < 300 ? 2 : 1;
+            int bx = w - 13;
+            for (int i = 0; i < 4; i++) {
+                int bh = 2 + i * 2;
+                g.fill(bx + i * 3, 11 - bh, bx + i * 3 + 2, 11, i < n ? col : Theme.fade(labelCol(), 0.35f));
+            }
+        }
+    }
+}

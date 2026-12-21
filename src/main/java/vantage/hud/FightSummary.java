@@ -110,10 +110,10 @@ public final class FightSummary extends HudModule {
         String res = r.resultText();
         text(g, f, res, 8, 7, Theme.fade(r.resultColor(), a));
         int nx = 8 + Theme.width(f, res) + 5;
-        text(g, f, "vs", nx, 7, Theme.fade(Theme.DIM, a));
+        text(g, f, "vs", nx, 7, Theme.fade(dimCol(), a));
         text(g, f, r.opponent, nx + Theme.width(f, "vs "), 7, Theme.fade(Theme.TEXT, a));
         String clock = Theme.clock(r.durationMs);
-        right(g, f, clock, w - 8, 7, Theme.fade(Theme.DIM, a));
+        right(g, f, clock, w - 8, 7, Theme.fade(dimCol(), a));
         g.fill(1, 19, w - 1, 20, Theme.fade(Theme.LINE, a));
 
         String[][] cells = cellsOf(r);
@@ -132,7 +132,7 @@ public final class FightSummary extends HudModule {
         for (int rr = 0; rr < rowsShown; rr++) {
             int yy = 25 + rr * 13;
             for (int cc = 0; cc < 3; cc++) {
-                text(g, f, cells[rr][cc * 2], colX[cc] + PAD_L, yy, Theme.fade(Theme.LABEL, a));
+                text(g, f, cells[rr][cc * 2], colX[cc] + PAD_L, yy, Theme.fade(labelCol(), a));
                 right(g, f, cells[rr][cc * 2 + 1], colX[cc + 1] - PAD_R, yy, Theme.fade(colors[rr][cc], a));
             }
         }

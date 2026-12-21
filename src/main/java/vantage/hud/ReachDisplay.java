@@ -47,7 +47,7 @@ public final class ReachDisplay extends HudModule {
     @Override public void draw(Gfx g, Font f, boolean p) {
         int w = width(f);
         panel(g, w, 14, false);
-        text(g, f, "Reach", 5, 3, Theme.LABEL);
+        text(g, f, "Reach", 5, 3, labelCol());
         right(g, f, value(p), w - 5, 3, highlight());
     }
 }

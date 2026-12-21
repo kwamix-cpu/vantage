@@ -1047,7 +1047,7 @@ public class MenuScreen extends VScreen {
             if (Theme.inside(mx, my, cogX(), y, BAR_H, BAR_H)) { Widget.clickSound(); open(Pages.SETTINGS.at(vantage.ui.pages.SettingsPage.LOOK)); return true; }
             if (Theme.inside(mx, my, keysX(), y, keysW(), BAR_H)) {
                 Widget.clickSound();
-                Mc.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, Minecraft.getInstance().options));
+                open(new vantage.ui.pages.KeybindsPage()); // 1.3.14: Vantage's own list, not the game's Controls
                 return true;
             }
             if (Theme.inside(mx, my, wx + 10, profileY(), SIDE_W - 20, 16)) { Widget.clickSound(); profileOpen = true; return true; }

@@ -1,74 +1,105 @@
 package vantage.hud;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import vantage.config.BoolOption;
 import vantage.config.ChoiceOption;
+import vantage.config.IntOption;
 import vantage.ui.Theme;
 import vantage.compat.Gfx;
 import vantage.compat.Mc;
 
-/** Frames per second and your ping to the server, coloured by how good they are. */
+/**
+ * Frames per second, coloured by how good they are. Ping was part of it before 1.3.14 and is its own
+ * element now ({@link PingHud}); {@link #show} only stays so old settings can be moved over once.
+ */
 public final class FpsPing extends HudModule {
-    final ChoiceOption show = own(new ChoiceOption("hud.fps.show", "Show", "Which numbers to show", 0, "FPS and ping", "FPS only", "Ping only"));
+    /** Before 1.3.14: "FPS and ping", "FPS only", "Ping only". Read once by {@link Hud#migrate()}, never shown. */
+    final ChoiceOption show = new ChoiceOption("hud.fps.show", "Show", "Which numbers to show", 0, "FPS and ping", "FPS only", "Ping only");
+    final ChoiceOption format = own(new ChoiceOption("hud.fps.format", "Format", "How the number is written", 0, "FPS 240", "240 FPS", "240"));
+    final BoolOption colourBy = own(new BoolOption("hud.fps.colourBy", "Colour by FPS", "Green when it's high, yellow and red when it drops (off: the element's colour)", true));
+    final IntOption good = own(new IntOption("hud.fps.good", "Good from", "FPS at or above this is green", 120, 30, 500, 10, v -> v + " FPS"));
+    final IntOption bad = own(new IntOption("hud.fps.bad", "Bad below", "FPS under this is red", 30, 10, 240, 5, v -> v + " FPS"));
+    final BoolOption frameTime = own(new BoolOption("hud.fps.frameTime", "Frame time", "Also show how long each frame takes, like \"4.2 ms\"", false));
+    final BoolOption lows = own(new BoolOption("hud.fps.lows", "Lowest FPS", "Also show the lowest FPS of the last few seconds, to spot stutters", false));
+    final IntOption refresh = own(new IntOption("hud.fps.refresh", "Update every", "How often the number changes", 250, 50, 1000, 50, v -> v + " ms"));
 
     FpsPing() {
-        super("fps", "FPS and ping", "Frames per second and your ping to the server", false, 0, 6, 158, true, 0);
+        super("fps", "FPS", "Frames per second, coloured by how smooth the game runs", false, 0, 6, 158, true, 0);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.SIGNAL; }
 
-    private String text;
-    private long at;
+    private int shownFps = -1, low = -1;
+    private long shownAt, frameAt;
+    private final int[] recent = new int[40];
+    private int recentN, recentI;
+    private long recentAt;
 
-    private static int ping() {
-        Minecraft mc = Minecraft.getInstance();
-        try {
-            if (mc.player == null || mc.getConnection() == null || mc.hasSingleplayerServer()) return -1;
-            var info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
-            return info == null ? -1 : info.getLatency();
-        } catch (Throwable t) {
-            return -1;
+    private void sample() {
+        long now = System.currentTimeMillis();
+        int fps = Mc.fps();
+        if (now - recentAt >= 100) { // ten samples a second, four seconds kept
+            recentAt = now;
+            recent[recentI] = fps;
+            recentI = (recentI + 1) % recent.length;
+            recentN = Math.min(recent.length, recentN + 1);
+        }
+        if (shownFps < 0 || now - shownAt >= refresh.i()) {
+            shownFps = fps;
+            shownAt = now;
+            int m = Integer.MAX_VALUE;
+            for (int i = 0; i < recentN; i++) m = Math.min(m, recent[i]);
+            low = recentN == 0 ? fps : m;
         }
     }
 
-    @Override public int width(Font f) { return Theme.width(f, template(-1, -1)) + 10; }
-
-    /**
-     * The text with every digit as a 0 and at least 3 FPS digits and 2 ping digits, so the panel keeps
-     * one width while the numbers change (the game font's digits are all the same width). The width used
-     * to follow the last text drawn, which the live HUD and the menu preview kept changing every frame.
-     */
-    private String template(int fps, int ping) {
-        String f = "0".repeat(Math.max(3, String.valueOf(Math.max(0, fps)).length()));
-        String p = ping < 0 && fps >= 0 ? "local" : "0".repeat(Math.max(3, String.valueOf(Math.max(0, ping)).length())) + " ms";
-        return switch (show.i()) {
-            case 1 -> "FPS " + f;
-            case 2 -> "Ping " + p;
-            default -> "FPS " + f + " \u00b7 " + p;
+    private String main(int fps) {
+        return switch (format.i()) {
+            case 1 -> fps + " FPS";
+            case 2 -> String.valueOf(fps);
+            default -> "FPS " + fps;
         };
     }
+
+    private String extra(int fps, int lo) {
+        StringBuilder sb = new StringBuilder();
+        if (frameTime.on()) sb.append(" \u00b7 ").append(String.format("%.1f ms", 1000.0 / Math.max(1, fps)));
+        if (lows.on()) sb.append(" \u00b7 low ").append(lo);
+        return sb.toString();
+    }
+
+    @Override public int width(Font f) { return Theme.width(f, main(888) + extra(888, 888)) + 10; }
 
     @Override public int height(Font f) { return 14; }
 
     @Override public boolean active() { return true; }
 
+    int colourFor(int fps) {
+        if (!colourBy.on()) return highlight();
+        return fps >= good.i() ? Theme.GOOD : fps >= (good.i() + bad.i()) / 2 ? highlight() : fps >= bad.i() ? Theme.WARN : Theme.BAD;
+    }
+
     @Override public void draw(Gfx g, Font f, boolean p) {
-        int fps = p ? 240 : Mc.fps(), ping = p ? 32 : ping();
-        int fpsCol = fps >= 120 ? Theme.GOOD : fps >= 60 ? highlight() : fps >= 30 ? Theme.WARN : Theme.BAD;
-        int pingCol = ping < 0 ? Theme.LABEL : ping < 80 ? Theme.GOOD : ping < 150 ? Theme.WARN : Theme.BAD;
-        String fpsText = String.valueOf(fps), pingText = ping < 0 ? "local" : ping + " ms";
-        String[] parts = switch (show.i()) {
-            case 1 -> new String[]{"FPS ", fpsText};
-            case 2 -> new String[]{"Ping ", pingText};
-            default -> new String[]{"FPS ", fpsText, " \u00b7 ", pingText};
-        };
-        int[] cols = show.i() == 2 ? new int[]{Theme.LABEL, pingCol} : new int[]{Theme.LABEL, fpsCol, Theme.DIM, pingCol};
-        int w = Math.max(width(f), Theme.width(f, template(fps, ping)) + 10);
+        if (!p) sample();
+        int fps = p ? 240 : shownFps, lo = p ? 141 : low;
+        String m = main(fps), e = extra(fps, lo);
+        int w = Math.max(width(f), Theme.width(f, m + e) + 10);
         panel(g, w, 14, false);
         int x = 5;
-        for (int i = 0; i < parts.length; i++) {
-            text(g, f, parts[i], x, 3, cols[i]);
-            x += Theme.width(f, parts[i]);
+        if (format.i() == 0) {
+            text(g, f, "FPS ", x, 3, labelCol());
+            x += Theme.width(f, "FPS ");
+            text(g, f, String.valueOf(fps), x, 3, colourFor(fps));
+            x += Theme.width(f, String.valueOf(fps));
+        } else if (format.i() == 1) {
+            text(g, f, String.valueOf(fps), x, 3, colourFor(fps));
+            x += Theme.width(f, String.valueOf(fps));
+            text(g, f, " FPS", x, 3, labelCol());
+            x += Theme.width(f, " FPS");
+        } else {
+            text(g, f, m, x, 3, colourFor(fps));
+            x += Theme.width(f, m);
         }
+        if (!e.isEmpty()) text(g, f, e, x, 3, dimCol());
     }
 }

@@ -43,7 +43,8 @@ public final class Updater {
 
     public static final String REPO = "kwamix-cpu/vantage"; // its name (matched without case, in case it changes again)
     private static final String LATEST = "https://api.github.com/repos/" + REPO + "/releases/latest";
-    private static final long EVERY_HOURS = 6;
+    /** How often to look for a new release while the game is open (1.3.14: every 30 minutes, was 6 hours). */
+    private static final long EVERY_MINUTES = 30;
 
     public enum State { IDLE, CHECKING, UP_TO_DATE, AVAILABLE, DOWNLOADING, READY, FAILED, UNSUPPORTED }
 
@@ -84,7 +85,7 @@ public final class Updater {
             return t;
         });
         // a little after start-up, then every few hours for anyone who leaves the game open
-        ex.scheduleWithFixedDelay(() -> check(false), 20, EVERY_HOURS * 3600, TimeUnit.SECONDS);
+        ex.scheduleWithFixedDelay(() -> check(false), 20, EVERY_MINUTES * 60, TimeUnit.SECONDS);
     }
 
     /** Checks now on a background thread; manual checks download even when auto-update only tells you. */
@@ -108,6 +109,7 @@ public final class Updater {
                         targetName = n;
                         latest = v;
                         state = State.READY;
+                        tell("Vantage " + v + " is ready! Restart Minecraft to install the update.");
                     } else {
                         Files.deleteIfExists(p); // already installed, or not a Vantage jar
                     }
@@ -190,7 +192,7 @@ public final class Updater {
             latest = version;
             if (mode != 0 && !manual) {
                 state = State.AVAILABLE;
-                tell("Vantage " + version + " is out. Type /vantage update to install it.");
+                tell("Vantage " + version + " is out! Type /vantage update to download it, then restart Minecraft to install it.");
                 return;
             }
 
@@ -211,7 +213,7 @@ public final class Updater {
             downloaded = jar;
             targetName = name;
             state = State.READY;
-            tell("Vantage " + version + " is downloaded. It installs by itself when you close Minecraft.");
+            tell("Vantage " + version + " is ready! Restart Minecraft to install the update.");
         } catch (Throwable t) {
             state = State.FAILED;
             detail = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
@@ -224,18 +226,33 @@ public final class Updater {
     /** Said in chat once you're in a world (right away if you already are). */
     private static volatile String toSay;
 
+    /** The last message said, so the same news isn't said twice in a row (a newer version or READY after AVAILABLE is). */
+    private static volatile String lastTold;
+
     private static void tell(String msg) {
-        if (told) return;
+        if (msg.equals(lastTold)) return;
+        lastTold = msg;
         told = true;
         toSay = msg;
     }
 
-    /** Called every tick: shows an update message once you're in a world. */
+    private static boolean wasInWorld;
+
+    /**
+     * Called every tick: shows an update message once you're in a world, and (1.3.14) says it again each time you
+     * join a world or server while an update waits for a restart, so nobody misses it.
+     */
     public static void tick(Minecraft mc) {
+        boolean inWorld = mc.player != null;
+        if (inWorld && !wasInWorld && toSay == null && told) {
+            if (state == State.READY && latest != null) toSay = "Vantage " + latest + " is ready! Restart Minecraft to install the update.";
+            else if (state == State.AVAILABLE && latest != null) toSay = "Vantage " + latest + " is out! Type /vantage update to download it, then restart Minecraft to install it.";
+        }
+        wasInWorld = inWorld;
         String m = toSay;
-        if (m == null || mc.player == null) return;
+        if (m == null || !inWorld) return;
         toSay = null;
-        Mc.chat(Component.literal("\u00a75[Vantage] \u00a7f" + m));
+        Mc.chat(Component.literal("\u00a75\u00a7l[Vantage] \u00a7e\u00a7lUpdate: \u00a7f" + m));
     }
 
     /** When the game closes: start the helper that swaps the jar once Minecraft has let go of it. */

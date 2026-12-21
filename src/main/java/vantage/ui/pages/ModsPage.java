@@ -59,7 +59,7 @@ public final class ModsPage extends Page {
     /** Every HUD element: the same list Edit layout moves around. */
     static List<Mod> mods() {
         if (mods != null) return mods;
-        List<HudModule> combat = List.of(Hud.PANEL, Hud.SUMMARY, Hud.DIRECTION, Hud.COMBO, Hud.HIT, Hud.REACH, Hud.HITREG, Hud.CPS);
+        List<HudModule> combat = List.of(Hud.PANEL, Hud.SUMMARY, Hud.DIRECTION, Hud.COMBO, Hud.HIT, Hud.REACH, Hud.HITREG, Hud.CPS, Hud.PITCH);
         List<HudModule> coaching = List.of(Hud.COACH, Hud.HITMAP, Hud.AIMANGLE, Hud.PROFILE);
         List<Mod> m = new ArrayList<>();
         for (HudModule h : Hud.MODULES) m.add(hud(h, combat.contains(h) ? COMBAT : coaching.contains(h) ? COACHING : INFO));
@@ -71,24 +71,25 @@ public final class ModsPage extends Page {
                 () -> Pages.SETTINGS.at(SettingsPage.PERFORMANCE)));
         m.add(game("Time & Weather", "The time and weather only you see", Theme.Icon.SUN, Prefs.Tweaks.TIME,
                 () -> new OptionsPage("Time & Weather", Theme.Icon.SUN, "only you see it", Prefs.Tweaks.TIME, Prefs.Tweaks.TIME_OF_DAY,
-                        Prefs.Tweaks.REAL_TIME, Prefs.Tweaks.WEATHER, Prefs.Tweaks.WEATHER_STRENGTH)));
+                        Prefs.Tweaks.REAL_TIME, Prefs.Tweaks.TIME_SPEED, Prefs.Tweaks.WEATHER, Prefs.Tweaks.WEATHER_STRENGTH)));
         m.add(game("Hitboxes", "Colours for F3 + B hitboxes", Theme.Icon.HUD, Prefs.Tweaks.HITBOX,
                 () -> new OptionsPage("Hitboxes", Theme.Icon.HUD, "turn them on with F3 + B", Prefs.Tweaks.HITBOX, Prefs.Tweaks.HITBOX_COLOR,
-                        Prefs.Tweaks.HITBOX_TARGET, Prefs.Tweaks.HITBOX_HURT, Prefs.Tweaks.HITBOX_EYES)));
-        m.add(game("Chat", "Repeated messages stack into one line", Theme.Icon.LIST, Prefs.Tweaks.STACK_CHAT,
-                () -> new OptionsPage("Chat", Theme.Icon.LIST, null, Prefs.Tweaks.STACK_CHAT)));
-        m.add(game("Instant sounds", "Mace smash and anchor charge sounds without waiting for your ping", Theme.Icon.BOLT, null,
-                () -> new OptionsPage("Instant sounds", Theme.Icon.BOLT, "sound only, nothing sent", Prefs.Tweaks.INSTANT_MACE, Prefs.Tweaks.INSTANT_ANCHOR)));
-        m.add(game("Scoreboard", "Hide the red numbers on the sidebar", Theme.Icon.LIST, Prefs.Tweaks.HIDE_SCORES,
-                () -> new OptionsPage("Scoreboard", Theme.Icon.LIST, null, Prefs.Tweaks.HIDE_SCORES)));
+                        Prefs.Tweaks.HITBOX_TARGET, Prefs.Tweaks.HITBOX_HURT_ON, Prefs.Tweaks.HITBOX_HURT, Prefs.Tweaks.HITBOX_EYES, Prefs.Tweaks.HITBOX_PLAYERS_ONLY)));
+        m.add(game("Chat", "Stack repeated messages, timestamps", Theme.Icon.LIST, Prefs.Tweaks.STACK_CHAT,
+                () -> new OptionsPage("Chat", Theme.Icon.LIST, null, Prefs.Tweaks.STACK_CHAT, Prefs.Tweaks.STACK_STYLE, Prefs.Tweaks.STACK_COLOR,
+                        Prefs.Tweaks.CHAT_TIMESTAMPS, Prefs.Tweaks.CHAT_TIME_FORMAT, Prefs.Tweaks.CHAT_TIME_COLOR)));
+        // 1.3.14: Instant sounds left the HUD page; it's still under Settings > Performance
+        m.add(game("Scoreboard", "Hide the numbers, or the whole sidebar", Theme.Icon.LIST, Prefs.Tweaks.HIDE_SCORES,
+                () -> new OptionsPage("Scoreboard", Theme.Icon.LIST, null, Prefs.Tweaks.HIDE_SCORES, Prefs.Tweaks.HIDE_SCOREBOARD, Prefs.Tweaks.HIDE_SCOREBOARD_FIGHT)));
         m.add(game("Damage tint", "The flash when something takes damage", Theme.Icon.POTION, Prefs.Tweaks.TINT,
-                () -> new OptionsPage("Damage tint", Theme.Icon.POTION, null, Prefs.Tweaks.TINT, Prefs.Tweaks.TINT_COLOR, Prefs.Tweaks.TINT_OPACITY)));
+                () -> new OptionsPage("Damage tint", Theme.Icon.POTION, null, Prefs.Tweaks.TINT, Prefs.Tweaks.TINT_COLOR, Prefs.Tweaks.TINT_OPACITY,
+                        Prefs.Tweaks.TINT_RAINBOW, Prefs.Tweaks.TINT_RAINBOW_SPEED)));
         mods = m;
         return m;
     }
 
     private static Mod hud(HudModule h, String cat) {
-        List<Option<?>> o = new ArrayList<>(List.of(h.scale, h.color, h.background, h.opacity));
+        List<Option<?>> o = new ArrayList<>(List.of(h.scale, h.color, h.labelColor, h.background, h.bgColor, h.opacity, h.border));
         o.addAll(h.ownOptions());
         return new Mod(h.name, h.description, cat, h.icon(), h.enabled, h, () -> new ModulePage(h), o, null);
     }
