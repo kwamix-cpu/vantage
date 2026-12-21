@@ -16,5 +16,11 @@
   ],
   "mod": [],
   "creator": [],
-  "member": []
+  "member": [],
+  "flair": {
+    "KwamiX": {
+      "animated": true,
+      "name": "#FF5555"
+    }
+  }
 }
