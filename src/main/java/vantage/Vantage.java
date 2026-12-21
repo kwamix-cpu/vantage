@@ -174,12 +174,6 @@ public class Vantage implements ModInitializer {
 
         // A Vantage button on the title screen, so fights and replays work without a world
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-            if (screen instanceof TitleScreen || screen instanceof net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen) {
-                // who you're playing as, where it matters: click to switch account
-                String who = "Account: " + client.getUser().getName();
-                int w = Math.min(170, client.font.width(who) + 12);
-                Hooks.addButton(screen, Button.builder(Component.literal(who), b -> Mc.setScreen(MenuScreen.accounts(screen))).bounds(width - w - 4, 4, w, 20).build());
-            }
             if (screen instanceof TitleScreen) {
                 Button button = Button.builder(Component.literal("Vantage"), b -> Mc.setScreen(new MenuScreen())).bounds(4, 4, 64, 20).build();
                 Hooks.addButton(screen, button);

@@ -35,16 +35,30 @@ base { archivesName = project.archives_base_name }
 // Shared code in src/main, plus the version's own compat classes (vantage.compat) in versions/<mc>/src/main
 sourceSets.main.java.srcDir("versions/${mc}/src/main/java")
 
+// In-Game Account Switcher, shipped unchanged as its own mod inside Vantage's jar (see third_party/ias/README.md)
+repositories {
+    maven {
+        name = 'IAS'
+        url = file('third_party/ias/maven')
+        metadataSources { artifact() }
+        content { includeGroup('ru.vidtu.ias') }
+    }
+}
+def ias = "ru.vidtu.ias:IAS:9.0.9-SNAPSHOT+${mc}-fabric"
+
 dependencies {
+    include ias
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     if (obfuscated) {
         mappings loom.officialMojangMappings()
         modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
         modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+        modImplementation ias
     } else {
         // 26.1+ is unobfuscated: plain implementation, no mappings, no remapping
         implementation "net.fabricmc:fabric-loader:${project.loader_version}"
         implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+        implementation ias
     }
 }
 
@@ -73,6 +87,7 @@ jar {
     exclude('com/terraformersmc/**')
     from('LICENSE') { rename { "LICENSE_${project.archives_base_name}" } }
     from('THIRD_PARTY_NOTICES.md')
+    from('third_party/ias') { include('LICENSE', 'GPL'); rename { "${it}_IAS" } }
 }
 
 // Plain unit tests for rules that don't need the game (Tier Ranking's points)

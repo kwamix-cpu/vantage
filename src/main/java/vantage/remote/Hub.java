@@ -102,8 +102,15 @@ public final class Hub {
         }
     }
 
-    /** The account switcher changed who you are: forget what belonged to the last account. Game thread. */
-    public static void accountChanged() {
+    private static java.util.UUID account;
+
+    /** The account switcher can change who you are: then forget what belonged to the last account. Game thread. */
+    private static void checkAccount(Minecraft mc) {
+        java.util.UUID now = mc.getUser().getProfileId();
+        if (now.equals(account)) return;
+        boolean switched = account != null;
+        account = now;
+        if (!switched) return;
         token = null;
         role = "member";
         perms = Set.of();
@@ -534,6 +541,7 @@ public final class Hub {
 
     public static void tick(Minecraft mc) {
         long now = System.currentTimeMillis();
+        checkAccount(mc);
         ensureSignedIn();
         // staff chat: every 5 seconds while the chat tab is open, every 20 with live staff chat on
         if (can("chat")) {
