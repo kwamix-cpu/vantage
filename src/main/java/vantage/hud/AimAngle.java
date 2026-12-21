@@ -54,7 +54,7 @@ public final class AimAngle extends HudModule {
         int tx = topDown.on() ? VIEW + 8 : 6;
         if (topDown.on()) drawTop(g, a, mc, t, p, 4, (h - VIEW) / 2);
         if (a == null) {
-            text(g, f, "No target", tx, 6, Theme.DIM);
+            text(g, f, "No target", tx, 6, dimCol());
             return;
         }
         int y = 5;

@@ -39,18 +39,26 @@ public final class ModulePage extends Page {
             a.end();
         }
 
+        a.card("When it shows");
+        for (Option<?> o : m.visibilityOptions()) a.add(Widgets.option(o));
+        a.end();
+
         b.card("Look");
-        b.add(Widgets.option(m.scale));
-        b.add(Widgets.option(m.color));
-        b.add(Widgets.option(m.background));
-        b.add(Widgets.option(m.opacity));
-        b.add(Widgets.option(m.shadow));
+        for (Option<?> o : m.lookOptions()) b.add(Widgets.option(o));
         b.end();
 
         b.card("Placement");
         b.add(Widgets.option(m.anchor));
         b.row(new Widgets.Button("Move on screen", Theme.Icon.MOVE, true, () -> Mc.setScreen(new HudEditorScreen(s))),
                 new Widgets.Button("Reset placement", Theme.Icon.RESET, false, () -> { m.resetLayout(); s.toast(m.name + " is back in its starting place."); }));
+        b.add(new Widgets.Button("Reset every setting", Theme.Icon.RESET, false, () -> {
+            for (Option<?> o : m.ownOptions()) o.reset();
+            for (Option<?> o : m.lookOptions()) o.reset();
+            for (Option<?> o : m.visibilityOptions()) o.reset();
+            m.resetLayout();
+            s.toast(m.displayName() + " is back to how it started.");
+            s.requestRebuild();
+        }));
         l.join(a, b);
     }
 }

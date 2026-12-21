@@ -14,17 +14,33 @@ public final class Coordinates extends HudModule {
     final BoolOption facing = own(new BoolOption("hud.coords.facing", "Facing", "The direction you look, like \"North (-Z)\"", true));
     final BoolOption biome = own(new BoolOption("hud.coords.biome", "Biome", "The biome you stand in", false));
 
+    // 1.3.14
+    final ChoiceOption layout = own(new ChoiceOption("hud.coords.layout", "Layout", "One axis per line, or all on one line", 0, "Lines", "One line"));
+    final BoolOption axisLabels = own(new BoolOption("hud.coords.axis", "Axis letters", "The X, Y and Z in front of the numbers", true));
+    final BoolOption angles = own(new BoolOption("hud.coords.angles", "Yaw and pitch", "Which way you look, in degrees", false));
+    final BoolOption other = own(new BoolOption("hud.coords.other", "Other dimension", "Where you'd be in the Nether (or the Overworld from the Nether)", false));
+    final BoolOption chunk = own(new BoolOption("hud.coords.chunk", "Chunk", "The chunk you're in, and where in it", false));
+
     Coordinates() {
         super("coords", "Coordinates", "Your X, Y and Z, the way you're facing and the biome", false, 2, -6, 6, true, 0);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.MAP; }
 
-    private int lines() { return 3 + (facing.on() ? 1 : 0) + (biome.on() ? 1 : 0); }
+    private int lines() {
+        return (layout.i() == 1 ? 1 : 3) + (facing.on() ? 1 : 0) + (biome.on() ? 1 : 0) + (angles.on() ? 1 : 0) + (other.on() ? 1 : 0) + (chunk.on() ? 1 : 0);
+    }
+
+    private String xyz(double x, double y, double z) {
+        return axisLabels.on() ? "X " + num(x) + "  Y " + num(y) + "  Z " + num(z) : num(x) + ", " + num(y) + ", " + num(z);
+    }
 
     @Override public int width(Font f) {
         String num = "-30000000" + (decimals.i() == 0 ? "" : decimals.i() == 1 ? ".0" : ".00");
-        int w = Theme.width(f, "X  " + num);
+        int w = layout.i() == 1 ? Theme.width(f, "X " + num + "  Y -64" + num.substring(9) + "  Z " + num) : Theme.width(f, "X  " + num);
+        if (other.on()) w = Math.max(w, Theme.width(f, "Nether X -3750000 Z -3750000"));
+        if (angles.on()) w = Math.max(w, Theme.width(f, "Yaw -180.0  Pitch -90.0"));
+        if (chunk.on()) w = Math.max(w, Theme.width(f, "Chunk -1875000 -1875000 (15, 15)"));
         if (facing.on()) w = Math.max(w, Theme.width(f, "North (-Z)"));
         if (biome.on()) w = Math.max(w, Theme.width(f, "Windswept Gravelly Hills"));
         return w + 10;
@@ -51,9 +67,28 @@ public final class Coordinates extends HudModule {
         int ty = 3;
         String[] axis = {"X", "Y", "Z"};
         double[] val = {x, y, z};
-        for (int i = 0; i < 3; i++) {
-            text(g, f, axis[i], 5, ty, Theme.LABEL);
-            text(g, f, num(val[i]), 5 + Theme.width(f, "X  "), ty, highlight());
+        if (layout.i() == 1) {
+            text(g, f, xyz(x, y, z), 5, ty, highlight());
+            ty += 10;
+        } else for (int i = 0; i < 3; i++) {
+            if (axisLabels.on()) text(g, f, axis[i], 5, ty, labelCol());
+            text(g, f, num(val[i]), axisLabels.on() ? 5 + Theme.width(f, "X  ") : 5, ty, highlight());
+            ty += 10;
+        }
+        if (angles.on()) {
+            float yaw = p || pl == null ? 37.5f : net.minecraft.util.Mth.wrapDegrees(pl.getYRot()), pitch = p || pl == null ? 4.2f : pl.getXRot();
+            text(g, f, String.format("Yaw %.1f  Pitch %.1f", yaw, pitch), 5, ty, Theme.TEXT);
+            ty += 10;
+        }
+        if (other.on()) {
+            boolean nether = !p && mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.NETHER;
+            double k = nether ? 8 : 1 / 8.0;
+            text(g, f, (nether ? "Overworld X " : "Nether X ") + (int) Math.floor(x * k) + " Z " + (int) Math.floor(z * k), 5, ty, labelCol());
+            ty += 10;
+        }
+        if (chunk.on()) {
+            int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+            text(g, f, "Chunk " + (bx >> 4) + " " + (bz >> 4) + " (" + (bx & 15) + ", " + (bz & 15) + ")", 5, ty, labelCol());
             ty += 10;
         }
         if (facing.on()) {

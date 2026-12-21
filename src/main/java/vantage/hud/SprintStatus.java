@@ -54,7 +54,7 @@ public final class SprintStatus extends HudModule {
         int w = Math.max(width(f), textWidth(f, parts[0], parts[1]) + 20);
         panel(g, w, 14, false);
         String mode = parts[1] == null ? "" : parts[1];
-        int dot = mode.contains("toggled") ? highlight() : mode.contains("held") ? Theme.WARN : Theme.LABEL;
+        int dot = mode.contains("toggled") ? highlight() : mode.contains("held") ? Theme.WARN : labelCol();
         Theme.dot(g, 7, 7, 2, dot);
         int x = 13, tint = Theme.mix(dot, 0xFFFFFFFF, 0.35f);
         if (brackets.on()) { text(g, f, "[", x, 3, 0xFFFFFFFF); x += Theme.width(f, "["); }

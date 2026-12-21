@@ -1,14 +1,24 @@
 package vantage.hud;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import vantage.combat.FightTracker;
 import vantage.config.BoolOption;
+import vantage.config.ChoiceOption;
+import vantage.config.IntOption;
 import vantage.ui.Theme;
 import vantage.compat.Gfx;
 
-/** Attack clicks per second. */
+/** Attack clicks per second, and (1.3.14) right clicks too if you like. */
 public final class CpsCounter extends HudModule {
     final BoolOption onlyFights = own(new BoolOption("hud.cps.fights", "Only during fights", "Hide when you're not fighting", false));
+    // 1.3.14
+    final ChoiceOption buttons = own(new ChoiceOption("hud.cps.buttons", "Clicks counted", "Which mouse buttons to count", 0, "Left", "Left and right", "Right"));
+    final ChoiceOption format = own(new ChoiceOption("hud.cps.format", "Format", "How it's written", 0, "CPS 9", "9 CPS", "9"));
+    final BoolOption colourBy = own(new BoolOption("hud.cps.colourBy", "Colour by speed", "Yellow from the high mark, red above the limit you set", false));
+    final IntOption high = own(new IntOption("hud.cps.high", "High from", "Clicks a second that count as fast", 12, 4, 30, 1, v -> v + " CPS"));
+    final IntOption limit = own(new IntOption("hud.cps.limit", "Limit", "Clicks a second some servers kick for (red at or above it)", 20, 5, 40, 1, v -> v + " CPS"));
+    final BoolOption peak = own(new BoolOption("hud.cps.peak", "Best CPS", "Also show your highest CPS this session", false));
 
     CpsCounter() {
         super("cps", "CPS counter", "How many times you clicked to attack in the last second", false, 0, 6, 138, true, 0);
@@ -16,16 +26,69 @@ public final class CpsCounter extends HudModule {
 
     @Override public Theme.Icon icon() { return Theme.Icon.BOLT; }
 
-    @Override public int width(Font f) { return Theme.width(f, "CPS") + 8 + Theme.width(f, "20") + 8; }
+    private final java.util.ArrayDeque<Long> useClicks = new java.util.ArrayDeque<>();
+    private boolean useWasDown;
+    private int best;
+
+    /** Right clicks in the last second, polled while drawn (only attack clicks are counted elsewhere). */
+    private int rightCps() {
+        boolean d;
+        try {
+            d = Minecraft.getInstance().options.keyUse.isDown();
+        } catch (Throwable t) {
+            d = false;
+        }
+        long now = System.currentTimeMillis();
+        if (d && !useWasDown) useClicks.add(now);
+        useWasDown = d;
+        while (!useClicks.isEmpty() && useClicks.peekFirst() < now - 1000) useClicks.pollFirst();
+        return useClicks.size();
+    }
+
+    private String value(int l, int r) {
+        String v = switch (buttons.i()) {
+            case 1 -> l + " | " + r;
+            case 2 -> String.valueOf(r);
+            default -> String.valueOf(l);
+        };
+        if (peak.on()) v += " (" + best + ")";
+        return v;
+    }
+
+    private String before() { return format.i() == 0 ? "CPS " : ""; }
+
+    private String after() { return format.i() == 1 ? " CPS" : ""; }
+
+    @Override public int width(Font f) {
+        int saved = best;
+        best = 99;
+        int w = Theme.width(f, before() + value(20, 20) + after()) + 12;
+        best = saved;
+        return w;
+    }
 
     @Override public int height(Font f) { return 14; }
 
     @Override public boolean active() { return !onlyFights.on() || FightTracker.active(); }
 
+    private int colourFor(int cps) {
+        if (!colourBy.on()) return highlight();
+        return cps >= limit.i() ? Theme.BAD : cps >= high.i() ? Theme.WARN : highlight();
+    }
+
     @Override public void draw(Gfx g, Font f, boolean p) {
+        int l = p ? 9 : HudEvents.cps(), r = p ? 3 : rightCps();
+        if (!p) best = Math.max(best, Math.max(l, buttons.i() == 0 ? 0 : r));
         int w = width(f);
         panel(g, w, 14, false);
-        text(g, f, "CPS", 5, 3, Theme.LABEL);
-        right(g, f, String.valueOf(p ? 9 : HudEvents.cps()), w - 5, 3, highlight());
+        String v = value(l, r);
+        int x = 5;
+        if (!before().isEmpty()) {
+            text(g, f, before(), x, 3, labelCol());
+            x += Theme.width(f, before());
+        }
+        if (format.i() == 0) x = w - 5 - Theme.width(f, v); // the number keeps to the right, like before
+        text(g, f, v, x, 3, colourFor(buttons.i() == 2 ? r : l));
+        if (!after().isEmpty()) text(g, f, after(), x + Theme.width(f, v), 3, labelCol());
     }
 }

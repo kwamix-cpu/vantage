@@ -28,6 +28,10 @@ public final class Hud {
     public static final ArmorStatus ARMOR = new ArmorStatus();
     public static final PotionEffects EFFECTS = new PotionEffects();
     public static final FpsPing FPS = new FpsPing();
+    /** 1.3.14: ping on its own (it was part of FPS). */
+    public static final PingHud PING = new PingHud();
+    /** 1.3.14: Aim HUD, the pitch under the crosshair. */
+    public static final PitchHud PITCH = new PitchHud();
     // 1.3.3-beta.22: info elements (ideas from EvergreenHUD and PolySprint)
     public static final Coordinates COORDS = new Coordinates();
     public static final SpeedHud SPEED = new SpeedHud();
@@ -44,16 +48,41 @@ public final class Hud {
     public static final CustomText CUSTOM1 = new CustomText(0), CUSTOM2 = new CustomText(1), CUSTOM3 = new CustomText(2), CUSTOM4 = new CustomText(3),
             CUSTOM5 = new CustomText(4), CUSTOM6 = new CustomText(5), CUSTOM7 = new CustomText(6), CUSTOM8 = new CustomText(7);
 
-    public static final List<HudModule> MODULES = List.of(PANEL, HIT, COMBO, DIRECTION, REACH, CPS, HITREG, SUMMARY, COACH, HITMAP, AIMANGLE, PROFILE, KEYS, ARMOR, EFFECTS, FPS,
+    public static final List<HudModule> MODULES = List.of(PANEL, HIT, COMBO, DIRECTION, REACH, CPS, HITREG, SUMMARY, COACH, HITMAP, AIMANGLE, PITCH, PROFILE, KEYS, ARMOR, EFFECTS, FPS, PING,
             COORDS, SPEED, CLOCK, DAY, MEMORY, SERVER, PLAYTIME, SPRINT, WATERMARK, CUSTOM1, CUSTOM2, CUSTOM3, CUSTOM4,
             CUSTOM5, CUSTOM6, CUSTOM7, CUSTOM8);
 
     private Hud() {}
 
+    /** Hidden with the "Hide Vantage HUD" key until it's pressed again (not saved). */
+    public static boolean hidden;
+
     public static void init() {}
 
+    /**
+     * Runs once after the settings load. Before 1.3.14 FPS and ping were one element with a "Show" choice:
+     * whoever showed ping gets the new Ping element, in the same place when it was ping only.
+     */
+    public static void migrate() {
+        int was = FPS.show.i();
+        if (was == 1) return; // FPS only: nothing to move (also the mark that this already ran)
+        if (FPS.enabled.on()) {
+            PING.enabled.set(true);
+            if (was == 2) {
+                // it showed ping only: Ping takes its place, and FPS goes off
+                PING.anchor.set(FPS.anchor.get());
+                PING.offX.set(FPS.offX.get());
+                PING.offY.set(FPS.offY.get());
+                PING.scale.set(FPS.scale.get());
+                FPS.enabled.set(false);
+            }
+        }
+        FPS.show.set(1);
+        Settings.save();
+    }
+
     public static void render(Gfx g) {
-        if (vantage.remote.Hub.blockedAll()) return;
+        if (vantage.remote.Hub.blockedAll() || hidden) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         if (vantage.session.SessionPlayer.active() != null) return; // watching a session: the replay is the picture
@@ -87,7 +116,7 @@ public final class Hud {
     private static void drawModules(Gfx g, Font font, int sw, int sh) {
         stack(font, sw, sh, false);
         for (HudModule m : MODULES) {
-            if (!m.enabled.on() || !m.active()) continue;
+            if (!m.enabled.on() || !m.active() || !m.visibleNow()) continue;
             if (m == PANEL && !Prefs.Combat.hud()) continue;
             m.render(g, font, sw, sh, false);
         }
@@ -108,7 +137,7 @@ public final class Hud {
             if (i >= 0 && m == WATERMARK) continue;
             m.stackY = Integer.MIN_VALUE;
             if (!m.enabled.on() || !m.autoPlaced() || !m.listed()) continue;
-            if (!editor && (!m.active() || (m == PANEL && !Prefs.Combat.hud()))) continue;
+            if (!editor && (!m.active() || !m.visibleNow() || (m == PANEL && !Prefs.Combat.hud()))) continue;
             int a = m.anchor.i(), h = Math.max(1, Math.round(m.height(f) * m.scaleF()));
             if (a < 3) { m.stackY = run[a]; run[a] += h + STACK_GAP; }
             else { m.stackY = run[a]; run[a] -= h + STACK_GAP; }

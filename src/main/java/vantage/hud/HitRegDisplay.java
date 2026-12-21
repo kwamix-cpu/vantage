@@ -26,11 +26,11 @@ public final class HitRegDisplay extends HudModule {
 
     @Override public void draw(Gfx g, Font f, boolean p) {
         int ok = p ? 18 : HitReg.sOk, tried = p ? 20 : HitReg.sOk + HitReg.sFail, d = p ? 84 : HitReg.sDelayAvg();
-        int col = tried == 0 ? Theme.LABEL : ok * 10 >= tried * 9 ? Theme.GOOD : ok * 10 >= tried * 7 ? Theme.WARN : Theme.BAD;
+        int col = tried == 0 ? labelCol() : ok * 10 >= tried * 9 ? Theme.GOOD : ok * 10 >= tried * 7 ? Theme.WARN : Theme.BAD;
         String v = Theme.pct(ok, tried) + (delay.on() && d > 0 ? " · " + d + "ms" : "");
         int w = width(f);
         panel(g, w, 14, false);
-        text(g, f, "Reg", 5, 3, Theme.LABEL);
+        text(g, f, "Reg", 5, 3, labelCol());
         right(g, f, v, w - 5, 3, col);
     }
 }

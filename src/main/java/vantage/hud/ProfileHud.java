@@ -234,26 +234,26 @@ public final class ProfileHud extends HudModule {
         panel(g, w, h, true);
         if (header.on()) {
             text(g, f, "Skill Tier", PAD, 5, Theme.TEXT);
-            right(g, f, Theme.fit(f, d.kit, w - 56), w - PAD, 5, Theme.DIM);
+            right(g, f, Theme.fit(f, d.kit, w - 56), w - PAD, 5, dimCol());
             g.fill(1, 16, w - 1, 17, Theme.LINE);
         }
         int y = top();
         if (d.fights == 0) {
-            text(g, f, Theme.fit(f, "No " + (d.kit.equals("All kits") ? "" : d.kit + " ") + "fights yet", w - PAD * 2), PAD, y + 1, Theme.DIM);
+            text(g, f, Theme.fit(f, "No " + (d.kit.equals("All kits") ? "" : d.kit + " ") + "fights yet", w - PAD * 2), PAD, y + 1, dimCol());
             return;
         }
 
         // the skill tier, big, with its score as a bar (1.3.6-beta.15: replaces the rank and RR)
         int col = ProfilePage.gradeColor(d.overall);
         Theme.box(g, PAD, y + 1, 24, 22, Theme.fade(col, 0.3f));
-        centered(g, f, d.overall < 0 ? "?" : Profile.tier(d.overall), PAD + 12, y + 8, d.overall < 0 ? Theme.DIM : col);
+        centered(g, f, d.overall < 0 ? "?" : Profile.tier(d.overall), PAD + 12, y + 8, d.overall < 0 ? dimCol() : col);
         int tx = PAD + 30;
         String head = head(d);
-        text(g, f, head, tx, y + 3, Theme.LABEL);
+        text(g, f, head, tx, y + 3, labelCol());
         text(g, f, d.overall < 0 ? "-" : d.overall + "/100", tx + Theme.width(f, head + " "), y + 3, Theme.TEXT);
         String sub = d.fights + (d.fights == 1 ? " fight" : " fights")
                 + (d.before < 0 ? "" : " · last " + Profile.WINDOW + ": " + d.recent + " " + Profile.trend(d.recent, d.before));
-        text(g, f, Theme.fit(f, sub, w - PAD - tx), tx, y + 13, Theme.DIM);
+        text(g, f, Theme.fit(f, sub, w - PAD - tx), tx, y + 13, dimCol());
         int bw = w - PAD - tx;
         g.fill(tx, y + 22, tx + bw, y + 24, Theme.CONTROL);
         if (d.overall > 0) g.fill(tx, y + 22, tx + Math.max(1, bw * d.overall / 100), y + 24, col);
@@ -275,9 +275,9 @@ public final class ProfileHud extends HudModule {
                         if (t.overall < lo.overall) lo = t;
                     }
                     int lw = Theme.width(f, "Weakest ");
-                    text(g, f, "Best", PAD, y, Theme.DIM);
+                    text(g, f, "Best", PAD, y, dimCol());
                     kitRow(g, f, hi, PAD + lw, y, w - PAD);
-                    text(g, f, "Weakest", PAD, y + ROW, Theme.DIM);
+                    text(g, f, "Weakest", PAD, y + ROW, dimCol());
                     kitRow(g, f, lo, PAD + lw, y + ROW, w - PAD);
                 } else {
                     int cw = colW(f);
@@ -290,9 +290,9 @@ public final class ProfileHud extends HudModule {
             } else if (skills.i() == 1) {
                 int lo = d.weakest, hi = d.best;   // the same picks as the coach's after-fight line
                 int lw = Theme.width(f, "Weakest ");
-                text(g, f, "Best", PAD, y, Theme.DIM);
+                text(g, f, "Best", PAD, y, dimCol());
                 if (hi >= 0) skill(g, f, hi, sc[hi], PAD + lw, y, w - PAD);
-                text(g, f, "Weakest", PAD, y + ROW, Theme.DIM);
+                text(g, f, "Weakest", PAD, y + ROW, dimCol());
                 if (lo >= 0) skill(g, f, lo, sc[lo], PAD + lw, y + ROW, w - PAD);
             } else {
                 int[] shown = d.shown();
@@ -323,12 +323,12 @@ public final class ProfileHud extends HudModule {
     /** One kit: its name, then its skill tier (and score) at the right edge. */
     private void kitRow(Gfx g, Font f, Profile.KitTier t, int x, int y, int rightX) {
         int col = ProfilePage.gradeColor(t.overall);
-        text(g, f, ProfilePage.shortKit(t.kit), x, y, Theme.LABEL);
+        text(g, f, ProfilePage.shortKit(t.kit), x, y, labelCol());
         if (scores.on()) {
-            right(g, f, t.overall < 0 ? "" : String.valueOf(t.overall), rightX, y, Theme.DIM);
+            right(g, f, t.overall < 0 ? "" : String.valueOf(t.overall), rightX, y, dimCol());
             rightX -= Theme.width(f, "100") + 4;
         }
-        right(g, f, Profile.tier(t.overall), rightX, y, t.overall < 0 ? Theme.DIM : col);
+        right(g, f, Profile.tier(t.overall), rightX, y, t.overall < 0 ? dimCol() : col);
     }
 
     /** "Overall Skill" on All kits, else the kit's ("Sword Skill"). */
@@ -337,12 +337,12 @@ public final class ProfileHud extends HudModule {
     /** One skill: its name, then its letter grade, F to S (and score), at the right edge. */
     private void skill(Gfx g, Font f, int i, int score, int x, int y, int rightX) {
         int col = ProfilePage.letterColor(score);
-        text(g, f, Profile.SKILLS[i], x, y, Theme.LABEL);
+        text(g, f, Profile.SKILLS[i], x, y, labelCol());
         if (scores.on()) {
-            right(g, f, score < 0 ? "" : String.valueOf(score), rightX, y, Theme.DIM);
+            right(g, f, score < 0 ? "" : String.valueOf(score), rightX, y, dimCol());
             rightX -= Theme.width(f, "100") + 4;
         }
-        right(g, f, Profile.letter(score), rightX, y, score < 0 ? Theme.DIM : col);
+        right(g, f, Profile.letter(score), rightX, y, score < 0 ? dimCol() : col);
     }
 
     /** Shorter labels for the HUD's narrow cells. */
@@ -361,7 +361,7 @@ public final class ProfileHud extends HudModule {
     }
 
     private void stat(Gfx g, Font f, String label, String value, int x, int y, int rightX) {
-        text(g, f, label, x, y, Theme.DIM);
+        text(g, f, label, x, y, dimCol());
         right(g, f, Theme.fit(f, value, rightX - x - Theme.width(f, label) - 4), rightX, y, Theme.TEXT);
     }
 }
