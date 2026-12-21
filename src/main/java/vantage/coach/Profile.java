@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Your skill profile: a 0-100 score and a PvP tier (LT5 to HT1) for each part of your game, worked out from your
+ * Your skill profile: a 0-100 score for each part of your game, graded F to S, and an overall Skill tier (LT5 to HT1), worked out from your
  * saved fights (all of them, or one kit), plus how it has moved over your recent fights.
  */
 public final class Profile {
@@ -665,8 +665,40 @@ public final class Profile {
         return n == 0 ? -1 : Math.round(sum / (float) n);
     }
 
-    /** A skill or overall score as a PvP tier (LT5 to HT1). Letter grades were used before 1.3.2-beta.22. */
-    public static String grade(int score) { return tier(score); }
+    /**
+     * A single skill's score as a letter grade, F to S (1.3.14). The overall Skill tier stays a PvP tier (LT5 to HT1);
+     * each skill under it, and each fight's own results, are graded F to S like a regular tier list.
+     */
+    public static String grade(int score) { return letter(score); }
+
+    /** Letter grades, lowest first. */
+    public static final String[] LETTERS = {"F", "D", "C", "B", "A", "S"};
+    /**
+     * The lowest score for each letter. Set against the same scores as the tiers: most players sit at C and B, A is
+     * a strong skill, and S takes near-perfect numbers (about where LT1 starts).
+     */
+    public static final int[] LETTER_MIN = {0, 30, 45, 60, 75, 88};
+
+    /** 0 (F) to 5 (S), or -1 for no score. */
+    public static int letterIndex(int score) {
+        if (score < 0) return -1;
+        int t = 0;
+        while (t < LETTERS.length - 1 && score >= LETTER_MIN[t + 1]) t++;
+        return t;
+    }
+
+    /** "F" to "S", or "-" for no score. */
+    public static String letter(int score) {
+        int t = letterIndex(score);
+        return t < 0 ? "-" : LETTERS[t];
+    }
+
+    /** The letters with their lowest scores, like "F 0, D 30, ..." (written from LETTER_MIN so it can't drift). */
+    public static String letterTable() {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < LETTERS.length; i++) b.append(i == 0 ? "" : ", ").append(LETTERS[i]).append(' ').append(LETTER_MIN[i]);
+        return b.toString();
+    }
 
     /** PvP tiers, lowest first: low, mid (1.3.5-beta.11) and high for each tier number. */
     public static final String[] TIERS = {"LT5", "MT5", "HT5", "LT4", "MT4", "HT4", "LT3", "MT3", "HT3", "LT2", "MT2", "HT2", "LT1", "MT1", "HT1"};
@@ -719,10 +751,60 @@ public final class Profile {
 
     /** One fight's own overall score, for the progress chart. */
     public static int fightScore(FightRecord f) {
+        return overall(fightScores(f), kitOf(f));
+    }
+
+    /** One fight's own score per skill, from that fight alone (not pulled toward the middle), -1 where it can't be judged. */
+    public static int[] fightScores(FightRecord f) {
         Sums s = new Sums();
         s.add(f);
-        int[] sc = s.scores(false);
-        return overall(sc, kitOf(f));
+        return s.scores(false);
+    }
+
+    /**
+     * One fight's results, graded (1.3.14): its kit's skills that this fight had enough of to judge, each with its own
+     * score, in the order the Profile shows them. {@code skills[i]} goes with {@code scores[i]}; {@code overall} is
+     * the fight's grade (the mean), or -1 when nothing could be graded.
+     */
+    public record FightGrades(int[] skills, int[] scores, int overall, int best, int weakest) {
+        public boolean empty() { return skills.length == 0; }
+    }
+
+    /** A fight's grades don't change once it's saved, so each is worked out once (rows are drawn every frame). */
+    private static final java.util.Map<FightRecord, FightGrades> GRADES = new java.util.WeakHashMap<>();
+
+    public static FightGrades fightGrades(FightRecord f) {
+        if (f == null) return new FightGrades(new int[0], new int[0], -1, -1, -1);
+        FightGrades cached = GRADES.get(f);
+        if (cached != null) return cached;
+        int[] sc = fightScores(f);
+        CoachMode kit = kitOf(f);
+        int[] vis = visible(kit);
+        int n = 0;
+        for (int i : vis) if (i < sc.length && sc[i] >= 0 && i != WINS) n++;
+        int[] ks = new int[n], vs = new int[n];
+        int j = 0, best = -1, weak = -1;
+        for (int i : vis) {
+            if (i >= sc.length || sc[i] < 0 || i == WINS) continue;
+            ks[j] = i;
+            vs[j] = sc[i];
+            if (best < 0 || sc[i] > sc[best]) best = i;
+            if (weak < 0 || sc[i] < sc[weak]) weak = i;
+            j++;
+        }
+        FightGrades g = new FightGrades(ks, vs, n == 0 ? -1 : overall(sc, kit), best, weak);
+        GRADES.put(f, g);
+        return g;
+    }
+
+    /** "Fight grade B: Aim A, Tracking B, W-taps D" for chat and tooltips; "" when the fight couldn't be graded. */
+    public static String fightGradeLine(FightRecord f, int max) {
+        FightGrades g = fightGrades(f);
+        if (g.empty() || g.overall() < 0) return "";
+        StringBuilder b = new StringBuilder("Fight grade ").append(letter(g.overall()));
+        for (int i = 0; i < g.skills().length && i < max; i++)
+            b.append(i == 0 ? ": " : ", ").append(SKILLS[g.skills()[i]]).append(' ').append(letter(g.scores()[i]));
+        return b.toString();
     }
 
     // ------------------------------------------------------------------ kit numbers, in words
@@ -1023,8 +1105,10 @@ public final class Profile {
         String lastTen = is.recentOverall < 0 || is.count() < 2 ? ""
                 : " | last " + Math.min(WINDOW, is.count()) + ": " + tier(is.recentOverall) + " " + is.recentOverall
                 + (is.hasTrend() ? " " + trend(is.recentOverall, is.beforeOverall) : "");
-        String tail = is.best < 0 ? "" : " | best " + SKILLS[is.best] + " " + tier(is.sc[is.best])
-                + ", weakest " + SKILLS[is.weakest] + " " + tier(is.sc[is.weakest]);
-        return kit.label + " Skill " + tier(a) + " (" + a + "/100)" + change + lastTen + tail + ".";
+        String tail = is.best < 0 ? "" : " | best " + SKILLS[is.best] + " " + letter(is.sc[is.best])
+                + ", weakest " + SKILLS[is.weakest] + " " + letter(is.sc[is.weakest]);
+        int fg = fightScore(r);
+        String fight = fg < 0 ? "" : " | this fight " + letter(fg);
+        return kit.label + " Skill " + tier(a) + " (" + a + "/100)" + change + fight + lastTen + tail + ".";
     }
 }
