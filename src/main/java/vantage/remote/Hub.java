@@ -112,6 +112,15 @@ public final class Hub {
         signIn();
     }
 
+    /** Signs in now (again) and says how it went in chat: the Sign in buttons and /vantage signin. */
+    public static void signInAndTell() {
+        nextTry = 0;
+        tellResult = true;
+        signIn();
+    }
+
+    private static volatile boolean tellResult;
+
     /** Signs in now (again). */
     public static void signIn() {
         if (!signing.compareAndSet(false, true)) return;
@@ -145,6 +154,13 @@ public final class Hub {
                 Vantage.LOG.debug("Vantage sign-in failed", e);
             } finally {
                 signing.set(false);
+                boolean tell = tellResult;
+                tellResult = false;
+                String st = signInStatus;
+                Minecraft.getInstance().execute(() -> {
+                    if (tell) Mc.chat(Component.literal("\u00a75[Vantage] \u00a7fStaff tools: " + st + "."));
+                    if (Mc.screen() instanceof vantage.ui.MenuScreen ms) ms.requestRebuild();
+                });
             }
         }, "Vantage sign-in");
         t.setDaemon(true);

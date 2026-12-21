@@ -125,7 +125,7 @@ final class StaffTools {
         l.add(new Widgets.Note(() -> "Staff tools sign you in with your Minecraft account, the same way joining a server does, so nobody can use them "
                 + "by pretending to be you. Status: " + Hub.status() + "."));
         l.add(new Widgets.Button(() -> "Sign in", Theme.Icon.KEYS, true, () -> true, () -> {
-            Hub.signIn();
+            Hub.signInAndTell();
             s.toast("Signing in...");
         }));
         l.end();

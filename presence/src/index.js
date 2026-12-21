@@ -268,7 +268,11 @@ export class Presence {
     if (!c || c.exp < Date.now() || c.n !== body.name) return json({ error: "expired, try again" }, 400);
     const res = await fetch("https://sessionserver.mojang.com/session/minecraft/hasJoined?username="
       + encodeURIComponent(c.n) + "&serverId=" + encodeURIComponent(sid), { headers: { "User-Agent": "Vantage" } });
-    if (res.status !== 200) return json({ error: "Mojang didn't confirm the account" }, 403);
+    if (res.status !== 200) {
+      const why = res.status === 204 ? "Mojang has no record of this game joining (is the account signed in to Minecraft?)"
+        : "Mojang's session server answered " + res.status + " to the check-in server";
+      return json({ error: why }, 403);
+    }
     const p = await res.json();
     const u = clean(p && p.id);
     if (!u || typeof p.name !== "string") return json({ error: "Mojang didn't confirm the account" }, 403);

@@ -180,7 +180,7 @@ public final class StaffPage extends Page {
             }));
         }
         a.add(new Widgets.ActionRow("Staff tools sign-in", Hub.status(), Hub.signedIn() ? "Sign in again" : "Sign in", !Hub.signedIn(), () -> {
-            Hub.signIn();
+            Hub.signInAndTell();
             s.toast("Signing in with your Minecraft account...");
         }));
         a.end();

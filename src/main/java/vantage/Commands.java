@@ -200,7 +200,7 @@ final class Commands {
                 return 1;
             }));
             root.then(lit("signin").executes(ctx -> {
-                vantage.remote.Hub.signIn();
+                vantage.remote.Hub.signInAndTell();
                 say(ctx, "Signing in with your Minecraft account... (" + vantage.remote.Hub.status() + ")");
                 return 1;
             }));
