@@ -77,6 +77,17 @@ function int(n, lo, hi) {
   return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo;
 }
 
+function b64(s) {
+  if (typeof s !== "string") throw new Error("not base64");
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+// Mojang's player certificate keys (api.minecraftservices.com/publickeys), used when that can't be fetched.
+const MOJANG_PLAYER_KEYS = ["MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAylB4B6m5lz7jwrcFz6Fd/fnfUhcvlxsTSn5kIK/2aGG1C3kMy4VjhwlxF6BFUSnfxhNswPjh3ZitkBxEAFY25uzkJFRwHwVA9mdwjashXILtR6OqdLXXFVyUPIURLOSWqGNBtb08EN5fMnG8iFLgEJIBMxs9BvF3s3/FhuHyPKiVTZmXY0WY4ZyYqvoKR+XjaTRPPvBsDa4WI2u1zxXMeHlodT3lnCzVvyOYBLXL6CJgByuOxccJ8hnXfF9yY4F0aeL080Jz/3+EBNG8RO4ByhtBf4Ny8NQ6stWsjfeUIvH7bU/4zCYcYOq4WrInXHqS8qruDmIl7P5XXGcabuzQstPf/h2CRAUpP/PlHXcMlvewjmGU6MfDK+lifScNYwjPxRo4nKTGFZf/0aqHCh/EAsQyLKrOIYRE0lDG3bzBh8ogIMLAugsAfBb6M3mqCqKaTMAf/VAjh5FFJnjS+7bE+bZEV0qwax1CEoPPJL1fIQjOS8zj086gjpGRCtSy9+bTPTfTR/SJ+VUB5G2IeCItkNHpJX2ygojFZ9n5Fnj7R9ZnOM+L8nyIjPu3aePvtcrXlyLhH/hvOfIOjPxOlqW+O5QwSFP4OEcyLAUgDdUgyW36Z5mB285uKW/ighzZsOTevVUG2QwDItObIV6i8RCxFbN2oDHyPaO5j1tTaBNyVt8CAwEAAQ==", "MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAt4t9NPuu7cktclnaH7eZj0omkLcJHeLz5MKsyJEntHZ0INtuBjSSul3Pp3pBeJN8k3ADdcdBLUN90bcAi7WsQqTx3Ft363q3W7TbM8j2iTEdp/0uVspoRt/DP1tkaWFs/w2WwUv9jbVoBUzfUc4pSTIxRwdjmqjZQfvjwKNDbOx3IhP2H0WXodbISejPi1wBZqNW4m1rnZAXp/EpUguxA8mobCa4vUCBkyFDyXdl69/wUSJHyCPmgcMJ364OlAhIqtwVPShBZObvrK/f0BYk6ShJD3N7TFDatSYsIIdcTKRknaIm91s+EsMrdB9U4Yw+ZJ/pyCB4S3vk8zfDCnb0DWIxYH3/EMzaxl77djmTmMzi/JDITup5z3jfWtRZmrAhU2/+W5IO5hEpo3/bCS9PXIY5xb41Lmp2ZO8dXKtyD66Chchy0W129n8vPl2GIruOdrxsjZAHnneyAb9jm0uaGaphwnEnuecX/qgHY6ZMtayvLLsPst8PO6R1vufMy8WqjK+j7LnC1krL7CPDg0NEhyQTmw5l+NCNjSlvB1juM9V4PARg0bYCOkGXm7ydRCjSSH8CJXZpwnd5cBB5WKAX3KPzutRgMi/LFwNSMZzFuUyXaYOZPpD259yqph1LmGqegEdDriACVU+dVEONFMm8eIuBofe7ljmsAFKW9BINwK0CAwEAAQ=="];
+
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -98,7 +109,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/") return new Response("Vantage check-in server", { status: 200 });
-    const paths = ["/sync", "/auth/start", "/auth/finish", "/staff", "/report", "/reply", "/crash", "/board",
+    const paths = ["/sync", "/auth/start", "/auth/finish", "/auth/key", "/staff", "/report", "/reply", "/crash", "/board",
       "/replay/share", "/spectate/push"];
     if (!paths.includes(url.pathname)) return json({ error: "not found" }, 404);
     if (request.method !== "POST") return json({ error: "POST only" }, 405);
@@ -206,7 +217,7 @@ export class Presence {
     if (typeof tok !== "string") return null;
     const t = this.tokens.get(tok);
     if (!t || t.exp < Date.now()) return null;
-    const role = await this.roleOf(t.n);
+    const role = t.member ? "member" : await this.roleOf(t.n);
     return { u: t.u, n: t.n, role, perms: this.permsFor(role) };
   }
 
@@ -234,6 +245,7 @@ export class Presence {
         case "/sync": return await this.sync(body);
         case "/auth/start": return await this.authStart(body);
         case "/auth/finish": return await this.authFinish(body);
+        case "/auth/key": return await this.authKey(body);
         case "/staff": return await this.staff(body);
         case "/report": return await this.report(body);
         case "/reply": return await this.reply(body);
@@ -284,6 +296,125 @@ export class Presence {
     await this.storage.put("nm:" + p.name.toLowerCase(), u);
     const role = await this.roleOf(p.name);
     return json({ tok, exp, role, perms: this.permsFor(role), name: p.name, uuid: u });
+  }
+
+  // Sign-in with the game's chat signing key (Mojang blocks Cloudflare from its hasJoined check, so this is the
+  // main way). Every signed-in Minecraft client has a key pair; Mojang signs its public key together with the
+  // account's UUID. The client signs our code with the private key, and we check both signatures here, with
+  // Mojang's published keys. The account's current name then comes from Mojang's profile API, or from "ids" in
+  // roles.json ({"Name": "uuid"}) when that can't be reached.
+  async mojangKeys() {
+    const now = Date.now();
+    if (this.pk && now - this.pk.at < 6 * 3600 * 1000) return this.pk.keys;
+    let keys = null;
+    try {
+      const res = await fetch("https://api.minecraftservices.com/publickeys", { headers: { "User-Agent": "Vantage" } });
+      if (res.ok) {
+        const j = await res.json();
+        keys = (j.playerCertificateKeys || []).map((k) => k.publicKey).filter((k) => typeof k === "string");
+      }
+    } catch {}
+    if (!keys || !keys.length) keys = MOJANG_PLAYER_KEYS;
+    this.pk = { at: now, keys };
+    return keys;
+  }
+
+  async nameOf(u) {
+    const tries = [
+      "https://api.minecraftservices.com/minecraft/profile/lookup/" + u,
+      "https://sessionserver.mojang.com/session/minecraft/profile/" + u,
+    ];
+    for (const url of tries) {
+      try {
+        const res = await fetch(url, { headers: { "User-Agent": "Vantage" } });
+        if (res.status === 200) {
+          const p = await res.json();
+          if (p && typeof p.name === "string" && clean(p.id) === u) {
+            await this.storage.put("nmu:" + u, p.name);
+            return p.name;
+          }
+        }
+      } catch {}
+    }
+    return (await this.storage.get("nmu:" + u)) || null;
+  }
+
+  async idsInRoles() {
+    const now = Date.now();
+    if (this.ids && now - this.ids.at < 60_000) return this.ids.m;
+    const m = new Map();
+    try {
+      const res = await fetch(ROLES_URL + "?i=" + Math.floor(now / 60000), { headers: { "User-Agent": "Vantage" } });
+      if (res.ok) {
+        const j = await res.json();
+        if (j.ids && typeof j.ids === "object") for (const [n, id] of Object.entries(j.ids)) { const c = clean(id); if (c) m.set(c, n); }
+      }
+    } catch {}
+    this.ids = { at: now, m };
+    return m;
+  }
+
+  async authKey(body) {
+    const sid = typeof body.sid === "string" ? body.sid : "";
+    const c = this.challenges.get(sid);
+    this.challenges.delete(sid);
+    if (!c || c.exp < Date.now()) return json({ error: "expired, try again" }, 400);
+    const u = clean(body.uuid);
+    const exp = Number(body.exp);
+    if (!u || !Number.isFinite(exp) || exp < Date.now()) return json({ error: "your game's signing key ran out: restart Minecraft" }, 400);
+    let pub, ksig, sig;
+    try {
+      pub = b64(body.pub);
+      ksig = b64(body.ksig);
+      sig = b64(body.sig);
+    } catch {
+      return json({ error: "bad key" }, 400);
+    }
+    // 1. Mojang signed: uuid (16 bytes) + expiry (8 bytes, ms) + the public key, SHA1withRSA
+    const payload = new Uint8Array(24 + pub.length);
+    const dv = new DataView(payload.buffer);
+    for (let i = 0; i < 16; i++) payload[i] = parseInt(u.substr(i * 2, 2), 16);
+    dv.setBigInt64(16, BigInt(Math.floor(exp)));
+    payload.set(pub, 24);
+    let mojangOk = false;
+    for (const k of await this.mojangKeys()) {
+      try {
+        const key = await crypto.subtle.importKey("spki", b64(k), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-1" }, false, ["verify"]);
+        if (await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, ksig, payload)) { mojangOk = true; break; }
+      } catch {}
+    }
+    if (!mojangOk) return json({ error: "Mojang's signature on your game key didn't check out" }, 403);
+    // 2. the client signed our code with the matching private key, SHA256withRSA
+    try {
+      const key = await crypto.subtle.importKey("spki", pub, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+      if (!(await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, sig, new TextEncoder().encode("vantage-sign-in:" + sid)))) {
+        return json({ error: "the sign-in signature didn't check out" }, 403);
+      }
+    } catch {
+      return json({ error: "bad key" }, 400);
+    }
+    // 3. the account's name
+    let name = await this.nameOf(u);
+    if (!name) name = (await this.idsInRoles()).get(u) || null;
+    if (!name) {
+      // the account is real, but its name can't be confirmed: a plain member, no staff tools
+      name = c.n;
+      return this.issue(u, name, true);
+    }
+    return this.issue(u, name, false);
+  }
+
+  async issue(u, name, unverifiedName) {
+    const tok = rid() + rid();
+    const exp = Date.now() + TOKEN_MS;
+    const v = { u, n: name, exp };
+    if (unverifiedName) v.member = true;
+    this.tokens.set(tok, v);
+    await this.storage.put("tok:" + tok, v);
+    if (!unverifiedName) await this.storage.put("nm:" + name.toLowerCase(), u);
+    const role = unverifiedName ? "member" : await this.roleOf(name);
+    return json({ tok, exp, role, perms: this.permsFor(role), name, uuid: u,
+      note: unverifiedName ? "signed in, but Mojang's name lookup couldn't be reached, so staff tools are off" : undefined });
   }
 
   // ------------------------------------------------------------------ check-in
