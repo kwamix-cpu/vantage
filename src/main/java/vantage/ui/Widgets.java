@@ -41,6 +41,10 @@ public final class Widgets {
         } else {
             Theme.card(g, x, y, w, h, enabled && hot ? Theme.ROW_HOVER : Theme.CONTROL, enabled && hot);
         }
+        // never spill out of the button: drop the icon, then shorten the text with "..."
+        int room = w - 8;
+        if (icon != null && Theme.width(f, text) + 11 > room) icon = null;
+        if (Theme.width(f, text) > room) text = Theme.fit(f, text, room);
         int tw = Theme.width(f, text) + (icon != null ? 11 : 0);
         int tx = x + (w - tw) / 2;
         int col = enabled ? Theme.TEXT : Theme.DIM;
@@ -577,6 +581,12 @@ public final class Widgets {
             action.run();
             return true;
         }
+
+        /** The whole label when it had to be shortened to fit. */
+        @Override public String tooltip(Ctx c) {
+            String t = text.get();
+            return Theme.width(c.font, t) + (icon != null ? 11 : 0) > w - 8 ? t : null;
+        }
     }
 
     /** Small heading text inside a card. */
@@ -706,29 +716,51 @@ public final class Widgets {
             this.choose = choose;
         }
 
-        int chipX(Font f, int i) {
-            int xx = x + 2;
-            for (int k = 0; k < i; k++) xx += Theme.width(f, names[k]) + 14;
-            return xx;
+        /** Each chip's offset from x and y, and each line's width; worked out for the width the layout gives. */
+        private int[] ox = new int[0], oy = new int[0];
+        private int[] lineW = new int[0];
+        private int laidW = -1;
+
+        /** Lays the chips out left to right, starting a new line when the next one wouldn't fit. */
+        private void lay(Font f) {
+            if (laidW == w && ox.length == names.length) return;
+            laidW = w;
+            ox = new int[names.length];
+            oy = new int[names.length];
+            java.util.List<Integer> widths = new java.util.ArrayList<>();
+            int xx = 2, line = 0;
+            for (int i = 0; i < names.length; i++) {
+                int cw = Theme.width(f, names[i]) + 12;
+                if (xx > 2 && w > 0 && xx + cw + 2 > w) { widths.add(xx); xx = 2; line++; }
+                ox[i] = xx;
+                oy[i] = line * 18;
+                xx += cw + 2;
+            }
+            widths.add(xx);
+            lineW = widths.stream().mapToInt(Integer::intValue).toArray();
+            h = 16 + line * 18;
         }
 
+        @Override public void measure(Font f) { lay(f); }
+
         @Override public void render(Ctx c) {
-            // a tab group like the replay viewer's: one dark pill holding every tab, the open one accent-edged
-            int all = chipX(c.font, names.length) - x;
-            Theme.frame(c.g, x, y, all, h, 0xC0101722, 0x2E9FB8D0);
+            lay(c.font);
+            // a tab group like the replay viewer's: dark pills holding the tabs (wrapping onto more lines), the open one accent-edged
+            for (int ln = 0; ln < lineW.length; ln++) Theme.frame(c.g, x, y + ln * 18, Math.min(w, lineW[ln]), 16, 0xC0101722, 0x2E9FB8D0);
             for (int i = 0; i < names.length; i++) {
-                int cx = chipX(c.font, i), cw = Theme.width(c.font, names[i]) + 12;
-                boolean sel = selected.getAsInt() == i, hot = Theme.inside(c.mx, c.my, cx, y + 2, cw, h - 4);
-                if (sel) Theme.frame(c.g, cx, y + 2, cw, h - 4, Theme.mix(0xFF101722, Theme.accent(), 0.35f), Theme.alpha(Theme.accent(), 0x90));
-                else if (hot) Theme.box(c.g, cx, y + 2, cw, h - 4, 0x18FFFFFF);
-                Theme.text(c.g, c.font, names[i], cx + 6, y + 5, sel ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL);
+                int cx = x + ox[i], cy = y + oy[i], cw = Theme.width(c.font, names[i]) + 12;
+                boolean sel = selected.getAsInt() == i, hot = Theme.inside(c.mx, c.my, cx, cy + 2, cw, 12);
+                if (sel) Theme.frame(c.g, cx, cy + 2, cw, 12, Theme.mix(0xFF101722, Theme.accent(), 0.35f), Theme.alpha(Theme.accent(), 0x90));
+                else if (hot) Theme.box(c.g, cx, cy + 2, cw, 12, 0x18FFFFFF);
+                Theme.text(c.g, c.font, names[i], cx + 6, cy + 5, sel ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL);
             }
         }
 
         @Override public boolean click(Ctx c, int b) {
+            lay(c.font);
             for (int i = 0; i < names.length; i++) {
-                int cx = chipX(c.font, i), cw = Theme.width(c.font, names[i]) + 12;
-                if (Theme.inside(c.mx, c.my, cx, y, cw, h)) {
+                int cx = x + ox[i], cy = y + oy[i], cw = Theme.width(c.font, names[i]) + 12;
+                if (Theme.inside(c.mx, c.my, cx, cy, cw, 16)) {
                     choose.accept(i);
                     clickSound();
                     return true;
