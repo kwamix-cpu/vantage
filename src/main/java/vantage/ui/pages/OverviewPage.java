@@ -22,7 +22,7 @@ public final class OverviewPage extends Page {
     @Override public String subtitle() { return "Your fights at a glance"; }
 
     /**
-     * The stat grid (1.3.14): fights, your record against the players you fought (W, L, and fights that just ended),
+     * The stat grid (1.3.13): fights, your record against the players you fought (W, L, and fights that just ended),
      * win rate over fights with a result, your average fight grade (F to S), accuracy and best combo.
      */
     static String[] stats(boolean session) {

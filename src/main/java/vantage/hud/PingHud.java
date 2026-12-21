@@ -8,7 +8,7 @@ import vantage.config.IntOption;
 import vantage.ui.Theme;
 import vantage.compat.Gfx;
 
-/** Your ping to the server, coloured by how good it is (1.3.14: its own element, split from FPS). */
+/** Your ping to the server, coloured by how good it is (1.3.13: its own element, split from FPS). */
 public final class PingHud extends HudModule {
     final ChoiceOption format = own(new ChoiceOption("hud.ping.format", "Format", "How the number is written", 0, "Ping 32 ms", "32 ms", "32"));
     final BoolOption colourBy = own(new BoolOption("hud.ping.colourBy", "Colour by ping", "Green when it's low, yellow and red when it climbs (off: the element's colour)", true));

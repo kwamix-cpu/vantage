@@ -16,7 +16,7 @@ public final class Keystrokes extends HudModule {
     final BoolOption mouse = own(new BoolOption("hud.keys.mouse", "Mouse buttons", "Show left and right click with their clicks per second", true));
     final BoolOption space = own(new BoolOption("hud.keys.space", "Space bar", "Show the jump key under the others", true));
 
-    // 1.3.14
+    // 1.3.13
     final IntOption keySize = own(new IntOption("hud.keys.size", "Key size", "How big each key is", 18, 12, 30, 1, v -> v + " px"));
     final IntOption gap = own(new IntOption("hud.keys.gap", "Gap", "The space between keys", 2, 0, 6, 1, v -> v + " px"));
     final BoolOption mouseCps = own(new BoolOption("hud.keys.cps", "CPS on mouse buttons", "Clicks per second under LMB and RMB", true));

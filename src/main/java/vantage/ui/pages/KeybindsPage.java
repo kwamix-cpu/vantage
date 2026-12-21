@@ -14,7 +14,7 @@ import vantage.ui.Widgets;
 import java.util.List;
 
 /**
- * Vantage's own keybinds menu (1.3.14), from the Keybinds button in the top bar: every Vantage keybind in one
+ * Vantage's own keybinds menu (1.3.13), from the Keybinds button in the top bar: every Vantage keybind in one
  * list. Click a key and press the new one; Esc clears it, mouse side buttons work too.
  */
 public final class KeybindsPage extends Page {

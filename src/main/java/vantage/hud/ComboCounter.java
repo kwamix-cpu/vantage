@@ -13,7 +13,7 @@ import vantage.compat.Gfx;
 public final class ComboCounter extends HudModule {
     final BoolOption label = own(new BoolOption("hud.combo.label", "\"COMBO\" label", "Small text under the number", true));
     final IntOption min = own(new IntOption("hud.combo.min", "Show from", "Smallest combo that appears", 2, 1, 6, 1, v -> v + (v == 1 ? " hit" : " hits")));
-    // 1.3.14
+    // 1.3.13
     final ChoiceOption word = own(new ChoiceOption("hud.combo.word", "Label text", "The word under or beside the number", 0, "COMBO", "HITS", "x", "Combo"));
     final ChoiceOption layout = own(new ChoiceOption("hud.combo.layout", "Layout", "The label under the number, or on one line", 0, "Stacked", "One line"));
     final BoolOption best = own(new BoolOption("hud.combo.best", "Best combo", "Also show your best combo this fight", false));

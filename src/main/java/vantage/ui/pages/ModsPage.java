@@ -78,7 +78,7 @@ public final class ModsPage extends Page {
         m.add(game("Chat", "Stack repeated messages, timestamps", Theme.Icon.LIST, Prefs.Tweaks.STACK_CHAT,
                 () -> new OptionsPage("Chat", Theme.Icon.LIST, null, Prefs.Tweaks.STACK_CHAT, Prefs.Tweaks.STACK_STYLE, Prefs.Tweaks.STACK_COLOR,
                         Prefs.Tweaks.CHAT_TIMESTAMPS, Prefs.Tweaks.CHAT_TIME_FORMAT, Prefs.Tweaks.CHAT_TIME_COLOR)));
-        // 1.3.14: Instant sounds left the HUD page; it's still under Settings > Performance
+        // 1.3.13: Instant sounds left the HUD page; it's still under Settings > Performance
         m.add(game("Scoreboard", "Hide the numbers, or the whole sidebar", Theme.Icon.LIST, Prefs.Tweaks.HIDE_SCORES,
                 () -> new OptionsPage("Scoreboard", Theme.Icon.LIST, null, Prefs.Tweaks.HIDE_SCORES, Prefs.Tweaks.HIDE_SCOREBOARD, Prefs.Tweaks.HIDE_SCOREBOARD_FIGHT)));
         m.add(game("Damage tint", "The flash when something takes damage", Theme.Icon.POTION, Prefs.Tweaks.TINT,

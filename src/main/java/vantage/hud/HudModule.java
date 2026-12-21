@@ -32,7 +32,7 @@ public abstract class HudModule {
     public final IntOption opacity;
     public final BoolOption shadow;
     public final ColorOption color;
-    // 1.3.14: more of the look and when it shows, for every element
+    // 1.3.13: more of the look and when it shows, for every element
     public final ColorOption labelColor;
     public final ColorOption bgColor;
     public final BoolOption border;

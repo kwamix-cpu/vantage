@@ -210,7 +210,7 @@ public final class FightsPage extends Page {
     }
 
     /**
-     * A fight's results, graded (1.3.14): the fight's own grade, F to S, then each of its kit's skills that this fight
+     * A fight's results, graded (1.3.13): the fight's own grade, F to S, then each of its kit's skills that this fight
      * had enough of to judge, with its letter and a bar. Graded from this fight alone, so one fight can be an S or an F.
      */
     static final class GradeCard extends Widget {
@@ -386,7 +386,7 @@ public final class FightsPage extends Page {
             boolean resHot = Theme.inside(c.mx, c.my, x + 6, y + 5, 40, 12);
             Theme.box(c.g, x + 6, y + 5, 40, 12, Theme.fade(f.resultColor(), resHot ? 0.45f : 0.25f));
             Theme.centered(c.g, c.font, f.resultText(), x + 26, y + 7, f.resultColor());
-            // the fight's own grade, F to S (1.3.14); click the row to see each stat's grade
+            // the fight's own grade, F to S (1.3.13); click the row to see each stat's grade
             int fg = Profile.fightScore(f), gc = ProfilePage.letterColor(fg);
             boolean open = GRADES_OPEN.contains(f.start);
             Theme.box(c.g, x + 6, y + 19, 40, 11, Theme.fade(gc, open ? 0.45f : 0.25f));

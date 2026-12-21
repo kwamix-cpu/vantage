@@ -29,7 +29,7 @@ public abstract class LivingEntityMixin {
         }
     }
 
-    // 1.3.14: the server's death event (entity event 3) for a player, so a kill counts even where their health is hidden.
+    // 1.3.13: the server's death event (entity event 3) for a player, so a kill counts even where their health is hidden.
     // require = 0: without it, deaths are still read from health, respawns and chat
     @Inject(method = "handleEntityEvent(B)V", at = @At("HEAD"), require = 0)
     private void vantage$onEntityEvent(byte id, CallbackInfo ci) {

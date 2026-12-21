@@ -120,7 +120,7 @@ public final class Tweaks {
         }
         // tick 0 is 06:00; 1000 ticks an hour
         long want = Math.floorMod((long) Math.round((minutes - 360) * 1000 / 60.0), 24000L);
-        // 1.3.14: moving time: the picked time runs on from when you set it, at a quarter, normal or four times speed
+        // 1.3.13: moving time: the picked time runs on from when you set it, at a quarter, normal or four times speed
         int sp = Prefs.Tweaks.TIME_SPEED.i();
         if (sp > 0 && !Prefs.Tweaks.REAL_TIME.on()) {
             double k = sp == 1 ? 0.25 : sp == 2 ? 1 : 4;

@@ -10,7 +10,7 @@ import vantage.ui.Theme;
 import vantage.compat.Gfx;
 
 /**
- * Aim HUD (1.3.14, from KwamiX's AimHud mod): your pitch, the up/down angle you look at, under the crosshair.
+ * Aim HUD (1.3.13, from KwamiX's AimHud mod): your pitch, the up/down angle you look at, under the crosshair.
  * Looking up is negative, like the game's F3. It turns green near a level aim. Display only: it never
  * touches your aim or input.
  */

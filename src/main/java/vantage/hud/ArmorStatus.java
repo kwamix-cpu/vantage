@@ -19,7 +19,7 @@ public final class ArmorStatus extends HudModule {
     final IntOption warn = own(new IntOption("hud.armor.warn", "Damage warning", "Below this much durability a piece turns red and pulses", 25, 5, 60, 5, v -> v + "%"));
     final BoolOption held = own(new BoolOption("hud.armor.held", "Held item", "Also show the item in your main hand when it can break", true));
     final BoolOption percent = own(new BoolOption("hud.armor.percent", "Show percent", "Write the durability left as a percentage (off: the number of uses)", true));
-    // 1.3.14
+    // 1.3.13
     final BoolOption offhand = own(new BoolOption("hud.armor.offhand", "Off-hand item", "Also show your off-hand item (a shield, a totem...)", false));
     final ChoiceOption layout = own(new ChoiceOption("hud.armor.layout", "Layout", "A column of rows, or the pieces side by side", 0, "Vertical", "Horizontal"));
     final ChoiceOption order = own(new ChoiceOption("hud.armor.order", "Order", "Which piece comes first", 0, "Helmet first", "Boots first"));

@@ -50,7 +50,7 @@ public final class ChatStack {
         return incoming;
     }
 
-    /** Puts the time in front of a message, when timestamps are on (1.3.14). */
+    /** Puts the time in front of a message, when timestamps are on (1.3.13). */
     static Component stamp(Component msg) {
         if (!Prefs.Tweaks.CHAT_TIMESTAMPS.on() || msg.getString().isBlank()) return msg;
         java.time.LocalTime t = java.time.LocalTime.now();

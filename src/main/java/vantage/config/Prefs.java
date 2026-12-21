@@ -425,7 +425,7 @@ public final class Prefs {
                 "The same message twice in a row shows once with a count, like \"Hello (x3)\"", true);
         public static final BoolOption HIDE_SCORES = new BoolOption("tweaks.hideScores", "Hide scoreboard numbers",
                 "Hide the red numbers on the right of the sidebar scoreboard", false);
-        // 1.3.14: more for the Chat, Scoreboard, Hitboxes, Time & Weather and Damage tint cards
+        // 1.3.13: more for the Chat, Scoreboard, Hitboxes, Time & Weather and Damage tint cards
         public static final ChoiceOption STACK_STYLE = new ChoiceOption("tweaks.stackStyle", "Count style",
                 "How the count after a stacked message looks", 0, "(x3)", "[x3]", "x3", "[3]");
         public static final ColorOption STACK_COLOR = new ColorOption("tweaks.stackColor", "Count colour",
