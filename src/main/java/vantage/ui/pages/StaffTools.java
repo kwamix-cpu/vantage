@@ -36,9 +36,15 @@ final class StaffTools {
     private static final Map<String, JsonObject> got = new HashMap<>();
     private static final Map<String, Long> gotAt = new HashMap<>();
     private static final Set<String> busy = new HashSet<>();
+    private static int cachedFor = -1;
 
     /** The last answer for this action (null until it comes), asking again when it's older than maxAge. */
     static JsonObject get(String action, JsonObject args, long maxAgeMs) {
+        if (cachedFor != Hub.signIns()) { // answers made before this sign-in (like "sign in again") are asked again
+            cachedFor = Hub.signIns();
+            got.clear();
+            gotAt.clear();
+        }
         String key = action + (args == null ? "" : args.toString());
         Long at = gotAt.get(key);
         long now = System.currentTimeMillis();
@@ -118,18 +124,50 @@ final class StaffTools {
         return "for " + (m / 1440) + " days";
     }
 
-    /** True (and draws a sign-in card) when you aren't signed in to the staff tools yet. */
+    /** True (and draws a card saying so) while the automatic sign-in hasn't finished yet. */
     static boolean needSignIn(MenuScreen s, Layout l) {
         if (Hub.signedIn()) return false;
-        l.card("Sign in", "staff tools");
-        l.add(new Widgets.Note(() -> "Staff tools sign you in with your Minecraft account, the same way joining a server does, so nobody can use them "
-                + "by pretending to be you. Status: " + Hub.status() + "."));
-        l.add(new Widgets.Button(() -> "Sign in", Theme.Icon.KEYS, true, () -> true, () -> {
-            Hub.signInAndTell();
-            s.toast("Signing in...");
-        }));
+        l.card("Signing in", "automatic, with your Minecraft account");
+        signInRows(s, l);
         l.end();
         return true;
+    }
+
+    /** Your sign-in status, with Retry only when it failed. */
+    static void signInRows(MenuScreen s, Layout l) {
+        String account = Minecraft.getInstance().getUser().getName();
+        l.add(new Widgets.InfoRow(account, Hub.status(), () -> Hub.signedIn() ? "Signed in" : Hub.signing() ? "Signing in..." : "Not yet",
+                () -> Hub.signedIn() ? Theme.GOOD : Theme.WARN));
+        if (!Hub.signedIn() && !Hub.signing())
+            l.add(new Widgets.Button(() -> "Retry now", Theme.Icon.RESET, true, () -> !Hub.signing(), () -> {
+                Hub.signInAndTell();
+                s.toast("Signing in...");
+                s.requestRebuild();
+            }));
+        l.add(new Widgets.Note(() -> "Vantage signs in by itself with whatever Minecraft account you're playing on, the same way joining a server "
+                + "proves who you are, so nobody can use staff tools by pretending to be you."));
+    }
+
+    /** One line listing what your role may use. */
+    static String permSummary() {
+        Set<String> p = Hub.perms();
+        if (p.contains("owner")) return "Everything (owner).";
+        if (p.isEmpty()) return Hub.signedIn() ? "Mod Mode only. The owner can give your role more on the Permissions tab." : "Shown once you're signed in.";
+        List<String> out = new ArrayList<>();
+        for (var e : PERM_TEXT.entrySet()) if (p.contains(e.getKey())) out.add(e.getValue());
+        return String.join(". ", out) + ".";
+    }
+
+    static boolean bool(JsonObject o, String k) {
+        try {
+            return o != null && o.get(k) instanceof JsonElement e && e.isJsonPrimitive() && e.getAsBoolean();
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    static JsonArray rows(JsonObject r) {
+        return r != null && r.get("rows") instanceof JsonArray a ? a : new JsonArray();
     }
 
     static boolean err(Layout l, JsonObject r) {
@@ -167,33 +205,6 @@ final class StaffTools {
             }
             a.end();
 
-            a.card("Crash reports", "sent by players' games");
-            if (d != null && d.get("crashes") instanceof JsonArray cr) {
-                if (cr.isEmpty()) a.add(new Widgets.Note(() -> "No crashes reported."));
-                for (JsonElement e : cr) {
-                    JsonObject o = e.getAsJsonObject();
-                    String text = str(o, "text");
-                    String first = text.lines().filter(x -> !x.isBlank()).skip(1).findFirst().orElse(text.lines().findFirst().orElse(""));
-                    a.add(new Widgets.ActionRow(first.trim(), num(o, "n") + "x, " + str(o, "v") + ", last " + ago(num(o, "at")), "Copy", false, () -> {
-                        Minecraft.getInstance().keyboardHandler.setClipboard(text);
-                        s.toast("Crash report copied.");
-                    }));
-                }
-                if (!cr.isEmpty()) a.add(new Widgets.Button(() -> "Clear crash reports", Theme.Icon.TRASH, false, () -> true,
-                        () -> act(s, "crash_clear", null, "Cleared.", "dash")));
-            }
-            a.end();
-
-            b.card("Feedback", "ideas from players");
-            if (d != null && d.get("feedback") instanceof JsonArray fb) {
-                if (fb.isEmpty()) b.add(new Widgets.Note(() -> "No feedback yet. Players send it from the General page or /vantage feedback."));
-                for (JsonElement e : fb) {
-                    JsonObject o = e.getAsJsonObject();
-                    b.add(new Widgets.ActionRow(str(o, "by") + ": " + str(o, "text"), ago(num(o, "at")) + ", " + str(o, "v"), "Done", false,
-                            () -> act(s, "feedback_clear", args("id", str(o, "id")), "Removed.", "dash")));
-                }
-            }
-            b.end();
         }
         if (Hub.can("chat")) {
             b.card("Staff chat", "works on any server");
@@ -246,6 +257,39 @@ final class StaffTools {
         l.join(a, b);
     }
 
+    /** Crash reports and feedback from players' games (part of the dashboard answer). */
+    private static void inbox(MenuScreen s, Layout a, Layout b) {
+        JsonObject d = get("dash", null, 30_000);
+        a.card("Crash reports", "sent by players' games");
+        if (err(a, d)) { a.end(); return; }
+        if (d.get("crashes") instanceof JsonArray cr) {
+            if (cr.isEmpty()) a.add(new Widgets.Note(() -> "No crashes reported."));
+            for (JsonElement e : cr) {
+                JsonObject o = e.getAsJsonObject();
+                String text = str(o, "text");
+                String first = text.lines().filter(x -> !x.isBlank()).skip(1).findFirst().orElse(text.lines().findFirst().orElse(""));
+                a.add(new Widgets.ActionRow(first.trim(), num(o, "n") + "x, " + str(o, "v") + ", last " + ago(num(o, "at")), "Copy", false, () -> {
+                    Minecraft.getInstance().keyboardHandler.setClipboard(text);
+                    s.toast("Crash report copied.");
+                }));
+            }
+            if (!cr.isEmpty()) a.add(new Widgets.Button(() -> "Clear crash reports", Theme.Icon.TRASH, false, () -> true,
+                    () -> act(s, "crash_clear", null, "Cleared.", "dash")));
+        }
+        a.end();
+
+        b.card("Feedback", "ideas from players");
+        if (d.get("feedback") instanceof JsonArray fb) {
+            if (fb.isEmpty()) b.add(new Widgets.Note(() -> "No feedback yet. Players send it from General > Tell the Vantage team."));
+            for (JsonElement e : fb) {
+                JsonObject o = e.getAsJsonObject();
+                b.add(new Widgets.ActionRow(str(o, "by") + ": " + str(o, "text"), ago(num(o, "at")) + ", " + str(o, "v"), "Done", false,
+                        () -> act(s, "feedback_clear", args("id", str(o, "id")), "Removed.", "dash")));
+            }
+        }
+        b.end();
+    }
+
     private static List<Map.Entry<String, Long>> sortedByCount(JsonObject o) {
         List<Map.Entry<String, Long>> out = new ArrayList<>();
         for (var e : o.entrySet()) out.add(Map.entry(e.getKey(), e.getValue().getAsLong()));
@@ -289,9 +333,8 @@ final class StaffTools {
     private static final String[] TIMES = {"1 day", "7 days", "30 days", "Forever"};
     private static final int[] TIMES_H = {24, 168, 720, 0};
     private static final String[] PUSH = {"My HUD layout", "My crosshair", "My combat settings", "All my settings"};
-    private static long specAt;
 
-    static void players(MenuScreen s, Layout l, Runnable extra) {
+    static void players(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
         l.card("Find a player", "any Vantage player, online or not");
         l.add(new Widgets.TextBox("staff.find", "Player name", () -> query, v -> query = v.trim(), 16, Theme.Icon.SEARCH));
@@ -309,13 +352,14 @@ final class StaffTools {
         if (!err(l, r)) {
             int shown = 0;
             String f = listFilter.trim().toLowerCase(Locale.ROOT);
-            for (JsonElement e : r.getAsJsonArray("rows")) {
+            for (JsonElement e : rows(r)) {
                 JsonObject o = e.getAsJsonObject();
-                String n = str(o, "n").isEmpty() ? str(o, "u").substring(0, 8) : str(o, "n");
+                String u = str(o, "u");
+                String n = str(o, "n").isEmpty() ? u.substring(0, Math.min(8, u.length())) : str(o, "n");
                 String line = (str(o, "v").isEmpty() ? "older Vantage" : str(o, "v")) + " on " + (str(o, "mc").isEmpty() ? "?" : str(o, "mc"))
                         + (str(o, "tier").isEmpty() ? "" : ", " + str(o, "tier") + (o.has("ovr") && o.get("ovr").getAsBoolean() ? " (set)" : ""))
-                        + (o.get("mod").getAsBoolean() ? ", Mod Mode" : "") + (o.get("van").getAsBoolean() ? ", vanished" : "")
-                        + (o.get("ban") instanceof JsonObject ? ", blocked" : "") + (o.get("signed").getAsBoolean() ? "" : ", not signed in");
+                        + (bool(o, "mod") ? ", Mod Mode" : "") + (bool(o, "van") ? ", vanished" : "")
+                        + (o.get("ban") instanceof JsonObject ? ", blocked" : "") + (bool(o, "signed") ? "" : ", not signed in");
                 if (!f.isEmpty() && !n.toLowerCase(Locale.ROOT).contains(f) && !line.toLowerCase(Locale.ROOT).contains(f)) continue;
                 if (++shown > 60) { l.add(new Widgets.Note(() -> "More players: filter to find them.")); break; }
                 String target = str(o, "n").isEmpty() ? str(o, "u") : str(o, "n");
@@ -325,7 +369,6 @@ final class StaffTools {
             l.add(new Widgets.Button(() -> "Refresh", Theme.Icon.RESET, false, () -> true, () -> { stale("players"); rebuild(); }));
         }
         l.end();
-        if (extra != null) extra.run();
     }
 
     private static void player(MenuScreen s, Layout l) {
@@ -341,7 +384,7 @@ final class StaffTools {
         JsonObject ov = p.get("override") instanceof JsonObject x ? x : null;
         JsonObject ban = p.get("ban") instanceof JsonObject x ? x : null;
         l.add(new Widgets.StatGrid("Now", () -> new String[]{
-                "Online", p.get("online").getAsBoolean() ? "Yes" : "No",
+                "Online", bool(p, "online") ? "Yes" : "No",
                 "Vantage", str(info, "v").isEmpty() ? "-" : str(info, "v"), "Minecraft", str(info, "mc").isEmpty() ? "-" : str(info, "mc"),
                 "Tier", ov != null ? str(ov, "tier") + " (set)" : rank != null && !str(rank, "o").isEmpty() ? str(rank, "o") : p.has("hidden") && p.get("hidden").getAsBoolean() ? "reset" : "-",
                 "Fights", st != null ? String.valueOf(num(st, "f")) : "-", "W / L", st != null ? num(st, "w") + " / " + num(st, "l") : "-",
@@ -372,7 +415,6 @@ final class StaffTools {
                         "CPS", str(d, "cps"), "Fighting", str(d, "opp").isEmpty() ? "nobody" : str(d, "opp"),
                         "Hits / swings", str(d, "opp").isEmpty() ? "-" : str(d, "hits") + " / " + str(d, "swings"),
                         "Combo", str(d, "opp").isEmpty() ? "-" : str(d, "combo"), "Reach", str(d, "opp").isEmpty() ? "-" : str(d, "reach")}).cols(4));
-                if (System.currentTimeMillis() - specAt > 3_000) { specAt = System.currentTimeMillis(); }
             } else {
                 l.add(new Widgets.Note(() -> switch (state) {
                     case "asked" -> "Waiting for " + name + " to allow it (they see the request at their next check-in).";
@@ -381,7 +423,7 @@ final class StaffTools {
                     default -> "Ask to see their health, armour, held item, FPS, ping, CPS and current fight for up to 5 minutes.";
                 }));
             }
-            l.row(new Widgets.Button(() -> "Ask to view live", Theme.Icon.SIGNAL, true, () -> p.get("online").getAsBoolean(), () -> {
+            l.row(new Widgets.Button(() -> "Ask to view live", Theme.Icon.SIGNAL, true, () -> bool(p, "online"), () -> {
                         act(s, "spectate", args("player", name), "Asked " + name + ".", "spectate_get");
                     }),
                     new Widgets.Button(() -> "Stop", Theme.Icon.TRASH, false, () -> "live".equals(state) || "asked".equals(state),
@@ -452,6 +494,7 @@ final class StaffTools {
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
         JsonObject bl = Hub.can("moderate") ? get("blocks", null, 30_000) : null;
+        if (Hub.can("dashboard")) inbox(s, a, b);
         if (Hub.owner() && bl != null && bl.get("pending") instanceof JsonArray pend && !pend.isEmpty()) {
             a.card("Blocks to approve", pend.size() + " waiting");
             for (JsonElement e : pend) {
@@ -472,9 +515,9 @@ final class StaffTools {
             a.add(new Widgets.Chips(new String[]{"Open", "All"}, () -> reportFilter, i -> { reportFilter = i; s.requestRebuild(); }));
             if (!err(a, r)) {
                 int n = 0;
-                for (JsonElement e : r.getAsJsonArray("rows")) {
+                for (JsonElement e : rows(r)) {
                     JsonObject o = e.getAsJsonObject();
-                    boolean open = o.get("open").getAsBoolean();
+                    boolean open = bool(o, "open");
                     if (reportFilter == 0 && !open) continue;
                     n++;
                     String kind = str(o, "kind");
@@ -501,9 +544,9 @@ final class StaffTools {
             b.card("Blocked players", null);
             if (!err(b, bl)) {
                 int n = 0;
-                for (JsonElement e : bl.getAsJsonArray("rows")) {
+                for (JsonElement e : rows(bl)) {
                     JsonObject o = e.getAsJsonObject();
-                    if (!o.get("active").getAsBoolean()) continue;
+                    if (!bool(o, "active")) continue;
                     n++;
                     b.add(new Widgets.ActionRow(str(o, "n"), str(o, "scope") + " " + until(num(o, "until")) + ", by " + str(o, "by")
                             + (str(o, "reason").isEmpty() ? "" : ": " + str(o, "reason")), "Unblock", false,
@@ -515,9 +558,9 @@ final class StaffTools {
         }
         if (Hub.can("replays")) {
             JsonObject r = get("replays", null, 60_000);
-            b.card("Shared replays", "fights players sent with /vantage sharereplay");
+            b.card("Shared replays", "fights players sent from General > Tell the Vantage team");
             if (!err(b, r)) {
-                JsonArray rows = r.getAsJsonArray("rows");
+                JsonArray rows = rows(r);
                 if (rows.isEmpty()) b.add(new Widgets.Note(() -> "No shared replays yet."));
                 for (JsonElement e : rows) {
                     JsonObject o = e.getAsJsonObject();
@@ -588,8 +631,8 @@ final class StaffTools {
                                 "name", seasonName.trim()), "Season dates set.");
                         boardAt = 0;
                     }));
-            boolean hidden = bd != null && bd.has("hidden") && bd.get("hidden").getAsBoolean();
-            b.add(new Widgets.ActionRow("Leaderboard", hidden ? "Hidden from players" : "Players can see it (Leaderboard page, /vantage board)",
+            boolean hidden = bool(bd, "hidden");
+            b.add(new Widgets.ActionRow("Leaderboard", hidden ? "Hidden from players" : "Players can see it on the Leaderboard page",
                     hidden ? "Show" : "Hide", false, () -> { act(s, "board_set", args("hidden", !hidden), hidden ? "Shown." : "Hidden."); boardAt = 0; }));
             b.add(new Widgets.TextBox("staff.pin", "Pin a player to the top", () -> pinName, v -> pinName = v.trim(), 16, Theme.Icon.PEOPLE));
             b.add(new Widgets.Button(() -> "Pin / unpin", Theme.Icon.SHIELD, false, () -> !pinName.isEmpty(), () -> { act(s, "board_set", args("pin", pinName), "Done."); boardAt = 0; }));
@@ -612,7 +655,7 @@ final class StaffTools {
                 boardAt = 0;
             }));
             if (!err(b, ev)) {
-                for (JsonElement e : ev.getAsJsonArray("events")) {
+                for (JsonElement e : ev.get("events") instanceof JsonArray x ? x : new JsonArray()) {
                     JsonObject o = e.getAsJsonObject();
                     long now = System.currentTimeMillis();
                     String when = now < num(o, "start") ? "starts in " + until(num(o, "start")).replace("for ", "")
@@ -627,7 +670,7 @@ final class StaffTools {
             JsonObject t = get("tiers", null, 60_000);
             b.card("Tiers set by hand", "set them from a player on the Players tab");
             if (!err(b, t)) {
-                JsonObject ov = t.getAsJsonObject("overrides");
+                JsonObject ov = t.get("overrides") instanceof JsonObject x ? x : new JsonObject();
                 if (ov.isEmpty()) b.add(new Widgets.Note(() -> "None."));
                 for (var e : ov.entrySet()) {
                     JsonObject o = e.getValue().getAsJsonObject();
@@ -667,7 +710,7 @@ final class StaffTools {
     private static final String[] LIMITS = {"No limit", "10 a day", "25 a day", "50 a day", "100 a day"};
     private static final int[] LIMITS_N = {0, 10, 25, 50, 100};
 
-    static void owner(MenuScreen s, Layout l, Runnable githubHistory) {
+    static void owner(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
@@ -678,7 +721,7 @@ final class StaffTools {
             if (!err(a, p)) {
                 String role = PERM_KEYS[permRole];
                 Set<String> has = new HashSet<>();
-                if (p.getAsJsonObject("perms").get(role) instanceof JsonArray arr) for (JsonElement e : arr) has.add(e.getAsString());
+                if (p.get("perms") instanceof JsonObject pm && pm.get(role) instanceof JsonArray arr) for (JsonElement e : arr) has.add(e.getAsString());
                 for (var e : PERM_TEXT.entrySet()) {
                     boolean on = has.contains(e.getKey());
                     a.add(new Widgets.ActionRow(e.getValue(), on ? "Allowed" : "Not allowed", on ? "Take away" : "Allow", !on, () -> {
@@ -689,9 +732,9 @@ final class StaffTools {
                         act(s, "perms_set", args("role", role, "perms", arr), PERM_ROLES[permRole] + " updated.", "perms_get");
                     }));
                 }
-                JsonObject lim = p.getAsJsonObject("limits").get(role) instanceof JsonObject x ? x : new JsonObject();
+                JsonObject lim = p.get("limits") instanceof JsonObject lm && lm.get(role) instanceof JsonObject x ? x : new JsonObject();
                 int perDay = (int) num(lim, "perDay");
-                boolean approval = lim.has("approval") && lim.get("approval").getAsBoolean();
+                boolean approval = bool(lim, "approval");
                 a.add(new Widgets.Heading("Limits", "blocks, messages, popups, tiers and pushes count"));
                 int at = 0;
                 for (int i = 0; i < LIMITS_N.length; i++) if (LIMITS_N[i] == perDay) at = i;
@@ -708,7 +751,7 @@ final class StaffTools {
             JsonObject r = get("audit", null, 30_000);
             b.card("Audit log", "every staff action");
             if (!err(b, r)) {
-                JsonArray rows = r.getAsJsonArray("rows");
+                JsonArray rows = rows(r);
                 if (rows.isEmpty()) b.add(new Widgets.Note(() -> "Nothing yet."));
                 int n = 0;
                 for (JsonElement e : rows) {
@@ -725,6 +768,5 @@ final class StaffTools {
             b.end();
         }
         l.join(a, b);
-        if (githubHistory != null) githubHistory.run();
     }
 }

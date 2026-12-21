@@ -50,7 +50,13 @@ public final class Hub {
     private static volatile String role = "member";
     private static volatile Set<String> perms = Set.of();
     private static volatile long nextTry;
-    private static volatile String signInStatus = "not signed in yet";
+    private static volatile String signInStatus = "signing in automatically...";
+    /** The account the token belongs to (no dashes), so switching accounts signs in again. */
+    private static volatile String tokenFor;
+    /** Failed automatic sign-ins in a row, for the wait before the next try. */
+    private static volatile int fails;
+    /** Goes up with every sign-in, so cached staff answers from before it are asked again. */
+    private static volatile int signIns;
     private static final java.util.concurrent.atomic.AtomicBoolean signing = new java.util.concurrent.atomic.AtomicBoolean();
 
     // what the last check-in said about you
@@ -85,7 +91,22 @@ public final class Hub {
 
     // ------------------------------------------------------------------ sign-in
 
-    public static boolean signedIn() { return token != null && System.currentTimeMillis() < tokenExp; }
+    public static boolean signedIn() { return token != null && System.currentTimeMillis() < tokenExp && sameAccount(); }
+
+    /** True while the token belongs to the account the game is using now. */
+    private static boolean sameAccount() {
+        try {
+            return tokenFor == null || tokenFor.equals(Minecraft.getInstance().getUser().getProfileId().toString().replace("-", ""));
+        } catch (Throwable e) {
+            return true;
+        }
+    }
+
+    /** True while an automatic sign-in is running. */
+    public static boolean signing() { return signing.get(); }
+
+    /** Counts sign-ins, so cached answers made with an older one can be refreshed. */
+    public static int signIns() { return signIns; }
 
     public static String token() { return signedIn() ? token : null; }
 
@@ -96,6 +117,16 @@ public final class Hub {
 
     public static boolean owner() { return signedIn() && perms.contains("owner"); }
 
+    /** Vantage staff: listed as staff in roles.json, or given a staff role by your automatic sign-in. */
+    public static boolean isStaff() {
+        if (Roles.isStaff(Roles.mine())) return true;
+        String r = role;
+        return signedIn() && r != null && Set.of("owner", "manager", "dev", "admin", "mod").contains(r);
+    }
+
+    /** What your sign-in lets you use, for the Staff page. */
+    public static Set<String> perms() { return signedIn() ? perms : Set.of(); }
+
     public static String status() { return signInStatus; }
 
     private static String base() {
@@ -104,15 +135,19 @@ public final class Hub {
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
-    /** Signs in on a background thread when not signed in (or soon to expire). Safe to call often. */
+    /**
+     * Signs in on a background thread with whatever Minecraft account the game is using, when not signed in, soon to
+     * expire, or after switching accounts. Runs by itself every tick, so nobody has to press anything. Safe to call often.
+     */
     public static void ensureSignedIn() {
         long now = System.currentTimeMillis();
+        if (token != null && !sameAccount()) { token = null; role = "member"; perms = Set.of(); nextTry = 0; fails = 0; }
         if (signedIn() && tokenExp - now > 30 * 60_000L) return;
-        if (now < nextTry || base() == null || !Prefs.Tweaks.CHECK_IN.on()) return;
+        if (now < nextTry || base() == null) return;
         signIn();
     }
 
-    /** Signs in now (again) and says how it went in chat: the Sign in buttons and /vantage signin. */
+    /** Signs in now (again) and says how it went in chat: the Retry button and /vantage signin. */
     public static void signInAndTell() {
         nextTry = 0;
         tellResult = true;
@@ -124,7 +159,9 @@ public final class Hub {
     /** Signs in now (again). */
     public static void signIn() {
         if (!signing.compareAndSet(false, true)) return;
-        nextTry = System.currentTimeMillis() + 10 * 60_000L; // a failed sign-in waits 10 minutes before the next try
+        // a failed sign-in waits before the next try: 30 seconds, then 2, 5 and 10 minutes
+        long[] wait = {30_000L, 120_000L, 300_000L, 600_000L};
+        nextTry = System.currentTimeMillis() + wait[Math.min(fails, wait.length - 1)];
         Thread t = new Thread(() -> {
             try {
                 String b = base();
@@ -137,6 +174,7 @@ public final class Hub {
                 JsonObject r = post(b + "/auth/start", start);
                 String sid = r.get("sid").getAsString();
                 JsonObject ok = signWithKey(mc, b, name, sid);
+                tokenFor = user.getProfileId().toString().replace("-", "");
                 token = ok.get("tok").getAsString();
                 tokenExp = ok.get("exp").getAsLong();
                 role = ok.has("role") ? ok.get("role").getAsString() : "member";
@@ -144,9 +182,12 @@ public final class Hub {
                 signInStatus = "signed in as " + ok.get("name").getAsString() + " (" + role + ")"
                         + (ok.has("note") ? ", " + ok.get("note").getAsString() : "");
                 nextTry = 0;
+                fails = 0;
+                signIns++;
                 vantage.badge.Presence.soon();
             } catch (Throwable e) {
-                signInStatus = "couldn't sign in: " + msg(e);
+                fails++;
+                signInStatus = "couldn't sign in: " + msg(e) + " (trying again by itself)";
                 Vantage.LOG.debug("Vantage sign-in failed", e);
             } finally {
                 signing.set(false);
@@ -209,7 +250,7 @@ public final class Hub {
         } catch (Exception e) {
             throw new IllegalStateException("the server said " + res.statusCode() + " (is it updated? see presence/DEPLOY.md)");
         }
-        if (res.statusCode() == 401) { token = null; nextTry = 0; }
+        if (res.statusCode() == 401) { token = null; nextTry = 0; fails = 0; }
         if (o.has("error")) throw new IllegalStateException(o.get("error").getAsString());
         if (res.statusCode() != 200) throw new IllegalStateException("the server said " + res.statusCode());
         return o;
@@ -481,6 +522,7 @@ public final class Hub {
 
     public static void tick(Minecraft mc) {
         long now = System.currentTimeMillis();
+        ensureSignedIn();
         // staff chat: every 5 seconds while the chat tab is open, every 20 with live staff chat on
         if (can("chat")) {
             boolean open = chatOpen && Mc.screen() instanceof vantage.ui.MenuScreen;

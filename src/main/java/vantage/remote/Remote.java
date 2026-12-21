@@ -329,7 +329,7 @@ public final class Remote {
         String why = str(current, "min_text");
         Mc.chat(Component.literal("§5[Vantage] §cThis Vantage is out of date. §f"
                 + (why != null ? why : "Please update to " + min + " or newer.")
-                + (Prefs.Updates.AUTO_UPDATE.i() != 2 ? " Type /vantage update." : "")));
+                + (Prefs.Updates.AUTO_UPDATE.i() != 2 ? " Open Vantage > General > Check for updates." : "")));
         // "min_force": the owner forces the update, so it downloads even for players who only get told
         boolean force = current.get("min_force") instanceof JsonElement f && f.isJsonPrimitive() && f.getAsBoolean();
         if (Prefs.Updates.AUTO_UPDATE.i() == 0 || force) Updater.checkNow();

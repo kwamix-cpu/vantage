@@ -18,11 +18,26 @@ public final class OpponentsPage extends Page {
 
     @Override public Theme.Icon icon() { return Theme.Icon.PEOPLE; }
 
-    @Override public String subtitle() { return "Everyone you've fought · notes with /vantage note <name> <text>"; }
+    @Override public String subtitle() { return "Everyone you've fought, with your notes on them"; }
+
+    private static String noteWho = "", noteText = "";
 
     @Override public void build(MenuScreen s, Layout l) {
         l.card("Reminders");
         l.add(Widgets.option(Prefs.Opponents.REMINDERS));
+        l.end();
+
+        l.card("Write a note", "shows under their name here and in fight reminders");
+        l.add(new Widgets.TextBox("opponents.noteWho", "Player name", () -> noteWho, v -> noteWho = v.trim(), 16, Theme.Icon.PEOPLE));
+        l.add(new Widgets.TextBox("opponents.noteText", "Note, like Strafes left a lot", () -> noteText, v -> noteText = v, 120, Theme.Icon.PAGE));
+        l.add(new Widgets.Button(() -> noteText.isBlank() ? "Clear note" : "Save note", Theme.Icon.PAGE, true, () -> !noteWho.isEmpty(), () -> {
+            Opponent o = Store.opponentNamed(noteWho);
+            o.note = noteText.trim();
+            Store.save();
+            s.toast(noteText.isBlank() ? "Note cleared for " + o.name + "." : "Note saved for " + o.name + ".");
+            noteText = "";
+            s.requestRebuild();
+        }));
         l.end();
 
         List<Opponent> list = Store.opponentsByRecent();
@@ -88,13 +103,19 @@ public final class OpponentsPage extends Page {
                 return true;
             }
             confirm = false;
-            return false;
+            // anywhere else on the row: write a note about them
+            noteWho = o.name;
+            noteText = o.note == null ? "" : o.note;
+            Widgets.TextBox.focused = null;
+            clickSound();
+            s.requestRebuild();
+            return true;
         }
 
         @Override public String tooltip(Ctx c) {
             if (Theme.inside(c.mx, c.my, tagX(), y + 5, 60, 14)) return "Click to change the tag";
             if (Theme.inside(c.mx, c.my, forgetX(), y + 5, 48, 14)) return "Remove from the notebook (their fights are kept)";
-            return null;
+            return "Click to write a note about " + o.name;
         }
     }
 }

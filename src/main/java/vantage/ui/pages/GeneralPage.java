@@ -11,7 +11,7 @@ import vantage.ui.Widgets;
 
 /** Sharing, resetting settings, and about Vantage. */
 public final class GeneralPage extends Page {
-    private static final String[] REPORT_KINDS = {"Report a player", "Bug", "Idea"};
+    private static final String[] REPORT_KINDS = {"Report a player", "Bug", "Idea", "Share last fight"};
     private static int reportKind;
     private static String reportWho = "", reportText = "";
 
@@ -56,23 +56,42 @@ public final class GeneralPage extends Page {
 
         b.card("Tell the Vantage team", "reports, bugs and ideas");
         b.add(new Widgets.Chips(REPORT_KINDS, () -> reportKind, i -> { reportKind = i; s.requestRebuild(); }));
-        if (reportKind == 0) b.add(new Widgets.TextBox("general.reportWho", "Player name", () -> reportWho, v -> reportWho = v.trim(), 16, Theme.Icon.PEOPLE));
-        b.add(new Widgets.TextBox("general.reportText", reportKind == 0 ? "What did they do?" : reportKind == 1 ? "What went wrong?" : "Your idea or feedback",
-                () -> reportText, v -> reportText = v, 400, Theme.Icon.PAGE));
-        b.add(new Widgets.Button(() -> "Send", Theme.Icon.PLAY, true,
-                () -> !reportText.isBlank() && (reportKind != 0 || !reportWho.isBlank()), () -> {
-            String kind = reportKind == 0 ? "cheat" : reportKind == 1 ? "bug" : "feedback";
-            vantage.remote.Hub.report(kind, reportKind == 0 ? reportWho : null, reportText.trim(), msg -> { s.toast(msg); });
-            reportText = "";
-            s.requestRebuild();
-        }));
-        b.add(new Widgets.Note(() -> "Also /vantage report <player> <what happened>, /vantage bug <text> and /vantage feedback <text>. "
-                + "Sending signs you in with your Minecraft account so nobody can send as you."));
+        if (reportKind == 3) {
+            vantage.data.FightRecord last = lastReplay();
+            b.add(new Widgets.Note(() -> last == null ? "No 3D replays yet. Fight someone first."
+                    : "Sends your last fight (against " + last.opponent + ") to the Vantage team, so staff can watch the replay."));
+            b.add(new Widgets.TextBox("general.shareNote", "Note for staff (optional), like Look at his reach", () -> reportText, v -> reportText = v, 200, Theme.Icon.PAGE));
+            b.add(new Widgets.Button(() -> "Share with staff", Theme.Icon.PLAY, true, () -> last != null, () -> {
+                vantage.remote.SharedReplays.share(last, reportText.isBlank() ? null : reportText.trim(), s::toast);
+                s.toast("Sharing your last fight...");
+                reportText = "";
+                s.requestRebuild();
+            }));
+        } else {
+            if (reportKind == 0) b.add(new Widgets.TextBox("general.reportWho", "Player name", () -> reportWho, v -> reportWho = v.trim(), 16, Theme.Icon.PEOPLE));
+            b.add(new Widgets.TextBox("general.reportText", reportKind == 0 ? "What did they do?" : reportKind == 1 ? "What went wrong?" : "Your idea or feedback",
+                    () -> reportText, v -> reportText = v, 400, Theme.Icon.PAGE));
+            b.add(new Widgets.Button(() -> "Send", Theme.Icon.PLAY, true,
+                    () -> !reportText.isBlank() && (reportKind != 0 || !reportWho.isBlank()), () -> {
+                String kind = reportKind == 0 ? "cheat" : reportKind == 1 ? "bug" : "feedback";
+                vantage.remote.Hub.report(kind, reportKind == 0 ? reportWho : null, reportText.trim(), msg -> { s.toast(msg); });
+                reportText = "";
+                s.requestRebuild();
+            }));
+            b.add(new Widgets.Note(() -> "Vantage signs you in with your Minecraft account by itself, so nobody can send as you."));
+        }
         b.end();
 
         b.card("About");
         b.add(new Widgets.InfoRow("Vantage", "Fight tracking, HUD, optimizer and replays", () -> vantage.Vantage.VERSION));
         b.add(new Widgets.InfoRow("Made by", "", () -> "KwamiX", () -> Theme.accentSoft()));
         l.join(a, b);
+    }
+
+    /** Your newest fight with a 3D replay, or null. */
+    private static vantage.data.FightRecord lastReplay() {
+        vantage.data.FightRecord last = null;
+        for (vantage.data.FightRecord f : vantage.data.Store.fights()) if (f.has3d() && (last == null || f.start > last.start)) last = f;
+        return last;
     }
 }

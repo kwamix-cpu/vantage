@@ -55,6 +55,7 @@ public final class ReplayPage extends Page {
         b.card("MP4 videos", "record button in the 3D replay");
         b.add(new Widgets.InfoRow("ffmpeg", "Needed to make videos. Put ffmpeg.exe in config/vantage or on your PATH.",
                 ReplayRecorder::ffmpegStatus, () -> ReplayRecorder.ffmpegFound() ? Theme.GOOD : Theme.WARN));
+        b.add(Widgets.option(vantage.config.Prefs.Replay.FFMPEG));
         b.add(Widgets.option(Prefs.Replay.VIDEO_FPS));
         b.add(Widgets.option(Prefs.Replay.VIDEO_QUALITY));
         b.add(new Widgets.ActionRow("Look for ffmpeg again", "After installing it, without restarting", "Search", false, () -> {

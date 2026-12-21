@@ -190,7 +190,7 @@ public final class Updater {
             latest = version;
             if (mode != 0 && !manual) {
                 state = State.AVAILABLE;
-                tell("Vantage " + version + " is out. Type /vantage update to install it.");
+                tell("Vantage " + version + " is out. Open Vantage > General and press Check to install it.");
                 return;
             }
 

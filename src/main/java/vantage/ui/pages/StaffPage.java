@@ -41,7 +41,7 @@ public final class StaffPage extends Page {
     private static final Roles.Role[] ROLES = Roles.Role.values();
     private static final String[] ROLE_NAMES = {"Owner", "Manager", "Dev", "Admin", "Mod", "Creator", "Tester", "Partner", "Member"};
     static final int T_MOD = 0, T_LIVE = 1, T_PLAYERS = 2, T_REPORTS = 3, T_CONTENT = 4, T_BOARD = 5, T_OWNER = 6, T_UPDATES = 7;
-    private static final String[] TAB_NAMES = {"Mod Mode", "Live", "Players", "Reports", "Content", "Board", "Owner", "Updates"};
+    private static final String[] TAB_NAMES = {"You", "Dashboard", "Players", "Reports", "Content", "Leaderboard", "Permissions", "Updates"};
     private static final String[] MC = {"All versions", "1.21.11", "26.2", "26.3"};
     private static final String[] EXPIRES = {"Never", "1 hour", "1 day", "7 days", "30 days"};
     private static final long[] EXPIRES_MS = {0, 3_600_000L, 86_400_000L, 7 * 86_400_000L, 30 * 86_400_000L};
@@ -90,7 +90,7 @@ public final class StaffPage extends Page {
         t.add(T_MOD);
         if (o || Hub.can("dashboard") || Hub.can("chat") || Hub.can("announce") || Hub.can("stats")) t.add(T_LIVE);
         if (o || Hub.can("players")) t.add(T_PLAYERS);
-        if (o || Hub.can("reports") || Hub.can("moderate") || Hub.can("replays")) t.add(T_REPORTS);
+        if (o || Hub.can("reports") || Hub.can("moderate") || Hub.can("replays") || Hub.can("dashboard")) t.add(T_REPORTS);
         if (o) t.add(T_CONTENT);
         if (o || Hub.can("events") || Hub.can("board") || Hub.can("tiers")) t.add(T_BOARD);
         if (o || Hub.can("audit")) t.add(T_OWNER);
@@ -115,21 +115,20 @@ public final class StaffPage extends Page {
 
     static void showTab(int id) { tabId = id; }
 
-    static boolean visible() { return Roles.isStaff(Roles.mine()); }
+    static boolean visible() { return Hub.isStaff(); }
 
-    private static boolean owner() { return Roles.mine() == Roles.Role.OWNER; }
+    private static boolean owner() { return Roles.mine() == Roles.Role.OWNER || Hub.owner(); }
 
     @Override public void build(MenuScreen s, Layout l) {
-        Hub.ensureSignedIn();
         if (!shown().contains(tabId)) tabId = T_MOD;
         Hub.chatOpen = tabId == T_LIVE;
         switch (tabId) {
             case T_LIVE -> StaffTools.live(s, l);
-            case T_PLAYERS -> StaffTools.players(s, l, owner() ? () -> players(s, l) : null);
+            case T_PLAYERS -> StaffTools.players(s, l);
             case T_REPORTS -> StaffTools.reports(s, l);
             case T_CONTENT -> content(s, l);
             case T_BOARD -> StaffTools.boardTab(s, l);
-            case T_OWNER -> StaffTools.owner(s, l, owner() ? () -> history(s, l) : null);
+            case T_OWNER -> StaffTools.owner(s, l);
             case T_UPDATES -> updates(s, l);
             default -> modMode(s, l);
         }
@@ -137,7 +136,7 @@ public final class StaffPage extends Page {
 
     // ------------------------------------------------------------------ Content (GitHub: roles.json and client.json)
 
-    private static final String[] CONTENT = {"Roles", "Tags & flair", "Cosmetics", "Partners", "Locks", "News", "Betas & maintenance"};
+    private static final String[] CONTENT = {"Roles", "Tags & flair", "Menu & HUD", "Cosmetics", "Partners", "Locks", "News", "Betas & maintenance", "History"};
     private static int contentTab;
 
     private void content(MenuScreen s, Layout l) {
@@ -147,11 +146,13 @@ public final class StaffPage extends Page {
         l.end();
         switch (contentTab) {
             case 1 -> tagsAndFlair(s, l);
-            case 2 -> cosmetics(s, l);
-            case 3 -> partners(s, l);
-            case 4 -> locks(s, l);
-            case 5 -> news(s, l);
-            case 6 -> betas(s, l);
+            case 2 -> menuAndHud(s, l);
+            case 3 -> cosmetics(s, l);
+            case 4 -> partners(s, l);
+            case 5 -> locks(s, l);
+            case 6 -> news(s, l);
+            case 7 -> betas(s, l);
+            case 8 -> history(s, l);
             default -> { roles(s, l); players(s, l); }
         }
     }
@@ -162,15 +163,15 @@ public final class StaffPage extends Page {
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
         a.card("Mod Mode", "seen by every Vantage player");
-        a.add(new Widgets.ActionRow("Mod Mode", "Shows a tag above your name to Vantage players. Also /vantage modmode.",
+        a.add(new Widgets.ActionRow("Mod Mode", "Shows a tag above your name to Vantage players.",
                 Prefs.Updates.MOD_MODE.on() ? "Turn off" : "Turn on", !Prefs.Updates.MOD_MODE.on(), () -> {
             ModMode.set(!Prefs.Updates.MOD_MODE.on());
             s.toast(Prefs.Updates.MOD_MODE.on() ? "Mod Mode on." : "Mod Mode off.");
             s.requestRebuild();
         }));
-        a.add(new Widgets.Note(() -> "Others see it at their next check-in (within about two minutes). Only players listed as staff in roles.json can show it."));
+        a.add(new Widgets.Note(() -> "Others see it at their next check-in (within about two minutes)."));
         if (owner() || Hub.can("vanish")) {
-            a.add(new Widgets.ActionRow("Vanish", "No logo, tier or Mod Mode tag for you, and you're left out of the online list and leaderboard. Also /vantage vanish.",
+            a.add(new Widgets.ActionRow("Vanish", "No logo, tier or Mod Mode tag for you, and you're left out of the online list and leaderboard.",
                     Prefs.Updates.VANISH.on() ? "Reappear" : "Vanish", !Prefs.Updates.VANISH.on(), () -> {
                 Prefs.Updates.VANISH.set(!Prefs.Updates.VANISH.on());
                 Settings.save();
@@ -179,53 +180,71 @@ public final class StaffPage extends Page {
                 s.requestRebuild();
             }));
         }
-        a.add(new Widgets.ActionRow("Staff tools sign-in", Hub.status(), Hub.signedIn() ? "Sign in again" : "Sign in", !Hub.signedIn(), () -> {
-            Hub.signInAndTell();
-            s.toast("Signing in with your Minecraft account...");
-        }));
+        if (Hub.can("chat")) a.add(Widgets.option(Prefs.Updates.STAFF_CHAT));
         a.end();
-        if (!owner()) { l.join(a, b); return; }
 
+        b.card("Your account", "signed in automatically");
+        StaffTools.signInRows(s, b);
+        b.add(new Widgets.Heading("What you can use", null));
+        b.add(new Widgets.Note(() -> StaffTools.permSummary()));
+        b.end();
+
+        b.card("Staff commands", "only staff can use or see these");
+        b.add(new Widgets.Note(() -> "/vantage modmode, vanish, sc <message>, msg <player> <message>, board, signin, "
+                + "report, bug, feedback, sharereplay, note, tag, show, forget, nick, link, replay, coach, update, hud. "
+                + "Players do all of this from the menu instead."));
+        b.end();
+        l.join(a, b);
+    }
+
+    // ------------------------------------------------------------------ Content > Menu & HUD (client.json)
+
+    private void menuAndHud(MenuScreen s, Layout l) {
+        Layout[] c = l.columns();
+        Layout a = c[0], b = c[1];
         a.card("Edit the menu", "client.json");
         a.add(new Widgets.ActionRow("Menu edit mode", "Rename any text in this menu, drag sidebar pages, cards and HUD tiles to new places, "
                 + "and hide them. Save for everyone sends it to every Vantage player.",
                 vantage.ui.MenuEdits.editing() ? "Editing" : "Edit menu", true, () -> {
-            if (!Prefs.Updates.MOD_MODE.on()) { s.toast("Turn Mod Mode on first."); return; }
+            if (!Prefs.Updates.MOD_MODE.on()) ModMode.set(true); // edit mode lives in Mod Mode
             vantage.ui.MenuEdits.start();
             s.toast("Editing the menu. Right-click any text to rename it, drag pages, cards and HUD tiles to move them.");
         }));
-        a.add(new Widgets.Note(() -> "Live now: " + vantage.ui.MenuEdits.summaryLive() + ". Needs Mod Mode on, and your GitHub token to save. "
+        a.add(new Widgets.Note(() -> "Live now: " + vantage.ui.MenuEdits.summaryLive() + ". Turns Mod Mode on for you; needs your GitHub token to save. "
                 + "HUD words: Edit layout, then Edit text."));
         a.end();
 
-        a.card("Your HUD elements", "new for every player");
+        b.card("Your HUD elements", "new for every player");
         String[] slots = new String[vantage.ui.MenuEdits.SLOTS];
         for (int i = 0; i < slots.length; i++) slots[i] = (vantage.ui.MenuEdits.custom(i, 1).isBlank() ? "+" : "") + (i + 1);
-        a.add(new Widgets.Chips(slots, () -> customSlot, i -> { customSlot = i; Widgets.TextBox.focused = null; s.requestRebuild(); }));
+        b.add(new Widgets.Chips(slots, () -> customSlot, i -> { customSlot = i; Widgets.TextBox.focused = null; s.requestRebuild(); }));
         int slot = customSlot;
-        a.add(new Widgets.TextBox("staff.customName" + slot, "Name in the menu, like Server info",
-                () -> vantage.ui.MenuEdits.custom(slot, 0), v -> { if (!vantage.ui.MenuEdits.setCustom(slot, 0, v)) s.toast("Turn Mod Mode on first."); },
+        b.add(new Widgets.TextBox("staff.customName" + slot, "Name in the menu, like Server info",
+                () -> vantage.ui.MenuEdits.custom(slot, 0), v -> setCustom(s, slot, 0, v),
                 32, Theme.Icon.HUD));
-        a.add(new Widgets.TextBox("staff.customText" + slot, "Text, like Ping {ping} ms | {server}",
-                () -> vantage.ui.MenuEdits.custom(slot, 1), v -> { if (!vantage.ui.MenuEdits.setCustom(slot, 1, v)) s.toast("Turn Mod Mode on first."); },
+        b.add(new Widgets.TextBox("staff.customText" + slot, "Text, like Ping {ping} ms | {server}",
+                () -> vantage.ui.MenuEdits.custom(slot, 1), v -> setCustom(s, slot, 1, v),
                 160, Theme.Icon.PAGE));
-        a.add(new Widgets.TextBox("staff.customDesc" + slot, "What it's for (shown when pointing at it)",
-                () -> vantage.ui.MenuEdits.custom(slot, 2), v -> { if (!vantage.ui.MenuEdits.setCustom(slot, 2, v)) s.toast("Turn Mod Mode on first."); },
+        b.add(new Widgets.TextBox("staff.customDesc" + slot, "What it's for (shown when pointing at it)",
+                () -> vantage.ui.MenuEdits.custom(slot, 2), v -> setCustom(s, slot, 2, v),
                 120, Theme.Icon.BULB));
-        a.row(new Widgets.Button(() -> "Remove element " + (slot + 1), Theme.Icon.TRASH, false,
+        b.row(new Widgets.Button(() -> "Remove element " + (slot + 1), Theme.Icon.TRASH, false,
                 () -> !vantage.ui.MenuEdits.custom(slot, 1).isBlank(), () -> { vantage.ui.MenuEdits.clearCustom(slot); s.requestRebuild(); }));
-        a.add(new Widgets.Note(() -> "Each element is a new HUD element for every player, on by default, with its own size, colour, background "
+        b.add(new Widgets.Note(() -> "Each element is a new HUD element for every player, on by default, with its own size, colour, background "
                 + "and place they can change (and you can set those for everyone from its settings page). | starts a new line. Values: {"
                 + String.join("} {", vantage.hud.CustomText.VALUES) + "}. Typing starts editing; Save for everyone at the top sends it."));
-        a.end();
+        b.end();
+        l.join(a, b);
+    }
 
+    private static void setCustom(MenuScreen s, int slot, int field, String v) {
+        if (!Prefs.Updates.MOD_MODE.on()) ModMode.set(true);
+        if (!vantage.ui.MenuEdits.setCustom(slot, field, v)) s.toast("Only the owner can add HUD elements.");
+    }
+
+    /** The Mod Mode tag each staff member shows (roles.json "modmode"). Needs roles loaded. */
+    private static void modModeTags(MenuScreen s, Layout b) {
         b.card("Mod Mode tags", "roles.json");
-        if (roles == null) {
-            b.add(new Widgets.Note(() -> "Load from GitHub (on the Players, Roles, Locks or News tab) to give a staff member their own tag text and colour."));
-            b.end();
-            l.join(a, b);
-            return;
-        }
         if (tagName.isEmpty()) tagName = Minecraft.getInstance().getUser().getName();
         b.add(new Widgets.TextBox("staff.tagName", "Staff member", () -> tagName, v -> tagName = v.trim(), 16, Theme.Icon.PEOPLE));
         b.add(new Widgets.TextBox("staff.tagText", "Tag text, like OWNER MODE", () -> tagText, v -> tagText = v, 24, Theme.Icon.PAGE));
@@ -246,7 +265,7 @@ public final class StaffPage extends Page {
                     if (roles.get("modmode") instanceof JsonObject m) { removeKey(m, tagName); rolesChanged = true; }
                     s.requestRebuild();
                 }));
-        b.add(new Widgets.Note(() -> "Save to GitHub on another tab to send tag changes."));
+        b.add(new Widgets.Note(() -> "Press Save to GitHub above to send tag changes."));
         if (roles.get("modmode") instanceof JsonObject m) {
             for (var e : m.entrySet()) {
                 String name = e.getKey();
@@ -259,7 +278,6 @@ public final class StaffPage extends Page {
             }
         }
         b.end();
-        l.join(a, b);
     }
 
     private static void removeKey(JsonObject o, String name) {
@@ -686,6 +704,7 @@ public final class StaffPage extends Page {
             }
         }
         a.end();
+        modModeTags(s, a);
 
         b.card("Profile flair", "animated logo, name colour and banner");
         if (flairName.isEmpty()) flairName = Minecraft.getInstance().getUser().getName();
@@ -862,6 +881,7 @@ public final class StaffPage extends Page {
     private static String histStatus = "", histConfirm;
 
     private static void history(MenuScreen s, Layout l) {
+        if (!GitHubFiles.hasToken()) return;
         l.card("GitHub history", "roles.json and client.json");
         if (hist == null) {
             l.add(new Widgets.Note(() -> "Every change saved from this page (roles, tags, locks, news, cosmetics...) is a commit on GitHub. Load them to undo one."));
@@ -885,7 +905,7 @@ public final class StaffPage extends Page {
                         sure ? "Sure? Undo" : "Undo", false, () -> {
                     if (!sure) { histConfirm = key; s.requestRebuild(); return; }
                     histConfirm = null;
-                    if (ch.parent() == null || !GitHubFiles.hasToken()) { s.toast("Paste your GitHub token on the Content tab first."); return; }
+                    if (ch.parent() == null || !GitHubFiles.hasToken()) { s.toast("Paste your GitHub token above first."); return; }
                     working = true;
                     histStatus = "Undoing...";
                     run(() -> {
