@@ -67,6 +67,9 @@ configurations { bundledMods { transitive = false } }
 
 dependencies {
     include "vantix:engine:${project.vantix_engine_version}+${mc}"
+    // for less input delay: the places the engine calls, and Vulkan itself, which 1.21.11 only has through the engine
+    compileOnly "vantix:engine:${project.vantix_engine_version}+${mc}"
+    if (obfuscated) compileOnly('org.lwjgl:lwjgl-vulkan:3.3.3') { transitive = false }
     bundled.each {
         include it
         bundledMods it
@@ -95,7 +98,7 @@ processResources {
                  loader_min: project.loader_min, fabric_min: project.fabric_min, java_version: project.java_version]
     inputs.properties props
     filteringCharset 'UTF-8'
-    filesMatching(['fabric.mod.json', 'vantix.mixins.json', 'vantix.speed.mixins.json']) { expand props }
+    filesMatching(['fabric.mod.json', 'vantix.mixins.json', 'vantix.speed.mixins.json', 'vantix.base.mixins.json']) { expand props }
     // a mixin that only some versions need: 26.3's own borderless fullscreen, for one, can be changed while it runs
     def mixins = ["src/main/java", "versions/${mc}/src/main/java"].collect { file("${it}/vantix/mixin") }
     filesMatching('vantix.mixins.json') {
@@ -109,6 +112,13 @@ processResources {
         filter { line ->
             def name = line =~ /^ {4}"([\w.]+)",$/
             name && !speedMixins.any { new File(it, name[0][1].replace('.', '/') + '.java').exists() } ? null : line
+        }
+    }
+    def baseMixins = ["src/main/java", "versions/${mc}/src/main/java"].collect { file("${it}/vantix/base/mixin") }
+    filesMatching('vantix.base.mixins.json') {
+        filter { line ->
+            def name = line =~ /^ {4}"([\w.]+)",$/
+            name && !baseMixins.any { new File(it, name[0][1].replace('.', '/') + '.java').exists() } ? null : line
         }
     }
 }
