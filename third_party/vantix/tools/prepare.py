@@ -109,8 +109,8 @@ mod = OUT / 'resources/fabric.mod.json'
 data = json.loads(re.sub(r'\$\{(\w+)}', lambda m: {'mod_id': 'polydium', 'mod_version': VERSION}.get(m[1], m[1]), mod.read_text('utf-8')))
 data |= {
     'id': 'vantix', 'provides': ['polydium'], 'name': 'Vantix',
-    'description': 'The FPS engine in Vantage. Made from Polydium by Polyfrost, with work from Ephemera by Kalib and more by Vantage.',
-    'authors': ['Polyfrost', 'Kalib', 'KwamiX'], 'license': 'PolyForm-Shield-1.0.0',
+    'description': 'The FPS engine in Vantage. The licences of the code in it are in LICENSE-Polydium.md_vantix and THIRD_PARTY_NOTICES.md.',
+    'authors': ['KwamiX'], 'license': 'PolyForm-Shield-1.0.0',
     'depends': {'minecraft': MC, 'fabric-api': '*', 'fabricloader': '>=' + LOADER, 'java': '>=21'},
     'recommends': {'sodium': '>=' + sodium},
     'breaks': {'gpu_booster': '*', 'ichor': '*', 'lunarclient': '*', 'sodium': '<' + sodium}}

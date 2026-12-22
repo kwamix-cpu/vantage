@@ -58,6 +58,8 @@
     "AccountButtonMixin",
     "ModMenuCountMixin",
     "ModMenuListMixin",
+    "TextShadowMixin",
+    "VideoSettingsMixin",
     "PolytoneIdleMixin",
     "SkinMixin",
     "OverlayMixin",

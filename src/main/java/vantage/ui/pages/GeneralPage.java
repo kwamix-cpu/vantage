@@ -104,10 +104,6 @@ public final class GeneralPage extends Page {
         if (vantage.remote.Updater.betaAllowed()) b.add(Widgets.option(Prefs.Updates.BETA_CHANNEL));
         b.end();
 
-        b.card("Mods inside Vantage");
-        b.add(new Widgets.ActionRow("Settings and credits", "", "Open", false, () -> s.open(new BundledPage())));
-        b.end();
-
         b.card("Sharing");
         b.add(Widgets.option(Prefs.Share.PAGE_URL));
         b.end();

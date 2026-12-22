@@ -2,7 +2,7 @@
 asynclogger 3Klv7aWV d578e9e067c8f598bb5eee60b8a1d575edbbcfdf 2.2.3+26.1.2-fabric
 badoptimizations Yvs8Kmgr 074b20e416206e11713fd98ede0e770bf3530146 3.0.2
 c2me-fabric LUiKaxGQ 7cbdace5483f186ed832a90cd6029f7b19497346 0.4.2-alpha.0.73+26.2
-entityculling Ninn8CgH 008e317e7bc5a022540b3bd99a51ed211c19c32f 1.12.3
+continuity mgUN5Xz2 8fa8bc108e84158b0828a4aa59bf906d31676eec 3.0.1+26.2
 faster-shadow-mapper PQ6EJxIc 8e700b78d4f766167c0dd2c3a4f5d26c98d7d8b4 1.0.2
 fastserverpings ULVx1pVA 988643a387adbdd5d636afcb38417c91c32eba24 1.1.5+26.4
 ferrite-core d5ddUdiB eac76ff0f3753422c61b2c44487d0d195d88d4bc 9.0.0-fabric
@@ -24,6 +24,7 @@ servercore edrtnY9v 43eda9e44e32e0e736ada0ff125f83cb87cbd59a 1.5.19+26.2
 simple-voice-chat N9zgYMIP 88b19e48512781d9dd5a58ff6e349acfa9cf9cf3 fabric-2.6.28+26.2
 sodium ptevCkYt 194d95478968b87588c45621b9c3ba4e8cadb40b mc26.2-0.9.4-fabric
 sodium-extra JLwO95QA b5eaa6f0007473c9fee1c6fad00f7056aed76e98 mc26.2-0.9.6+fabric
+sodium-shadowy-path-blocks RuObFGbA cc4db7119694bf7cf05b278c621dec0efa42d290 7.0.1-fabric
 structure-layout-optimizer JwbecFqq 4a0fc84879fe358bdfd395af9238e14950dca748 1.1.4+26.1-fabric
 tt20 mPiRTjdq dfbf21a41160774f2be8ee7be3b1aa2ce5143b5e 0.9.3
 vmp-fabric HvWbv5xG cb8bb53e94dcc87b18f738e5b1149dda5fe2631b 0.2.0+beta.7.237+26.2

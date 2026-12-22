@@ -95,6 +95,9 @@ dependencies {
         include it
         bundledMods it
     }
+    // Vantix's settings page reads the video settings that are registered with it
+    def sodium = bundled.find { it.startsWith('maven.modrinth:sodium:') }
+    if (obfuscated) modCompileOnly sodium else compileOnly sodium
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     if (obfuscated) {
         mappings loom.officialMojangMappings()

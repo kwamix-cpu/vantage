@@ -71,6 +71,7 @@ public final class Prefs {
         public static final BoolOption TITLE_MENU = new BoolOption("app.titleMenu", "Custom main menu",
                 "Replace Minecraft's title screen with Vantage's menu. Its Vanilla menu button still opens the normal one.", true);
         // 1.3.14: more of how the menu looks and feels
+        public static final ChoiceOption TEXT_SHADOW = new ChoiceOption("app.textShadow", "Text shadow", "The shadow under the game's text", 0, "Normal", "Soft", "Off");
         public static final ColorOption GLASS = new ColorOption("app.glass", "Menu colour",
                 "The colour of the menu's glass", 0xFF0C1219, false);
         public static final IntOption ANIM_SPEED = new IntOption("app.animSpeed", "Animation speed",
