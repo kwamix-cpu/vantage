@@ -13,6 +13,8 @@ import net.caffeinemc.mods.sodium.client.config.structure.Page;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.Screen;
 
+import vantix.config.Prefs;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,7 +35,7 @@ public final class VideoOptions {
     public record Section(Part part, String title, List<Setting> settings) {}
 
     /** One setting. What it can do depends on its kind. */
-    public sealed interface Setting permits Toggle, Choice, Number, Link, Own {
+    public sealed interface Setting permits Toggle, Choice, Number, Link, Own, Saved {
         String name();
 
         /** What it does, in the game's language. */
@@ -108,6 +110,13 @@ public final class VideoOptions {
     /** One of Vantix's own, stepped through its values. */
     public record Own(String name, String about, java.util.function.Supplier<String> text, java.util.function.IntConsumer step) implements Setting {}
 
+    /** One that's saved with Vantix's other settings. */
+    public record Saved(vantix.config.Option<?> option) implements Setting {
+        @Override public String name() { return option.label; }
+
+        @Override public String about() { return option.description; }
+    }
+
     public static boolean there() { return FabricLoader.getInstance().isModLoaded("sodium"); }
 
     /** Reads the settings again, as opening the video settings does. */
@@ -127,7 +136,6 @@ public final class VideoOptions {
             Map.entry("sodium/2", new Place(Part.PERFORMANCE, "Terrain")),
             Map.entry("sodium/3", new Place(Part.PERFORMANCE, "Graphics card")),
             Map.entry("continuity/0", new Place(Part.QUALITY, "Textures from resource packs")),
-            Map.entry("sspb/0", new Place(Part.QUALITY, "Lighting")),
             Map.entry("sodium-extra/0", new Place(Part.DETAILS, "Animations")),
             Map.entry("sodium-extra/1", new Place(Part.DETAILS, "Particles")),
             Map.entry("sodium-extra/2", new Place(Part.DETAILS, "Sky and weather")),
@@ -137,6 +145,10 @@ public final class VideoOptions {
             Map.entry("sodium-extra/3/9", new Place(Part.DETAILS, "Objects")),
             Map.entry("sodium-extra/3/10", new Place(Part.DETAILS, "Objects")),
             Map.entry("sodium-extra/4", new Place(Part.GENERAL, "On screen")));
+
+    /** The ones that are Vantix's own, by the section they're in. */
+    private static final Map<Place, List<vantix.config.Option<?>>> SAVED = Map.of(
+            new Place(Part.QUALITY, "Lighting"), List.of(Prefs.World.BLOCK_SHADOWS, Prefs.World.PATHS_ONLY, Prefs.World.EXACT_PATHS));
 
     /** Clearer names for settings that only made sense under the name of a mod. */
     private static final Map<String, String> NAMES = Map.of(
@@ -176,6 +188,7 @@ public final class VideoOptions {
                 }
             }
         }
+        SAVED.forEach((place, options) -> options.forEach(o -> add(out, place, new Saved(o))));
         List<Section> sections = new ArrayList<>();
         out.forEach((place, settings) -> sections.add(new Section(place.part, place.title, settings)));
         return sections;

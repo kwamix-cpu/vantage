@@ -38,7 +38,7 @@ public final class Settings {
 
     private static Path vantageFile() { return FabricLoader.getInstance().getConfigDir().resolve("vantage/settings.json"); }
 
-    private static JsonObject read(Path f) {
+    static JsonObject read(Path f) {
         try {
             if (Files.exists(f) && JsonParser.parseString(Files.readString(f)) instanceof JsonObject o) return o;
         } catch (Exception e) {
@@ -52,6 +52,7 @@ public final class Settings {
         JsonObject saved = read(file());
         boolean first = saved == null;
         if (first) saved = read(vantageFile());
+        Before.use(OPTIONS, saved == null ? new JsonObject() : saved);
         if (saved == null) return;
         use(saved, "");
         if (first) save();

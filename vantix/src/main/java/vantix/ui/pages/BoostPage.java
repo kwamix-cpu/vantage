@@ -45,6 +45,7 @@ final class BoostPage extends Page {
         a.add(Widgets.option(Prefs.Performance.FAST_MODELS));
         a.add(Widgets.option(Prefs.Performance.KEEP_TEXT));
         a.add(Widgets.option(Prefs.Performance.MAP_SHEET));
+        if (vantix.still.Shaders.there()) a.add(Widgets.option(Prefs.Performance.SHADER_SHADOWS));
         a.add(Widgets.option(Prefs.Performance.KEEP_HUD));
         a.add(Widgets.option(Prefs.Performance.HUD_RATE));
         Rows.with(s, a, searching, Prefs.Performance.AUTO_BOOST, Prefs.Performance.AUTO_TARGET);

@@ -111,7 +111,7 @@ public final class Performance {
     /** Once a client tick: notices input (mouse, keys, turning) for the idle cap, and tidies memory on tab-out. */
     public static void tick(Minecraft mc) {
         ticks++;
-        tickLeaves();
+        tickChunkSettings();
         vantix.still.Still.tick();
         vantix.item.Flat.tick();
         madeThisTick = 0;
@@ -260,21 +260,23 @@ public final class Performance {
     // ------------------------------------------------------------------ culling (1.3.6-beta.22)
     // After the ideas in MoreCulling; written for this, none of its code is used.
 
-    /** The leaves setting the chunks were last built with; a change rebuilds them once. */
-    private static int builtLeafMode = -1;
+    /** The settings the chunks were last built with; a change rebuilds them once. */
+    private static int builtWith = -1;
+    private static int changedTo, waited;
 
     /** Read on chunk-building threads: 0 off, 1 tops and bottoms, 2 every face against leaves. */
     public static volatile int leafMode = 1;
 
-    /** Called once a tick: notices a change to the leaves setting and redraws the world for it. */
-    static void tickLeaves() {
+    /** Called once a tick: notices a change to the leaves or light settings and redraws the world for it, once you let go of the slider. */
+    static void tickChunkSettings() {
         int m = Prefs.Performance.LEAF_CULL.i();
         leafMode = m;
-        if (builtLeafMode == -1) { builtLeafMode = m; return; }
-        if (m != builtLeafMode) {
-            builtLeafMode = m;
-            try { vantix.compat.Mc.reloadChunks(); } catch (Throwable ignored) {}
-        }
+        int now = vantix.world.BlockLight.settings() * 3 + m;
+        if (builtWith == -1) builtWith = now;
+        if (now != changedTo) { changedTo = now; waited = 0; }
+        if (now == builtWith || ++waited < 5) return;
+        builtWith = now;
+        try { vantix.compat.Mc.reloadChunks(); } catch (Throwable ignored) {}
     }
 
     /** True to skip drawing a leaf face pressed against another leaf block. */

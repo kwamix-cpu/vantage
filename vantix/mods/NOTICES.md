@@ -9,7 +9,6 @@ its own licence, and Vantix's licence doesn't apply to them. The source for each
 | Continuity | PepperCode1 | LGPL-3.0-only | https://github.com/PepperCode1/Continuity | 3.0.1+26.3 | 3.0.1+26.2 | 3.0.1-beta.1+1.21.11 |
 | Fast Noise | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.1.3+26.3 | 1.1.1+26.2 | 1.1.2+1.21.11 |
 | Fast Surface | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.0.1+26.3 | 1.0.0+26.2 | none |
-| Faster Shadow Mapper | maDU59_ | MIT | https://github.com/maDU59/FasterShadowMapper | 1.0.2 | 1.0.2 | 1.0.2 |
 | FerriteCore | malte0811 | MIT | https://github.com/malte0811/FerriteCore | 9.0.0-fabric | 9.0.0-fabric | 8.2.0-fabric |
 | Ixeris | decce | LGPL-3.0-only | https://github.com/decce6/Ixeris | 4.7.1+26.3-fabric | 4.7.1+26.2-fabric | 4.7.1+1.21.11-fabric |
 | Krypton | tuxed | LGPL-3.0-only | https://github.com/astei/krypton | 0.3.2 | 0.3.1 | 0.2.10 |
@@ -22,7 +21,6 @@ its own licence, and Vantix's licence doesn't apply to them. The source for each
 | ServerCore | Wesley1808 | MIT | https://github.com/Wesley1808/ServerCore | 1.5.21+26.3 | 1.5.19+26.2 | 1.5.15+1.21.11 |
 | Sodium | JellySquid (jellysquid3) | PolyForm-Shield-1.0.0 | https://github.com/CaffeineMC/sodium | mc26.3-0.9.4-fabric | mc26.2-0.9.4-fabric | mc1.21.11-0.8.15-fabric |
 | Sodium Extra | FlashyReese | LGPL-3.0-only | https://github.com/FlashyReese/sodium-extra-fabric | mc26.3-0.9.7+fabric | mc26.2-0.9.6+fabric | mc1.21.11-0.9.6+fabric |
-| Sodium Shadowy Path Blocks | Rynnavinx | LGPL-3.0-only | https://github.com/Rynnavinx/sodium-shadowy-path-blocks | 8.1.0-fabric | 7.0.1-fabric | 6.0.1-fabric |
 | TT20 | JX_Snack, Lemonnik | PolyForm-Shield-1.0.0 | https://github.com/snackbag/tt20 | 0.9.3 | 0.9.3 | 0.9.3 |
 | Very Many Players | ishland | MIT | https://github.com/RelativityMC/VMP-fabric | 0.2.0+beta.7.239+26.3 | 0.2.0+beta.7.237+26.2 | 0.2.0+beta.7.228+1.21.11 |
 | ZConfig | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.0.0+26.x | 1.0.0+26.x | 1.0.0+1.21.x |
