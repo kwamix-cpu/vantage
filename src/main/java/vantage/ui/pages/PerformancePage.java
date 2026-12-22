@@ -67,6 +67,15 @@ final class PerformancePage extends Page {
         a.add(Widgets.option(Prefs.Performance.FIGHT_BOOST));
         a.end();
 
+        if (vantage.perf.Ephemera.loaded()) {
+            b.card("Ephemera");
+            b.add(new Widgets.ActionRow("Engine settings", "", "Open", false, () -> {
+                var settings = vantage.perf.Ephemera.settings(s);
+                if (settings == null) s.toast("Couldn't open Ephemera's settings.");
+                else vantage.compat.Mc.setScreen(settings);
+            }));
+            b.end();
+        }
         b.card("Minecraft's settings");
         for (GameSettings.Row r : GameSettings.frameRows()) b.add(new Widgets.CycleRow(r.name(), r.value(), r.step()));
         for (GameSettings.Row r : GameSettings.rows()) b.add(new Widgets.CycleRow(r.name(), r.value(), r.step()));

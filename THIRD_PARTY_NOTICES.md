@@ -100,3 +100,15 @@ Animatium's jar carries MixinConstraints by Moulberry and MixinSquared by Bawnor
 
 Vantage's jar also carries Fabric Language Kotlin by FabricMC (Apache License 2.0), which Animatium needs:
 https://github.com/FabricMC/fabric-language-kotlin.
+
+## Ephemera
+
+Vantage's jars for Minecraft 26.2 and 26.3 carry Ephemera 1.12.1 by Kalib as a separate mod, with other starting settings.
+It is released under the MIT License, Copyright (c) 2026 Kalib (`LICENSE_ephemera` in the jar). Its source and Vantage's
+changes are in `third_party/ephemera` of https://github.com/kwamix-cpu/vantage, and the original is at
+https://github.com/kalibsolomon-pixel/Ephemera.
+
+## Other bundled mods
+
+The jars for Minecraft 26.2 and 26.3 also carry other people's mods, unchanged. Who made each one, its licence and its
+source are in `NOTICES.md_bundled` in the jar and `third_party/mods/NOTICES.md` in the repository.
