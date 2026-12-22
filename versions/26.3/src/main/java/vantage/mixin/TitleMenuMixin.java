@@ -19,6 +19,8 @@ public abstract class TitleMenuMixin {
     private Screen vantage$titleMenu(Screen screen) {
         try {
             if (screen instanceof TitleMenuScreen) return screen;
+            Screen keys = vantage.ui.pages.KeybindsPage.instead(screen);
+            if (keys != null) return keys;
             if (TitleMenuScreen.replaces(screen)) return new TitleMenuScreen();
             if (screen == null && Minecraft.getInstance().level == null && !TitleMenuScreen.openingVanilla
                     && Prefs.Appearance.TITLE_MENU.on()) return new TitleMenuScreen();

@@ -39,13 +39,16 @@ public final class Binds {
         vantage.config.Prefs.Appearance.OPEN_KEY_MOVED.set(true);
     }
 
+    /** The keys you press together with F3, which never get in the way of the same key alone. */
+    private static boolean debug(KeyMapping k) { return k.getCategory() == KeyMapping.Category.DEBUG; }
+
     /** The other keybinds (Vantage's or the game's) on the same key, by name, or an empty list. */
     public static List<String> clashes(KeyMapping k) {
         List<String> out = new ArrayList<>();
-        if (k == null || k.isUnbound()) return out;
+        if (k == null || k.isUnbound() || debug(k)) return out;
         try {
             for (KeyMapping o : net.minecraft.client.Minecraft.getInstance().options.keyMappings) {
-                if (o == k || o.isUnbound() || !o.same(k)) continue;
+                if (o == k || o.isUnbound() || debug(o) || !o.same(k)) continue;
                 String n = null;
                 for (Bind b : ALL) if (b.key() == o) n = b.name();
                 out.add(n != null ? n : net.minecraft.network.chat.Component.translatable(o.getName()).getString());

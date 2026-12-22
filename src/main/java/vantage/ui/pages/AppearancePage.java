@@ -42,7 +42,8 @@ public final class AppearancePage extends Page {
         a.end();
 
         b.card("Vantage screens");
-        options(b, Prefs.Appearance.TITLE_MENU, Prefs.Appearance.PAUSE_MENU, Prefs.Appearance.SERVER_LIST);
+        options(b, Prefs.Appearance.TITLE_MENU, Prefs.Appearance.PAUSE_MENU, Prefs.Appearance.SERVER_LIST, Prefs.Appearance.MENUS,
+                Prefs.Appearance.KEY_MENU, Prefs.Appearance.HUD_LOOK, Prefs.Appearance.INVENTORIES);
         b.end();
 
         b.card("Behind the menu");
@@ -57,7 +58,7 @@ public final class AppearancePage extends Page {
         a.add(new Widgets.Button("Reset the look", Theme.Icon.RESET, false, () -> {
             for (Option<?> o : new Option<?>[]{Prefs.Appearance.ACCENT, Prefs.Appearance.GLASS, Prefs.Appearance.EXCLUSIVE_THEME, Prefs.Appearance.MENU_SCALE,
                     Prefs.Appearance.OPACITY, Prefs.Appearance.ROUNDED, Prefs.Appearance.RADIUS, Prefs.Appearance.TITLE_MENU, Prefs.Appearance.PAUSE_MENU,
-                    Prefs.Appearance.SERVER_LIST, Prefs.Appearance.BLUR, Prefs.Appearance.DIM, Prefs.Appearance.ANIMATIONS, Prefs.Appearance.ANIM_SPEED}) o.reset();
+                    Prefs.Appearance.SERVER_LIST, Prefs.Appearance.MENUS, Prefs.Appearance.KEY_MENU, Prefs.Appearance.HUD_LOOK, Prefs.Appearance.INVENTORIES, Prefs.Appearance.BLUR, Prefs.Appearance.DIM, Prefs.Appearance.ANIMATIONS, Prefs.Appearance.ANIM_SPEED}) o.reset();
             s.toast("The look is back to default.");
             s.requestRebuild();
         }));

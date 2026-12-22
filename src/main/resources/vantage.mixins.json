@@ -10,6 +10,7 @@
     "HitboxColorMixin",
     "LivingNametagMixin",
     "NametagMixin",
+    "ArmorStandNameMixin",
     "RoleBadgeMixin",
     "NickTextMixin",
     "NickSkinMixin",
@@ -52,7 +53,10 @@
     "PartnerServerMixin",
     "ButtonLookMixin",
     "ScreenLookMixin",
-    "ServerRowMixin"
+    "ListLookMixin",
+    "SliderLookMixin",
+    "SkinMixin",
+    "TintMixin"
   ],
   "injectors": {
     "defaultRequire": 1

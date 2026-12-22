@@ -84,6 +84,18 @@ public final class Prefs {
                 "Give the Esc menu the Vantage look", true);
         public static final BoolOption SERVER_LIST = new BoolOption("app.serverList", "Vantage server list",
                 "Give the multiplayer screen the Vantage look", true);
+        // 1.3.14-beta.7
+        public static final BoolOption MENUS = new BoolOption("app.vanillaMenus", "Vantage menus and settings",
+                "Give Minecraft's other menus and settings screens the Vantage look", true);
+        public static final BoolOption HUD_LOOK = new BoolOption("app.hudLook", "Vantage look on the game HUD",
+                "Hotbar, hearts, hunger, armour, XP bar, boss bar, chat, player list and tooltips in the Vantage look", false);
+        public static final BoolOption INVENTORIES = new BoolOption("app.inventoryLook", "Vantage look on inventories",
+                "Inventory, chests, crafting, furnace, anvil and the rest in the Vantage look", false);
+        public static final BoolOption KEY_MENU = new BoolOption("app.keyMenu", "Vantage keybind menu",
+                "Open Vantage's keybinds from Options > Controls > Key Binds, with search, conflicts and favourites", true);
+        /** Keybinds with a star, and groups folded shut in the Keybinds menu, separated by |. Not shown anywhere. */
+        public static final TextOption KEY_STARS = new TextOption("app.keyStars", "", "", "");
+        public static final TextOption KEY_FOLDED = new TextOption("app.keyFolded", "", "", "");
         public static final IntOption RADIUS = new IntOption("app.radius", "Corner radius",
                 "How round the corners are when Rounded corners is on", 6, 2, 8, 1, v -> v + " px");
     }
@@ -502,8 +514,8 @@ public final class Prefs {
                 "Cap the frame rate while a menu is open (never during a fight)", false);
         public static final IntOption MENU_LIMIT = new IntOption("perf.menuLimit", "Menu FPS",
                 "The frame rate while a menu is open", 120, 30, 240, 10, v -> v + " FPS");
-        public static final BoolOption FIGHT_BOOST = new BoolOption("perf.fightBoost", "Fight boost",
-                "Halve every distance under World while you're in a fight", false);
+        public static final BoolOption FIGHT_BOOST = new BoolOption("perf.fightBoostAuto", "Fight boost",
+                "While you're in a fight, draw mobs, objects, chests, signs and particles only half as far. Works by itself, whatever else is on. Players, projectiles, crystals and lit TNT always show", true);
         public static final BoolOption KEEP_STANDS = new BoolOption("perf.keepStands", "Always show armour stands",
                 "Servers use armour stands for floating text", true);
         public static final BoolOption ITEM_CULL = new BoolOption("perf.itemCull", "Hide far dropped items",
