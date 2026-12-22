@@ -11,9 +11,25 @@ public final class SpeedHud extends InfoLine {
     final vantage.config.ChoiceOption unit = own(new vantage.config.ChoiceOption("hud.speed.unit", "Unit", "How speed is measured", 0, "Blocks a second", "km/h", "mph"));
     final vantage.config.IntOption decimals = own(new vantage.config.IntOption("hud.speed.decimals", "Decimals", "How exact the number is", 2, 0, 3, 1, String::valueOf));
 
-    private String unitText() { return switch (unit.i()) { case 1 -> " km/h"; case 2 -> " mph"; default -> " b/s"; }; }
+    // 1.3.14
+    final vantage.config.IntOption smooth = own(new vantage.config.IntOption("hud.speed.smooth", "Smoothing", "How much the number is evened out", 5, 0, 9, 1, v -> v == 0 ? "Off" : String.valueOf(v)));
+    final vantage.config.BoolOption unitWord = own(new vantage.config.BoolOption("hud.speed.unitWord", "Show unit", "Write b/s, km/h or mph after the number", true));
+    final vantage.config.BoolOption top = own(new vantage.config.BoolOption("hud.speed.top", "Top speed", "Also show your fastest since you joined", false));
+    final vantage.config.BoolOption hideStill = own(new vantage.config.BoolOption("hud.speed.hideStill", "Hide when still", "Only show it while you're moving", false));
+
+    private String unitText() { return !unitWord.on() ? "" : switch (unit.i()) { case 1 -> " km/h"; case 2 -> " mph"; default -> " b/s"; }; }
 
     private double factor() { return switch (unit.i()) { case 1 -> 3.6; case 2 -> 2.23694; default -> 1; }; }
+
+    private double best;
+
+    private String topText(double v) { return top.on() ? " (" + String.format("%." + decimals.i() + "f", v * factor()) + ")" : ""; }
+
+    @Override public boolean active() {
+        if (!hideStill.on()) return true;
+        value(false);
+        return speed > 0.05;
+    }
 
     private double lastX, lastY, lastZ, speed;
     private long lastTick = -1;
@@ -24,22 +40,25 @@ public final class SpeedHud extends InfoLine {
 
     @Override String label() { return "Speed"; }
 
-    @Override String template() { return String.format("%." + decimals.i() + "f", 100.0) + unitText(); }
+    @Override String template() { return String.format("%." + decimals.i() + "f", 100.0) + unitText() + topText(100); }
 
     @Override String value(boolean p) {
-        if (p) return String.format("%." + decimals.i() + "f", 5.61 * factor()) + unitText();
+        if (p) return String.format("%." + decimals.i() + "f", 5.61 * factor()) + unitText() + topText(7.13);
         var pl = Minecraft.getInstance().player;
         if (pl == null) return null;
         long t = pl.tickCount;
         if (t != lastTick) {
             double dx = pl.getX() - lastX, dy = vertical.on() ? pl.getY() - lastY : 0, dz = pl.getZ() - lastZ;
             double now = lastTick < 0 || t - lastTick > 5 ? 0 : Math.sqrt(dx * dx + dy * dy + dz * dz) * 20 / (t - lastTick);
-            speed = speed * 0.5 + now * 0.5; // a little smoothing so it doesn't flicker
+            double keep = smooth.i() / 10.0;
+            if (t < lastTick) best = 0; // a new world
+            speed = speed * keep + now * (1 - keep);
+            best = Math.max(best, speed); // a little smoothing so it doesn't flicker
             lastX = pl.getX();
             lastY = pl.getY();
             lastZ = pl.getZ();
             lastTick = t;
         }
-        return String.format("%." + decimals.i() + "f", speed * factor()) + unitText();
+        return String.format("%." + decimals.i() + "f", speed * factor()) + unitText() + topText(best);
     }
 }

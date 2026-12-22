@@ -11,7 +11,15 @@ import vantage.compat.Gfx;
 public final class FightSummary extends HudModule {
     static final int W = 246;
     final IntOption duration = own(new IntOption("hud.summary.duration", "Shown for", "How long the card stays", 7000, 2000, 20000, 500, v -> String.format("%.1f s", v / 1000.0)));
-    final ChoiceOption size = own(new ChoiceOption("hud.summary.rows", "Detail", "How many stats the card shows", 1, "Compact", "Full"));
+    final ChoiceOption size = own(new ChoiceOption("hud.summary.rows", "Detail", "How many stats the card shows", 1, "Compact", "Full", "Result only"));
+    // 1.3.14
+    final vantage.config.BoolOption grade = own(new vantage.config.BoolOption("hud.summary.grade", "Grade", "The fight's letter grade", true));
+    final vantage.config.BoolOption clock = own(new vantage.config.BoolOption("hud.summary.clock", "Fight time", "How long the fight took", true));
+    final vantage.config.BoolOption topLine = own(new vantage.config.BoolOption("hud.summary.line", "Result line", "The line along the top in the result colour", true));
+    final vantage.config.BoolOption fadeIn = own(new vantage.config.BoolOption("hud.summary.fade", "Fade", "Fade in and out instead of popping", true));
+    final vantage.config.BoolOption columnLines = own(new vantage.config.BoolOption("hud.summary.columns", "Column lines", "Faint lines between the columns", true));
+    final vantage.config.ChoiceOption showFor = own(new vantage.config.ChoiceOption("hud.summary.results", "Show for", "Which results show the card", 0, "Every fight", "Wins", "Losses", "Wins and losses"));
+
     private FightRecord demo;
 
     FightSummary() {
@@ -69,11 +77,23 @@ public final class FightSummary extends HudModule {
                         "Reg", Theme.pct(r.regOk, r.regOk + r.regFail)}};
     }
 
-    @Override public int height(Font f) { return size.i() == 0 ? 52 : 78; }
+    @Override public int height(Font f) { return size.i() == 0 ? 52 : size.i() == 2 ? 21 : 78; }
 
     @Override public boolean active() {
         long age = System.currentTimeMillis() - HudEvents.summaryAt;
-        return HudEvents.summary != null && age >= 0 && age <= duration.i();
+        return HudEvents.summary != null && wanted(HudEvents.summary) && age >= 0 && age <= duration.i();
+    }
+
+    private int rowsShown() { return size.i() == 0 ? 2 : size.i() == 2 ? 0 : 4; }
+
+    private boolean wanted(FightRecord r) {
+        boolean win = r.result == FightRecord.WIN, loss = r.result == FightRecord.LOSS;
+        return switch (showFor.i()) {
+            case 1 -> win;
+            case 2 -> loss;
+            case 3 -> win || loss;
+            default -> true;
+        };
     }
 
     private FightRecord demo() {
@@ -96,31 +116,32 @@ public final class FightSummary extends HudModule {
         FightRecord r = p ? demo() : HudEvents.summary;
         if (r == null) return;
         float a = 1f;
-        if (!p) {
+        if (!p && fadeIn.on()) {
             long age = System.currentTimeMillis() - HudEvents.summaryAt, total = duration.i();
             a = age < 200 ? age / 200f : age > total - 500 ? (total - age) / 500f : 1f;
             if (a < 0.05f) return;
         }
         int w = width(f), h = height(f);
         if (background.on()) {
-            Theme.box(g, 0, 0, w, h, Theme.fade(Theme.alpha(0x14171E, Math.round(opacity.i() * 2.55f)), a));
+            Theme.box(g, 0, 0, w, h, Theme.fade(slab(), a));
             shine(g, 0, 0, w, h, a * opacity.i() / 100f);
+            if (border.on()) Theme.frame(g, 0, 0, w, h, 0, Theme.fade(borderColor.argb(), a));
         }
-        Theme.topEdge(g, 0, 0, w, h, 2, Theme.fade(r.resultColor(), a));
+        if (topLine.on()) Theme.topEdge(g, 0, 0, w, h, 2, Theme.fade(r.resultColor(), a));
         String res = r.resultText();
         text(g, f, res, 8, 7, Theme.fade(r.resultColor(), a));
         int nx = 8 + Theme.width(f, res) + 5;
         text(g, f, "vs", nx, 7, Theme.fade(dimCol(), a));
         text(g, f, r.opponent, nx + Theme.width(f, "vs "), 7, Theme.fade(Theme.TEXT, a));
         String clock = Theme.clock(r.durationMs);
-        right(g, f, clock, w - 8, 7, Theme.fade(dimCol(), a));
+        if (this.clock.on()) right(g, f, clock, w - 8, 7, Theme.fade(dimCol(), a));
         // the fight's own grade, F to S (1.3.13), left of the clock
         int fg = p ? 81 : vantage.coach.Profile.fightScore(r);
-        if (fg >= 0) {
+        if (fg >= 0 && grade.on()) {
             String gl = "Grade " + vantage.coach.Profile.letter(fg);
-            right(g, f, gl, w - 14 - Theme.width(f, clock), 7, Theme.fade(vantage.ui.pages.ProfilePage.letterColor(fg), a));
+            right(g, f, gl, this.clock.on() ? w - 14 - Theme.width(f, clock) : w - 8, 7, Theme.fade(vantage.ui.pages.ProfilePage.letterColor(fg), a));
         }
-        g.fill(1, 19, w - 1, 20, Theme.fade(Theme.LINE, a));
+        if (rowsShown() > 0) g.fill(1, 19, w - 1, 20, Theme.fade(Theme.LINE, a));
 
         String[][] cells = cellsOf(r);
         int[][] colors = {
@@ -128,7 +149,7 @@ public final class FightSummary extends HudModule {
                 {Theme.TEXT, Theme.WARN, Theme.TEXT},
                 {Theme.GOOD, Theme.TEXT, r.overReach > 0 ? Theme.WARN : Theme.TEXT},
                 {Theme.TEXT, Theme.TEXT, Theme.TEXT}};
-        int rowsShown = size.i() == 0 ? 2 : 4;
+        int rowsShown = rowsShown();
         // Columns share out the spare width evenly, but never get narrower than their content
         int[] cw = colWidths(f, cells);
         int spare = Math.max(0, w - fit(f, cells));
@@ -142,7 +163,7 @@ public final class FightSummary extends HudModule {
                 right(g, f, cells[rr][cc * 2 + 1], colX[cc + 1] - PAD_R, yy, Theme.fade(colors[rr][cc], a));
             }
         }
-        for (int cc = 1; cc < 3; cc++) {
+        for (int cc = 1; columnLines.on() && rowsShown > 0 && cc < 3; cc++) {
             int dx = colX[cc] - 2;
             g.fill(dx, 24, dx + 1, h - 5, Theme.fade(Theme.LINE, a));
         }

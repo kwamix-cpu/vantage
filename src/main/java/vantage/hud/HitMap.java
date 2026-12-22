@@ -29,6 +29,13 @@ public final class HitMap extends HudModule {
     final BoolOption guides = own(new BoolOption("hud.hitmap.guides", "Centre lines", "Lines through the middle of the box", true));
     final BoolOption thisFight = own(new BoolOption("hud.hitmap.fight", "Only this fight", "Show only the dots from the fight you're in (the last fight between fights)", true));
 
+    // 1.3.14
+    final vantage.config.ColorOption crossColor = own(new vantage.config.ColorOption("hud.hitmap.crossColor", "Crosshair colour", "The live cross", 0xFFFFFFFF, true));
+    final vantage.config.IntOption crossSize = own(new vantage.config.IntOption("hud.hitmap.crossSize", "Crosshair size", "How long its lines are", 3, 1, 8, 1, v -> v + " px"));
+    final vantage.config.ColorOption boxColor = own(new vantage.config.ColorOption("hud.hitmap.boxColor", "Box colour", "The outline of their hitbox", 0xFFFFFFFF, true));
+    final vantage.config.IntOption boxFill = own(new vantage.config.IntOption("hud.hitmap.boxFill", "Box fill", "How solid the inside of the box is", 35, 0, 100, 5, v -> v + "%"));
+    final vantage.config.BoolOption avgDot = own(new vantage.config.BoolOption("hud.hitmap.average", "Average spot", "A ring where your hits land on average", false));
+
     private static final int W = 72, H = 96, BOX_W = 30, BOX_H = 72;
     private long lastSeen, smoothAt;
     private float su = Float.NaN, sv;
@@ -62,8 +69,8 @@ public final class HitMap extends HudModule {
             g.fill(2, cy, W - 2, cy + 1, Theme.fade(Theme.LINE, 0.9f));
             g.fill(cx, 2, cx + 1, H - 2, Theme.fade(Theme.LINE, 0.9f));
         }
-        g.fill(bx, by, bx + BOX_W, by + BOX_H, Theme.fade(Theme.CONTROL, 0.35f));
-        g.outline(bx, by, BOX_W, BOX_H, Theme.fade(0xFFFFFFFF, 0.55f));
+        g.fill(bx, by, bx + BOX_W, by + BOX_H, Theme.fade(Theme.CONTROL, boxFill.i() / 100f));
+        g.outline(bx, by, BOX_W, BOX_H, Theme.fade(boxColor.argb(), 0.55f));
         // head line: the top quarter of a player's box is their head
         if (headLine.on()) g.fill(bx + 1, by + BOX_H / 4, bx + BOX_W - 1, by + BOX_H / 4 + 1, Theme.fade(0xFFFFFFFF, 0.15f));
 
@@ -75,10 +82,15 @@ public final class HitMap extends HudModule {
             ds = java.util.Arrays.copyOfRange(ds, k, ds.length);
         }
         int hits = 0;
+        float sumU = 0, sumV = 0;
         long now = System.currentTimeMillis();
         for (int i = 0; i < ds.length; i++) {
             AimTrack.Dot d = ds[i];
-            if (d.hit()) hits++;
+            if (d.hit()) {
+                hits++;
+                sumU += d.u();
+                sumV += d.v();
+            }
             if (d.hit() && !onlyMisses.on()) continue;
             int x = cx + Math.round(d.u() * BOX_W / 2f), y = by + BOX_H - Math.round(d.v() * BOX_H);
             x = Math.max(2, Math.min(W - 4, x));
@@ -90,6 +102,10 @@ public final class HitMap extends HudModule {
             g.fill(x - r0, y - r0, x + r1, y + r1, Theme.fade(col, a));
         }
 
+        if (avgDot.on() && hits > 0) {
+            int x = Math.max(3, Math.min(W - 6, cx + Math.round(sumU / hits * BOX_W / 2f))), y = Math.max(3, Math.min(H - 6, by + BOX_H - Math.round(sumV / hits * BOX_H)));
+            g.outline(x - 3, y - 3, 7, 7, highlight());
+        }
         if (crosshair.on()) {
             AimTrack.Aim a = p ? new AimTrack.Aim(0.25f, 0.7f, 0, 0, 20, 0.2f, 3) : liveAim();
             if (a != null && a.u() < 8) {
@@ -110,8 +126,9 @@ public final class HitMap extends HudModule {
                 int x = cx + Math.round(u * BOX_W / 2f), y = by + BOX_H - Math.round(v * BOX_H);
                 x = Math.max(3, Math.min(W - 4, x));
                 y = Math.max(3, Math.min(H - 4, y));
-                g.fill(x - 3, y, x + 4, y + 1, 0xFFFFFFFF);
-                g.fill(x, y - 3, x + 1, y + 4, 0xFFFFFFFF);
+                int cs = crossSize.i();
+                g.fill(x - cs, y, x + cs + 1, y + 1, crossColor.argb());
+                g.fill(x, y - cs, x + 1, y + cs + 1, crossColor.argb());
             }
         }
         if (stats.on()) {

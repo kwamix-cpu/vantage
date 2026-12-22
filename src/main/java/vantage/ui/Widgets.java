@@ -92,20 +92,28 @@ public final class Widgets {
         return w;
     }
 
+    /** Like {@link #option}, but it says what it does when you point at it (the Connection settings do). */
+    public static Widget described(Option<?> o) {
+        Widget w = option(o);
+        if (w instanceof LabelRow r) r.described = true;
+        return w;
+    }
+
     private static Widget row(Option<?> o) {
         // locked for everyone by the Vantage team (client.json): show what it's locked to instead of a control
         if (o.locked()) {
-            InfoRow r = new InfoRow(o.label, o.description + " Locked by the Vantage team for now"
+            InfoRow r = new InfoRow(o.label, "Locked by the Vantage team for now"
                     + (o.lockNote() != null ? ": " + o.lockNote() : "."),
                     () -> "Locked: " + shown(o), () -> Theme.DIM);
             r.editKey = "opt:" + o.id;
+            r.described = true;   // why it can't be changed
             return r;
         }
         if (o instanceof BoolOption b) return new BoolRow(b);
         if (o instanceof IntOption i) return new SliderRow(i);
         if (o instanceof ChoiceOption ch) return new ChoiceRow(ch);
         if (o instanceof ColorOption co) return new ColorRow(co);
-        if (o instanceof TextOption t) return new InfoRow(t.label, t.description, () -> t.get().isBlank() ? "Automatic" : t.get());
+        if (o instanceof TextOption t) return new InfoRow(t.label, "", () -> t.get().isBlank() ? "Automatic" : t.get());
         throw new IllegalArgumentException("No row for " + o.getClass());
     }
 
@@ -137,6 +145,8 @@ public final class Widgets {
         java.util.List<String> lines = java.util.List.of();
         /** Description as a tooltip, not under the label: a shorter row (see {@link #compact}). */
         boolean compact;
+        /** Whether {@link #desc} shows when you point at a compact row (1.3.14: only Connection and locked settings). */
+        boolean described;
 
         /** Width of the control on the right, known once the font is. */
         void sizeControl(Font f) {}
@@ -180,7 +190,7 @@ public final class Widgets {
 
         @Override public String tooltip(Ctx c) {
             if (overReset(c)) return "Reset to default";
-            return compact && !desc.isEmpty() ? desc : null;
+            return compact && described && !desc.isEmpty() ? desc : null;
         }
     }
 
@@ -279,7 +289,7 @@ public final class Widgets {
 
         @Override public String tooltip(Ctx c) {
             if (overReset(c)) return "Reset to default";
-            return compact && !dragging && !desc.isEmpty() ? desc : null;
+            return compact && described && !dragging && !desc.isEmpty() ? desc : null;
         }
     }
 
@@ -514,6 +524,39 @@ public final class Widgets {
         @Override public void render(Ctx c) {
             drawFrame(c);
             Theme.right(c.g, c.font, Theme.fit(c.font, value.get(), controlW + 16), x + w - PAD, y + (h - 8) / 2, color.get());
+        }
+    }
+
+    /** A setting that isn't Vantage's own (the game's), as "< value >": left click for the next, right click for the one before. */
+    public static final class CycleRow extends LabelRow {
+        final Supplier<String> value;
+        final java.util.function.IntConsumer step;
+
+        public CycleRow(String label, Supplier<String> value, java.util.function.IntConsumer step) {
+            super(label, "", null, ROW);
+            this.compact = true;
+            this.value = value;
+            this.step = step;
+            this.controlW = 96;
+        }
+
+        private int boxX() { return x + w - PAD - controlW; }
+
+        @Override public void render(Ctx c) {
+            drawFrame(c);
+            int bx = boxX(), by = y + (h - 14) / 2;
+            boolean hot = Theme.inside(c.mx, c.my, bx, by, controlW, 14);
+            Theme.frame(c.g, bx, by, controlW, 14, hot ? Theme.ROW_HOVER : Theme.CONTROL, hot ? Theme.BORDER_HOT : Theme.BORDER);
+            Theme.text(c.g, c.font, "<", bx + 5, by + 3, Theme.DIM);
+            Theme.text(c.g, c.font, ">", bx + controlW - 10, by + 3, Theme.DIM);
+            Theme.centered(c.g, c.font, Theme.fit(c.font, value.get(), controlW - 24), bx + controlW / 2, by + 3, Theme.TEXT);
+        }
+
+        @Override public boolean click(Ctx c, int button) {
+            if (button > 1) return false;
+            step.accept(button == 1 || c.mx < boxX() + 16 && c.mx >= boxX() ? -1 : 1);
+            clickSound();
+            return true;
         }
     }
 

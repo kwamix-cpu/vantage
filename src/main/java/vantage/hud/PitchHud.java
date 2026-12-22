@@ -25,6 +25,13 @@ public final class PitchHud extends HudModule {
     final ChoiceOption labelStyle = own(new ChoiceOption("hud.pitch.label", "Label", "A word in front of the angle", 0, "None", "Pitch", "P / Y"));
     final BoolOption arrow = own(new BoolOption("hud.pitch.arrow", "Up / down arrow", "A small arrow that shows if you look up or down", false));
 
+    // 1.3.14
+    final vantage.config.IntOption levelAt = own(new vantage.config.IntOption("hud.pitch.levelAt", "Level at", "The angle that counts as level, if yours is not 0", 0, -450, 450, 5, v -> String.format("%.1f°", v / 10f)));
+    final vantage.config.BoolOption steep = own(new vantage.config.BoolOption("hud.pitch.steep", "Steep colour", "A second colour when you look far up or down", false));
+    final vantage.config.IntOption steepFrom = own(new vantage.config.IntOption("hud.pitch.steepFrom", "Steep from", "How far from level counts as steep", 30, 5, 85, 5, v -> v + "°"));
+    final vantage.config.ColorOption steepColor = own(new vantage.config.ColorOption("hud.pitch.steepColor", "Steep looks", "The colour while you look far up or down", 0xFFFF5A5F, false));
+    final vantage.config.BoolOption ladder = own(new vantage.config.BoolOption("hud.pitch.bar", "Level bar", "A small bar that shows how far off level you are", false));
+
     PitchHud() {
         super("pitch", "Aim HUD", "Your pitch (up/down aim angle) under the crosshair, green when level", false, 4, 0, 14, false, 0xFFFFFFFF);
     }
@@ -51,7 +58,7 @@ public final class PitchHud extends HudModule {
 
     @Override public int width(Font f) { return Theme.width(f, text(-88.888f, -179.999f)) + (background.on() ? 10 : 2); }
 
-    @Override public int height(Font f) { return background.on() ? 14 : 10; }
+    @Override public int height(Font f) { return (background.on() ? 14 : 10) + (ladder.on() ? 4 : 0); }
 
     @Override public boolean active() { return Minecraft.getInstance().player != null; }
 
@@ -61,7 +68,13 @@ public final class PitchHud extends HudModule {
         String s = text(pitch, yaw);
         int w = width(f), tw = Theme.width(f, s);
         panel(g, w, height(f), false);
-        int col = Math.abs(pitch) < nearZero.i() / 10f ? levelColor.argb() : highlight();
+        float off = pitch - levelAt.i() / 10f;
+        int col = Math.abs(off) < nearZero.i() / 10f ? levelColor.argb() : steep.on() && Math.abs(off) >= steepFrom.i() ? steepColor.argb() : highlight();
+        if (ladder.on()) {
+            int by = background.on() ? 13 : 10, mid = w / 2, len = Math.round(Math.min(1f, Math.abs(off) / 90f) * (w / 2f - 4));
+            g.fill(4, by, w - 4, by + 1, Theme.fade(labelCol(), 0.35f));
+            g.fill(off < 0 ? mid - len : mid, by - 1, off < 0 ? mid + 1 : mid + len + 1, by + 2, col);
+        }
         text(g, f, s, (w - tw) / 2, background.on() ? 3 : 1, col);
     }
 }

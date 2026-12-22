@@ -23,6 +23,9 @@ public final class ModulePage extends Page {
 
     @Override public String subtitle() { return m.description; }
 
+    /** The mod was locked off while its page was open, or something links to it. */
+    @Override public boolean gone() { return !m.listed(); }
+
     @Override public void build(MenuScreen s, Layout l) {
         // two columns: on/off and what it shows on the left, look and placement on the right
         Layout[] c = l.columns();

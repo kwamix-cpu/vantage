@@ -25,10 +25,17 @@ public final class PotionEffects extends HudModule {
     final vantage.config.IntOption warnAt = own(new vantage.config.IntOption("hud.effects.warnAt", "Warn from", "How long before the end an effect starts to blink", 10, 3, 60, 1, v -> v + " s"));
     final vantage.config.IntOption width = own(new vantage.config.IntOption("hud.effects.width", "Width", "How wide the panel is", 124, 80, 200, 4, v -> v + " px"));
 
+    // 1.3.14
+    final vantage.config.BoolOption dots = own(new vantage.config.BoolOption("hud.effects.dots", "Dots", "A dot in the effect's colour in front", true));
+    final vantage.config.ChoiceOption filter = own(new vantage.config.ChoiceOption("hud.effects.filter", "Which effects", "All of them, or only the good or bad ones", 0, "All", "Only good", "Only bad"));
+    final vantage.config.IntOption spacing = own(new vantage.config.IntOption("hud.effects.spacing", "Extra spacing", "Extra room between effects", 0, 0, 8, 1, v -> v + " px"));
+    final vantage.config.IntOption barH = own(new vantage.config.IntOption("hud.effects.barHeight", "Bar thickness", "How thick the time bars are", 2, 1, 4, 1, v -> v + " px"));
+    final vantage.config.ColorOption warnColor = own(new vantage.config.ColorOption("hud.effects.warnColor", "Ending colour", "The colour of the time when it is nearly over", Theme.BAD, false));
+
     static final int ROW = 16;
     private int W = 124;
 
-    private int row() { return bars.on() ? ROW : 11; }
+    private int row() { return (bars.on() ? ROW - 2 + barH.i() : 11) + spacing.i(); }
 
     private record Line(String name, String time, int color, float left, boolean ending, int ticks) {}
 
@@ -47,7 +54,7 @@ public final class PotionEffects extends HudModule {
 
     @Override public boolean active() {
         var pl = Minecraft.getInstance().player;
-        return pl != null && !pl.getActiveEffects().isEmpty();
+        return pl != null && !pl.getActiveEffects().isEmpty() && !lines(false).isEmpty();
     }
 
     private static final String[] ROMAN = {"", " II", " III", " IV", " V", " VI", " VII", " VIII", " IX", " X"};
@@ -66,6 +73,8 @@ public final class PotionEffects extends HudModule {
             String name = e.getEffect().value().getDisplayName().getString();
             int amp = e.getAmplifier();
             if (showLevel.on()) name += amp > 0 && amp < ROMAN.length ? ROMAN[amp] : amp > 0 ? " " + (amp + 1) : "";
+            boolean good = e.getEffect().value().isBeneficial();
+            if (filter.i() == 1 && !good || filter.i() == 2 && good) continue;
             boolean infinite = e.isInfiniteDuration();
             if (infinite && hideInfinite.on()) continue;
             int d = e.getDuration();
@@ -95,14 +104,15 @@ public final class PotionEffects extends HudModule {
         int y = 4;
         boolean on = (System.currentTimeMillis() / 400) % 2 == 0;
         for (Line l : ls) {
-            Theme.statusDot(g, 8, y + 4, Theme.mix(l.color(), 0xFFFFFFFF, 0.15f));
+            int left = dots.on() ? 15 : 6;
+            if (dots.on()) Theme.statusDot(g, 8, y + 4, Theme.mix(l.color(), 0xFFFFFFFF, 0.15f));
             int tw = showTime.on() ? Theme.width(f, l.time()) : 0;
-            text(g, f, Theme.fit(f, l.name(), W - 22 - tw - 4), 15, y, effectColours.on() ? Theme.mix(l.color(), 0xFFFFFFFF, 0.25f) : Theme.TEXT);
+            text(g, f, Theme.fit(f, l.name(), W - left - 7 - tw - 4), left, y, effectColours.on() ? Theme.mix(l.color(), 0xFFFFFFFF, 0.25f) : Theme.TEXT);
             boolean warnNow = blink.on() && l.ending();
-            if (showTime.on() && (!warnNow || on)) right(g, f, l.time(), W - 5, y, warnNow ? Theme.BAD : labelCol());
+            if (showTime.on() && (!warnNow || on)) right(g, f, l.time(), W - 5, y, warnNow ? warnColor.argb() : labelCol());
             if (bars.on()) {
-                Theme.pill(g, 15, y + 10, W - 20, 2, 0x30FFFFFF);
-                Theme.pill(g, 15, y + 10, Math.max(2, Math.round((W - 20) * l.left())), 2, l.color());
+                Theme.pill(g, left, y + 10, W - left - 5, barH.i(), 0x30FFFFFF);
+                Theme.pill(g, left, y + 10, Math.max(2, Math.round((W - left - 5) * l.left())), barH.i(), l.color());
             }
             y += row();
         }

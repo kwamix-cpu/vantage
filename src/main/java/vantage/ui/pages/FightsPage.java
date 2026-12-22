@@ -158,16 +158,14 @@ public final class FightsPage extends Page {
                 // compact column beside the list: one button each, always next to your fights
                 tools.card("Manage");
                 tools.add(new Widgets.Button("Share stats", Theme.Icon.PAGE, true, shareAll));
-                tools.add(new Widgets.Note(() -> "Copies a link with every fight shown here."));
                 tools.add(new Widgets.Button(() -> confirmClear ? "Sure? Click again" : "Delete all", Theme.Icon.TRASH, false,
                         () -> true, deleteAll));
-                tools.add(new Widgets.Note(() -> "Right-click a fight to delete just that one."));
                 tools.end();
             } else {
                 tools.card("Manage");
-                tools.add(new Widgets.ActionRow("Delete every fight", "Removes all saved fights and their replays. Opponents are kept.",
+                tools.add(new Widgets.ActionRow("Delete every fight", "",
                         confirmClear ? "Sure?" : "Delete", false, deleteAll));
-                tools.add(new Widgets.ActionRow("Share all stats", "Copies a link to your stats page with every fight shown here",
+                tools.add(new Widgets.ActionRow("Share all stats", "",
                         "Copy link", false, shareAll));
                 tools.end();
             }
@@ -177,7 +175,7 @@ public final class FightsPage extends Page {
 
     /** Wide page: share and delete side by side above the list. */
     private static void manageWide(MenuScreen s, Layout l) {
-        l.card("Manage", "right-click a fight to delete just that one");
+        l.card("Manage", null);
         l.row(new Widgets.Button("Share stats", Theme.Icon.PAGE, true, () -> {
                     if (vantage.share.ShareLinks.share(vantage.share.ShareLinks.stats(filter == 3), "Stats")) s.toast("Stats link copied.");
                 }),
@@ -268,7 +266,7 @@ public final class FightsPage extends Page {
 
         @Override public String tooltip(Ctx c) {
             int n = g.skills().length;
-            if (n == 0 || c.my < y + HEAD) return "This fight graded on its own, F to S (" + Profile.letterTable() + ")";
+            if (n == 0 || c.my < y + HEAD) return null;
             int rows = (n + cols - 1) / cols, cw = (w - 16) / cols;
             int cc = (c.mx - x - 8) / Math.max(1, cw), rr = (c.my - y - HEAD - 2) / ROW, i = cc * rows + rr;
             if (cc < 0 || cc >= cols || rr < 0 || rr >= rows || i < 0 || i >= n) return null;
@@ -342,7 +340,6 @@ public final class FightsPage extends Page {
             return true;
         }
 
-        @Override public String tooltip(Ctx c) { return open ? "Click to close" : "Click to see every fight against " + g.name(); }
     }
 
     /** The gamemode the fight was tagged with, or null for older fights. */
@@ -455,13 +452,13 @@ public final class FightsPage extends Page {
 
         @Override public String tooltip(Ctx c) {
             int by = y + 9, BW = bw();
-            if (Theme.inside(c.mx, c.my, x + 6, y + 5, 40, 12)) return "Click to correct the result (ended, win, loss)";
+            if (Theme.inside(c.mx, c.my, x + 6, y + 5, 40, 12)) return "Change the result";
             if (Theme.inside(c.mx, c.my, bx(0), by, BW, 16))
-                return f.has3d() ? "Watch the replay: the fight in 3D with your stats and the coach's insights" : "This fight was recorded before 3D replays existed";
-            if (Theme.inside(c.mx, c.my, bx(1), by, BW, 16)) return "Copy a link to this fight's stats page to send to friends";
+                return f.has3d() ? "Watch replay" : "No replay";
+            if (Theme.inside(c.mx, c.my, bx(1), by, BW, 16)) return "Copy link";
             if (Theme.inside(c.mx, c.my, x + 6, y + 19, 40, 11)) {
                 String line = Profile.fightGradeLine(f, 4);
-                return (line.isEmpty() ? "Too short to grade" : line) + "\nClick the fight to see every stat's grade";
+                return line.isEmpty() ? "Too short to grade" : line;
             }
             if (note(f) != null && c.my >= y + 30) {
                 String t = "";

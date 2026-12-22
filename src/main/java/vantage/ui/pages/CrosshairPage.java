@@ -41,7 +41,7 @@ public final class CrosshairPage extends Page {
             shape = cols[1];
         }
 
-        draw.card("Draw your own", "right-click erases");
+        draw.card("Draw your own", null);
         draw.add(new DrawGrid());
         draw.row(new Widgets.Button("Use drawing", Theme.Icon.BRUSH, true, () -> {
                     Prefs.Crosshair.SHAPE.set(CUSTOM);
@@ -63,7 +63,7 @@ public final class CrosshairPage extends Page {
         // three columns: the outline sits under the drawing; two: at the end of the shape column
         if (three) outline(draw);
 
-        look.card("Colours", "click to pick any colour");
+        look.card("Colours", null);
         look.add(Widgets.compact(Prefs.Crosshair.OPACITY));
         look.add(Widgets.compact(Prefs.Crosshair.DEFAULT_COLOR));
         if (vantage.ui.Cosmetics.anyCrosshair()) look.add(Widgets.compact(Prefs.Crosshair.EXCLUSIVE_COLOR));
@@ -90,7 +90,7 @@ public final class CrosshairPage extends Page {
         shape.add(Widgets.compact(Prefs.Crosshair.SCALE_WITH_GUI));
         shape.end();
 
-        shape.card("Arms", "Cross, T, Circle + cross");
+        shape.card("Arms", null);
         shape.row(new ArmToggle("Top", Prefs.Crosshair.ARM_TOP), new ArmToggle("Bottom", Prefs.Crosshair.ARM_BOTTOM),
                 new ArmToggle("Left", Prefs.Crosshair.ARM_LEFT), new ArmToggle("Right", Prefs.Crosshair.ARM_RIGHT));
         shape.end();
@@ -118,12 +118,11 @@ public final class CrosshairPage extends Page {
 
     /** Hit tiers, side by side when there's room. Lived on the Combat page before 1.3.2-beta.21. */
     static void hitTiers(Layout l) {
-        l.card("Hit colours and sounds", "click a colour or sound to change it");
+        l.card("Hit colours and sounds", null);
         l.add(Widgets.compact(Prefs.Combat.HIT_SOUNDS));
         java.util.List<Widget> rows = new java.util.ArrayList<>();
         for (vantage.combat.HitQuality q : vantage.combat.HitQuality.values()) rows.add(new CombatPage.TierRow(q));
         l.grid(l.width() >= 600 ? 2 : 1, rows);
-        l.add(new Widgets.Note(() -> "Used by the crosshair's hit flash (Flash colour: Hit tier), the Hit indicator HUD and hit sounds."));
         l.end();
     }
 
@@ -160,7 +159,7 @@ public final class CrosshairPage extends Page {
             return true;
         }
 
-        @Override public String tooltip(Ctx c) { return label + " arm: " + (o.on() ? "on" : "off") + ". Click to switch."; }
+        @Override public String tooltip(Ctx c) { return label + " arm: " + (o.on() ? "on" : "off"); }
     }
 
     /** Index of the Custom shape in the Shape setting. */
@@ -256,7 +255,7 @@ public final class CrosshairPage extends Page {
         }
 
         @Override public String tooltip(Ctx c) {
-            return at(c) != null ? "Left-click paints (or erases a filled square), right-click erases. Drag for more." : null;
+            return null;
         }
     }
 
@@ -331,9 +330,7 @@ public final class CrosshairPage extends Page {
         }
 
         @Override public String tooltip(Ctx c) {
-            int i = Math.min(3, (c.mx - x) / Math.max(1, w / 4));
-            if (i == 0) return "The colour when nothing else applies";
-            return option(i).on() ? "On: click to turn this colour off" : "Off: click to turn this colour on";
+            return null;
         }
     }
 }

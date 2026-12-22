@@ -1,0 +1,62 @@
+// Builds Animatium 4.4.1 for one Minecraft version from what prepare.py made.
+// -Pvantage=<Vantage repo> gives the versions, -Pmc=<version>, -Psrc=<output of prepare.py>.
+buildscript {
+    def vp = new Properties()
+    file("${project.property('vantage')}/versions/${project.property('mc')}/gradle.properties").withInputStream { vp.load(it) }
+    repositories {
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath "net.fabricmc:fabric-loom:${vp.getProperty('loom_version').trim()}"
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.10'
+    }
+}
+def mc = project.property('mc')
+def vantage = project.property('vantage')
+def src = project.property('src')
+def vp = new Properties()
+file("${vantage}/versions/${mc}/gradle.properties").withInputStream { vp.load(it) }
+def obf = vp.obfuscated.trim() == 'true'
+def javaVersion = vp.java_version.trim()
+apply plugin: obf ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+apply plugin: 'org.jetbrains.kotlin.jvm'
+
+group = 'org.visuals.legacy'
+version = "4.4.1+${mc}-fabric"
+base { archivesName = 'animatium' }
+sourceSets.main.java.srcDirs = ["${src}/java", "${src}/stubs"]
+sourceSets.main.kotlin.srcDirs = ["${src}/kotlin", "${src}/java", "${src}/stubs"]
+sourceSets.main.resources.srcDirs = ["${src}/resources"]
+loom { accessWidenerPath = file("${src}/resources/animatium.accesswidener") }
+repositories {
+    maven {
+        name = 'Bundled'
+        url = file("${vantage}/third_party/animatium/tools/libs")
+        metadataSources { artifact() }
+        content { includeGroup('com.moulberry'); includeGroup('com.github.bawnorton.mixinsquared') }
+    }
+}
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    if (obf) mappings loom.officialMojangMappings()
+    def impl = obf ? 'modImplementation' : 'implementation'
+    add(impl, "net.fabricmc:fabric-loader:${vp.loader_version.trim()}")
+    add(impl, "net.fabricmc.fabric-api:fabric-api:${vp.fabric_version.trim()}")
+    for (lib in ['com.moulberry:mixinconstraints:1.1.0', 'com.github.bawnorton.mixinsquared:mixinsquared-fabric:0.2.0']) {
+        implementation lib
+        include lib
+    }
+    // Vantage's own build puts this one in its jar, next to Animatium
+    implementation 'net.fabricmc:fabric-language-kotlin:1.13.13+kotlin.2.4.10'
+    annotationProcessor 'com.github.bawnorton.mixinsquared:mixinsquared-fabric:0.2.0'
+    compileOnly 'org.jspecify:jspecify:1.0.1'
+    compileOnly 'org.jetbrains:annotations:26.1.0'
+}
+kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(javaVersion) } }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release.set(javaVersion as int); options.compilerArgs << '-g' }
+jar {
+    exclude('com/terraformersmc/**')
+    from("${vantage}/third_party/animatium/LICENSE") { rename { 'LICENSE_animatium' } }
+}

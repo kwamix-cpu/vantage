@@ -19,6 +19,14 @@ public final class AimAngle extends HudModule {
     final IntOption hideAfter = own(new IntOption("hud.aimangle.hide", "Hide after", "Time with no one to aim at before it hides (0: always shown)",
             3, 0, 60, 1, v -> v == 0 ? "Never" : v + " s"));
 
+    // 1.3.14
+    final vantage.config.BoolOption angle = own(new vantage.config.BoolOption("hud.aimangle.angle", "Angle", "The angle in degrees, and if it is a corner", true));
+    final vantage.config.BoolOption aimLine = own(new vantage.config.BoolOption("hud.aimangle.line", "Aim line", "The line from you to where you aim", true));
+    final vantage.config.IntOption cornerFrom = own(new vantage.config.IntOption("hud.aimangle.corner", "Corner from", "The angle that counts as facing a corner", 30, 15, 44, 1, v -> v + "°"));
+    final vantage.config.ColorOption cornerColor = own(new vantage.config.ColorOption("hud.aimangle.cornerColor", "Corner colour", "When you face a corner", Theme.GOOD, false));
+    final vantage.config.ColorOption onColor = own(new vantage.config.ColorOption("hud.aimangle.onColor", "On target colour", "Your crosshair is on their box", Theme.GOOD, false));
+    final vantage.config.ColorOption offColor = own(new vantage.config.ColorOption("hud.aimangle.offColor", "Off target colour", "Your crosshair is off their box", Theme.WARN, false));
+
     private static final int W = 112, VIEW = 44;
     private long lastSeen;
 
@@ -31,7 +39,7 @@ public final class AimAngle extends HudModule {
     @Override public int width(Font f) { return W; }
 
     @Override public int height(Font f) {
-        int lines = 1 + (offsets.on() ? 2 : 0);
+        int lines = Math.max(1, (angle.on() ? 1 : 0) + (offsets.on() ? 2 : 0));
         return Math.max(topDown.on() ? VIEW + 8 : 0, 6 + lines * 11 + 2);
     }
 
@@ -58,12 +66,14 @@ public final class AimAngle extends HudModule {
             return;
         }
         int y = 5;
-        String view = Math.round(a.viewAngle()) + "° " + (a.viewAngle() >= 30 ? "corner" : a.viewAngle() <= 12 ? "flat" : "angled");
-        text(g, f, Theme.fit(f, view, W - tx - 4), tx, y, a.viewAngle() >= 30 ? Theme.GOOD : highlight());
-        y += 11;
+        String view = Math.round(a.viewAngle()) + "° " + (a.viewAngle() >= cornerFrom.i() ? "corner" : a.viewAngle() <= 12 ? "flat" : "angled");
+        if (angle.on() || !offsets.on()) {
+            text(g, f, Theme.fit(f, view, W - tx - 4), tx, y, a.viewAngle() >= cornerFrom.i() ? cornerColor.argb() : highlight());
+            y += 11;
+        }
         if (offsets.on()) {
             boolean inside = Math.abs(a.u()) <= 1 && a.v() >= 0 && a.v() <= 1;
-            int col = inside ? Theme.GOOD : Theme.WARN;
+            int col = inside ? onColor.argb() : offColor.argb();
             text(g, f, yawFmt.of("%s %.1f°", a.yawOff() >= 0 ? "R" : "L", Math.abs(a.yawOff())), tx, y, col);
             y += 11;
             text(g, f, pitchFmt.of("%s %.1f°", a.pitchOff() >= 0 ? "Low" : "High", Math.abs(a.pitchOff())), tx, y, col);
@@ -93,12 +103,12 @@ public final class AimAngle extends HudModule {
             pt[i][0] = cx + (int) Math.round(rx);
             pt[i][1] = cy + (int) Math.round(ry);
         }
-        int boxCol = a == null ? Theme.OFF : a.viewAngle() >= 30 ? Theme.GOOD : highlight();
+        int boxCol = a == null ? Theme.OFF : a.viewAngle() >= cornerFrom.i() ? cornerColor.argb() : highlight();
         for (int i = 0; i < 4; i++) line(g, pt[i][0], pt[i][1], pt[(i + 1) % 4][0], pt[(i + 1) % 4][1], boxCol);
         // you, at the bottom, and your aim line toward the box
         int yx = cx, yy = y0 + VIEW - 4;
         g.fill(yx - 1, yy - 1, yx + 2, yy + 2, 0xFFFFFFFF);
-        if (a != null) {
+        if (a != null && aimLine.on()) {
             double off = Math.toRadians(Math.max(-40, Math.min(40, a.yawOff())));
             int ex = yx + (int) Math.round(Math.sin(off) * (VIEW - 6)), ey = yy - (int) Math.round(Math.cos(off) * (VIEW - 6));
             line(g, yx, yy, ex, ey, Theme.fade(0xFFFFFFFF, 0.6f));

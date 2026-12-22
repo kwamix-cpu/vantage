@@ -23,6 +23,11 @@ public final class FpsPing extends HudModule {
     final BoolOption lows = own(new BoolOption("hud.fps.lows", "Lowest FPS", "Also show the lowest FPS of the last few seconds, to spot stutters", false));
     final IntOption refresh = own(new IntOption("hud.fps.refresh", "Update every", "How often the number changes", 250, 50, 1000, 50, v -> v + " ms"));
 
+    // 1.3.14
+    final vantage.config.BoolOption average = own(new vantage.config.BoolOption("hud.fps.average", "Average FPS", "Also show the average of the last few seconds", false));
+    final vantage.config.IntOption onlyLow = own(new vantage.config.IntOption("hud.fps.onlyLow", "Only show below", "Hide it while your FPS is above this", 0, 0, 500, 10, v -> v == 0 ? "Always show" : v + " FPS"));
+    final vantage.config.ChoiceOption word = own(new vantage.config.ChoiceOption("hud.fps.word", "Label text", "How FPS is written", 0, "FPS", "fps", "Frames"));
+
     FpsPing() {
         super("fps", "FPS", "Frames per second, coloured by how smooth the game runs", false, 0, 6, 158, true, 0);
     }
@@ -55,9 +60,9 @@ public final class FpsPing extends HudModule {
 
     private String main(int fps) {
         return switch (format.i()) {
-            case 1 -> fps + " FPS";
+            case 1 -> fps + " " + word.text();
             case 2 -> String.valueOf(fps);
-            default -> "FPS " + fps;
+            default -> word.text() + " " + fps;
         };
     }
 
@@ -65,6 +70,11 @@ public final class FpsPing extends HudModule {
         StringBuilder sb = new StringBuilder();
         if (frameTime.on()) sb.append(" \u00b7 ").append(String.format("%.1f ms", 1000.0 / Math.max(1, fps)));
         if (lows.on()) sb.append(" \u00b7 low ").append(lo);
+        if (average.on()) {
+            long sum = 0;
+            for (int i = 0; i < recentN; i++) sum += recent[i];
+            sb.append(" \u00b7 avg ").append(recentN == 0 ? fps : sum / recentN);
+        }
         return sb.toString();
     }
 
@@ -72,7 +82,7 @@ public final class FpsPing extends HudModule {
 
     @Override public int height(Font f) { return 14; }
 
-    @Override public boolean active() { return true; }
+    @Override public boolean active() { return onlyLow.i() == 0 || Mc.fps() < onlyLow.i(); }
 
     int colourFor(int fps) {
         if (!colourBy.on()) return highlight();

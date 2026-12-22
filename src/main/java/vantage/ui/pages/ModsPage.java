@@ -6,6 +6,7 @@ import vantage.config.Option;
 import vantage.config.Prefs;
 import vantage.hud.Hud;
 import vantage.hud.HudModule;
+import vantage.remote.Locks;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
 import vantage.ui.Page;
@@ -69,18 +70,17 @@ public final class ModsPage extends Page {
                 NametagsPage::new));
         m.add(game("Performance", "FPS boost and the Optimizer, in Settings", Theme.Icon.BOLT, null,
                 () -> Pages.SETTINGS.at(SettingsPage.PERFORMANCE)));
+        m.add(game("Animatium", "1.7 and 1.8 animations", Theme.Icon.RESET, null, AnimatiumPage::new));
         m.add(game("Time & Weather", "The time and weather only you see", Theme.Icon.SUN, Prefs.Tweaks.TIME,
-                () -> new OptionsPage("Time & Weather", Theme.Icon.SUN, "only you see it", Prefs.Tweaks.TIME, Prefs.Tweaks.TIME_OF_DAY,
+                () -> new OptionsPage("Time & Weather", Theme.Icon.SUN, null, Prefs.Tweaks.TIME, Prefs.Tweaks.TIME_OF_DAY,
                         Prefs.Tweaks.REAL_TIME, Prefs.Tweaks.TIME_SPEED, Prefs.Tweaks.WEATHER, Prefs.Tweaks.WEATHER_STRENGTH)));
         m.add(game("Hitboxes", "Colours for F3 + B hitboxes", Theme.Icon.HUD, Prefs.Tweaks.HITBOX,
-                () -> new OptionsPage("Hitboxes", Theme.Icon.HUD, "turn them on with F3 + B", Prefs.Tweaks.HITBOX, Prefs.Tweaks.HITBOX_COLOR,
+                () -> new OptionsPage("Hitboxes", Theme.Icon.HUD, null, Prefs.Tweaks.HITBOX, Prefs.Tweaks.HITBOX_COLOR,
                         Prefs.Tweaks.HITBOX_TARGET, Prefs.Tweaks.HITBOX_HURT_ON, Prefs.Tweaks.HITBOX_HURT, Prefs.Tweaks.HITBOX_EYES, Prefs.Tweaks.HITBOX_PLAYERS_ONLY)));
         m.add(game("Chat", "Stack repeated messages, timestamps", Theme.Icon.LIST, Prefs.Tweaks.STACK_CHAT,
                 () -> new OptionsPage("Chat", Theme.Icon.LIST, null, Prefs.Tweaks.STACK_CHAT, Prefs.Tweaks.STACK_STYLE, Prefs.Tweaks.STACK_COLOR,
                         Prefs.Tweaks.CHAT_TIMESTAMPS, Prefs.Tweaks.CHAT_TIME_FORMAT, Prefs.Tweaks.CHAT_TIME_COLOR)));
         // 1.3.13: Instant sounds left the HUD page; it's still under Settings > Performance
-        m.add(game("Scoreboard", "Hide the numbers, or the whole sidebar", Theme.Icon.LIST, Prefs.Tweaks.HIDE_SCORES,
-                () -> new OptionsPage("Scoreboard", Theme.Icon.LIST, null, Prefs.Tweaks.HIDE_SCORES, Prefs.Tweaks.HIDE_SCOREBOARD, Prefs.Tweaks.HIDE_SCOREBOARD_FIGHT)));
         m.add(game("Damage tint", "The flash when something takes damage", Theme.Icon.POTION, Prefs.Tweaks.TINT,
                 () -> new OptionsPage("Damage tint", Theme.Icon.POTION, null, Prefs.Tweaks.TINT, Prefs.Tweaks.TINT_COLOR, Prefs.Tweaks.TINT_OPACITY,
                         Prefs.Tweaks.TINT_RAINBOW, Prefs.Tweaks.TINT_RAINBOW_SPEED)));
@@ -104,8 +104,14 @@ public final class ModsPage extends Page {
         return n;
     }
 
-    /** Custom text slots the owner hasn't written aren't counted or shown. */
-    static boolean listed(Mod m) { return m.module == null || m.module.listed(); }
+    /** Custom text slots the owner hasn't written, and mods locked off for you, aren't counted or shown. */
+    static boolean listed(Mod m) {
+        if (Locks.gone(Locks.MOD + m.name)) return false;
+        return m.module != null ? m.module.listed() : !Locks.gone(m.on);
+    }
+
+    /** Locked off for players; you see it because you're staff. */
+    static boolean marked(Mod m) { return m.on != null && Locks.marked(m.on.id) || Locks.marked(Locks.MOD + m.name); }
 
     public static int total() {
         int n = 0;
@@ -149,7 +155,7 @@ public final class ModsPage extends Page {
     @Override public void build(MenuScreen s, Layout l) {
         List<Widget> cards = new ArrayList<>();
         for (Mod m : vantage.ui.MenuEdits.sort("hud", mods(), x -> x.name))
-            if (shows(m) && !vantage.ui.MenuEdits.gone("hud:" + m.name) && (m.module == null || m.module.listed())) cards.add(new Card(m, s));
+            if (shows(m) && !vantage.ui.MenuEdits.gone("hud:" + m.name) && listed(m)) cards.add(new Card(m, s));
         if (selected == null && !mods().isEmpty()) selected = mods().get(0);
         if (cards.isEmpty()) {
             l.add(new Widgets.Note(() -> "Nothing is on yet."));
@@ -202,8 +208,8 @@ public final class ModsPage extends Page {
             Font f = c.font;
             int mw, mh;
             try {
-                mw = Math.max(1, m.width(f));
-                mh = Math.max(1, m.height(f));
+                mw = Math.max(1, m.outerWidth(f));
+                mh = Math.max(1, m.outerHeight(f));
             } catch (RuntimeException e) {
                 return;
             }
@@ -214,7 +220,7 @@ public final class ModsPage extends Page {
             c.g.scale(sc, sc);
             vantage.ui.MenuEdits.hud(true);
             try {
-                m.draw(c.g, f, true);
+                m.paint(c.g, f, true);
             } catch (RuntimeException e) {
                 // a module that needs the game world for its preview: just leave it empty
             } finally {
@@ -245,7 +251,7 @@ public final class ModsPage extends Page {
 
         int switchX() { return x + w - 12 - 24; }
 
-        boolean overSwitch(Ctx c) { return Theme.inside(c.mx, c.my, switchX() - 4, y + 6, 32, 20); }
+        boolean overSwitch(Ctx c) { return Theme.inside(c.mx, c.my, switchX() - 4, optY() - 3, 32, 20); }
 
         int optX() { return x + 10; }
 
@@ -259,17 +265,18 @@ public final class ModsPage extends Page {
             ANIM.put(m, anim);
             Theme.frame(c.g, x, y, w, h, hot ? Theme.ROW_HOVER : Theme.ROW, hot ? Theme.BORDER_HOT : Theme.BORDER);
 
-            // icon in a tinted square, the name, the switch; Options under them
+            // icon in a tinted square, the name; Options and the switch under them
             Theme.box(c.g, x + 10, y + 9, 18, 18, on ? Theme.alpha(Theme.accent(), 0x38) : 0x24FFFFFF);
             Theme.icon(c.g, m.icon, x + 15, y + 14, on ? Theme.accentSoft() : Theme.DIM);
             vantage.ui.MenuEdits.key("hud:" + m.name);
-            Theme.text(c.g, c.font, Theme.fit(c.font, m.shownName(), (m.on != null ? switchX() - 8 : x + w - 10) - (x + 36)), x + 36, y + 14, on ? Theme.TEXT : Theme.LABEL);
-            if (m.on != null) Widgets.switchKnob(c.g, switchX(), y + 12, anim, true);
+            Theme.text(c.g, c.font, Theme.fit(c.font, m.shownName(), x + w - 10 - (x + 36)), x + 36, y + 14, on ? Theme.TEXT : Theme.LABEL);
+            if (m.on != null) Widgets.switchKnob(c.g, switchX(), optY() + 1, anim, true);
             boolean oh = overOptions(c);
             Theme.frame(c.g, optX(), optY(), 58, 14, oh ? Theme.ROW_HOVER : Theme.CONTROL, oh ? Theme.BORDER_HOT : Theme.BORDER);
             Theme.icon(c.g, Theme.Icon.GEAR, optX() + 5, optY() + 3, oh ? Theme.accentSoft() : Theme.LABEL);
             vantage.ui.MenuEdits.key(null);
             Theme.small(c.g, c.font, "Options", optX() + 17, optY() + 4, Theme.TEXT);
+            if (marked(m)) Theme.small(c.g, c.font, "LOCKED", optX() + 63, optY() + 4, Theme.WARN);
             if (vantage.ui.MenuEdits.hidden("hud:" + m.name)) {
                 Theme.box(c.g, x, y, w, h, 0xA0000000);
                 Theme.small(c.g, c.font, "HIDDEN", x + w - 34, y + h - 12, Theme.WARN);
@@ -285,8 +292,7 @@ public final class ModsPage extends Page {
         }
 
         @Override public String tooltip(Ctx c) {
-            if (m.on != null && overSwitch(c)) return (m.on.on() ? "Click to turn off " : "Click to turn on ") + m.shownName().toLowerCase();
-            return m.shownDesc();
+            return null;
         }
     }
 }

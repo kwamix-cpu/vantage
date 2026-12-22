@@ -52,6 +52,8 @@ public class MenuScreen extends VScreen {
     private long lastNanos = System.nanoTime();
     private boolean rebuildRequested;
     private int builtFightsRev = Integer.MIN_VALUE;
+    /** The Open Vantage key has been let go since the menu opened: pressing it again closes the menu. */
+    private boolean armed;
     private String toast;
     private long toastAt;
 
@@ -81,7 +83,7 @@ public class MenuScreen extends VScreen {
         super(Component.literal("Vantage"));
         opens++;
         // opening the menu starts on the Mods page; only a page asked for opens elsewhere
-        root = open != null ? open : pages.get(0);
+        root = open != null && !open.gone() ? open : pages.get(0);
         if (!pages.contains(root)) {
             stack.push(root);
             root = pages.get(0);
@@ -103,12 +105,14 @@ public class MenuScreen extends VScreen {
         return out.isEmpty() ? all : out;
     }
 
-    private int builtEdits = Integer.MIN_VALUE;
+    private int builtEdits = Integer.MIN_VALUE, builtLocks = vantage.remote.Locks.revision();
 
     /** The owner changed the menu (or a new one came in): new sidebar, page built again. */
     private void editsChanged() {
         builtEdits = MenuEdits.revision();
+        builtLocks = vantage.remote.Locks.revision();
         pages = sidebarPages();
+        stack.removeIf(Page::gone);
         if (!pages.contains(root)) root = pages.get(0);
         rebuildRequested = true;
     }
@@ -127,6 +131,7 @@ public class MenuScreen extends VScreen {
     // ------------------------------------------------------------------ navigation
 
     public void open(Page p) {
+        if (p.gone()) { toast("The Vantage team locked " + p.title() + " for now."); return; }
         query = "";
         if (pages.contains(p)) {
             root = p;
@@ -302,7 +307,7 @@ public class MenuScreen extends VScreen {
         ctx.font = font;
         ctx.mx = mx;
         ctx.my = my;
-        ctx.dt = dt;
+        ctx.dt = dt * Prefs.Appearance.ANIM_SPEED.i() / 100f;
         ctx.screen = this;
     }
 
@@ -311,6 +316,7 @@ public class MenuScreen extends VScreen {
         long now = System.nanoTime();
         float dt = Math.min(0.1f, (now - lastNanos) / 1e9f);
         lastNanos = now;
+        if (!armed && !vantage.Vantage.openKeyHeld()) armed = true;
         drawVanilla(g, mx, my, delta);
         MenuEdits.scope(true);
         try {
@@ -323,7 +329,7 @@ public class MenuScreen extends VScreen {
 
     private void drawEdited(Gfx g, int mx, int my, float dt) {
         MenuEdits.frame(mx, my);
-        if (builtEdits != MenuEdits.revision()) editsChanged();
+        if (builtEdits != MenuEdits.revision() || builtLocks != vantage.remote.Locks.revision()) editsChanged();
         if (!MenuEdits.editing() && drag != 0) drag = 0;
         if (Math.abs(menuScale() - k) > 0.001f) { popover = null; layout(); }
         if (current().showsFights() && builtFightsRev != vantage.data.Store.fightsRevision() && popover == null) rebuildRequested = true;
@@ -346,7 +352,7 @@ public class MenuScreen extends VScreen {
 
     /** The glass of the window: dark navy, see-through by the menu opacity, never below 70%. */
     private static int windowFill() {
-        return Theme.alpha(0x0C1219, Math.round(255 * Math.max(0.72f, Math.min(0.95f, Prefs.Appearance.OPACITY.i() / 100f))));
+        return Theme.alpha(Prefs.Appearance.GLASS.get(), Math.round(255 * Math.max(0.72f, Math.min(0.95f, Prefs.Appearance.OPACITY.i() / 100f))));
     }
 
     private static final int PANEL_BORDER = 0x339FB8D0;
@@ -422,7 +428,7 @@ public class MenuScreen extends VScreen {
         }
 
         // toast at the bottom of the page
-        if (toast != null && System.currentTimeMillis() - toastAt < 5000) {
+        if (toast != null && System.currentTimeMillis() - toastAt < Prefs.Appearance.TOAST_SECONDS.i() * 1000L) {
             String t = Theme.fit(font, toast, cw - 20);
             int tw = Theme.width(font, t) + 16, tx = cx + (cw - tw) / 2, ty = wy + wh - 26;
             Theme.frame(g, tx, ty, tw, 16, Theme.POPUP, Theme.alpha(Theme.WARN, 0x80));
@@ -462,7 +468,7 @@ public class MenuScreen extends VScreen {
         Theme.icon(g, Theme.Icon.PEOPLE, x + 5, py + 4, Theme.accentSoft());
         Theme.text(g, font, Theme.fit(font, vantage.config.Profiles.active(), pw - 30), x + 16, py + 4, Theme.TEXT);
         chevron(g, x + pw - 11, py + 7, profileOpen, Theme.LABEL);
-        String tip = Theme.inside(mx, my, x, py, pw, 16) ? "Your profile: its own settings and HUD layout. Click to switch" : null;
+        String tip = null;
         g.fill(wx + 8, py + 23, wx + SIDE_W - 8, py + 24, Theme.LINE);
 
         // every page, in its group
@@ -493,7 +499,9 @@ public class MenuScreen extends VScreen {
                 Theme.box(g, wx + 6, ny, SIDE_W - 12, NAV_H, 0x90000000);
                 Theme.small(g, font, "HIDDEN", wx + SIDE_W - 44, ny + 7, Theme.WARN);
             }
-            String b = p.badge();
+            boolean locked = vantage.remote.Locks.marked("page:" + p.title());
+            if (locked) Theme.small(g, font, "LOCKED", wx + SIDE_W - 44, ny + 7, Theme.WARN);
+            String b = locked ? null : p.badge();
             if (b != null) {
                 int bw = Theme.width(font, b) + 8;
                 Theme.pill(g, wx + SIDE_W - 10 - bw, ny + 3, bw, 12, sel ? Theme.alpha(Theme.accent(), 0x55) : 0x30FFFFFF);
@@ -506,7 +514,6 @@ public class MenuScreen extends VScreen {
         int fy = footY(), bw = SIDE_W - 20;
         Widgets.button(g, font, x, fy, bw, 18, "Edit layout", Theme.Icon.MOVE, true, Theme.inside(mx, my, x, fy, bw, 18), true);
         Widgets.button(g, font, x, fy + 22, bw, 18, "Reset layout", Theme.Icon.RESET, false, Theme.inside(mx, my, x, fy + 22, bw, 18), true);
-        if (Theme.inside(mx, my, x, fy + 22, bw, 18)) tip = "Put every HUD element back in its starting place";
         chromeTip = tip;
     }
 
@@ -1188,6 +1195,7 @@ public class MenuScreen extends VScreen {
             if (!query.isBlank()) { query = ""; scroll = scrollTarget = 0; rebuild(); return true; }
             if (!stack.isEmpty()) { back(); return true; }
         }
+        if (armed && Widgets.TextBox.focused == null && vantage.Vantage.isOpenKey(key)) { onClose(); return true; }
         return false;
     }
 

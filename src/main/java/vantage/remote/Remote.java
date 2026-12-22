@@ -226,15 +226,20 @@ public final class Remote {
 
         /** Whether it reaches this client right now. */
         public boolean applies() {
-            if (until > 0 && System.currentTimeMillis() > until) return false;
-            if (!mc.isEmpty() && !mc.contains(Updater.mcBuild())) return false;
-            if (below != null && !Updater.newer(below, Vantage.VERSION)) return false;
+            if (!live()) return false;
             // the whitelist: players named here are left out of the lock (a feature only they keep)
             if (allow != null && !allow.isEmpty()) {
                 String me = Minecraft.getInstance().getUser().getName();
                 for (String n : allow) if (n.equalsIgnoreCase(me)) return false;
             }
             return !playersOnly || !vantage.badge.Roles.isStaff(vantage.badge.Roles.mine());
+        }
+
+        /** Whether it's on at all right now for this version, whoever it's for. */
+        public boolean live() {
+            if (until > 0 && System.currentTimeMillis() > until) return false;
+            if (!mc.isEmpty() && !mc.contains(Updater.mcBuild())) return false;
+            return below == null || Updater.newer(below, Vantage.VERSION);
         }
 
         public static Lock parse(JsonElement e) {
@@ -273,6 +278,7 @@ public final class Remote {
             else o.lock(l.value(), l.soft(), l.note());
             if (was != o.locked()) Settings.markDirty();
         }
+        Locks.use(locks);
     }
 
     /** The announcement's text, or null for none. */

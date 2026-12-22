@@ -37,6 +37,13 @@ public final class CoachPanel extends HudModule {
     final BoolOption timer = own(new BoolOption("hud.coach.timer", "Time left", "A thin line under each tip that shrinks as it runs out", false));
     final BoolOption newestBold = own(new BoolOption("hud.coach.newest", "Dim older tips", "Older tips are drawn dimmer than the newest", true));
     // which kinds of tip reach the panel
+    // 1.3.14
+    final vantage.config.BoolOption gamemode = own(new vantage.config.BoolOption("hud.coach.gamemode", "Gamemode", "The gamemode on the right of the header", true));
+    final vantage.config.BoolOption headerLine = own(new vantage.config.BoolOption("hud.coach.headerLine", "Header line", "The line under the header", true));
+    final vantage.config.ChoiceOption bullet = own(new vantage.config.ChoiceOption("hud.coach.bullet", "In front of tips", "A mark before each tip", 0, "Nothing", ">", "-", "•"));
+    final vantage.config.IntOption dimBy = own(new vantage.config.IntOption("hud.coach.dimBy", "Older tips fade", "How much dimmer older tips are", 30, 10, 80, 5, v -> v + "%"));
+    final vantage.config.BoolOption idleText = own(new vantage.config.BoolOption("hud.coach.idleText", "Watching text", "What it writes while there is no tip", true));
+
     final BoolOption kUrgent = own(new BoolOption("hud.coach.k.urgent", "Urgent warnings", "Comboed, crit out, low and behind", true));
     final BoolOption kDistance = own(new BoolOption("hud.coach.k.zone", "Distance", "What to do at the distance you're at", true));
     final BoolOption kMomentum = own(new BoolOption("hud.coach.k.momentum", "Momentum and timing", "Who hit last, hit select, deflect, autopilot", true));
@@ -110,12 +117,13 @@ public final class CoachPanel extends HudModule {
             float a = p || !fadeOut.on() ? 1 : pr.alpha(now);
             if (!p && pr.alpha(now) <= 0.02f) continue;
             float life = p ? 0.6f : Math.max(0, 1 - (now - pr.at()) / (float) Math.max(1, pr.lifeMs()));
-            if (newestBold.on() && shown > 0) a *= 0.7f;
+            if (newestBold.on() && shown > 0) a *= 1f - dimBy.i() / 100f;
             int col = colorOf(pr.color());
+            String tip = bullet.i() == 0 ? pr.text() : bullet.text() + " " + pr.text();
             if (lay == 1) {
-                out.add(new Line(Theme.fit(f, pr.text(), textW), col, a, true, life));
+                out.add(new Line(Theme.fit(f, tip, textW), col, a, true, life));
             } else {
-                List<String> wrapped = Theme.wrap(f, pr.text(), textW);
+                List<String> wrapped = Theme.wrap(f, tip, textW);
                 int cap = lay == 2 ? 5 : maxLines.i();
                 for (int i = 0; i < wrapped.size() && i < cap; i++) {
                     String t = wrapped.get(i);
@@ -151,12 +159,12 @@ public final class CoachPanel extends HudModule {
         if (header.on()) {
             text(g, f, "Coach", 6, 5, Theme.TEXT);
             String mode = Coach.mode().label;
-            right(g, f, Theme.fit(f, mode, w - 50), w - 6, 5, dimCol());
-            g.fill(1, 16, w - 1, 17, Theme.LINE);
+            if (gamemode.on()) right(g, f, Theme.fit(f, mode, w - 50), w - 6, 5, dimCol());
+            if (headerLine.on()) g.fill(1, 16, w - 1, 17, Theme.LINE);
         }
         int y = top(), sp = spacing.i(), tx = bar.on() ? 10 : 6;
         if (ls.isEmpty()) {
-            text(g, f, Theme.fit(f, FightTracker.active() ? "Watching the fight..." : Coach.mode().summary, w - 12), 6, y, dimCol());
+            if (idleText.on()) text(g, f, Theme.fit(f, FightTracker.active() ? "Watching the fight..." : Coach.mode().summary, w - 12), 6, y, dimCol());
             return;
         }
         if (layout.i() == 2) {

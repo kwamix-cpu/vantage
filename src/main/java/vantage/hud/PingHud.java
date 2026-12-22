@@ -18,6 +18,11 @@ public final class PingHud extends HudModule {
     final BoolOption singleplayer = own(new BoolOption("hud.ping.singleplayer", "Show in singleplayer", "Show \"local\" in singleplayer (off: hide it there)", true));
     final BoolOption smooth = own(new BoolOption("hud.ping.smooth", "Smooth", "Average out quick jumps, so the number is easier to read", false));
 
+    // 1.3.14
+    final vantage.config.BoolOption theirs = own(new vantage.config.BoolOption("hud.ping.theirs", "Opponent's ping", "Also show the ping of who you're fighting", false));
+    final vantage.config.IntOption onlyHigh = own(new vantage.config.IntOption("hud.ping.onlyHigh", "Only show above", "Hide it while your ping is lower than this", 0, 0, 500, 10, v -> v == 0 ? "Always show" : v + " ms"));
+    final vantage.config.ChoiceOption word = own(new vantage.config.ChoiceOption("hud.ping.word", "Label text", "The word in front", 0, "Ping", "ping", "MS"));
+
     PingHud() {
         super("ping", "Ping", "Your ping to the server, coloured by how good it is", false, 0, 6, 176, true, 0);
     }
@@ -49,13 +54,26 @@ public final class PingHud extends HudModule {
         return format.i() == 2 ? String.valueOf(ping) : ping + " ms";
     }
 
-    private String lab() { return format.i() == 0 ? "Ping " : ""; }
+    private String lab() { return format.i() == 0 ? word.text() + " " : ""; }
 
     @Override public int width(Font f) { return Theme.width(f, lab() + value(888)) + 10 + (bars.on() ? 12 : 0); }
 
     @Override public int height(Font f) { return 14; }
 
-    @Override public boolean active() { return singleplayer.on() || ping() >= 0; }
+    @Override public boolean active() { return (singleplayer.on() || ping() >= 0) && (onlyHigh.i() == 0 || ping() >= onlyHigh.i()); }
+
+    /** " / 48 ms" for who you're fighting, or "" when nobody is or the server doesn't say. */
+    private String their(boolean p) {
+        if (!theirs.on()) return "";
+        if (p) return " / 48";
+        try {
+            var t = vantage.combat.FightTracker.target();
+            var info = t == null || !vantage.combat.FightTracker.active() ? null : Minecraft.getInstance().getConnection().getPlayerInfo(t.getUUID());
+            return info == null ? "" : " / " + info.getLatency();
+        } catch (Throwable e) {
+            return "";
+        }
+    }
 
     int colourFor(int ping) {
         if (ping < 0) return labelCol();
@@ -65,7 +83,7 @@ public final class PingHud extends HudModule {
 
     @Override public void draw(Gfx g, Font f, boolean p) {
         int ping = p ? 32 : current();
-        String l = lab(), v = value(ping);
+        String l = lab(), v = value(ping) + their(p);
         int w = Math.max(width(f), Theme.width(f, l + v) + 10 + (bars.on() ? 12 : 0));
         panel(g, w, 14, false);
         int x = 5;

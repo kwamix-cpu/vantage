@@ -28,12 +28,10 @@ public final class KeybindsPage extends Page {
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
         a.card("Vantage keybinds", Binds.all().size() + " binds");
-        for (Binds.Bind bind : Binds.all()) a.add(new KeyRow(bind));
+        for (Binds.Bind bind : Binds.all()) if (!bind.gone()) a.add(new KeyRow(bind));
         a.end();
 
-        b.card("How it works");
-        b.add(new Widgets.Note(() -> "Click a key box, then press the key you want. Esc clears the bind. Mouse buttons 3 to 8 "
-                + "(middle and side buttons) work too: click the box, then press one on it. A clash with another bind shows in yellow."));
+        b.card("All keybinds");
         b.row(new Widgets.Button("Reset all", Theme.Icon.RESET, false, () -> {
                     for (Binds.Bind bind : Binds.all()) Hooks.resetBind(bind.key());
                     s.toast("Every Vantage keybind is back to its default.");
@@ -118,8 +116,8 @@ public final class KeybindsPage extends Page {
         @Override public String tooltip(Ctx c) {
             if (overReset(c)) return "Back to the default key";
             List<String> clash = Binds.clashes(k());
-            if (!clash.isEmpty()) return bind.description() + ". Also bound to: " + String.join(", ", clash);
-            return bind.description();
+            if (!clash.isEmpty()) return "Also bound to: " + String.join(", ", clash);
+            return null;
         }
     }
 }

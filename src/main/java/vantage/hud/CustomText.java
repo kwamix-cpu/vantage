@@ -20,10 +20,20 @@ public final class CustomText extends HudModule {
     public static final String[] VALUES = {"fps", "ping", "cps", "x", "y", "z", "facing", "time", "date", "server", "name"};
 
     private final int slot;
+    // 1.3.14
+    final vantage.config.ChoiceOption align;
+    final vantage.config.IntOption spacing;
+    final vantage.config.ColorOption textColor;
+    final vantage.config.BoolOption colourValues;
 
     CustomText(int slot) {
         super("custom" + (slot + 1), "Custom text " + (slot + 1), "A line of text from the Vantage team", true, 2, -6, 6, true, 0);
         this.slot = slot;
+        String p = "hud.custom" + (slot + 1) + ".";
+        align = own(new vantage.config.ChoiceOption(p + "align", "Text position", "Where the lines sit in the panel", 0, "Left", "Centre", "Right"));
+        spacing = own(new vantage.config.IntOption(p + "spacing", "Line spacing", "The height of each line", 10, 9, 16, 1, v -> v + " px"));
+        textColor = own(new vantage.config.ColorOption(p + "textColor", "Text colour", "The colour of the written words", 0xFFFFFFFF, true));
+        colourValues = own(new vantage.config.BoolOption(p + "values", "Colour the values", "Values like ping take the highlight colour", true));
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.PAGE; }
@@ -47,11 +57,11 @@ public final class CustomText extends HudModule {
         return out;
     }
 
-    @Override public boolean listed() { return !source().isBlank(); }
+    @Override protected boolean exists() { return !source().isBlank(); }
 
-    @Override public boolean active() { return listed(); }
+    @Override public boolean active() { return exists(); }
 
-    @Override public int height(Font f) { return Math.max(1, lines().size()) * 10 + 4; }
+    @Override public int height(Font f) { return Math.max(1, lines().size()) * spacing.i() + 4; }
 
     @Override public int width(Font f) {
         int w = 0;
@@ -75,12 +85,14 @@ public final class CustomText extends HudModule {
         panel(g, w, height(f), ls.size() > 1);
         int y = 3;
         for (String line : ls) {
-            int x = 7;
+            int lw = 0;
+            for (String[] p : parts(line, preview)) lw += Theme.width(f, p[1]);
+            int x = align.i() == 0 ? 7 : align.i() == 1 ? (w - lw) / 2 : w - 6 - lw;
             for (String[] p : parts(line, preview)) {
-                text(g, f, p[1], x, y, p[0] == null ? 0xFFFFFFFF : highlight());
+                text(g, f, p[1], x, y, p[0] == null || !colourValues.on() ? textColor.argb() : highlight());
                 x += Theme.width(f, p[1]);
             }
-            y += 10;
+            y += spacing.i();
         }
     }
 

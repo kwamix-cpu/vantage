@@ -20,6 +20,12 @@ public final class CpsCounter extends HudModule {
     final IntOption limit = own(new IntOption("hud.cps.limit", "Limit", "Clicks a second some servers kick for (red at or above it)", 20, 5, 40, 1, v -> v + " CPS"));
     final BoolOption peak = own(new BoolOption("hud.cps.peak", "Best CPS", "Also show your highest CPS this session", false));
 
+    // 1.3.14
+    final vantage.config.ChoiceOption word = own(new vantage.config.ChoiceOption("hud.cps.word", "Label text", "The word next to the number", 0, "CPS", "cps", "Clicks"));
+    final vantage.config.ChoiceOption separator = own(new vantage.config.ChoiceOption("hud.cps.separator", "Between left and right", "What goes between the two numbers", 0, "|", "/", "-", ":"));
+    final vantage.config.IntOption hideIdle = own(new vantage.config.IntOption("hud.cps.hideIdle", "Hide after", "Time without clicking before it hides", 0, 0, 30, 1, v -> v == 0 ? "Never" : v + " s"));
+    final vantage.config.BoolOption average = own(new vantage.config.BoolOption("hud.cps.average", "Average", "Also show your average while clicking", false));
+
     CpsCounter() {
         super("cps", "CPS counter", "How many times you clicked to attack in the last second", false, 0, 6, 138, true, 0);
     }
@@ -29,6 +35,19 @@ public final class CpsCounter extends HudModule {
     private final java.util.ArrayDeque<Long> useClicks = new java.util.ArrayDeque<>();
     private boolean useWasDown;
     private int best;
+    private double avg;
+    private long clickedAt, sampledAt;
+    private final vantage.ui.Fmt avgFmt = new vantage.ui.Fmt();
+
+    private void idle(int l, int r) {
+        long now = System.currentTimeMillis();
+        int c = buttons.i() == 2 ? r : buttons.i() == 1 ? Math.max(l, r) : l;
+        if (c == 0) return;
+        clickedAt = now;
+        if (now - sampledAt < 200) return;
+        sampledAt = now;
+        avg = avg == 0 ? c : avg * 0.95 + c * 0.05;
+    }
 
     /** Right clicks in the last second, polled while drawn (only attack clicks are counted elsewhere). */
     private int rightCps() {
@@ -47,17 +66,18 @@ public final class CpsCounter extends HudModule {
 
     private String value(int l, int r) {
         String v = switch (buttons.i()) {
-            case 1 -> l + " | " + r;
+            case 1 -> l + " " + separator.text() + " " + r;
             case 2 -> String.valueOf(r);
             default -> String.valueOf(l);
         };
         if (peak.on()) v += " (" + best + ")";
+        if (average.on()) v += " avg " + avgFmt.of("%.1f", avg);
         return v;
     }
 
-    private String before() { return format.i() == 0 ? "CPS " : ""; }
+    private String before() { return format.i() == 0 ? word.text() + " " : ""; }
 
-    private String after() { return format.i() == 1 ? " CPS" : ""; }
+    private String after() { return format.i() == 1 ? " " + word.text() : ""; }
 
     @Override public int width(Font f) {
         int saved = best;
@@ -69,7 +89,12 @@ public final class CpsCounter extends HudModule {
 
     @Override public int height(Font f) { return 14; }
 
-    @Override public boolean active() { return !onlyFights.on() || FightTracker.active(); }
+    @Override public boolean active() {
+        if (onlyFights.on() && !FightTracker.active()) return false;
+        if (hideIdle.i() == 0) return true;
+        idle(HudEvents.cps(), rightCps());
+        return System.currentTimeMillis() - clickedAt < hideIdle.i() * 1000L;
+    }
 
     private int colourFor(int cps) {
         if (!colourBy.on()) return highlight();
@@ -78,6 +103,7 @@ public final class CpsCounter extends HudModule {
 
     @Override public void draw(Gfx g, Font f, boolean p) {
         int l = p ? 9 : HudEvents.cps(), r = p ? 3 : rightCps();
+        if (!p) idle(l, r);
         if (!p) best = Math.max(best, Math.max(l, buttons.i() == 0 ? 0 : r));
         int w = width(f);
         panel(g, w, 14, false);

@@ -23,7 +23,7 @@ public final class CombatPage extends Page {
         // two columns: fights and jump resets on the left, where stats show up on the right
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
-        a.card("Fights", "when they end and how hits count");
+        a.card("Fights", null);
         a.add(Widgets.option(Prefs.Combat.FIGHT_END));
         a.add(Widgets.option(Prefs.Combat.COMBO_TIMEOUT));
         a.add(Widgets.option(Prefs.Combat.THREE_BLOCK));
@@ -34,7 +34,7 @@ public final class CombatPage extends Page {
         a.add(Widgets.option(Prefs.Combat.RESET_CHAT));
         a.end();
 
-        b.card("Stats output", "where your numbers show up");
+        b.card("Stats output", null);
         b.add(Widgets.option(Prefs.Combat.DISPLAY));
         b.add(Widgets.option(Prefs.Combat.CHAT_SUMMARY));
         b.add(Widgets.option(Prefs.Combat.CHAT_PER_HIT));
@@ -88,11 +88,6 @@ public final class CombatPage extends Page {
                 return true;
             }
             return false;
-        }
-
-        @Override public String tooltip(Ctx c) {
-            if (Theme.inside(c.mx, c.my, soundX(), y + 5, 102, 16)) return "Click for the next sound, right-click for the previous one";
-            return null;
         }
     }
 }

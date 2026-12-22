@@ -37,6 +37,10 @@ public final class Prefs {
         /** Set once the accent has been moved to the new cyan, so a blue picked on purpose later is kept. Not shown anywhere. */
         static final BoolOption ACCENT_MOVED = new BoolOption("app.accentMovedV20", "", "", false);
 
+        /** Set once Open Vantage has been moved from Insert to Right Shift (1.3.14-beta.3). Not shown anywhere. */
+        public static final BoolOption OPEN_KEY_MOVED = new BoolOption("app.openKeyMoved", "", "", false);
+        public static final ChoiceOption OPENS = new ChoiceOption("app.opens", "Open Vantage key opens", "What the key shows first", 0, "HUD editor", "Mods menu");
+
         /**
          * 1.3.3-beta.20 changed the starting accent from blue to cyan. Settings files save every value, so
          * an accent that was never changed is still the old blue there: move it once, keep any other colour.
@@ -65,6 +69,21 @@ public final class Prefs {
                 "Round the corners of menus, buttons and HUD panels", true);
         public static final BoolOption TITLE_MENU = new BoolOption("app.titleMenu", "Custom main menu",
                 "Replace Minecraft's title screen with Vantage's menu. Its Vanilla menu button still opens the normal one.", true);
+        // 1.3.14: more of how the menu looks and feels
+        public static final ColorOption GLASS = new ColorOption("app.glass", "Menu colour",
+                "The colour of the menu's glass", 0xFF0C1219, false);
+        public static final IntOption ANIM_SPEED = new IntOption("app.animSpeed", "Animation speed",
+                "How quickly hovers and switches move", 100, 40, 300, 20, Prefs::pct);
+        public static final IntOption CLICK_VOLUME = new IntOption("app.clickVolume", "Click volume",
+                "How loud the menu's clicks are", 100, 10, 200, 10, Prefs::pct);
+        public static final IntOption CLICK_PITCH = new IntOption("app.clickPitch", "Click pitch",
+                "How high the menu's clicks sound", 100, 50, 200, 10, Prefs::pct);
+        public static final IntOption TOAST_SECONDS = new IntOption("app.toastSeconds", "Messages stay for",
+                "How long the menu's messages at the bottom stay", 5, 2, 15, 1, v -> v + " s");
+        public static final BoolOption PAUSE_MENU = new BoolOption("app.pauseMenu", "Vantage game menu",
+                "Give the Esc menu the Vantage look", true);
+        public static final BoolOption SERVER_LIST = new BoolOption("app.serverList", "Vantage server list",
+                "Give the multiplayer screen the Vantage look", true);
         public static final IntOption RADIUS = new IntOption("app.radius", "Corner radius",
                 "How round the corners are when Rounded corners is on", 6, 2, 8, 1, v -> v + " px");
     }
@@ -472,6 +491,21 @@ public final class Prefs {
                 "How long without input before the idle cap starts", 3, 1, 15, 1, v -> v + (v == 1 ? " minute" : " minutes"));
         public static final IntOption IDLE_LIMIT = new IntOption("perf.idleLimit", "Idle FPS",
                 "The frame rate while you're idle", 30, 5, 60, 5, v -> v + " FPS");
+        // 1.3.14
+        public static final BoolOption MENU_FPS = new BoolOption("perf.menuFps", "Lower FPS in menus",
+                "Cap the frame rate while a menu is open (never during a fight)", false);
+        public static final IntOption MENU_LIMIT = new IntOption("perf.menuLimit", "Menu FPS",
+                "The frame rate while a menu is open", 120, 30, 240, 10, v -> v + " FPS");
+        public static final BoolOption FIGHT_BOOST = new BoolOption("perf.fightBoost", "Fight boost",
+                "Halve every distance under World while you're in a fight", false);
+        public static final BoolOption KEEP_STANDS = new BoolOption("perf.keepStands", "Always show armour stands",
+                "Servers use armour stands for floating text", true);
+        public static final BoolOption ITEM_CULL = new BoolOption("perf.itemCull", "Hide far dropped items",
+                "Don't draw dropped items and XP past the distance below", false);
+        public static final IntOption ITEM_DISTANCE = new IntOption("perf.itemDistance", "Dropped item distance",
+                "How far away dropped items still show", 24, 4, 64, 4, Performance::blocks);
+        public static final IntOption PARTICLE_LIMIT = new IntOption("perf.particleLimit", "Most new particles",
+                "At most this many new particles each tick", 0, 0, 500, 25, v -> v == 0 ? "No limit" : v + " a tick");
         public static final BoolOption CLEAN_ON_TABOUT = new BoolOption("perf.cleanOnTabOut", "Free memory when you tab out",
                 "Tidy up unused memory once each time you leave the game window, so it isn't done mid-fight later", false);
         // 1.3.6-beta.19: HUD caching. Index 0 is every frame; the rest are refreshes per second

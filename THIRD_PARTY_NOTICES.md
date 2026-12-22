@@ -89,3 +89,14 @@ It is free software under the GNU Lesser General Public License, version 3 or (a
 licence texts are in the jar as `LICENSE_IAS` and `GPL_IAS`. Its full source code and how to rebuild or replace it are at
 https://github.com/kwamix-cpu/vantage/tree/main/third_party/ias, and the original project is at
 https://github.com/The-Fireplace-Minecraft-Mods/In-Game-Account-Switcher.
+
+## Animatium
+
+Vantage's jar carries Animatium 4.4.1 by Mixces and lowercasebtw as a separate mod, for 1.7 and 1.8 visuals. It is
+released under the GNU General Public License 3.0 with a linking exception for Minecraft (`LICENSE_animatium` in the
+jar). Its complete source, Vantage's changes to it and the build scripts are in `third_party/animatium` of
+https://github.com/kwamix-cpu/vantage, and the original is at https://github.com/Legacy-Visuals-Project/Animatium.
+Animatium's jar carries MixinConstraints by Moulberry and MixinSquared by Bawnorton (both MIT License).
+
+Vantage's jar also carries Fabric Language Kotlin by FabricMC (Apache License 2.0), which Animatium needs:
+https://github.com/FabricMC/fabric-language-kotlin.

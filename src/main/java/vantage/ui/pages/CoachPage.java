@@ -92,12 +92,7 @@ public final class CoachPage extends Page {
                     () -> { vantage.coach.ModeDetect.manualPick(m.ordinal()); viewing = m; s.requestRebuild(); }));
         }
         l.add(Widgets.option(Prefs.Coach.AUTO_MODE));
-        l.add(new Widgets.Note(() -> {
-            if (!Prefs.Coach.AUTO_MODE.on()) return m.summary;
-            CoachMode d = vantage.coach.ModeDetect.detected();
-            return (d == null ? "Your kit doesn't look like a mode yet; it switches when you get one. "
-                    : "Your kit looks like " + d.label + ". ") + m.summary;
-        }));
+
         l.end();
     }
 
@@ -106,7 +101,7 @@ public final class CoachPage extends Page {
         Layout l = c[0];
         // the coached replay of your latest fight, first thing on the page
         vantage.data.FightRecord last = latestRecorded(m);
-        l.card("Coach replay", last == null ? "no recorded fights yet" : "your latest fight, talked through");
+        l.card("Coach replay", last == null ? "no recorded fights yet" : null);
         if (last == null) {
             l.add(new Widgets.Note(() -> "Have a fight and watch it back here: every tip the coach gave, your mistakes and good plays, on the timeline."));
         } else {
@@ -116,15 +111,14 @@ public final class CoachPage extends Page {
                 if (why != null) s.toast(why);
             }));
         }
-        l.add(new Widgets.ActionRow("All replays", "Every recorded fight", "Open", false, () -> FightLogsPage.open(s, FightLogsPage.REPLAYS)));
+        l.add(new Widgets.ActionRow("All replays", "", "Open", false, () -> FightLogsPage.open(s, FightLogsPage.REPLAYS)));
         l.end();
 
         // what's live for this mode, and how much there is to read
         l.card("Coaching for " + m.label, m.techniques().length + " techniques · " + m.advice().length + " tips · " + m.strategy().length + " plans");
-        l.add(new Widgets.Note(() -> "Live: " + covered(m) + "."));
-        l.add(new Widgets.ActionRow("Techniques", "What to practise in " + m.label + ", grouped", "Open", false, () -> { tab = 1; s.requestRebuild(); }));
-        l.add(new Widgets.ActionRow("Advice", "Every tip the coach can give, and when", "Open", false, () -> { tab = 2; s.requestRebuild(); }));
-        l.add(new Widgets.ActionRow("Strategy", "How to approach the mode", "Open", false, () -> { tab = 3; s.requestRebuild(); }));
+        l.add(new Widgets.ActionRow("Techniques", "", "Open", false, () -> { tab = 1; s.requestRebuild(); }));
+        l.add(new Widgets.ActionRow("Advice", "", "Open", false, () -> { tab = 2; s.requestRebuild(); }));
+        l.add(new Widgets.ActionRow("Strategy", "", "Open", false, () -> { tab = 3; s.requestRebuild(); }));
         l.end();
 
         // your profile in this kit, at a glance
@@ -145,7 +139,7 @@ public final class CoachPage extends Page {
                     "Best", fHi < 0 ? "-" : vantage.coach.Profile.SKILLS[fHi] + " " + vantage.coach.Profile.letter(sc[fHi]),
                     "Weakest", fLo < 0 ? "-" : vantage.coach.Profile.SKILLS[fLo] + " " + vantage.coach.Profile.letter(sc[fLo])},
                     0, 0, Theme.GOOD, Theme.WARN).cols(2));
-            l.add(new Widgets.ActionRow("Skill Tier", "Grades, trends, hit map, heatmap and distances", "Open", false, () -> s.open(Pages.PROFILE)));
+            l.add(new Widgets.ActionRow("Skill Tier", "", "Open", false, () -> s.open(Pages.PROFILE)));
         }
         l.end();
 
@@ -160,12 +154,12 @@ public final class CoachPage extends Page {
         l.end();
 
         // the coaching HUD, one click each
-        l.card("Coaching HUD", "click to show or hide · Edit for settings");
+        l.card("Coaching HUD", null);
         hudRow(s, l, vantage.hud.Hud.COACH);
         hudRow(s, l, vantage.hud.Hud.PANEL);
         hudRow(s, l, vantage.hud.Hud.HITMAP);
         hudRow(s, l, vantage.hud.Hud.AIMANGLE);
-        l.add(new Widgets.ActionRow("Edit HUD layout", "Move and resize everything on screen", "Edit", true,
+        l.add(new Widgets.ActionRow("Edit HUD layout", "", "Edit", true,
                 () -> vantage.compat.Mc.setScreen(new vantage.hud.HudEditorScreen(s))));
         l.end();
         joinCols(root, c);
@@ -230,7 +224,6 @@ public final class CoachPage extends Page {
         l = c[1];
         l.card("Watching");
         l.add(Widgets.option(Prefs.Coach.REPLAY_PAUSE));
-        l.add(new Widgets.Note(() -> "In a replay: J and L jump between moments, P carries on, ? shows every key."));
         l.end();
         joinCols(root, c);
     }
@@ -239,7 +232,7 @@ public final class CoachPage extends Page {
         int n = columns(root);
         Layout[] c = cols(root, n);
         Layout l = c[0];
-        l.card("Live prompts", "only what you could see or hear");
+        l.card("Live prompts", null);
         l.add(Widgets.option(Prefs.Coach.AMOUNT));
         if (m.covers(Coach.T_READS)) l.add(Widgets.option(Prefs.Coach.READS));
         if (m.covers(Coach.T_ENGAGE)) l.add(Widgets.option(Prefs.Coach.ENGAGE));
@@ -256,16 +249,11 @@ public final class CoachPage extends Page {
         l.card("After the fight");
         l.add(Widgets.option(Prefs.Coach.REVIEW));
         l.add(Widgets.option(Prefs.Coach.CHAT));
-        l.add(new Widgets.Note(() -> "Why you lost, up to three things to work on with the numbers, what you did best, "
-                + (m.covers(Coach.T_MECH) ? "a breakdown of the fight and your tier, " : "") + "on the Coach panel and in Fights (and in chat if you turn that on)."));
         l.end();
 
-        l.card("Adapts to you", "learns from what you do");
+        l.card("Adapts to you", null);
         l.add(Widgets.option(Prefs.Coach.ADAPT));
-        l.add(new Widgets.Note(() -> "After each tip the coach checks if you did it and if the fight went better. "
-                + "Tips you've got show less, tips you skip come back sooner and go in your work-on, and tips for your weakest "
-                + "Skill Tier skills come first. Fights start with a line on your weakest skill."));
-        l.add(new Widgets.ActionRow("Forget what it learned", "Start the coach fresh", "Reset", false, () -> {
+        l.add(new Widgets.ActionRow("Forget what it learned", "", "Reset", false, () -> {
             vantage.coach.Adapt.reset();
             s.toast("The coach forgot what it learned about you.");
             s.requestRebuild();
@@ -273,11 +261,6 @@ public final class CoachPage extends Page {
         l.end();
 
         if (n == 3) l = c[2];
-        l.card("Fair play");
-        l.add(new Widgets.Note(() -> "The coach never reads anything hidden: no inventories, no other players' health. "
-                + "It uses what you see them do, players in view or close enough to hear, "
-                + "the blocks around you and the tab list, plus your own health, armour and items."));
-        l.end();
         joinCols(root, c);
     }
 
@@ -292,7 +275,6 @@ public final class CoachPage extends Page {
         boolean folds = foldable && groups.size() > 1;
         l.card(title, right);
         if (folds) {
-            l.add(new Widgets.Note(() -> "Click a group to open or close it."));
             l.add(new Widgets.ActionRow("All groups", OPEN.containsAll(groups.keySet()) ? "All open" : "Open every group at once",
                     OPEN.containsAll(groups.keySet()) ? "Close all" : "Open all", false, () -> {
                         if (OPEN.containsAll(groups.keySet())) OPEN.removeAll(groups.keySet());
@@ -351,18 +333,6 @@ public final class CoachPage extends Page {
             used += size[i];
         }
         joinCols(l, c);
-    }
-
-    private static String covered(CoachMode m) {
-        java.util.List<String> on = new java.util.ArrayList<>();
-        if (m.covers(Coach.T_MECH)) on.add("combos, crits, resets, spacing, strafing and aim");
-        if (m.covers(Coach.T_READS)) on.add("what they use");
-        if (m.covers(Coach.T_ENGAGE)) on.add("whether a fight is in your favour");
-        if (m.covers(Coach.T_EDGE)) on.add("edges and void");
-        if (m.covers(Coach.T_THIRD)) on.add("third players");
-        if (m.covers(Coach.T_DISENGAGE)) on.add("when to back off");
-        on.add("why you lost");
-        return String.join(", ", on);
     }
 
     /** A group name above its techniques. */

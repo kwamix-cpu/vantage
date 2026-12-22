@@ -71,6 +71,13 @@ public final class ProfileHud extends HudModule {
     private Data data;
     private Profile.Snapshot dataFrom;
 
+    // 1.3.14
+    final vantage.config.BoolOption badge = own(new vantage.config.BoolOption("hud.profile.badge", "Tier badge", "Your tier in the coloured box", true));
+    final vantage.config.BoolOption bar = own(new vantage.config.BoolOption("hud.profile.bar", "Score bar", "The bar under your overall score", true));
+    final vantage.config.BoolOption trend = own(new vantage.config.BoolOption("hud.profile.trend", "Recent form", "How your last fights compare", true));
+    final vantage.config.BoolOption gamemode = own(new vantage.config.BoolOption("hud.profile.gamemode", "Gamemode", "The gamemode on the right of the header", true));
+    final vantage.config.BoolOption lines = own(new vantage.config.BoolOption("hud.profile.lines", "Lines", "The lines between the parts", true));
+
     ProfileHud() {
         super("profile", "Skill Tier", "Your skill tier, kit tiers, skill grades and totals from the Skill Tier page", false, 2, -6, 30, true, 0);
     }
@@ -234,7 +241,7 @@ public final class ProfileHud extends HudModule {
         panel(g, w, h, true);
         if (header.on()) {
             text(g, f, "Skill Tier", PAD, 5, Theme.TEXT);
-            right(g, f, Theme.fit(f, d.kit, w - 56), w - PAD, 5, dimCol());
+            if (gamemode.on()) right(g, f, Theme.fit(f, d.kit, w - 56), w - PAD, 5, dimCol());
             g.fill(1, 16, w - 1, 17, Theme.LINE);
         }
         int y = top();
@@ -245,25 +252,25 @@ public final class ProfileHud extends HudModule {
 
         // the skill tier, big, with its score as a bar (1.3.6-beta.15: replaces the rank and RR)
         int col = ProfilePage.gradeColor(d.overall);
-        Theme.box(g, PAD, y + 1, 24, 22, Theme.fade(col, 0.3f));
-        centered(g, f, d.overall < 0 ? "?" : Profile.tier(d.overall), PAD + 12, y + 8, d.overall < 0 ? dimCol() : col);
-        int tx = PAD + 30;
+        if (badge.on()) Theme.box(g, PAD, y + 1, 24, 22, Theme.fade(col, 0.3f));
+        if (badge.on()) centered(g, f, d.overall < 0 ? "?" : Profile.tier(d.overall), PAD + 12, y + 8, d.overall < 0 ? dimCol() : col);
+        int tx = badge.on() ? PAD + 30 : PAD;
         String head = head(d);
         text(g, f, head, tx, y + 3, labelCol());
         text(g, f, d.overall < 0 ? "-" : d.overall + "/100", tx + Theme.width(f, head + " "), y + 3, Theme.TEXT);
         String sub = d.fights + (d.fights == 1 ? " fight" : " fights")
-                + (d.before < 0 ? "" : " · last " + Profile.WINDOW + ": " + d.recent + " " + Profile.trend(d.recent, d.before));
+                + (d.before < 0 || !trend.on() ? "" : " · last " + Profile.WINDOW + ": " + d.recent + " " + Profile.trend(d.recent, d.before));
         text(g, f, Theme.fit(f, sub, w - PAD - tx), tx, y + 13, dimCol());
         int bw = w - PAD - tx;
-        g.fill(tx, y + 22, tx + bw, y + 24, Theme.CONTROL);
-        if (d.overall > 0) g.fill(tx, y + 22, tx + Math.max(1, bw * d.overall / 100), y + 24, col);
+        if (bar.on()) g.fill(tx, y + 22, tx + bw, y + 24, Theme.CONTROL);
+        if (bar.on() && d.overall > 0) g.fill(tx, y + 22, tx + Math.max(1, bw * d.overall / 100), y + 24, col);
         y += 26;
 
         // skills
         int[] sc = d.sc;
         int rows = skillRows(d);
         if (rows > 0) {
-            g.fill(PAD, y + 1, w - PAD, y + 2, Theme.LINE);
+            if (lines.on()) g.fill(PAD, y + 1, w - PAD, y + 2, Theme.LINE);
             y += 4;
             if (!d.kits.isEmpty()) {
                 // All kits: each kit's own tier, or the best and weakest kit
@@ -309,7 +316,7 @@ public final class ProfileHud extends HudModule {
 
         // totals, two by two
         if (totals.on()) {
-            g.fill(PAD, y + 2, w - PAD, y + 3, Theme.LINE);
+            if (lines.on()) g.fill(PAD, y + 2, w - PAD, y + 3, Theme.LINE);
             y += 5;
             int half = (w - PAD * 2 - 10) / 2, x2 = PAD + half + 10;
             String[] c = d.cells();

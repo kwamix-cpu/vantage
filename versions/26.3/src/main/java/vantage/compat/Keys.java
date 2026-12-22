@@ -135,11 +135,14 @@ public final class Keys {
         for (int[] p : PAIRS) { TO_SDL.put(p[0], p[1]); TO_GLFW.putIfAbsent(p[1], p[0]); }
     }
 
-    /** A GLFW key code to Minecraft's own (SDL scancode). -1 stays -1 (unbound). */
-    public static int toGame(int glfw) { return glfw < 0 ? glfw : TO_SDL.getOrDefault(glfw, -1); }
+    /**
+     * A GLFW key code to Minecraft's own (SDL scancode). No key is 0 here, not -1: the game looks every bound key up in
+     * SDL's key table when a world opens, and -1 is outside it, which crashed the game (fixed in 1.3.14-beta.3).
+     */
+    public static int toGame(int glfw) { return glfw < 0 ? 0 : TO_SDL.getOrDefault(glfw, 0); }
 
     /** Minecraft's key code (SDL scancode) to GLFW. Unknown keys become -1. */
-    public static int toGlfw(int sdl) { return sdl < 0 ? sdl : TO_GLFW.getOrDefault(sdl, -1); }
+    public static int toGlfw(int sdl) { return sdl <= 0 ? -1 : TO_GLFW.getOrDefault(sdl, -1); }
 
     /** Minecraft's mouse button (left 1, middle 2, right 3) to GLFW's (left 0, right 1, middle 2). */
     public static int buttonToGlfw(int b) {

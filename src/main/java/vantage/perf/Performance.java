@@ -28,8 +28,23 @@ public final class Performance {
         } catch (Throwable ignored) {
         }
         if (Prefs.Performance.BACKGROUND_FPS.on() && !mc.isWindowActive()) cap = Math.min(cap, Prefs.Performance.BACKGROUND_LIMIT.i());
+        if (inMenu(mc)) cap = Math.min(cap, Prefs.Performance.MENU_LIMIT.i());
         if (idle()) cap = Math.min(cap, Prefs.Performance.IDLE_LIMIT.i());
         return Math.max(1, cap);
+    }
+
+    /** A menu is open over the game and nothing needs the frames: not a fight, a replay or the chat. */
+    private static boolean inMenu(Minecraft mc) {
+        if (!Prefs.Performance.MENU_FPS.on() || vantage.combat.FightTracker.active()) return false;
+        var s = vantage.compat.Mc.screen();
+        return s != null && !(s instanceof net.minecraft.client.gui.screens.ChatScreen) && !(s instanceof vantage.replay.Replay3DScreen)
+                && vantage.session.SessionPlayer.active() == null;
+    }
+
+    /** A distance squared: the one you picked, or half of it with Fight boost while you fight. */
+    private static double sq(int blocks) {
+        double d = Prefs.Performance.FIGHT_BOOST.on() && vantage.combat.FightTracker.active() ? blocks / 2.0 : blocks;
+        return d * d;
     }
 
     // ------------------------------------------------------------------ idle and tab-out
@@ -55,6 +70,7 @@ public final class Performance {
     /** Once a client tick: notices input (mouse, keys, turning) for the idle cap, and tidies memory on tab-out. */
     public static void tick(Minecraft mc) {
         tickLeaves();
+        madeThisTick = 0;
         long now = System.currentTimeMillis();
         boolean input = false;
         try {
@@ -91,15 +107,22 @@ public final class Performance {
         Minecraft mc = Minecraft.getInstance();
         if (idle()) return "Idle: " + Prefs.Performance.IDLE_LIMIT.i() + " FPS until you move";
         if (mc != null && !mc.isWindowActive() && Prefs.Performance.BACKGROUND_FPS.on()) return "Background: " + Prefs.Performance.BACKGROUND_LIMIT.i() + " FPS";
+        if (mc != null && inMenu(mc)) return "In a menu: " + Prefs.Performance.MENU_LIMIT.i() + " FPS";
+        if (Prefs.Performance.FIGHT_BOOST.on() && vantage.combat.FightTracker.active()) return "Fighting: shorter distances";
         return "Playing: your normal frame rate";
     }
 
     /** False to skip drawing this entity: a mob or object past the distance you picked. */
     public static boolean shouldRender(Entity e, double camX, double camY, double camZ) {
-        if (!Prefs.Performance.ENTITY_CULL.on() || e == null) return true;
+        boolean all = Prefs.Performance.ENTITY_CULL.on(), items = Prefs.Performance.ITEM_CULL.on();
+        if (!all && !items || e == null) return true;
         if (e instanceof Player || e instanceof Projectile) return true;
-        int d = Prefs.Performance.ENTITY_DISTANCE.i();
-        if (e.distanceToSqr(camX, camY, camZ) <= (double) d * d) return true;
+        boolean drop = e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb;
+        if (!all && !drop) return true;
+        if (Prefs.Performance.KEEP_STANDS.on() && e instanceof net.minecraft.world.entity.decoration.ArmorStand) return true;
+        double limit = all ? sq(Prefs.Performance.ENTITY_DISTANCE.i()) : Double.MAX_VALUE;
+        if (drop && items) limit = Math.min(limit, sq(Prefs.Performance.ITEM_DISTANCE.i()));
+        if (e.distanceToSqr(camX, camY, camZ) <= limit) return true;
         Minecraft mc = Minecraft.getInstance();
         if (e == mc.getCameraEntity()) return true;
         // a server's nametag riding a player, or anything you ride
@@ -107,15 +130,19 @@ public final class Performance {
         return root instanceof Player;
     }
 
+    /** New particles since the last tick, for the limit. */
+    private static int madeThisTick;
+
     /** False to drop a particle spawned past the distance you picked. */
     public static boolean keepParticle(double x, double y, double z) {
-        if (!Prefs.Performance.PARTICLE_CULL.on()) return true;
         Minecraft mc = Minecraft.getInstance();
+        int most = Prefs.Performance.PARTICLE_LIMIT.i();
+        if (most > 0 && ++madeThisTick > most) return false;
+        if (!Prefs.Performance.PARTICLE_CULL.on()) return true;
         Entity cam = mc.getCameraEntity();
         if (cam == null) return true;
         double dx = x - cam.getX(), dy = y - cam.getEyeY(), dz = z - cam.getZ();
-        int d = Prefs.Performance.PARTICLE_DISTANCE.i();
-        return dx * dx + dy * dy + dz * dz <= (double) d * d;
+        return dx * dx + dy * dy + dz * dz <= sq(Prefs.Performance.PARTICLE_DISTANCE.i());
     }
 
     /** False to hide a nametag past the distance you picked; distanceSq is what the game passes. */
@@ -138,8 +165,7 @@ public final class Performance {
         if (cam == null) return true;
         var pos = be.getBlockPos();
         double dx = pos.getX() + 0.5 - cam.getX(), dy = pos.getY() + 0.5 - cam.getEyeY(), dz = pos.getZ() + 0.5 - cam.getZ();
-        int d = Prefs.Performance.BLOCK_ENTITY_DISTANCE.i();
-        return dx * dx + dy * dy + dz * dz <= (double) d * d;
+        return dx * dx + dy * dy + dz * dz <= sq(Prefs.Performance.BLOCK_ENTITY_DISTANCE.i());
     }
 
     // ------------------------------------------------------------------ culling (1.3.6-beta.22)
@@ -214,6 +240,45 @@ public final class Performance {
             s.item.clear();
             s.mapId = null;
         }
+    }
+
+    // ------------------------------------------------------------------ presets (1.3.14)
+
+    public static final String[] PRESETS = {"Quality", "Balanced", "Most FPS"};
+
+    /** What each preset sets: the option, then its value in Quality, Balanced and Most FPS. */
+    private static final Object[][] PRESET = {
+            {Prefs.Performance.ENTITY_CULL, false, true, true}, {Prefs.Performance.ENTITY_DISTANCE, 128, 64, 32},
+            {Prefs.Performance.ITEM_CULL, false, true, true}, {Prefs.Performance.ITEM_DISTANCE, 64, 32, 16},
+            {Prefs.Performance.PARTICLE_CULL, false, true, true}, {Prefs.Performance.PARTICLE_DISTANCE, 64, 32, 16},
+            {Prefs.Performance.PARTICLE_LIMIT, 0, 0, 100},
+            {Prefs.Performance.BLOCK_ENTITY_CULL, false, true, true}, {Prefs.Performance.BLOCK_ENTITY_DISTANCE, 96, 48, 24},
+            {Prefs.Performance.NAMETAG_CULL, false, false, true}, {Prefs.Performance.NAMETAG_DISTANCE, 64, 48, 32},
+            {Prefs.Performance.LEAF_CULL, 0, 1, 2}, {Prefs.Performance.SIGN_TEXT_CULL, true, true, true},
+            {Prefs.Performance.SIGN_TEXT_DISTANCE, 64, 24, 12}, {Prefs.Performance.FRAME_CULL, true, true, true},
+            {Prefs.Performance.FRAME_DISTANCE, 96, 32, 16}, {Prefs.Performance.HUD_REFRESH, 1, 2, 3},
+            {Prefs.Performance.HUD_PICTURE, true, true, true}, {Prefs.Performance.HUD_BATCH, true, true, true},
+            {Prefs.Performance.TEXT_CACHE, true, true, true}, {Prefs.Performance.NAMETAG_REUSE, true, true, true},
+            {Prefs.Performance.BACKGROUND_FPS, true, true, true}, {Prefs.Performance.MENU_FPS, false, false, true},
+            {Prefs.Performance.FIGHT_BOOST, false, false, true}};
+
+    @SuppressWarnings("unchecked")
+    public static void preset(int i) {
+        for (Object[] r : PRESET) {
+            var o = (vantage.config.Option<Object>) r[0];
+            if (!o.locked()) o.set(r[i + 1]);
+        }
+        vantage.config.Settings.save();
+    }
+
+    /** The preset your settings match, or -1 when you've changed something. */
+    public static int presetNow() {
+        for (int i = 0; i < PRESETS.length; i++) {
+            boolean same = true;
+            for (Object[] r : PRESET) same &= ((vantage.config.Option<?>) r[0]).get().equals(r[i + 1]);
+            if (same) return i;
+        }
+        return -1;
     }
 
     /** One click: the game's own settings that cost the most frames, turned down. Returns what changed. */

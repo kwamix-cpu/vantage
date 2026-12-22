@@ -41,6 +41,15 @@ public abstract class HudModule {
     public final BoolOption hideF3;
     public final BoolOption hideChat;
     public final BoolOption hideScreens;
+    // 1.3.14: corners, padding and colour cycling, and when it shows, for every element
+    public final IntOption corners;
+    public final IntOption padding;
+    public final BoolOption chroma;
+    public final IntOption chromaSpeed;
+    public final ChoiceOption fights;
+    public final BoolOption hideTab;
+    public final BoolOption hideThird;
+    public final BoolOption hideSolo;
     private final List<Option<?>> own = new ArrayList<>();
 
     protected HudModule(String id, String name, String description, boolean on, int anchor, int offX, int offY,
@@ -66,6 +75,14 @@ public abstract class HudModule {
         this.hideF3 = new BoolOption(p + "hideF3", "Hide with F3", "Hide this element while the debug screen is open", false);
         this.hideChat = new BoolOption(p + "hideChat", "Hide while chatting", "Hide this element while chat is open", false);
         this.hideScreens = new BoolOption(p + "hideScreens", "Hide in menus", "Hide this element while your inventory or another menu is open", false);
+        this.corners = new IntOption(p + "corners", "Corners", "How round the panel's corners are", -1, -1, 12, 1, v -> v < 0 ? "Same as menu" : v == 0 ? "Square" : v + " px");
+        this.padding = new IntOption(p + "padding", "Padding", "Extra space between the panel's edge and what's in it", 0, 0, 12, 1, v -> v + " px");
+        this.chroma = new BoolOption(p + "chroma", "Rainbow", "The highlight colour moves through every colour", false);
+        this.chromaSpeed = new IntOption(p + "chromaSpeed", "Rainbow speed", "How quickly the colours change", 4, 1, 10, 1, String::valueOf);
+        this.fights = new ChoiceOption(p + "inFights", "Fights", "Show it all the time, only while you fight, or only while you don't", 0, "Always show", "Only during fights", "Hide during fights");
+        this.hideTab = new BoolOption(p + "hideTab", "Hide with player list", "Hide this element while the player list (Tab) is open", false);
+        this.hideThird = new BoolOption(p + "hideThird", "Hide in third person", "Hide this element in third person (F5)", false);
+        this.hideSolo = new BoolOption(p + "hideSolo", "Hide in singleplayer", "Hide this element in your own worlds", false);
     }
 
     /** The colour for labels (the grey words). Modules use this where they drew Theme.LABEL. */
@@ -77,6 +94,11 @@ public abstract class HudModule {
     /** Whether the shared visibility settings let it draw right now (in game, not in the editor). */
     public boolean visibleNow() {
         try {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (fights.i() != 0 && vantage.combat.FightTracker.active() != (fights.i() == 1)) return false;
+            if (hideTab.on() && mc.options.keyPlayerList.isDown()) return false;
+            if (hideThird.on() && !mc.options.getCameraType().isFirstPerson()) return false;
+            if (hideSolo.on() && mc.hasSingleplayerServer()) return false;
             if (hideF3.on() && net.minecraft.client.Minecraft.getInstance().getDebugOverlay().showDebugScreen()) return false;
             var s = vantage.compat.Mc.screen();
             if (hideChat.on() && s instanceof net.minecraft.client.gui.screens.ChatScreen) return false;
@@ -88,10 +110,10 @@ public abstract class HudModule {
 
     /** The shared Look and When-it-shows settings, in the order the settings page lists them. */
     public List<Option<?>> lookOptions() {
-        return List.of(scale, color, labelColor, shadow, background, bgColor, opacity, border, borderColor, accentBar);
+        return List.of(scale, padding, color, chroma, chromaSpeed, labelColor, shadow, background, bgColor, opacity, corners, border, borderColor, accentBar);
     }
 
-    public List<Option<?>> visibilityOptions() { return List.of(hideF3, hideChat, hideScreens); }
+    public List<Option<?>> visibilityOptions() { return List.of(fights, hideF3, hideChat, hideScreens, hideTab, hideThird, hideSolo); }
 
     /** Registers a module-specific option (shown on its settings page). */
     protected <T extends Option<?>> T own(T o) {
@@ -133,6 +155,15 @@ public abstract class HudModule {
     /** The background panel (if switched on), with an optional coloured top edge. */
     protected void panel(Gfx g, int w, int h, boolean accentEdge) {
         if (!background.on()) return;
+        // the padding is room around what the module drew, so the panel grows outward from it
+        int pad = padding.i();
+        g.push();
+        g.translate(-pad, -pad);
+        slab(g, w + pad * 2, h + pad * 2, accentEdge);
+        g.pop();
+    }
+
+    private void slab(Gfx g, int w, int h, boolean accentEdge) {
         int a = Math.round(opacity.i() * 2.55f);
         // 1.3.4-beta.10: a flat dark slab with a short accent bar on its left edge. Two draws, no border or
         // shine, so a full HUD stays light; panels with a header (accentEdge) get a faint accent wash on top
@@ -156,7 +187,30 @@ public abstract class HudModule {
         Theme.boxPart(g, x, y, w, h, Theme.fade(0x10FFFFFF, strength), x, y, x + w, y + 1);
     }
 
-    public int highlight() { return color.argb(); }
+    public int highlight() {
+        if (!chroma.on()) return color.argb();
+        long cycle = 22_000L / chromaSpeed.i();
+        return 0xFF000000 | java.awt.Color.HSBtoRGB((System.currentTimeMillis() % cycle) / (float) cycle, 0.65f, 1f);
+    }
+
+    /** The unscaled size with the padding around it. */
+    public final int outerWidth(Font f) { return width(f) + padding.i() * 2; }
+
+    public final int outerHeight(Font f) { return height(f) + padding.i() * 2; }
+
+    /** Draws it with its padding and its own corners, at (0, 0) in unscaled space. */
+    public final void paint(Gfx g, Font f, boolean preview) {
+        int before = Theme.hudRadius;
+        Theme.hudRadius = corners.i();
+        g.push();
+        g.translate(padding.i(), padding.i());
+        try {
+            draw(g, f, preview);
+        } finally {
+            g.pop();
+            Theme.hudRadius = before;
+        }
+    }
 
     // ------------------------------------------------------------------ placement
 
@@ -173,15 +227,18 @@ public abstract class HudModule {
      */
     int stackY = Integer.MIN_VALUE;
 
-    /** Still where it started, in a corner: it stacks with the others there. */
-    /** Whether it's offered at all: always, except a custom text slot the owner hasn't written. */
-    public boolean listed() { return true; }
+    /** Whether it's offered at all: not when the Vantage team locked it off for you, or for an unwritten custom text slot. */
+    public final boolean listed() { return exists() && !vantage.remote.Locks.gone(enabled); }
+
+    /** False for a custom text slot the owner hasn't written. */
+    protected boolean exists() { return true; }
 
     /** The name the menu shows: the built-in one, or the owner's for a custom element. */
     public String displayName() { return name; }
 
     public String displayDescription() { return description; }
 
+    /** Still where it started, in a corner: it stacks with the others there. */
     boolean autoPlaced() {
         int a = anchor.i();
         return (a == 0 || a == 2 || a == 6 || a == 8) && anchor.isDefault() && offX.isDefault() && offY.isDefault();
@@ -192,8 +249,8 @@ public abstract class HudModule {
         int w, h;
         vantage.ui.MenuEdits.hud(true);
         try {
-            w = Math.max(1, Math.round(width(f) * s));
-            h = Math.max(1, Math.round(height(f) * s));
+            w = Math.max(1, Math.round(outerWidth(f) * s));
+            h = Math.max(1, Math.round(outerHeight(f) * s));
         } finally {
             vantage.ui.MenuEdits.hud(false);
         }
@@ -245,7 +302,7 @@ public abstract class HudModule {
         g.scale(s, s);
         vantage.ui.MenuEdits.hud(true);
         try {
-            draw(g, f, preview);
+            paint(g, f, preview);
         } finally {
             vantage.ui.MenuEdits.hud(false);
             g.pop();

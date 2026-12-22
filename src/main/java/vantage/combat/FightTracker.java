@@ -63,8 +63,6 @@ public final class FightTracker {
 
     private static float lastHealth = -1;
     private static volatile boolean disconnectPending;
-    private static FightRecord lastFiled;
-    private static long lastFiledAt;
 
     // jump resets: timings of this fight's attempts (see JumpResets)
     private static int[] resetMs = new int[16];
@@ -157,7 +155,7 @@ public final class FightTracker {
 
     /** You hit another player. */
     public static void onHit(Player target, HitQuality q, double reach, int zone) {
-        if (!isRealPlayer(target)) return;
+        if (!isRealPlayer(target) || justDied(target)) return;
         long now = System.currentTimeMillis();
         Opponent o = Store.opponentFor(target);
 
@@ -185,7 +183,8 @@ public final class FightTracker {
         streak++;
         bestStreak = Math.max(bestStreak, streak);
         lastHitAt = now;
-        lastDamagedThemAt = now;
+        judge.youHurtThem(now);
+        startedByThem = false;
         lastActivity = now;
 
         o.hitsDealt++;
@@ -214,7 +213,7 @@ public final class FightTracker {
      * a fight with them like a first hit does, or keeps the current one going. Returns whether you're now fighting them.
      */
     public static boolean engage(Player target) {
-        if (!isRealPlayer(target)) return false;
+        if (!isRealPlayer(target) || justDied(target)) return false;
         long now = System.currentTimeMillis();
         Opponent o = Store.opponentFor(target);
         if (opponent != null && opponent != o) {
@@ -225,7 +224,8 @@ public final class FightTracker {
         if (opponent == null) begin(o, target, now);
         targetEntity = target;
         lastActivity = now;
-        lastDamagedThemAt = now;
+        judge.youHurtThem(now);
+        startedByThem = false;
         o.lastSeen = now;
         return true;
     }
@@ -321,6 +321,7 @@ public final class FightTracker {
         } catch (Throwable t) {
             vantage.Vantage.LOG.debug("kit stats failed", t);
         }
+        if (disconnectPending || mc.player == null) signs(mc);
         if (disconnectPending) { disconnectPending = false; end(FightRecord.ENDED); }
         if (mc.player == null) { lastHealth = -1; JumpResets.tick(null); return; }
         long now = System.currentTimeMillis();
@@ -362,16 +363,22 @@ public final class FightTracker {
                 }
             }
         }
-        prevTickHealth = lastHealth;
+        // after the killing hit is counted, so the last hit shows in the fight's numbers
+        signs(mc);
         lastHealth = health;
+        hpAt = (hpAt + 1) % MY_HP.length;
+        MY_HP[hpAt] = health;
+        THEIR_HP[hpAt] = opp != null && opp.getHealth() > 0 ? opp.getHealth() : -1;
         prevOppY = opp != null ? opp.getY() : Double.NaN;
         if (opp != null) {
             float oh = opp.getHealth();
-            prevOppHp = oppHp;
             oppHp = oh;
-            if (oh > 0 && !Float.isNaN(oh)) oppSeenAlive = true;
+            if (oh > 0 && !Float.isNaN(oh)) {
+                oppSeenAlive = true;
+                oppHpMin = Math.min(oppHpMin, oh);
+                oppHpMax = Math.max(oppHpMax, oh);
+            }
         }
-        if (opponent == null) afterFiled(mc, now);
 
         JumpResets.Attempt a = JumpResets.tick(mc.player);
         if (a != null) {
@@ -386,281 +393,390 @@ public final class FightTracker {
         trackAim(mc, opp);
         sample(mc, now);
 
-        int verdict = verdict(mc, now);
-        if (endNoResult) { endNoResult = false; end(FightRecord.ENDED); return; }
-        if (verdict != FightRecord.ENDED && !weakVerdict) { end(verdict); return; }
-        if (verdict != FightRecord.ENDED && pendingVerdict == FightRecord.ENDED) { pendingVerdict = verdict; pendingAt = now; }
-        if (pendingVerdict != FightRecord.ENDED && now - pendingAt >= CONFIRM_MS) {
+        FightJudge.Verdict v = look(mc, now);
+        if (v != FightJudge.Verdict.NONE) {
+            boolean youDied = mc.player.isDeadOrDying();
+            String killer = v == FightJudge.Verdict.OVER && youDied && now - judge.lastOtherHurtYou() <= FightJudge.CREDIT_MS ? judge.otherWhoHurtYou() : null;
+            end(result(v));
+            if (killer != null) lostTo(mc, killer, now);
+            return;
+        }
+        if (pendingVerdict != FightJudge.Verdict.NONE && now - pendingAt >= CONFIRM_MS) {
             // a teleport or vanish only ends the fight if they don't turn up again near you (1.3.6-beta.1)
-            int v = pendingVerdict;
-            pendingVerdict = FightRecord.ENDED;
-            if (!stillFighting(mc)) { endingWeak = true; end(v); return; }
+            FightJudge.Verdict g = pendingVerdict;
+            pendingVerdict = FightJudge.Verdict.NONE;
+            if (!stillFighting(mc)) { endingWeak = true; end(result(g)); return; }
         }
         if (now - lastActivity > idleEndMs()) end(FightRecord.ENDED);
     }
 
     // ------------------------------------------------------------------ who won
 
-    private static double prevYouX = Double.NaN, prevYouZ, prevOppX = Double.NaN, prevOppZ;
-    private static long lastHurtAt;
-    private static String pendingChat;
+    /*
+     * The rule (KwamiX): killing the player you're in combat with is a WIN, dying to them is a LOSS, and neither is
+     * Ended. Rewritten in 1.3.14-beta.3. FightJudge decides who a death belongs to and KillText reads messages; this
+     * part collects the signs:
+     *  - deaths: health at 0, the server's death event, the death screen packet, a respawn packet
+     *  - who hurt whom last, from the server's damage events (a third player's kill isn't yours)
+     *  - every line since the last tick from chat, the action bar and titles, not just the newest one
+     *  - someone leaving, which is never a kill
+     * Fights filed in the last seconds stay on RECENT, so a late kill message or death still sets their result, also
+     * when you're already fighting someone else.
+     */
+
+    private static FightJudge judge = new FightJudge();
+
+    /** A fight filed a moment ago whose result may still come in. */
+    private record Filed(FightRecord record, FightJudge judge, java.util.UUID uuid, long at) {}
+
+    private static final java.util.ArrayDeque<Filed> RECENT = new java.util.ArrayDeque<>();
+    private static final long RECENT_MS = 15000;
+
+    /** Signs from the network thread or the game's packet handling, taken in order on the next tick. */
+    private sealed interface Sign {
+        record Line(String text) implements Sign {}
+        record Death(java.util.UUID who) implements Sign {}
+        /** The death screen packet: you died, with the death message. */
+        record DeathScreen(String text) implements Sign {}
+        /** You were put in a world after dying (not a portal, not another server). */
+        record Respawn() implements Sign {}
+        /** You were sent to another server or a new world. */
+        record NewWorld() implements Sign {}
+    }
+
+    private static final java.util.concurrent.ConcurrentLinkedQueue<Sign> SIGNS = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     /**
-     * WIN, LOSS or ENDED (no decision yet). Servers hide deaths in different ways, so several signs are
-     * read: health reaching zero, switching to spectator, a sudden teleport right after a hit (respawn),
-     * the opponent vanishing right after your hit, and kill or winner messages in chat.
+     * A weak sign (1.3.6-beta.1): someone teleported or vanished, with no death, message or spectator mode to back it
+     * up. A pearl, a wind charge or running out of sight looks the same, so it waits {@link #CONFIRM_MS} for a better
+     * sign and is dropped if the opponent is still alive and near you.
      */
-    /**
-     * A weak sign (1.3.6-beta.1): someone teleported or vanished, with no death, kill message or spectator mode to back it
-     * up. A pearl, a wind charge or running out of sight looks the same, so a weak verdict waits {@link #CONFIRM_MS}
-     * and is dropped if the opponent is still alive and near you. Before this, one long fight with pearls could be
-     * filed as many wins and losses, and use up every rank placement while it was still going.
-     */
-    private static boolean weakVerdict, endingWeak;
-    private static int pendingVerdict = FightRecord.ENDED;
+    private static boolean endingWeak;
+    private static FightJudge.Verdict pendingVerdict = FightJudge.Verdict.NONE;
     private static long pendingAt;
     static final long CONFIRM_MS = 2500;
+
+    /** Your health and theirs over the last second: a server that hides a death heals you as it moves you. */
+    private static final float[] MY_HP = new float[20], THEIR_HP = new float[20];
+    private static int hpAt;
+    /** When either of you was last moved a long way at once, or they dropped out of sight. */
+    private static long youMovedAt, theyMovedAt;
+
+    private static float lowest(float[] hp) {
+        float min = Float.MAX_VALUE;
+        for (float v : hp) if (v >= 0) min = Math.min(min, v);
+        return min == Float.MAX_VALUE ? -1 : min;
+    }
+
+    private static double prevYouX = Double.NaN, prevYouZ, prevOppX = Double.NaN, prevOppZ;
+    private static long lastHurtAt;
+    private static float oppHp = -1, oppHpMin, oppHpMax;
+    /** Their health has been seen above 0 this fight: a server that hides health (always 0) can't read as a kill. */
+    private static boolean oppSeenAlive;
+    /** When the opponent dropped out of your world, 0 while they're there. */
+    private static long oppGoneAt;
+    private static double oppGoneDist;
+    /** You were hit first and haven't hit back: only a loss is worth saving. */
+    private static boolean startedByThem;
+
+    /** Every received packet, on the network thread (ConnectionMixin): deaths, respawns and titles. */
+    public static void onPacket(Object packet) {
+        if (packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket p) {
+            Minecraft mc = Minecraft.getInstance();
+            Player me = mc.player;
+            if (me != null && me.getId() == p.playerId()) SIGNS.add(new Sign.DeathScreen(p.message().getString()));
+        } else if (packet instanceof net.minecraft.network.protocol.game.ClientboundRespawnPacket p) {
+            SIGNS.add(p.dataToKeep() == 0 ? new Sign.Respawn() : new Sign.NewWorld());
+        } else if (packet instanceof net.minecraft.network.protocol.game.ClientboundLoginPacket) {
+            SIGNS.add(new Sign.NewWorld());
+        } else if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket p) {
+            SIGNS.add(new Sign.Line(p.text().getString()));
+        } else if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket p) {
+            SIGNS.add(new Sign.Line(p.text().getString()));
+        }
+        if (SIGNS.size() > 512) SIGNS.poll();   // the game is paused or loading: keep the newest
+    }
+
+    /** A system message, from chat or the action bar. */
+    public static void onChat(String text) {
+        if (text != null && !text.isBlank()) SIGNS.add(new Sign.Line(text));
+    }
+
+    /** The server says this entity died (entity event 3). */
+    public static void onDeathEvent(net.minecraft.world.entity.Entity e) {
+        if (e instanceof Player p && !(p instanceof ReplayActor)) SIGNS.add(new Sign.Death(p.getUUID()));
+    }
+
+    /**
+     * The server says a player was hurt (you or anyone else), by this entity (a projectile's shooter counts as them), or
+     * null when it was the world. Keeps who hurt whom last, and starts a fight when a player hits you first.
+     */
+    public static void onDamage(Player victim, net.minecraft.world.entity.Entity by, String type) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || victim instanceof ReplayActor) return;
+        long now = System.currentTimeMillis();
+        if (victim == mc.player) {
+            // crystals and anchors set off without an owner: theirs when they're fighting you up close
+            if (by == null && ownerless(type) && targetEntity != null && !targetEntity.isRemoved()
+                    && targetEntity.distanceTo(mc.player) <= 12) by = targetEntity;
+            onHurtBy(by);
+            if (!(by instanceof Player attacker) || !isRealPlayer(attacker)) return;
+            boolean mine = opponent != null && isOpponent(attacker);
+            if (!mine && (opponent == null || now - lastActivity > SWITCH_MS)) {
+                if (opponent != null) end(FightRecord.ENDED);
+                begin(Store.opponentFor(attacker), attacker, now);
+                startedByThem = true;
+                judge = new FightJudge();
+                mine = true;
+            }
+            if (mine) {
+                targetEntity = attacker;
+                lastHurtAt = now;
+                lastActivity = now;
+                judge.theyHurtYou(now);
+            } else judge.otherHurtYou(now, attacker.getName().getString());
+            for (Filed f : RECENT) {
+                if (f.uuid.equals(attacker.getUUID())) f.judge.theyHurtYou(now);
+                else f.judge.otherHurtYou(now, attacker.getName().getString());
+            }
+            return;
+        }
+        if (!(by instanceof Player attacker)) return;
+        boolean byYou = attacker == mc.player;
+        if (opponent != null && isOpponent(victim)) {
+            if (byYou) judge.youHurtThem(now);
+            else if (attacker != victim) judge.otherHurtThem(now);
+        }
+        for (Filed f : RECENT) {
+            if (!f.uuid.equals(victim.getUUID())) continue;
+            if (byYou) f.judge.youHurtThem(now);
+            else if (attacker != victim) f.judge.otherHurtThem(now);
+        }
+    }
+
+    /** Someone else hitting you takes over the fight once your opponent has been quiet this long. */
+    private static final long SWITCH_MS = 5000;
+
+    /** Damage with no attacker that a player can still have caused. */
+    private static boolean ownerless(String type) {
+        return type != null && (type.contains("explosion") || type.contains("respawn_point") || type.equals("generic") || type.equals("minecraft:generic"));
+    }
+
+    private static boolean isOpponent(Player p) {
+        return opponent != null && (p.getUUID().toString().equals(opponent.uuid) || p.getName().getString().equals(opponent.name));
+    }
+
+    /** Everyone on the player list, lower case. */
+    private static java.util.Set<String> online(Minecraft mc) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        var conn = mc.getConnection();
+        if (conn != null) for (var i : conn.getOnlinePlayers()) out.add(i.getProfile().name().toLowerCase(java.util.Locale.ROOT));
+        return out;
+    }
+
+    private static boolean onPlayerList(Minecraft mc, String uuid) {
+        try {
+            var conn = mc.getConnection();
+            return conn == null || uuid == null || uuid.startsWith("name:") || conn.getPlayerInfo(java.util.UUID.fromString(uuid)) != null;
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
+    }
+
+    private static void signs(Minecraft mc) {
+        try {
+            readSigns(mc, System.currentTimeMillis());
+        } catch (Throwable t) {
+            vantage.Vantage.LOG.debug("reading a fight's result failed", t);
+        }
+    }
+
+    /** Hitting a body: the fight with them was just decided and they haven't respawned. */
+    private static boolean justDied(Player target) {
+        if (!target.isDeadOrDying()) return false;
+        for (Filed f : RECENT) if (f.uuid.equals(target.getUUID()) && f.record.result == FightRecord.WIN) return true;
+        return false;
+    }
+
+    /** Takes the signs that came in since the last tick: first for the current fight, then for ones just filed. */
+    private static void readSigns(Minecraft mc, long now) {
+        while (!RECENT.isEmpty() && now - RECENT.peekFirst().at > RECENT_MS) RECENT.pollFirst();
+        if (SIGNS.isEmpty()) return;
+        if (opponent == null && RECENT.isEmpty()) { SIGNS.clear(); return; }
+        String you = mc.player != null ? mc.player.getName().getString() : mc.getUser().getName();
+        java.util.Set<String> online = null;
+        for (Sign s; (s = SIGNS.poll()) != null; ) {
+            if (online == null && (s instanceof Sign.Line || s instanceof Sign.DeathScreen)) online = online(mc);
+            boolean settled = false;
+            if (opponent != null) {
+                FightJudge.Verdict v = judgeSign(s, judge, opponent.name, opponent.uuid, you, online, now);
+                if (v != FightJudge.Verdict.NONE) {
+                    settled = v != FightJudge.Verdict.OVER;
+                    String killer = v == FightJudge.Verdict.OVER && youDiedBy(s, you, opponent.name, online) ? judge.otherWhoHurtYou() : null;
+                    boolean theirs = killer != null && now - judge.lastOtherHurtYou() <= FightJudge.CREDIT_MS;
+                    end(result(v));
+                    if (theirs) settled = lostTo(mc, killer, now);
+                }
+            }
+            if (settled) continue;
+            for (Filed f : RECENT) {
+                if (f.record.result != FightRecord.ENDED && !f.record.weakEnd) continue;
+                FightJudge.Verdict v = judgeSign(s, f.judge, f.record.opponent, f.uuid.toString(), you, online, now);
+                if (v == FightJudge.Verdict.WIN || v == FightJudge.Verdict.LOSS) { correct(f.record, result(v)); break; }
+            }
+        }
+    }
+
+    private static boolean youDiedBy(Sign s, String you, String opp, java.util.Set<String> online) {
+        if (s instanceof Sign.DeathScreen || s instanceof Sign.Respawn) return true;
+        if (s instanceof Sign.Line l) {
+            KillText.Says w = KillText.read(l.text, you, opp, online);
+            return w == KillText.Says.YOU_DIED || w == KillText.Says.YOU_DIED_TO_OTHER;
+        }
+        return false;
+    }
+
+    /** A third player killed you while you fought someone else: that's a loss to them. */
+    private static boolean lostTo(Minecraft mc, String name, long now) {
+        if (mc.level == null) return false;
+        for (Player p : mc.level.players()) {
+            if (p == mc.player || !p.getName().getString().equals(name) || !isRealPlayer(p)) continue;
+            begin(Store.opponentFor(p), p, now);
+            taken = 1;
+            end(FightRecord.LOSS);
+            return true;
+        }
+        return false;
+    }
+
+    private static FightJudge.Verdict judgeSign(Sign s, FightJudge j, String name, String uuid, String you, java.util.Set<String> online, long now) {
+        if (s instanceof Sign.Line l) return j.text(KillText.read(l.text, you, name, online), now);
+        if (s instanceof Sign.Death d) return d.who.toString().equals(uuid) ? j.theyDied(now) : FightJudge.Verdict.NONE;
+        if (s instanceof Sign.DeathScreen d) {
+            KillText.Says w = KillText.read(d.text, you, name, online);
+            return w == KillText.Says.THEY_KILLED_YOU || w == KillText.Says.YOU_DIED_TO_OTHER ? j.text(w, now) : j.youDied(now);
+        }
+        // a respawn with nothing kept is a death, but only if you were hurt: some servers send one to change your world
+        if (s instanceof Sign.Respawn) return now - j.lastTheyHurtYou() <= 3000 && lowest(MY_HP) <= 8 ? j.youDied(now) : FightJudge.Verdict.NONE;
+        return FightJudge.Verdict.NONE;
+    }
+
+    private static int result(FightJudge.Verdict v) {
+        return v == FightJudge.Verdict.WIN ? FightRecord.WIN : v == FightJudge.Verdict.LOSS ? FightRecord.LOSS : FightRecord.ENDED;
+    }
+
+    private static void correct(FightRecord f, int r) {
+        f.result = r;
+        f.weakEnd = false;
+        // bump the fights revision too, so the rank counts this result now and not on your next fight
+        Store.fightChanged();
+    }
 
     /** Is the opponent still alive, in the world and within 32 blocks of you? */
     private static boolean stillFighting(Minecraft mc) {
         if (mc.player == null || mc.level == null || opponent == null) return false;
         if (mc.player.isDeadOrDying() || mc.player.isSpectator()) return false;
+        Player p = findOpponent(mc, null);
+        return p != null && p.distanceTo(mc.player) < 32;
+    }
+
+    /** The opponent alive in your world, other than the object {@code not}, or null. */
+    private static Player findOpponent(Minecraft mc, Player not) {
+        if (mc.level == null || opponent == null) return null;
         for (Player p : mc.level.players()) {
-            if (p == mc.player || p.isRemoved() || p.isSpectator() || p.isDeadOrDying()) continue;
-            if (!p.getName().getString().equals(opponent.name)) continue;
-            return p.distanceTo(mc.player) < 32;
+            if (p == not || p == mc.player || p.isRemoved() || p.isSpectator() || p.isDeadOrDying()) continue;
+            if (isOpponent(p)) return p;
         }
-        return false;
+        return null;
     }
 
-    /** The player you see as yourself last tick, to spot a respawn (a new player object). */
-    private static Player lastMe;
+    /** What you can see this tick: NONE while the fight goes on. Guesses go to {@link #guess}. */
+    private static FightJudge.Verdict look(Minecraft mc, long now) {
+        Player me = mc.player, opp = targetEntity;
+        if (me.isDeadOrDying() || me.getHealth() <= 0) return judge.youDied(now);
 
-    /** Is the opponent back in the world as a new entity (a respawn), alive? */
-    private static boolean respawned(Minecraft mc, Player old) {
-        if (mc.level == null || opponent == null) return false;
-        for (Player p : mc.level.players()) {
-            if (p == old || p == mc.player || p.isRemoved() || p.isSpectator() || p.isDeadOrDying()) continue;
-            if (p.getName().getString().equals(opponent.name)) return true;
-        }
-        return false;
-    }
+        boolean gone = opp == null || opp.isRemoved();
+        // health at 0 counts even once they're gone: with instant respawn the body is removed the tick it dies
+        if (opp != null && oppSeenAlive && (opp.getHealth() <= 0 || opp.isDeadOrDying())) return judge.theyDied(now);
 
-    /**
-     * How long after your last hit on them a death of theirs is your kill, and how long after their last hit on you a
-     * death of yours is a loss to them (1.3.13). The result is about the player you're fighting: you killed them (WIN),
-     * you died to them (LOSS), or neither happened (ENDED). A death to someone or something else isn't a result.
-     */
-    static final long CREDIT_MS = 15000;
-    /** Set when someone died, but not to this fight: it ends now, as ENDED. */
-    private static boolean endNoResult;
-    /** When you last hurt them in any way (melee, crystal, arrow, spear...), and their health as last seen. */
-    private static long lastDamagedThemAt;
-    private static float oppHp = -1, prevOppHp = -1, prevTickHealth = -1;
-    /** Their health has been seen above 0 this fight: a server that hides health (always 0) can't read as a kill. */
-    private static boolean oppSeenAlive;
-
-    private static boolean youKilledThem(long now) { return now - lastDamagedThemAt <= CREDIT_MS; }
-
-    private static boolean theyKilledYou(long now) { return now - lastHurtAt <= CREDIT_MS; }
-
-    /** A WIN only counts if you hurt them recently, a LOSS only if they hurt you recently; otherwise nobody won. */
-    private static int credit(int v, long now) {
-        if (v == FightRecord.WIN && !youKilledThem(now)) { endNoResult = true; return FightRecord.ENDED; }
-        if (v == FightRecord.LOSS && !theyKilledYou(now)) { endNoResult = true; return FightRecord.ENDED; }
-        return v;
-    }
-
-    private static int verdict(Minecraft mc, long now) {
-        weakVerdict = false;
-        endNoResult = false;
-        int v = verdictSigns(mc, now);
-        // a kill message that names you both is about this fight whatever the timing
-        if (v != FightRecord.ENDED && chatNamedBoth) { chatNamedBoth = false; return v; }
-        chatNamedBoth = false;
-        return credit(v, now);
-    }
-
-    /** The last chat result named you and your opponent (e.g. "You were slain by Them"). */
-    private static boolean chatNamedBoth;
-
-    private static int verdictSigns(Minecraft mc, long now) {
-        Player me = mc.player;
-        Player opp = targetEntity;
-
-        // chat (kill feed, duel results)
-        String chat = pendingChat;
-        pendingChat = null;
-        if (chat != null) {
-            int r = readChat(chat, me.getName().getString(), opponent.name);
-            if (r != FightRecord.ENDED) {
-                chatNamedBoth = namesBoth(chat, me.getName().getString(), opponent.name);
-                return r;
+        boolean onList = onPlayerList(mc, opponent.uuid);
+        if (!onList && !judge.leftBefore(now)) judge.theyLeft(now);
+        if (gone) {
+            if (oppGoneAt == 0) {
+                oppGoneAt = theyMovedAt = now;
+                oppGoneDist = opp == null ? 999 : Math.hypot(opp.getX() - me.getX(), opp.getZ() - me.getZ());
             }
-        }
+            Player back = findOpponent(mc, opp);
+            if (back != null) {
+                // the same player as a new entity. Close by and right after your hit, that's a respawn; from far away
+                // they only came back into view
+                boolean respawn = oppGoneDist < 40 && oppGoneAt - judge.lastYouHurtThem() <= 1500 && now - oppGoneAt <= 5000 && lowHealth();
+                targetEntity = back;
+                oppGoneAt = 0;
+                oppSeenAlive = false;
+                prevOppX = Double.NaN;
+                if (respawn) return judge.theyDied(now);
+                gone = false;
+                opp = back;
+            }
+        } else oppGoneAt = 0;
 
-        // you
-        if (me.isDeadOrDying() || me.getHealth() <= 0) return FightRecord.LOSS;
-        if (me.isSpectator()) return FightRecord.LOSS;
-        // 1.3.6-beta.16: you respawned. The game makes a new player for you when you respawn, so with instant respawn
-        // (or a death you never saw at 0 health) the only sign is that your player changed, right after you were hurt
-        if (lastMe != null && me != lastMe && now - lastHurtAt < 5000) { lastMe = me; return FightRecord.LOSS; }
-        lastMe = me;
         boolean youJumped = !Double.isNaN(prevYouX) && Math.hypot(me.getX() - prevYouX, me.getZ() - prevYouZ) > 16;
         prevYouX = me.getX();
         prevYouZ = me.getZ();
-
-        // them
-        boolean oppJumped = false, oppGone = opp != null && opp.isRemoved();
-        // 1.3.6-beta.16: their health at 0 is a death even once they're gone. With instant respawn the dead body is
-        // removed the same tick it dies, and this check used to be skipped for a removed player, so those wins ended
-        // with no result
-        if (opp != null && oppSeenAlive && (opp.getHealth() <= 0 || opp.isDeadOrDying())) return FightRecord.WIN;
-        if (opp != null && oppDiedAt > 0 && oppDiedEntity == opp) return FightRecord.WIN;   // the server's death event
-        // they respawned: the game removes a player and adds them again (as a new entity) when they respawn, so a
-        // player who's gone right after your hit and is back in the world under the same name died
-        if (oppGone && now - lastHitAt < 5000 && respawned(mc, opp)) return FightRecord.WIN;
-        if (opp != null && !oppGone) {
-            if (opp.isSpectator()) return FightRecord.WIN;
+        boolean oppJumped = false;
+        if (!gone) {
             oppJumped = !Double.isNaN(prevOppX) && Math.hypot(opp.getX() - prevOppX, opp.getZ() - prevOppZ) > 16;
             prevOppX = opp.getX();
             prevOppZ = opp.getZ();
         }
 
-        // Respawn teleports and vanishing, right after the last exchange
-        boolean youRecentlyHurt = now - lastHurtAt < 3000;
-        boolean themRecentlyHit = now - lastHitAt < 3000;
-        // your health jumped back up to full as you were teleported: you respawned
-        if (youJumped && prevTickHealth >= 0 && prevTickHealth <= 8 && lastHealth >= prevTickHealth + 8 && youRecentlyHurt) return FightRecord.LOSS;
-        if (youJumped && (oppGone || oppJumped) && (youRecentlyHurt || themRecentlyHit)) {
-            // both moved at once (round over): the one who was lower on health lost (1.3.13), and when that can't be
-            // told, whoever took the last hit. Before, a trade where you landed the last hit but died read as a win
-            float mine = prevTickHealth >= 0 ? prevTickHealth : lastHealth;
-            float theirs = oppSeenAlive ? (prevOppHp >= 0 ? prevOppHp : oppHp) : -1;
-            if (theirs >= 0 && Math.abs(mine - theirs) >= 2) return mine < theirs ? FightRecord.LOSS : FightRecord.WIN;
-            return lastHurtAt > lastHitAt ? FightRecord.LOSS : FightRecord.WIN;
-        }
-        // one side teleporting or vanishing alone: a pearl or running off looks the same, so these wait to be confirmed
-        weakVerdict = true;
-        if (youJumped && youRecentlyHurt) return FightRecord.LOSS;
-        if (oppGone && now - lastHitAt < 2000) return FightRecord.WIN;
-        if (oppJumped && themRecentlyHit) return FightRecord.WIN;
-        weakVerdict = false;
-        return FightRecord.ENDED;
+        if (youJumped) youMovedAt = now;
+        if (oppJumped) theyMovedAt = now;
+        float mine = lowest(MY_HP);
+
+        // spectator mode right after a hit is how duel servers hide a death
+        boolean youWatch = me.isSpectator(), theyWatch = !gone && opp.isSpectator();
+        if (youWatch && theyWatch) return orOver(judge.roundReset(now, mine, shownHp()));
+        if (youWatch) return now - judge.lastTheyHurtYou() <= 3000 ? judge.youDied(now) : FightJudge.Verdict.OVER;
+        if (theyWatch) return now - judge.lastYouHurtThem() <= 3000 ? judge.theyDied(now) : FightJudge.Verdict.OVER;
+
+        // healed to full in the moment of a teleport: a death the server caught
+        if (youJumped && mine >= 0 && mine <= 8 && lastHealth >= mine + 8 && now - judge.lastTheyHurtYou() <= 1500) return judge.youDied(now);
+        if (oppJumped && lowHealth() && shownHp() >= 0 && oppHp - shownHp() >= 8 && now - judge.lastYouHurtThem() <= 1500) return judge.theyDied(now);
+
+        // the rest are guesses, which wait to be confirmed: a pearl or running off looks the same. Both of you moved
+        // within a second (not always the same tick) is a round that ended
+        if ((youJumped || oppJumped || oppGoneAt == now) && Math.abs(youMovedAt - theyMovedAt) <= 1000) guess(judge.roundReset(now, mine, shownHp()), now);
+        else if (gone && !onList) guess(FightJudge.Verdict.OVER, now);
+        return FightJudge.Verdict.NONE;
     }
 
-    private static final String[] DEATH_WORDS = {
-            " was ", " died", " slain", " killed", " eliminated", " fell", " drowned", " burned", " blew up",
-            " shot", " finished", " defeated", " knocked", " perished", " withered", " froze", " void"};
+    private static FightJudge.Verdict orOver(FightJudge.Verdict v) { return v == FightJudge.Verdict.NONE ? FightJudge.Verdict.OVER : v; }
 
-    /** A system message during or right after a fight. Fights already filed get corrected too. */
-    public static void onChat(String text) {
-        if (text == null || text.isBlank()) return;
-        if (opponent != null) {
-            pendingChat = text;
-            return;
-        }
-        // The kill message often arrives just after the fight was filed as ENDED
-        if (lastFiled != null && System.currentTimeMillis() - lastFiledAt < 10000 && (lastFiled.result == FightRecord.ENDED || lastFiled.weakEnd)) {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null) return;
-            int r = readChat(text, mc.player.getName().getString(), lastFiled.opponent);
-            long now = System.currentTimeMillis();
-            boolean both = namesBoth(text, mc.player.getName().getString(), lastFiled.opponent);
-            if (!both && (r == FightRecord.WIN && !youKilledThem(now) || r == FightRecord.LOSS && !theyKilledYou(now))) r = FightRecord.ENDED;
-            if (r != FightRecord.ENDED) {
-                lastFiled.result = r;
-                // 1.3.6-beta.12: a kill message backs up a teleport or vanish ending, so it's a real result now
-                lastFiled.weakEnd = false;
-                // bump the fights revision too, so the rank counts this result now and not on your next fight
-                Store.fightChanged();
-            }
-        }
+    private static void guess(FightJudge.Verdict v, long now) {
+        if (v == FightJudge.Verdict.NONE || pendingVerdict != FightJudge.Verdict.NONE) return;
+        pendingVerdict = v;
+        pendingAt = now;
     }
 
-    /** Does the message name both you (or "you") and them? */
-    static boolean namesBoth(String raw, String you, String opp) {
-        String t = " " + raw.toLowerCase().replaceAll("\u00a7.", "") + " ";
-        return t.contains(opp.toLowerCase()) && (t.contains(you.toLowerCase()) || t.contains(" you "));
+    /** Their lowest health in the last second, or -1 when the server hides it (it never changes while you hit them). */
+    private static float shownHp() {
+        return !oppSeenAlive || hits > 1 && oppHpMin == oppHpMax ? -1 : lowest(THEIR_HP);
     }
 
-    // ------------------------------------------------------------------ deaths after a fight was filed
-
-    /** The player of the fight filed last, to catch their death (or yours) just after it ended. */
-    private static Player filedEntity;
-    /** The server's death event for the player you're fighting (see LivingEntityMixin). */
-    private static volatile long oppDiedAt;
-    private static volatile Object oppDiedEntity;
-
-    /** The server says this entity died (entity event 3). */
-    public static void onDeathEvent(net.minecraft.world.entity.Entity e) {
-        if (e == null) return;
-        if (opponent != null && e == targetEntity) { oppDiedEntity = e; oppDiedAt = System.currentTimeMillis(); return; }
-        if (opponent == null && e == filedEntity && lastFiled != null) correctFiled(FightRecord.WIN, System.currentTimeMillis());
+    private static boolean lowHealth() {
+        float hp = shownHp();
+        return hp < 0 || hp <= 10;
     }
 
-    /**
-     * Up to 10 s after a fight was filed with no result (they ran, you switched targets, it went idle): if they die
-     * now and you hurt them within 15 s, it was your kill; if you die and they hurt you within 15 s, you lost to them.
-     */
-    private static void afterFiled(Minecraft mc, long now) {
-        if (lastFiled == null || now - lastFiledAt > 10000) { filedEntity = null; return; }
-        if (lastFiled.result != FightRecord.ENDED && !lastFiled.weakEnd) return;
-        Player me = mc.player;
-        if (me != null && (me.isDeadOrDying() || me.getHealth() <= 0)) { correctFiled(FightRecord.LOSS, now); return; }
-        Player p = filedEntity;
-        if (p != null && oppSeenAlive && (p.getHealth() <= 0 || p.isDeadOrDying())) correctFiled(FightRecord.WIN, now);
-    }
-
-    private static void correctFiled(int r, long now) {
-        FightRecord f = lastFiled;
-        if (f == null || now - lastFiledAt > 10000 || (f.result != FightRecord.ENDED && !f.weakEnd)) return;
-        if (r == FightRecord.WIN && !youKilledThem(now) || r == FightRecord.LOSS && !theyKilledYou(now)) return;
-        f.result = r;
-        f.weakEnd = false;
-        filedEntity = null;
-        Store.fightChanged();
-    }
-
-    /** Reads a kill or result message: WIN, LOSS, or ENDED if it is not about this fight. */
+    /** Reads a kill or result message on its own: WIN, LOSS, or ENDED if it's not about this fight. */
     public static int readChat(String raw, String you, String opp) {
-        String t = " " + raw.toLowerCase().replaceAll("\u00a7.", "") + " ";
-        String y = you.toLowerCase(), o = opp.toLowerCase();
-        int yi = t.indexOf(y), oi = t.indexOf(o);
-        boolean hasY = yi >= 0 || t.contains(" you "), hasO = oi >= 0;
-
-        // duel / minigame results
-        if (t.contains("winner") || t.contains(" won") || t.contains("victory")) {
-            if (yi >= 0 && (oi < 0 || yi < oi)) return FightRecord.WIN;
-            if (oi >= 0 && (yi < 0 || oi < yi)) return FightRecord.LOSS;
-            if (t.contains("you won") || t.contains("victory!")) return FightRecord.WIN;
-        }
-        if (t.contains("you died") || t.contains("you were killed") || t.contains("you lost") || t.contains("defeat!")) {
-            return FightRecord.LOSS;
-        }
-        if (t.contains("you killed " + o) || t.contains("you eliminated " + o)) return FightRecord.WIN;
-
-        // a player's chat line ("<Name> ...", "Name: ...", "Name » ...") or a combat-tag notice isn't a death
-        // message, even when it says "killed" or "was" (1.3.6-beta.1)
-        String plain = t.trim();
-        if (plain.startsWith("<") || plain.contains(": ") || plain.contains(" \u00bb ") || plain.contains(" > ")
-                || plain.contains("combat") || plain.contains("totem")) return FightRecord.ENDED;
-        boolean death = false;
-        for (String w : DEATH_WORDS) if (t.contains(w)) { death = true; break; }
-        if (!death || !hasO && yi < 0) return FightRecord.ENDED;
-
-        // "A killed B" (active): B is the one who died
-        int k = t.indexOf(" killed ");
-        if (k >= 0 && !t.startsWith("by ", k + 8)) {
-            int after = k + 8;
-            if (oi >= after && (yi < 0 || yi < k)) return FightRecord.WIN;
-            if (yi >= after && (oi < 0 || oi < k)) return FightRecord.LOSS;
-        }
-        // "B was slain by A", "B died" (passive): the first name is the one who died
-        if (hasO && yi >= 0) return oi < yi ? FightRecord.WIN : FightRecord.LOSS;
-        if (hasO && oi <= 40) return FightRecord.WIN;   // only the opponent named, near the start
-        if (yi >= 0 && yi <= 40) return FightRecord.LOSS;
-        return FightRecord.ENDED;
+        return switch (KillText.read(raw, you, opp)) {
+            case YOU_KILLED_THEM, THEY_DIED, YOU_WON -> FightRecord.WIN;
+            case THEY_KILLED_YOU, YOU_DIED, YOU_LOST -> FightRecord.LOSS;
+            default -> FightRecord.ENDED;
+        };
     }
 
     // ------------------------------------------------------------------ internals
@@ -674,18 +790,19 @@ public final class FightTracker {
         HitReg.resetFight();
         prevYouX = Double.NaN;
         prevOppX = Double.NaN;
-        lastMe = Minecraft.getInstance().player;
-        pendingChat = null;
-        pendingVerdict = FightRecord.ENDED;
+        pendingVerdict = FightJudge.Verdict.NONE;
+        judge = new FightJudge();
+        startedByThem = false;
         lastHurtAt = 0;
-        lastDamagedThemAt = now;
-        oppHp = prevOppHp = -1;
+        oppHp = -1;
+        youMovedAt = 0;
+        theyMovedAt = -100000;
+        java.util.Arrays.fill(MY_HP, -1);
+        java.util.Arrays.fill(THEIR_HP, -1);
+        oppHpMin = Float.MAX_VALUE;
+        oppHpMax = 0;
         oppSeenAlive = false;
-        oppDiedAt = 0;
-        oppDiedEntity = null;
-        chatNamedBoth = false;
-        endNoResult = false;
-        filedEntity = null;
+        oppGoneAt = 0;
         java.util.Arrays.fill(aim, 0);
         java.util.Arrays.fill(heat, 0);
         java.util.Arrays.fill(angleHits, 0);
@@ -909,6 +1026,14 @@ public final class FightTracker {
 
     public static void end(int result) {
         if (opponent == null) return;
+        if (result == FightRecord.ENDED && startedByThem && hits == 0) {
+            // someone hit you, you never hit back and nobody died: not worth a page in your fight logs
+            opponent = null;
+            track = null;
+            tape = null;
+            targetEntity = null;
+            return;
+        }
         long endAt = result == FightRecord.ENDED ? lastActivity : System.currentTimeMillis();
 
         FightRecord r = new FightRecord();
@@ -1000,9 +1125,11 @@ public final class FightTracker {
                 + (coachWhy != null ? " \u00b7 " + coachWhy : ""));
 
         opponent.fights++;
-        filedEntity = targetEntity;
-        lastFiled = r;
-        lastFiledAt = System.currentTimeMillis();
+        java.util.UUID id = targetEntity != null ? targetEntity.getUUID() : null;
+        if (id != null) {
+            RECENT.addLast(new Filed(r, judge, id, System.currentTimeMillis()));
+            if (RECENT.size() > 8) RECENT.pollFirst();
+        }
         opponent.damageTaken += damageTaken;
 
         opponent = null;

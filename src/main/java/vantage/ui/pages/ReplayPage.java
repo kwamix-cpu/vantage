@@ -22,14 +22,12 @@ public final class ReplayPage extends Page {
         // two columns: replays, recording settings, recordings and folders on the left; the 3D replay and videos on the right
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
-        a.card("Recording", "blocks and players around each fight");
+        a.card("Recording", null);
         a.add(Widgets.option(Prefs.Replay.CAPTURE_CHUNKS));
         a.add(Widgets.option(Prefs.Replay.CAPTURE_BELOW));
         a.add(Widgets.option(Prefs.Replay.CAPTURE_ABOVE));
         a.add(Widgets.option(Prefs.Replay.NEARBY));
         a.add(Widgets.option(Prefs.Replay.KEPT));
-        a.add(new Widgets.Note(() -> "Only chunks your game has loaded can be recorded: set your render distance to at least "
-                + (Prefs.Replay.CAPTURE_CHUNKS.i() + 1) + " to capture the full distance."));
         a.end();
 
         b.card("3D replay");
@@ -46,19 +44,18 @@ public final class ReplayPage extends Page {
         b.add(Widgets.option(Prefs.Replay.DISTANCE));
         b.end();
 
-        a.card("Recordings", "record your gameplay, start to stop");
-        a.add(new Widgets.Note(() -> "F9 starts and stops recording. They show in the Recordings tab."));
+        a.card("Recordings", null);
         a.add(Widgets.option(Prefs.Replay.SESSION_STORAGE));
         a.add(Widgets.option(Prefs.Replay.SESSION_BADGE));
         a.end();
 
-        b.card("MP4 videos", "record button in the 3D replay");
-        b.add(new Widgets.InfoRow("ffmpeg", "Needed to make videos. Put ffmpeg.exe in config/vantage or on your PATH.",
+        b.card("MP4 videos", null);
+        b.add(new Widgets.InfoRow("ffmpeg", "",
                 ReplayRecorder::ffmpegStatus, () -> ReplayRecorder.ffmpegFound() ? Theme.GOOD : Theme.WARN));
         b.add(Widgets.option(vantage.config.Prefs.Replay.FFMPEG));
         b.add(Widgets.option(Prefs.Replay.VIDEO_FPS));
         b.add(Widgets.option(Prefs.Replay.VIDEO_QUALITY));
-        b.add(new Widgets.ActionRow("Look for ffmpeg again", "After installing it, without restarting", "Search", false, () -> {
+        b.add(new Widgets.ActionRow("Look for ffmpeg again", "", "Search", false, () -> {
             ReplayRecorder.forgetSearch();
             s.toast("Looking for ffmpeg...");
             ReplayRecorder.findFfmpegAsync(f -> s.toast(f != null ? "Found ffmpeg." : "ffmpeg still not found."));
@@ -66,8 +63,8 @@ public final class ReplayPage extends Page {
         b.end();
 
         a.card("Folders");
-        a.add(new Widgets.ActionRow("Videos", "Where MP4 recordings are saved", "Open", false, () -> FightExport.open(ReplayRecorder.videosDir())));
-        a.add(new Widgets.ActionRow("Arenas", "The recorded blocks of each fight", "Open", false, () -> FightExport.open(Arena.dir())));
+        a.add(new Widgets.ActionRow("Videos", "", "Open", false, () -> FightExport.open(ReplayRecorder.videosDir())));
+        a.add(new Widgets.ActionRow("Arenas", "", "Open", false, () -> FightExport.open(Arena.dir())));
         l.join(a, b);
     }
 }

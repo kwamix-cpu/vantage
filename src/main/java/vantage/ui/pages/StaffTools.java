@@ -127,7 +127,7 @@ final class StaffTools {
     /** True (and draws a card saying so) while the automatic sign-in hasn't finished yet. */
     static boolean needSignIn(MenuScreen s, Layout l) {
         if (Hub.signedIn()) return false;
-        l.card("Signing in", "automatic, with your Minecraft account");
+        l.card("Signing in", null);
         signInRows(s, l);
         l.end();
         return true;
@@ -144,8 +144,6 @@ final class StaffTools {
                 s.toast("Signing in...");
                 s.requestRebuild();
             }));
-        l.add(new Widgets.Note(() -> "Vantage signs in by itself with whatever Minecraft account you're playing on, the same way joining a server "
-                + "proves who you are, so nobody can use staff tools by pretending to be you."));
     }
 
     /** One line listing what your role may use. */
@@ -189,7 +187,7 @@ final class StaffTools {
         Layout a = c[0], b = c[1];
         if (Hub.can("dashboard")) {
             JsonObject d = get("dash", null, 30_000);
-            a.card("Dashboard", "every Vantage player");
+            a.card("Dashboard", null);
             if (!err(a, d)) {
                 JsonObject today = d.get("today") instanceof JsonObject t ? t : new JsonObject();
                 a.add(new Widgets.StatGrid("Right now", () -> new String[]{
@@ -207,7 +205,7 @@ final class StaffTools {
 
         }
         if (Hub.can("chat")) {
-            b.card("Staff chat", "works on any server");
+            b.card("Staff chat", null);
             List<JsonObject> lines = Hub.chatLines();
             int from = Math.max(0, lines.size() - 14);
             if (lines.isEmpty()) b.add(new Widgets.Note(() -> "No messages yet."));
@@ -223,11 +221,10 @@ final class StaffTools {
                 s.requestRebuild();
             }));
             b.add(Widgets.option(Prefs.Updates.STAFF_CHAT));
-            b.add(new Widgets.Note(() -> "Also /vantage sc <message> from any server."));
             b.end();
         }
         if (Hub.can("announce")) {
-            b.card("Popup now", "reaches everyone online within 2 minutes");
+            b.card("Popup now", null);
             b.add(new Widgets.TextBox("staff.popup", "Message for every Vantage player", () -> popupText, v -> popupText = v, 240, Theme.Icon.PAGE));
             b.add(new Widgets.Chips(new String[]{"Chat", "Chat + on screen"}, () -> popupStyle, i -> { popupStyle = i; s.requestRebuild(); }));
             b.add(new Widgets.Chips(HOURS, () -> popupHours, i -> { popupHours = i; s.requestRebuild(); }));
@@ -236,12 +233,11 @@ final class StaffTools {
                         popupText = "";
                     }),
                     new Widgets.Button(() -> "Clear popups", Theme.Icon.TRASH, false, () -> true, () -> act(s, "announce_clear", null, "Cleared.")));
-            b.add(new Widgets.Note(() -> "For news that also reaches players who join later, use Content > News (saved to GitHub)."));
             b.end();
         }
         if (Hub.can("stats")) {
-            b.card("Stats export", "players per day, for socials or sponsors");
-            b.add(new Widgets.ActionRow("Export stats", "Saves a CSV of daily players, peak online and versions to config/vantage/exports and opens the folder",
+            b.card("Stats export", null);
+            b.add(new Widgets.ActionRow("Export stats", "",
                     "Export", true, () -> Hub.staff("stats", null, r -> {
                 if (r.has("error")) { s.toast("Couldn't: " + r.get("error").getAsString()); return; }
                 try {
@@ -260,7 +256,7 @@ final class StaffTools {
     /** Crash reports and feedback from players' games (part of the dashboard answer). */
     private static void inbox(MenuScreen s, Layout a, Layout b) {
         JsonObject d = get("dash", null, 30_000);
-        a.card("Crash reports", "sent by players' games");
+        a.card("Crash reports", null);
         if (err(a, d)) { a.end(); return; }
         if (d.get("crashes") instanceof JsonArray cr) {
             if (cr.isEmpty()) a.add(new Widgets.Note(() -> "No crashes reported."));
@@ -278,7 +274,7 @@ final class StaffTools {
         }
         a.end();
 
-        b.card("Feedback", "ideas from players");
+        b.card("Feedback", null);
         if (d.get("feedback") instanceof JsonArray fb) {
             if (fb.isEmpty()) b.add(new Widgets.Note(() -> "No feedback yet. Players send it from General > Tell the Vantage team."));
             for (JsonElement e : fb) {
@@ -336,7 +332,7 @@ final class StaffTools {
 
     static void players(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
-        l.card("Find a player", "any Vantage player, online or not");
+        l.card("Find a player", null);
         l.add(new Widgets.TextBox("staff.find", "Player name", () -> query, v -> query = v.trim(), 16, Theme.Icon.SEARCH));
         l.add(new Widgets.Button(() -> "Look up " + (query.isEmpty() ? "" : query), Theme.Icon.SEARCH, true, () -> !query.isEmpty(), () -> {
             selected = query;
@@ -397,7 +393,7 @@ final class StaffTools {
             l.add(new Widgets.Note(() -> "Kit tiers: " + kits));
         }
         if (Hub.can("dm")) {
-            l.add(new Widgets.Heading("Message", "shows in their chat at their next check-in"));
+            l.add(new Widgets.Heading("Message", null));
             l.add(new Widgets.TextBox("staff.dm", "Message " + name, () -> dmText, v -> dmText = v, 256, Theme.Icon.PAGE));
             l.add(new Widgets.Button(() -> "Send", Theme.Icon.PLAY, true, () -> !dmText.isBlank(), () -> {
                 act(s, "dm", args("player", name, "text", dmText.trim()), "Sent to " + name + ".");
@@ -405,7 +401,7 @@ final class StaffTools {
             }));
         }
         if (Hub.can("spectate")) {
-            l.add(new Widgets.Heading("Live view", "they're asked first and can stop it"));
+            l.add(new Widgets.Heading("Live view", null));
             JsonObject sp = p.has("u") ? get("spectate_get", args("u", str(p, "u")), 3_000) : null;
             String state = sp == null ? "none" : str(sp, "state");
             if ("live".equals(state) && sp.get("data") instanceof JsonObject d) {
@@ -430,7 +426,7 @@ final class StaffTools {
                             () -> act(s, "spectate_stop", args("u", str(p, "u")), "Stopped.", "spectate_get")));
         }
         if (Hub.can("tiers")) {
-            l.add(new Widgets.Heading("Tier", "set by hand, like a verified pro or a placement"));
+            l.add(new Widgets.Heading("Tier", null));
             l.add(new Widgets.TextBox("staff.tier", "Tier, like HT3", () -> tierText, v -> tierText = v.trim().toUpperCase(Locale.ROOT), 3, Theme.Icon.SHIELD));
             l.add(new Widgets.TextBox("staff.tierLabel", "Why (optional), like Verified", () -> tierLabel, v -> tierLabel = v, 40, Theme.Icon.PAGE));
             l.row(new Widgets.Button(() -> "Set tier", Theme.Icon.SHIELD, true, () -> tierText.matches("(LT|MT|HT)[1-5]"),
@@ -441,11 +437,6 @@ final class StaffTools {
         if (Hub.can("moderate")) {
             l.add(new Widgets.Heading("Block", ban != null ? "blocked " + until(num(ban, "until")) : null));
             l.add(new Widgets.Chips(SCOPES, () -> blockScope, i -> { blockScope = i; s.requestRebuild(); }));
-            l.add(new Widgets.Note(() -> switch (blockScope) {
-                case 0 -> "No logo, tier, reports or leaderboard for them, and nobody sees them as a Vantage player.";
-                case 1 -> "Online features off, plus their Vantage HUD and menu stop working.";
-                default -> "Left off the leaderboard; everything else keeps working.";
-            }));
             l.add(new Widgets.Chips(TIMES, () -> blockTime, i -> { blockTime = i; s.requestRebuild(); }));
             l.add(new Widgets.TextBox("staff.reason", "Reason (they see it)", () -> blockReason, v -> blockReason = v, 160, Theme.Icon.PAGE));
             l.row(new Widgets.Button(() -> "Block", Theme.Icon.SHIELD, true, () -> true, () -> act(s, "block",
@@ -457,7 +448,7 @@ final class StaffTools {
                             () -> act(s, "tier_reset", args("player", name), name + "'s tier is hidden and season points reset.", "lookup", "players")));
         }
         if (Hub.can("push")) {
-            l.add(new Widgets.Heading("Send settings", "they choose whether to apply them"));
+            l.add(new Widgets.Heading("Send settings", null));
             l.add(new Widgets.Chips(PUSH, () -> pushWhat, i -> { pushWhat = i; s.requestRebuild(); }));
             l.add(new Widgets.TextBox("staff.pushLabel", "What it is, like Recommended PvP HUD", () -> pushLabel, v -> pushLabel = v, 80, Theme.Icon.PAGE));
             l.row(new Widgets.Button(() -> "Send to " + name, Theme.Icon.PLAY, true, () -> true, () -> push(s, name)),
@@ -511,7 +502,7 @@ final class StaffTools {
         }
         if (Hub.can("reports")) {
             JsonObject r = get("reports", null, 30_000);
-            a.card("Reports", "cheaters, players and bugs");
+            a.card("Reports", null);
             a.add(new Widgets.Chips(new String[]{"Open", "All"}, () -> reportFilter, i -> { reportFilter = i; s.requestRebuild(); }));
             if (!err(a, r)) {
                 int n = 0;
@@ -558,7 +549,7 @@ final class StaffTools {
         }
         if (Hub.can("replays")) {
             JsonObject r = get("replays", null, 60_000);
-            b.card("Shared replays", "fights players sent from General > Tell the Vantage team");
+            b.card("Shared replays", null);
             if (!err(b, r)) {
                 JsonArray rows = rows(r);
                 if (rows.isEmpty()) b.add(new Widgets.Note(() -> "No shared replays yet."));
@@ -605,7 +596,7 @@ final class StaffTools {
         JsonObject bd = board(boardSeason);
         LeaderboardPage.table(s, a, bd, Hub.can("board") ? n -> act(s, "board_set", args("pin", n), "Pin changed.") : null);
         if (bd != null && bd.get("seasons") instanceof JsonArray ss && ss.size() > 1) {
-            a.card("Seasons", "look at an older one");
+            a.card("Seasons", null);
             List<String> names = new ArrayList<>(), ids = new ArrayList<>();
             for (JsonElement e : ss) { names.add(str(e.getAsJsonObject(), "name")); ids.add(str(e.getAsJsonObject(), "id")); }
             String shown = bd.get("season") instanceof JsonObject so ? str(so, "id") : "";
@@ -636,16 +627,13 @@ final class StaffTools {
                     hidden ? "Show" : "Hide", false, () -> { act(s, "board_set", args("hidden", !hidden), hidden ? "Shown." : "Hidden."); boardAt = 0; }));
             b.add(new Widgets.TextBox("staff.pin", "Pin a player to the top", () -> pinName, v -> pinName = v.trim(), 16, Theme.Icon.PEOPLE));
             b.add(new Widgets.Button(() -> "Pin / unpin", Theme.Icon.SHIELD, false, () -> !pinName.isEmpty(), () -> { act(s, "board_set", args("pin", pinName), "Done."); boardAt = 0; }));
-            b.add(new Widgets.Note(() -> "Players earn 3 points per win while signed in. Blocked and vanished players are left out."));
             b.end();
         }
         if (Hub.can("events")) {
             JsonObject ev = get("events", null, 60_000);
-            b.card("Events", "double points or a tournament board");
+            b.card("Events", null);
             b.add(new Widgets.TextBox("staff.eventName", "Event name, like Weekend Double XP", () -> eventName, v -> eventName = v, 40, Theme.Icon.PAGE));
             b.add(new Widgets.Chips(new String[]{"Double points", "Tournament"}, () -> eventKind, i -> { eventKind = i; s.requestRebuild(); }));
-            b.add(new Widgets.Note(() -> eventKind == 0 ? "Wins count double on the season leaderboard while it runs."
-                    : "Its own leaderboard, counting only wins during the event."));
             b.add(new Widgets.Chips(EVENT_LEN, () -> eventLen, i -> { eventLen = i; s.requestRebuild(); }));
             b.add(new Widgets.Button(() -> "Start now", Theme.Icon.PLAY, true, () -> true, () -> {
                 long now = System.currentTimeMillis();
@@ -668,7 +656,7 @@ final class StaffTools {
         }
         if (Hub.can("tiers")) {
             JsonObject t = get("tiers", null, 60_000);
-            b.card("Tiers set by hand", "set them from a player on the Players tab");
+            b.card("Tiers set by hand", null);
             if (!err(b, t)) {
                 JsonObject ov = t.get("overrides") instanceof JsonObject x ? x : new JsonObject();
                 if (ov.isEmpty()) b.add(new Widgets.Note(() -> "None."));
@@ -716,7 +704,7 @@ final class StaffTools {
         Layout a = c[0], b = c[1];
         if (Hub.owner()) {
             JsonObject p = get("perms_get", null, 60_000);
-            a.card("What each role can do", "staff tools");
+            a.card("What each role can do", null);
             a.add(new Widgets.Chips(PERM_ROLES, () -> permRole, i -> { permRole = i; s.requestRebuild(); }));
             if (!err(a, p)) {
                 String role = PERM_KEYS[permRole];
@@ -735,7 +723,7 @@ final class StaffTools {
                 JsonObject lim = p.get("limits") instanceof JsonObject lm && lm.get(role) instanceof JsonObject x ? x : new JsonObject();
                 int perDay = (int) num(lim, "perDay");
                 boolean approval = bool(lim, "approval");
-                a.add(new Widgets.Heading("Limits", "blocks, messages, popups, tiers and pushes count"));
+                a.add(new Widgets.Heading("Limits", null));
                 int at = 0;
                 for (int i = 0; i < LIMITS_N.length; i++) if (LIMITS_N[i] == perDay) at = i;
                 int sel = at;
@@ -743,13 +731,12 @@ final class StaffTools {
                 a.add(new Widgets.ActionRow("Blocks need my approval", approval ? "Their blocks wait for you on the Reports tab" : "Their blocks happen right away",
                         approval ? "Turn off" : "Turn on", !approval,
                         () -> act(s, "perms_set", args("role", role, "limits", args("perDay", perDay, "approval", !approval)), "Done.", "perms_get")));
-                a.add(new Widgets.Note(() -> "Who has which role is on Content > Roles (roles.json). Managers start with everything; you can always undo changes in the audit log."));
             }
             a.end();
         }
         if (Hub.can("audit")) {
             JsonObject r = get("audit", null, 30_000);
-            b.card("Audit log", "every staff action");
+            b.card("Audit log", null);
             if (!err(b, r)) {
                 JsonArray rows = rows(r);
                 if (rows.isEmpty()) b.add(new Widgets.Note(() -> "Nothing yet."));

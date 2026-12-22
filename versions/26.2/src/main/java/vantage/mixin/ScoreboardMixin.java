@@ -18,9 +18,10 @@ public abstract class ScoreboardMixin {
         return Prefs.Tweaks.HIDE_SCORES.on() ? BlankFormat.INSTANCE : format;
     }
 
-    /** 1.3.14: hide the whole sidebar, always or during fights. */
+    /** 1.3.14: hide the whole sidebar, always or during fights, or let the HUD's Scoreboard draw it. */
     @Inject(method = "displayScoreboardSidebar", at = @At("HEAD"), cancellable = true, require = 0)
-    private void vantage$hideSidebar(CallbackInfo ci) {
-        if (Prefs.Tweaks.HIDE_SCOREBOARD.on() || (Prefs.Tweaks.HIDE_SCOREBOARD_FIGHT.on() && vantage.combat.FightTracker.active())) ci.cancel();
+    private void vantage$hideSidebar(net.minecraft.client.gui.GuiGraphicsExtractor g, net.minecraft.world.scores.Objective objective, CallbackInfo ci) {
+        if (Prefs.Tweaks.HIDE_SCOREBOARD.on() || (Prefs.Tweaks.HIDE_SCOREBOARD_FIGHT.on() && vantage.combat.FightTracker.active())
+                || vantage.hud.Hud.SCOREBOARD.take(objective)) ci.cancel();
     }
 }

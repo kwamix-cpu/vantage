@@ -23,7 +23,7 @@ public final class ProfilesPage extends Page {
     @Override public void build(MenuScreen s, Layout l) {
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
-        a.card("Profiles", "each has its own settings and HUD");
+        a.card("Profiles", null);
         for (String name : Profiles.list()) a.add(new Row(name, s));
         a.end();
 
@@ -41,7 +41,6 @@ public final class ProfilesPage extends Page {
                     else s.toast("That name is taken.");
                     s.requestRebuild();
                 }));
-        b.add(new Widgets.Note(() -> "A new profile starts as a copy of the one you're on. Changes save to the active profile."));
         l.join(a, b);
     }
 
