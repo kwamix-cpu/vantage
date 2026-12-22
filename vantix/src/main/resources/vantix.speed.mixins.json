@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "vantix.speed.mixin",
+  "plugin": "vantix.speed.SpeedPlugin",
+  "compatibilityLevel": "JAVA_${java_version}",
+  "mixins": [
+    "move.BlockCollisionsMixin",
+    "move.EntityGetterMixin",
+    "move.EntityMoveMixin",
+    "move.EntitySectionMixin",
+    "move.EntityStorageMixin",
+    "move.InsideEffectsMixin",
+    "move.LevelMixin",
+    "move.SectionNotesMixin",
+    "move.StateNotesMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

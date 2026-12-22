@@ -1,0 +1,17 @@
+package vantix.speed.mixin.move;
+
+import net.minecraft.world.level.entity.EntityAccess;
+import net.minecraft.world.level.entity.EntitySectionStorage;
+import net.minecraft.world.level.entity.LevelEntityGetterAdapter;
+import net.minecraft.world.phys.AABB;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import vantix.speed.SolidEntities;
+
+@Mixin(LevelEntityGetterAdapter.class)
+abstract class EntityGetterMixin<T extends EntityAccess> implements SolidEntities {
+    @Shadow @Final private EntitySectionStorage<T> sectionStorage;
+
+    @Override public boolean vantix$solidNear(AABB box) { return ((SolidEntities) sectionStorage).vantix$solidNear(box); }
+}

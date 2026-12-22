@@ -1,0 +1,8 @@
+package vantix.compat;
+
+/** The names some of the game's methods have while it runs. */
+public final class Names {
+    private Names() {}
+
+    public static final String CAN_BE_COLLIDED_WITH = "canBeCollidedWith", CAN_COLLIDE_WITH = "canCollideWith";
+}
