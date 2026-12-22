@@ -15,6 +15,7 @@
     "BorderlessMixin",
     "BreakingMixin",
     "ChunkDrawMixin",
+    "ChunkListMixin",
     "ChunkPrepareMixin",
     "CornersMixin",
     "EntityCullMixin",
