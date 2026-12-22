@@ -44,7 +44,7 @@ final class PauseMenu {
             stats = world = lan = null;
             record = null;
             Hooks.addButton(screen, vantage = Button.builder(Component.literal("Vantage"), b -> Mc.setScreen(new MenuScreen(screen))).bounds(0, 0, 100, 20).build());
-        } else if (screen instanceof OptionsScreen && GameScreens.styled(screen)) options(screen);
+        } else if (screen instanceof OptionsScreen) options(screen);
     }
 
     /** Vantage's Record button on this menu, so it lines up with the rest. */
@@ -67,6 +67,7 @@ final class PauseMenu {
     }
 
     private static void options(Screen screen) {
+        if (!extra.isEmpty() && screen.children().contains(extra.get(0))) return; // Options keeps its buttons when you come back to it
         extra.clear();
         Minecraft mc = Minecraft.getInstance();
         Screen mods = modMenu(screen);
@@ -138,7 +139,10 @@ final class PauseMenu {
         if (leave != null) place(leave, x, y, 204);
     }
 
-    /** Options in one block: the two buttons from the top, the rest, what moved here from the game menu, then Done. */
+    /**
+     * Options keeps the game's look and its own places for the title and Done. What moved here from the game menu goes in
+     * rows under the game's buttons, and the rows move closer, or into three columns, when the window is low.
+     */
     private static void layoutOptions(Screen screen) {
         List<AbstractWidget> grid = new ArrayList<>();
         AbstractWidget done = null, lock = null, difficulty = null;
@@ -146,21 +150,21 @@ final class PauseMenu {
             if (!(child instanceof AbstractWidget w) || w instanceof net.minecraft.client.gui.components.StringWidget || extra.contains(w)) continue;
             if (key(w).equals("gui.done")) done = w;
             else if (w instanceof net.minecraft.client.gui.components.LockIconButton) lock = w;
-            else if (w.getWidth() >= 100) grid.add(w);
+            else if (w.getWidth() >= 100 || w instanceof net.minecraft.client.gui.components.CycleButton<?>) grid.add(w);
         }
-        if (done == null) return;
+        if (done == null || extra.isEmpty()) return;
         grid.addAll(extra);
-        int rows = (grid.size() + 1) / 2, step = Math.max(20, Math.min(24, (screen.height - 84) / rows));
-        int y = Math.max(42, (screen.height - rows * step - 28) / 2 + 14), mid = screen.width / 2;
-        for (int i = 0; i < grid.size(); i++) place(grid.get(i), i % 2 == 0 ? mid - 154 : mid + 4, y + i / 2 * step, 150);
+        int top = 34, room = done.getY() - 4 - top, cols = (grid.size() + 1) / 2 * 21 > room ? 3 : 2, width = cols == 2 ? 150 : 100;
+        int gap = cols == 2 ? 8 : 4, rows = (grid.size() + cols - 1) / cols, step = Math.min(24, room / rows);
+        int x = screen.width / 2 - (cols * width + (cols - 1) * gap) / 2, y = top + (room - rows * step) / 2;
+        for (int i = 0; i < grid.size(); i++) place(grid.get(i), x + i % cols * (width + gap), y + i / cols * step, width);
         for (AbstractWidget w : grid)
             if (lock != null && w instanceof net.minecraft.client.gui.components.CycleButton<?> c && c.getValue() instanceof net.minecraft.world.Difficulty) difficulty = w;
         if (difficulty != null) {
             // the padlock that fixes the difficulty stays next to it
-            place(difficulty, difficulty.getX(), difficulty.getY(), 126);
-            place(lock, difficulty.getX() + 130, difficulty.getY(), 20);
+            place(difficulty, difficulty.getX(), difficulty.getY(), width - 24);
+            place(lock, difficulty.getX() + width - 20, difficulty.getY(), 20);
         }
-        place(done, mid - 100, y + rows * step + 6, 200);
     }
 
     private static int place(AbstractWidget w, int x, int y, int width) {

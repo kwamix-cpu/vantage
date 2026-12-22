@@ -21,6 +21,12 @@ public final class Pages {
     public static final Page FIGHT_LOGS = new FightLogsPage();
     // the mod itself: profiles, look, optimizer, general
     public static final SettingsPage SETTINGS = new SettingsPage();
+
+    /** The video settings, going back to the screen given. */
+    public static net.minecraft.client.gui.screens.Screen video(net.minecraft.client.gui.screens.Screen from) {
+        PerformancePage.showVideo();
+        return new vantage.ui.MenuScreen(SETTINGS.at(SettingsPage.PERFORMANCE)).from(from);
+    }
     /** Mod Mode, and for the owner live control of every client. Only in the sidebar for staff in roles.json. */
     public static final Page STAFF = new StaffPage();
 

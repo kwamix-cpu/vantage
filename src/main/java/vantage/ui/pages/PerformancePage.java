@@ -10,20 +10,23 @@ import vantage.data.Store;
 import vantage.perf.GameSettings;
 import vantage.perf.Performance;
 import vantage.perf.Vantix;
+import vantage.perf.VideoOptions;
 import vantage.perf.Walls;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
 import vantage.ui.Page;
 import vantage.ui.Theme;
+import vantage.ui.Widget;
 import vantage.ui.Widgets;
 
+import java.util.List;
+
 /**
- * Vantix, called Performance before 1.3.14-beta.7: what most people need on one page, the engine's own switches and the
- * mods that run with it on a second, every other setting on a third, and your connection with how your hits registered on
- * a fourth.
+ * Vantix, called Performance before 1.3.14-beta.7: a quick boost, every video setting sorted by what it does (the game's
+ * Video Settings button opens these), the engine's own switches, and your connection with how your hits registered.
  */
 final class PerformancePage extends Page {
-    private static final String[] PARTS = {"Main", "Engine", "All settings", "Connection"};
+    private static final String[] PARTS = {"Boost", "General", "Quality", "Details", "Performance", "Advanced", "Connection"};
     private static int part;
 
     @Override public String title() { return "Vantix"; }
@@ -38,8 +41,14 @@ final class PerformancePage extends Page {
             Layout[] c = l.columns();
             switch (i) {
                 case 0 -> main(s, c[0], c[1]);
-                case 1 -> engine(s, c[0], c[1]);
-                case 2 -> all(s, c[0], c[1]);
+                case 1 -> video(s, c, VideoOptions.Part.GENERAL);
+                case 2 -> video(s, c, VideoOptions.Part.QUALITY);
+                case 3 -> video(s, c, VideoOptions.Part.DETAILS);
+                case 4 -> {
+                    video(s, c, VideoOptions.Part.PERFORMANCE);
+                    all(s, c[0], c[1]);
+                }
+                case 5 -> engine(s, c[0], c[1]);
                 default -> connection(s, c[0], c[1]);
             }
             l.join(c);
@@ -64,7 +73,7 @@ final class PerformancePage extends Page {
         a.end();
 
         a.card("Boosts");
-        a.add(Walls.handledElsewhere() ? new Widgets.InfoRow(Prefs.Performance.WALL_CULL.label, "", () -> "Done by EntityCulling")
+        a.add(Walls.handledElsewhere() ? new Widgets.InfoRow(Prefs.Performance.WALL_CULL.label, "", () -> "Another mod does this")
                 : Widgets.option(Prefs.Performance.WALL_CULL));
         with(s, a, Prefs.Performance.AUTO_BOOST, Prefs.Performance.AUTO_TARGET);
         a.add(Widgets.option(Prefs.Performance.FIGHT_BOOST));
@@ -72,7 +81,7 @@ final class PerformancePage extends Page {
 
         b.card("Minecraft's settings");
         for (GameSettings.Row r : GameSettings.frameRows()) b.add(new Widgets.CycleRow(r.name(), r.value(), r.step()));
-        for (GameSettings.Row r : GameSettings.rows()) b.add(new Widgets.CycleRow(r.name(), r.value(), r.step()));
+        if (!VideoOptions.there()) for (GameSettings.Row r : GameSettings.rows()) b.add(new Widgets.CycleRow(r.name(), r.value(), r.step()));
         b.end();
     }
 
@@ -80,11 +89,75 @@ final class PerformancePage extends Page {
         String version = Vantix.version();
         a.card("Vantix " + (version == null ? "" : version));
         if (version == null) a.add(new Widgets.InfoRow("Engine", "", () -> "Your own Polydium runs instead"));
-        for (Vantix.Switch o : Vantix.switches()) a.add(new Widgets.CycleRow(o.name(), () -> o.on() ? "On" : "Off", i -> o.flip()));
+        List<Vantix.Switch> switches = Vantix.switches();
+        int half = (switches.size() + 1) / 2;
+        for (Vantix.Switch o : switches.subList(0, half)) a.add(new Widgets.SwitchRow(o.name(), "", o::on, o::flip));
         a.end();
-        b.card("Runs with it");
-        for (Vantix.Part p : Vantix.PARTS) b.add(new Widgets.InfoRow(p.does(), "", p::state));
+        if (half == switches.size()) return;
+        b.card("");
+        for (Vantix.Switch o : switches.subList(half, switches.size())) b.add(new Widgets.SwitchRow(o.name(), "", o::on, o::flip));
         b.end();
+    }
+
+    /** Sections longer than this open on a page of their own. */
+    private static final int LONG = 20;
+
+    static void showVideo() { part = 1; }
+
+    private static void video(MenuScreen s, Layout[] c, VideoOptions.Part which) {
+        if (!VideoOptions.there()) return;
+        VideoOptions.refresh();
+        for (VideoOptions.Section section : VideoOptions.sections()) {
+            if (section.part() != which) continue;
+            // into the shorter column
+            Layout l = c[0].y() <= c[1].y() ? c[0] : c[1];
+            l.card(section.title());
+            if (section.settings().size() > LONG && !searching)
+                l.add(new Widgets.ActionRow(section.settings().size() + " settings", "", "Open", false, () -> s.open(new SectionPage(section.title()))));
+            else for (VideoOptions.Setting o : section.settings()) l.add(row(s, o));
+            l.end();
+        }
+        if (which != VideoOptions.Part.GENERAL) return;
+        Layout l = c[0].y() <= c[1].y() ? c[0] : c[1];
+        l.card("Text");
+        options(l, Prefs.Appearance.TEXT_SHADOW);
+        l.end();
+    }
+
+    private static Widget row(MenuScreen s, VideoOptions.Setting o) {
+        return switch (o) {
+            // others can come and go with it
+            case VideoOptions.Toggle t -> new Widgets.SwitchRow(t.name(), t.about(), t::on, () -> { t.set(!t.on()); s.requestRebuild(); });
+            case VideoOptions.Choice ch -> new Widgets.CycleRow(ch.name(), ch.about(), ch::text, by -> { ch.step(by); s.requestRebuild(); });
+            case VideoOptions.Number n -> new Widgets.NumberRow(n.name(), n.about(), n::share, n::text, n::show, n::use);
+            case VideoOptions.Link link -> new Widgets.ActionRow(link.name(), "", "Open", false, () -> link.open().accept(s));
+        };
+    }
+
+    /** One long section, such as every kind of particle. */
+    private static final class SectionPage extends Page {
+        private final String title;
+
+        SectionPage(String title) { this.title = title; }
+
+        @Override public String title() { return title; }
+
+        @Override public Theme.Icon icon() { return Theme.Icon.BOLT; }
+
+        @Override public void build(MenuScreen s, Layout l) {
+            Layout[] c = l.columns();
+            VideoOptions.refresh();
+            for (VideoOptions.Section section : VideoOptions.sections()) {
+                if (!section.title().equals(title)) continue;
+                var all = section.settings();
+                for (int i = 0, half = (all.size() + 1) / 2; i < 2; i++) {
+                    c[i].card(i == 0 ? title : "");
+                    for (VideoOptions.Setting o : all.subList(i * half, i == 0 ? half : all.size())) c[i].add(row(s, o));
+                    c[i].end();
+                }
+            }
+            l.join(c);
+        }
     }
 
     private static void all(MenuScreen s, Layout a, Layout b) {

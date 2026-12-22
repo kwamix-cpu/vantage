@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.ObjectSelectionList;
+import net.minecraft.client.gui.components.PopupScreen;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.tabs.TabNavigationBar;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -17,9 +18,17 @@ import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractCommandBlockEditScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
+import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.client.gui.screens.inventory.BookSignScreen;
+import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.options.OptionsSubScreen;
+import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -43,17 +52,25 @@ public final class GameScreens {
         if (screen instanceof PauseScreen p) return p.showsPauseMenu() && Prefs.Appearance.PAUSE_MENU.on();
         if (screen instanceof JoinMultiplayerScreen) return Prefs.Appearance.SERVER_LIST.on();
         if (screen instanceof AbstractContainerScreen) return Prefs.Appearance.INVENTORIES.on();
-        if (screen instanceof ChatScreen || screen instanceof TitleScreen || !Prefs.Appearance.MENUS.on()) return false;
+        if (screen instanceof ChatScreen || screen instanceof TitleScreen || settings(screen) || !Prefs.Appearance.MENUS.on()) return false;
         return !screen.getClass().getName().startsWith("vantage.");
+    }
+
+    /** Options and the settings screens under it keep the game's own look. Video Settings and the keybinds have Vantage pages. */
+    private static boolean settings(Screen s) {
+        return s instanceof OptionsScreen || s instanceof OptionsSubScreen || s instanceof PackSelectionScreen
+                || s.getClass().getName().endsWith(".WorldOptionsScreen"); // 26.2 only
     }
 
     static boolean styledNow() { return styled(Mc.screen()); }
 
     /** Screens with their own full picture, or drawn over the world: their buttons change, but no panel goes behind them. */
     private static boolean panel(Screen s) {
-        if (s instanceof AbstractContainerScreen || s instanceof DeathScreen) return false;
-        String n = s.getClass().getName();
-        return !n.endsWith("PopupScreen") && !n.startsWith("net.minecraft.client.gui.screens.inventory.") && !n.startsWith("net.minecraft.client.gui.screens.advancements.");
+        if (s instanceof AbstractContainerScreen || s instanceof DeathScreen || s instanceof AdvancementsScreen || s instanceof AbstractSignEditScreen
+                || s instanceof BookEditScreen || s instanceof BookViewScreen || s instanceof BookSignScreen || s instanceof AbstractCommandBlockEditScreen
+                || s instanceof PopupScreen) return false;
+        String n = s.getClass().getName(); // the class names of 1.21.11 aren't in the finished game, so its own screens are above
+        return !n.endsWith("PopupScreen") && !n.startsWith("net.minecraft.client.gui.screens.inventory.");
     }
 
     // ------------------------------------------------------------------ the panel and its header
@@ -89,6 +106,7 @@ public final class GameScreens {
         titleDrawn = null;
         panelLeft = 0;
         panelRight = screen.width;
+        if (screen instanceof OptionsScreen) PauseMenu.arrange(screen);
         if (!styled(screen)) return;
         Theme.refresh();
         PauseMenu.arrange(screen);
@@ -212,13 +230,6 @@ public final class GameScreens {
         } else if (DANGER.contains(key)) Theme.frame(g, x, y, w, h, hot ? 0xE05A1F2A : 0xC03A1620, hot ? Theme.BAD : Theme.alpha(Theme.BAD, 0x70));
         else Theme.frame(g, x, y, w, h, hot ? 0xF0243145 : 0xE0161E2A, hot ? Theme.accent() : Theme.BORDER);
         if (b instanceof CycleButton<?> c && w >= 80) setting(g, b, c.getValue());
-        else if (Mc.screen() instanceof OptionsScreen && ICONS.containsKey(key)) {
-            Font f = Minecraft.getInstance().font;
-            int col = b.active ? Theme.TEXT : Theme.DIM;
-            Theme.icon(g, ICONS.get(key), x + 8, y + (h - 8) / 2, b.active ? Theme.LABEL : Theme.DIM);
-            Theme.text(g, f, Theme.fit(f, b.getMessage().getString(), w - 28), x + 21, y + (h - 8) / 2, col);
-            labelled = b;
-        }
         return true;
     }
 
@@ -339,15 +350,6 @@ public final class GameScreens {
 
     /** Buttons that leave the world. */
     private static final java.util.Set<String> DANGER = java.util.Set.of("menu.disconnect", "menu.returnToMenu");
-
-    private static final java.util.Map<String, Theme.Icon> ICONS = java.util.Map.ofEntries(
-            java.util.Map.entry("options.online", Theme.Icon.SIGNAL), java.util.Map.entry("options.skinCustomisation", Theme.Icon.PEOPLE),
-            java.util.Map.entry("options.sounds", Theme.Icon.NOTE), java.util.Map.entry("options.video", Theme.Icon.HUD),
-            java.util.Map.entry("options.controls", Theme.Icon.KEYS), java.util.Map.entry("options.language", Theme.Icon.GLOBE),
-            java.util.Map.entry("options.chat", Theme.Icon.CHAT), java.util.Map.entry("options.resourcepack", Theme.Icon.MAP),
-            java.util.Map.entry("options.accessibility", Theme.Icon.EYE), java.util.Map.entry("options.telemetry", Theme.Icon.SIGNAL),
-            java.util.Map.entry("options.credits_and_attribution", Theme.Icon.PAGE), java.util.Map.entry("menu.playerReporting", Theme.Icon.SHIELD),
-            java.util.Map.entry("menu.worldOptions", Theme.Icon.GEAR), java.util.Map.entry("options.worldOptions.button", Theme.Icon.GEAR));
 
     // ------------------------------------------------------------------ lists
 

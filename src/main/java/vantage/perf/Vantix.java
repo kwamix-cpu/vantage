@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Vantix, the FPS engine inside Vantage's jar (third_party/vantix), and the FPS mods that run with it. The engine is its
- * own mod, made from Polydium, so its settings are read by name.
+ * Vantix, the FPS engine inside Vantage's jar (third_party/vantix). The engine is its own mod, made from
+ * Polydium, so its settings are read by name.
  */
 public final class Vantix {
     private static final String CLIENT = "org.polyfrost.polydium.client.";
@@ -34,23 +34,6 @@ public final class Vantix {
             }
         }
     }
-
-    /** An FPS mod that runs with the engine: its mod id and what it's for. */
-    public record Part(String id, String does) {
-        public String state() {
-            return FabricLoader.getInstance().getModContainer(id)
-                    .map(m -> m.getMetadata().getName() + " " + m.getMetadata().getVersion().getFriendlyString().split("[+]")[0]).orElse("Not on this version");
-        }
-    }
-
-    public static final List<Part> PARTS = List.of(
-            new Part("sodium", "Terrain"), new Part("sodium-extra", "Video settings"), new Part("entityculling", "Hidden mobs"),
-            new Part("obe", "Chests and signs"), new Part("particle_core", "Particles"), new Part("immediatelyfast", "Text and menus"),
-            new Part("gnetum", "HUD"), new Part("badoptimizations", "Sky and light"), new Part("ixeris", "Mouse and keys"),
-            new Part("lithium", "Game logic"), new Part("scalablelux", "Block light"), new Part("c2me", "Loading chunks"),
-            new Part("vmp", "Many players"), new Part("krypton", "Network"), new Part("modernfix", "Starting up"),
-            new Part("ferritecore", "Memory"), new Part("ksyxis", "Opening worlds"), new Part("servercore", "Your own worlds"),
-            new Part("tt20", "Slow servers"), new Part("fastershadowmapper", "Shader shadows"));
 
     /** Settings that only do something with another mod, and that mod. */
     private static final Map<String, String> NEEDS = Map.of("xaeroMinimapHudCache", "xaerominimap", "xaeroRadarIconCache", "xaerominimap",

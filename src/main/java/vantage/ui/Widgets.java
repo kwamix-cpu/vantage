@@ -232,6 +232,18 @@ public final class Widgets {
         }
     }
 
+    /** A slider's track, filled up to a share of it. */
+    private static void track(Gfx g, int x, int y, int w, float share, boolean hot) {
+        Theme.pill(g, x, y, w, 4, Theme.OFF);
+        int fill = Math.round(share * w), end = Theme.mix(Theme.accent(), Theme.accent2(), share);
+        // the filled part runs from the accent into violet, ending in a white knob with an accent ring
+        if (fill > 0) Theme.gradientPill(g, x, y, Math.max(4, fill), 4, Theme.accent(), end);
+        int kx = x + fill;
+        if (hot) Theme.pill(g, kx - 6, y - 4, 12, 12, Theme.alpha(Theme.accent(), 60));
+        Theme.pill(g, kx - 4, y - 2, 8, 8, end);
+        Theme.pill(g, kx - 3, y - 1, 6, 6, hot ? 0xFFFFFFFF : 0xFFE6ECF5);
+    }
+
     static final class SliderRow extends LabelRow {
         final IntOption o;
         boolean dragging;
@@ -268,16 +280,7 @@ public final class Widgets {
             Theme.right(c.g, c.font, v, x + w - PAD, y + 6, Theme.TEXT);
             if (!o.isDefault()) Theme.icon(c.g, Theme.Icon.RESET, resetX() + 2, y + 6, overReset(c) ? Theme.TEXT : Theme.DIM);
             int ty = y + trackY0();
-            Theme.pill(c.g, trackX(), ty, trackW(), 4, Theme.OFF);
-            float f = (o.i() - o.min) / (float) Math.max(1, o.max - o.min);
-            int fill = Math.round(f * trackW());
-            // the filled part runs from the accent into violet, ending in a white knob with an accent ring
-            if (fill > 0) Theme.gradientPill(c.g, trackX(), ty, Math.max(4, fill), 4, Theme.accent(), Theme.mix(Theme.accent(), Theme.accent2(), f));
-            int kx = trackX() + fill;
-            boolean hot = dragging || over(c);
-            if (hot) Theme.pill(c.g, kx - 6, ty - 4, 12, 12, Theme.alpha(Theme.accent(), 60));
-            Theme.pill(c.g, kx - 4, ty - 2, 8, 8, Theme.mix(Theme.accent(), Theme.accent2(), f));
-            Theme.pill(c.g, kx - 3, ty - 1, 6, 6, hot ? 0xFFFFFFFF : 0xFFE6ECF5);
+            track(c.g, trackX(), ty, trackW(), (o.i() - o.min) / (float) Math.max(1, o.max - o.min), dragging || over(c));
         }
 
         @Override public boolean click(Ctx c, int button) {
@@ -538,10 +541,96 @@ public final class Widgets {
         }
     }
 
+    /** A switch for a setting that isn't one of Vantage's options. What it does shows when you point at it. */
+    public static final class SwitchRow extends LabelRow {
+        final BooleanSupplier on;
+        final Runnable flip;
+        float anim;
+
+        public SwitchRow(String label, String desc, BooleanSupplier on, Runnable flip) {
+            super(label, desc, null, ROW);
+            this.on = on;
+            this.flip = flip;
+            compact = described = true;
+            controlW = 24;
+            anim = on.getAsBoolean() ? 1 : 0;
+        }
+
+        @Override public void render(Ctx c) {
+            drawFrame(c);
+            float target = on.getAsBoolean() ? 1 : 0;
+            anim = Prefs.Appearance.ANIMATIONS.on() ? anim + (target - anim) * Math.min(1f, c.dt * 16f) : target;
+            switchKnob(c.g, x + w - PAD - 24, y + (h - 12) / 2, anim, true);
+        }
+
+        @Override public boolean click(Ctx c, int button) {
+            if (button != 0) return false;
+            clickSound();
+            flip.run();
+            return true;
+        }
+    }
+
+    /** A slider for a setting that isn't one of Vantage's options. The value is used when you let go. */
+    public static final class NumberRow extends LabelRow {
+        final Supplier<Float> share;
+        final Supplier<String> text;
+        final java.util.function.DoubleConsumer show;
+        final Runnable use;
+        boolean dragging;
+
+        public NumberRow(String label, String desc, Supplier<Float> share, Supplier<String> text, java.util.function.DoubleConsumer show, Runnable use) {
+            super(label, desc, null, SLIDER);
+            this.share = share;
+            this.text = text;
+            this.show = show;
+            this.use = use;
+            compact = described = true;
+        }
+
+        @Override public void measure(Font f) { h = 27; }
+
+        @Override public void render(Ctx c) {
+            Theme.card(c.g, x, y, w, h, hoverColor(c, Theme.ROW, Theme.ROW_HOVER), hover > 0.5f || dragging);
+            String v = text.get();
+            Theme.text(c.g, c.font, Theme.fit(c.font, label, w - PAD * 3 - Theme.width(c.font, v)), x + PAD, y + 6, Theme.TEXT);
+            Theme.right(c.g, c.font, v, x + w - PAD, y + 6, Theme.TEXT);
+            track(c.g, x + PAD, y + 18, w - PAD * 2, share.get(), dragging || over(c));
+        }
+
+        @Override public boolean click(Ctx c, int button) {
+            if (button != 0) return false;
+            if (c.my < y + 12) return true;
+            dragging = true;
+            drag(c);
+            return true;
+        }
+
+        @Override public void drag(Ctx c) {
+            if (dragging) show.accept(Math.max(0, Math.min(1, (c.mx - x - PAD) / (double) (w - PAD * 2))));
+        }
+
+        @Override public void release(Ctx c) {
+            if (dragging) use.run();
+            dragging = false;
+        }
+
+        @Override public String tooltip(Ctx c) { return dragging || desc.isEmpty() ? null : desc; }
+    }
+
     /** A setting that isn't Vantage's own (the game's), as "< value >": left click for the next, right click for the one before. */
     public static final class CycleRow extends LabelRow {
         final Supplier<String> value;
         final java.util.function.IntConsumer step;
+
+        /** With what it does, for when you point at it. */
+        public CycleRow(String label, String desc, Supplier<String> value, java.util.function.IntConsumer step) {
+            super(label, desc, null, ROW);
+            this.value = value;
+            this.step = step;
+            compact = described = true;
+            controlW = 116;
+        }
 
         public CycleRow(String label, Supplier<String> value, java.util.function.IntConsumer step) {
             super(label, "", null, ROW);

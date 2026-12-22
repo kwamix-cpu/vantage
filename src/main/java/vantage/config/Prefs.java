@@ -71,6 +71,7 @@ public final class Prefs {
         public static final BoolOption TITLE_MENU = new BoolOption("app.titleMenu", "Custom main menu",
                 "Replace Minecraft's title screen with Vantage's menu. Its Vanilla menu button still opens the normal one.", true);
         // 1.3.14: more of how the menu looks and feels
+        public static final ChoiceOption TEXT_SHADOW = new ChoiceOption("app.textShadow", "Text shadow", "The shadow under the game's text", 0, "Normal", "Soft", "Off");
         public static final ColorOption GLASS = new ColorOption("app.glass", "Menu colour",
                 "The colour of the menu's glass", 0xFF0C1219, false);
         public static final IntOption ANIM_SPEED = new IntOption("app.animSpeed", "Animation speed",
@@ -86,8 +87,8 @@ public final class Prefs {
         public static final BoolOption SERVER_LIST = new BoolOption("app.serverList", "Vantage server list",
                 "Give the multiplayer screen the Vantage look", true);
         // 1.3.14-beta.7
-        public static final BoolOption MENUS = new BoolOption("app.vanillaMenus", "Vantage menus and settings",
-                "Give Minecraft's other menus and settings screens the Vantage look", true);
+        public static final BoolOption MENUS = new BoolOption("app.vanillaMenus", "Vantage menus",
+                "Give Minecraft's other menus the Vantage look. Options stays Minecraft's own", true);
         public static final BoolOption HUD_LOOK = new BoolOption("app.hudLook", "Vantage look on the game HUD",
                 "Hotbar, hearts, hunger, armour, XP bar, boss bar, chat, player list and tooltips in the Vantage look", false);
         public static final BoolOption INVENTORIES = new BoolOption("app.inventoryLook", "Vantage look on inventories",

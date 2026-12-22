@@ -109,13 +109,16 @@ mod = OUT / 'resources/fabric.mod.json'
 data = json.loads(re.sub(r'\$\{(\w+)}', lambda m: {'mod_id': 'polydium', 'mod_version': VERSION}.get(m[1], m[1]), mod.read_text('utf-8')))
 data |= {
     'id': 'vantix', 'provides': ['polydium'], 'name': 'Vantix',
-    'description': 'The FPS engine in Vantage. Made from Polydium by Polyfrost, with work from Ephemera by Kalib and more by Vantage.',
-    'authors': ['Polyfrost', 'Kalib', 'KwamiX'], 'license': 'PolyForm-Shield-1.0.0',
+    'description': 'The FPS engine in Vantage.', 'icon': 'assets/vantix/icon.png',
+    'authors': ['KwamiX'], 'license': 'PolyForm-Shield-1.0.0',
     'depends': {'minecraft': MC, 'fabric-api': '*', 'fabricloader': '>=' + LOADER, 'java': '>=21'},
     'recommends': {'sodium': '>=' + sodium},
     'breaks': {'gpu_booster': '*', 'ichor': '*', 'lunarclient': '*', 'sodium': '<' + sodium}}
 if iris:
     data['breaks']['iris'] = '<' + iris[1]
+icon = OUT / 'resources/assets/vantix/icon.png'
+icon.parent.mkdir(parents=True, exist_ok=True)
+icon.write_bytes((pathlib.Path(__file__).parents[3] / 'src/main/resources/assets/vantage/icon.png').read_bytes())
 mod.write_text(json.dumps(data, indent=2) + '\n', 'utf-8')
 for path in (OUT / 'resources').glob('mixins.*.json'):
     text = re.sub(r'(?m)^\s*//.*\n', '', path.read_text('utf-8')).replace('${id}', 'polydium')
