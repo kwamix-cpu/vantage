@@ -52,6 +52,12 @@ final class BoostPage extends Page {
         a.add(Widgets.option(Prefs.Performance.FIGHT_BOOST));
         a.end();
 
+        a.card("Your own worlds");
+        a.add(Widgets.option(Prefs.Performance.KEEP_TIME));
+        a.add(Widgets.option(Prefs.Performance.EASE_OFF));
+        a.add(Widgets.option(Prefs.Performance.FAR_MOBS));
+        a.end();
+
         b.card("Minecraft's settings");
         for (GameSettings.Row r : GameSettings.frameRows()) b.add(new Widgets.CycleRow(r.name(), r.value(), r.step()));
         if (!VideoOptions.there()) for (GameSettings.Row r : GameSettings.rows()) b.add(new Widgets.CycleRow(r.name(), r.value(), r.step()));
