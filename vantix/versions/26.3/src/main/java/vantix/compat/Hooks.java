@@ -8,4 +8,9 @@ public final class Hooks {
     public static void afterWorld(Runnable r) {
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_MAIN.register(context -> r.run());
     }
+
+    /** Whether a structure's blocks can be worked out without those around them. */
+    public static boolean oneByOne(net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor p, net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings how) {
+        return !p.evaluatesEntirePieceState();
+    }
 }

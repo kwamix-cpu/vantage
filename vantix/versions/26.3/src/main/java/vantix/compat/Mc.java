@@ -20,4 +20,9 @@ public final class Mc {
     public static int fps() { return Minecraft.getInstance().getFps(); }
 
     public static boolean windowMinimized() { return Minecraft.getInstance().getWindow().isIconified(); }
+
+    public static void endLoading(net.minecraft.client.gui.screens.Overlay loading) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gui.overlay() == loading) mc.gui.setOverlay(null);
+    }
 }
