@@ -22,11 +22,8 @@ public final class Pages {
     // the mod itself: profiles, look, optimizer, general
     public static final SettingsPage SETTINGS = new SettingsPage();
 
-    /** The video settings, going back to the screen given. */
-    public static net.minecraft.client.gui.screens.Screen video(net.minecraft.client.gui.screens.Screen from) {
-        PerformancePage.showVideo();
-        return new vantage.ui.MenuScreen(SETTINGS.at(SettingsPage.PERFORMANCE)).from(from);
-    }
+    /** Opens Vantix's screen. Only in the sidebar while Vantix is installed. */
+    public static final Page VANTIX = new VantixPage();
     /** Mod Mode, and for the owner live control of every client. Only in the sidebar for staff in roles.json. */
     public static final Page STAFF = new StaffPage();
 
@@ -44,6 +41,7 @@ public final class Pages {
         List<Page> out = new java.util.ArrayList<>();
         for (Page p : LOCKABLE) if (!gone(p)) out.add(p);
         if (out.isEmpty()) out.add(SETTINGS);
+        if (VantixPage.there()) out.add(VANTIX);
         if (StaffPage.visible()) out.add(STAFF);
         return List.copyOf(out);
     }
@@ -53,12 +51,12 @@ public final class Pages {
 
     /**
      * Pages that open from a card on the HUD page (each HUD element, Nametags, Time & Weather and the rest), for search:
-     * the name to show and how to make the page. Performance is left out: it's a Settings tab, searched there.
+     * the name to show and how to make the page.
      */
     public static List<java.util.Map.Entry<String, java.util.function.Supplier<Page>>> cardPages() {
         List<java.util.Map.Entry<String, java.util.function.Supplier<Page>>> out = new java.util.ArrayList<>();
         for (ModsPage.Mod m : ModsPage.mods()) {
-            if (m.page == null || "Vantix".equals(m.name) || !ModsPage.listed(m)) continue;
+            if (m.page == null || !ModsPage.listed(m)) continue;
             out.add(java.util.Map.entry(m.name, m.page));
         }
         return out;
@@ -67,7 +65,7 @@ public final class Pages {
     /** The group a page ships in (the label above the first page of it), whatever order the owner put the sidebar in. */
     public static String groupOf(Page p) {
         String g = null;
-        for (Page x : List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, SETTINGS, STAFF)) {
+        for (Page x : List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, SETTINGS, VANTIX, STAFF)) {
             String l = GROUP_LABELS.get(x);
             if (l != null) g = l;
             if (x == p) return g;

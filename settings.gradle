@@ -6,3 +6,5 @@ pluginManagement {
     }
 }
 rootProject.name = 'vantage'
+// Vantix, the FPS mod: its own jar, in vantix/build/libs
+include 'vantix'

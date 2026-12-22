@@ -1,0 +1,124 @@
+// Vantix, the FPS mod: its own jar per Minecraft version, built together with Vantage's (./gradlew build -Pmc=...) or by
+// itself (./gradlew :vantix:build -Pmc=...). Loom comes from the main build.gradle, which picks it for the version.
+def mc = project.property('mc').toString()
+def vp = new Properties()
+rootProject.file("versions/${mc}/gradle.properties").withInputStream { vp.load(it) }
+vp.each { k, v -> ext.set(k.toString(), v.toString().trim()) }
+def obfuscated = project.ext.obfuscated == 'true'
+def javaVersion = project.ext.java_version as int
+
+apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+version = "${project.vantix_version}+${project.minecraft_version}"
+group = 'vantix'
+base { archivesName = 'vantix' }
+
+// The menu's widgets and drawing are Vantage's: these files are copied from there with the package renamed, so both menus
+// always look the same and the two mods never share a class.
+def shared = ['compat/Bundled', 'compat/Gfx', 'compat/Keys', 'compat/VScreen', 'config/BoolOption', 'config/ChoiceOption', 'config/ColorOption', 'config/IntOption',
+              'config/Option', 'config/TextOption', 'mixin/ModMenuCountMixin', 'mixin/ModMenuListMixin', 'ui/Fmt', 'ui/Layout', 'ui/Logo',
+              'ui/Page', 'ui/SearchPage', 'ui/ShapeAtlas', 'ui/Theme', 'ui/Widget', 'ui/Widgets']
+def fromVantage = tasks.register('fromVantage', Sync) {
+    description = "Copies the menu code that Vantix shares with Vantage, under Vantix's package."
+    from(rootProject.file('src/main/java')) { include shared.collect { "vantage/${it}.java" }; include 'com/terraformersmc/**' }
+    from(rootProject.file("versions/${mc}/src/main/java")) { include shared.collect { "vantage/${it}.java" } }
+    into layout.buildDirectory.dir('from-vantage')
+    filteringCharset 'UTF-8'
+    eachFile { it.path = it.path.replaceFirst('^vantage/', 'vantix/') }
+    filter { it.replace('vantage.Vantage', 'vantix.Vantix').replace('vantage', 'vantix').replace('Vantage', 'Vantix') }
+    includeEmptyDirs = false
+}
+sourceSets.main.java.srcDir(fromVantage)
+sourceSets.main.java.srcDir("versions/${mc}/src/main/java")
+
+repositories {
+    // Vantix's engine: its own mod inside the jar, made from Polydium's sources (see engine/README.md)
+    maven {
+        name = 'Engine'
+        url = file('engine/maven')
+        metadataSources { artifact() }
+        content { includeGroup('vantix') }
+    }
+    // The other mods Vantix carries, unchanged (see mods/README.md)
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        metadataSources { artifact() }
+        content { includeGroup('maven.modrinth') }
+    }
+}
+def modHashes = [:]
+def bundled = file("mods/${mc}.txt").readLines().findAll { it && !it.startsWith('#') }.collect {
+    def (slug, id, sha1) = it.split(' ')
+    modHashes["${slug}-${id}.jar".toString()] = sha1
+    "maven.modrinth:${slug}:${id}".toString()
+}
+
+configurations { bundledMods { transitive = false } }
+
+dependencies {
+    include "vantix:engine:${project.vantix_engine_version}+${mc}"
+    // some of the bundled mods need the Kotlin runtime
+    include 'net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0'
+    bundled.each {
+        include it
+        bundledMods it
+    }
+    // the settings screen reads the video settings that are registered with it
+    def sodium = bundled.find { it.startsWith('maven.modrinth:sodium:') }
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    if (obfuscated) {
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+        modCompileOnly sodium
+    } else {
+        implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+        compileOnly sodium
+    }
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+test { useJUnitPlatform() }
+
+processResources {
+    def props = [version: project.version, minecraft_version: project.minecraft_version,
+                 loader_min: project.loader_min, fabric_min: project.fabric_min, java_version: project.java_version]
+    inputs.properties props
+    filteringCharset 'UTF-8'
+    filesMatching(['fabric.mod.json', 'vantix.mixins.json']) { expand props }
+    // 26.3's own borderless fullscreen can be changed while it runs, so it needs none of this
+    if (mc == '26.3') filesMatching('vantix.mixins.json') { filter { it.contains('"BorderlessMixin"') ? null : it } }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release.set(javaVersion)
+}
+
+java {
+    if (JavaVersion.current() < JavaVersion.VERSION_25) toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+tasks.register('checkMods') {
+    description = 'Checks the downloaded mods against the SHA-1s in mods.'
+    def files = configurations.bundledMods
+    inputs.files(files)
+    doLast {
+        files.each { f ->
+            def sha1 = java.security.MessageDigest.getInstance('SHA-1').digest(f.bytes).encodeHex().toString()
+            if (sha1 != modHashes[f.name]) throw new GradleException("${f.name} isn't the file mods/${mc}.txt lists (SHA-1 ${sha1})")
+        }
+    }
+}
+
+jar {
+    dependsOn 'checkMods'
+    exclude('com/terraformersmc/**')
+    from(rootProject.file('LICENSE')) { rename { 'LICENSE_vantix' } }
+    from('THIRD_PARTY_NOTICES.md')
+    from('engine') { include('LICENSE*'); rename { "${it}_engine" } }
+    from('mods') { include('GPL-3.0', 'LGPL-3.0', 'NOTICES.md'); rename { "${it}_bundled" } }
+}

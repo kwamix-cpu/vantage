@@ -1,0 +1,128 @@
+"""Makes Vantix's sources for one Minecraft version from Polydium's, with Vantage's changes in ../src and ../changes.
+
+Usage: prepare.py <unpacked Polydium sources> <output folder> <Minecraft version> <Vantix version> <oldest Fabric Loader> [names...]
+names: which optional mods the build has at hand (sodium, iris, skyboxify, xaerominimap, xaeroworldmap)
+"""
+import json
+import pathlib
+import re
+import shutil
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from stonecut import number, resolve, swaps  # noqa: E402
+
+SRC, OUT, MC, VERSION, LOADER = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), *sys.argv[3:6]
+NAMES = set(sys.argv[6:]) | {'fabric'}
+HERE = pathlib.Path(__file__).resolve().parent.parent
+TARGET = (MC, NAMES)
+BACKPORT = MC == '1.21.11'  # Polydium brings the newer Minecrafts' Vulkan renderer to this one
+at_least = lambda v: number(MC) >= number(v)
+
+build = (SRC / 'stonecutter.gradle.kts').read_text('utf-8')
+pairs = lambda name: re.findall(r'"([^"]+)" to "([^"]+)"', re.search(rf'val {name} = mapOf\((.*?)\n\)', build, re.S)[1])
+MOVED, RENAMES = pairs('renderpearl264Moves'), pairs('renderpearlRenames')
+REVERTED = set(re.findall(r'"(renderpearl[^"]+)"', re.search(r'renderpearlRevertedIn264 = setOf\((.*?)\n\)', build, re.S)[1]))
+BACKPORTED = re.findall(r'"([\w.]+)"', re.search(r'for \(name in listOf\((.*?)\)\)', build, re.S)[1])
+
+
+def renames():
+    """Classes whose package differs between versions, as (name in the sources, name here) without com.mojang."""
+    out = []
+    if not at_least('26.4'):
+        out += [(new, old) for old, new in MOVED]
+    for new, old in RENAMES:
+        if not at_least('26.3'):
+            out.append((new, old))
+        elif new in REVERTED and not at_least('26.4'):
+            out.append((old, new))
+    return out
+
+
+NAMES_HERE = [(a, b) for old, new in renames() for a, b in
+              (('com.mojang.' + old, 'com.mojang.' + new), ('com/mojang/' + old.replace('.', '/'), 'com/mojang/' + new.replace('.', '/')))]
+if not at_least('26.4'):
+    NAMES_HERE += [('net.minecraft.client.renderer.pipeline.RenderPipelines', 'net.minecraft.client.renderer.RenderPipelines'),
+                   ('net/minecraft/client/renderer/pipeline/RenderPipelines', 'net/minecraft/client/renderer/RenderPipelines')]
+# a longer name first; what follows a name may go on, as GpuSurfaceBackend does after GpuSurface
+NAMES_HERE = [(re.compile(re.escape(a)), b) for a, b in sorted(NAMES_HERE, key=lambda p: -len(p[0]))]
+
+
+def make(text):
+    text = swaps(resolve(text, TARGET), TARGET)
+    for a, b in NAMES_HERE:
+        text = a.sub(lambda m: b, text)
+    if not at_least('26.1'):
+        for name in BACKPORTED:
+            text = re.sub(r'com\.mojang\.blaze3d\.' + re.escape(name) + r'(?!\w)', 'org.polyfrost.polydium.vulkan.compat.' + name.split('.')[-1], text)
+        text = text.replace('accessWidener v2 official', 'accessWidener v2 named')
+    return text
+
+
+def left_out(path):
+    """Files this version has no use for, as in Polydium's own build."""
+    mixin = 'org/polyfrost/polydium/mixin/'
+    out = []
+    if not BACKPORT:
+        if path.startswith('org/polyfrost/polydium/vulkan/'):
+            return not (MC == '26.2' and path.endswith('/IrisVulkanGate.java'))
+        out += [mixin + 'client/perf/vulkan/backport/', mixin + 'client/perf/sodium/vulkan/', mixin + 'late/',
+                'mixins.polydium.late.json', 'assets/polydium/shaders/core/imgui.', 'assets/polydium/shaders/include/sodium/', 'assets/polydium/shaders/sodium/']
+    if 'sodium' not in NAMES:
+        out += [mixin + 'client/perf/sodium/', mixin + 'client/perf/sodiumextra/']
+    if 'iris' not in NAMES:
+        out.append(mixin + 'client/perf/iris/')
+    return path.startswith(tuple(out))
+
+
+shutil.rmtree(OUT, ignore_errors=True)
+for kind in ('java', 'resources'):
+    for base in (SRC / 'src/main' / kind, HERE / 'src' / kind):
+        for path in sorted(p for p in base.rglob('*') if p.is_file()):
+            name = path.relative_to(base).as_posix()
+            if left_out(name):
+                continue
+            target = OUT / kind / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if path.suffix in ('.java', '.json', '.accesswidener'):
+                target.write_text(make(path.read_text('utf-8')), 'utf-8')
+            else:
+                shutil.copy(path, target)
+
+# Vantage's edits to Polydium's files: file, text there, text instead (which must be there, so a new Polydium can't slip past them)
+for change in json.loads((HERE / 'changes.json').read_text('utf-8')):
+    if MC not in change.get('versions', [MC]):
+        continue
+    path = OUT / change['file']
+    if not path.exists() and change.get('optional'):
+        continue
+    text = path.read_text('utf-8')
+    if change['old'] not in text:
+        raise SystemExit(f"{change['file']} has no {change['old']!r}")
+    path.write_text(text.replace(change['old'], change['new']), 'utf-8')
+
+toml = (SRC / 'stonecutter.properties.toml').read_text('utf-8')
+section = re.search(rf'\["{re.escape(".".join(MC.split(".")) )}"\](.*?)(?:\n\[|\Z)', toml, re.S)[1]
+sodium = re.search(r'mod\.sodium_min = "(.*?)"', section)[1]
+iris = re.search(r'mod\.iris_min = "(.*?)"', section)
+mod = OUT / 'resources/fabric.mod.json'
+data = json.loads(re.sub(r'\$\{(\w+)}', lambda m: {'mod_id': 'polydium', 'mod_version': VERSION}.get(m[1], m[1]), mod.read_text('utf-8')))
+data |= {
+    'id': 'vantix_engine', 'provides': ['polydium'], 'name': 'Vantix engine',
+    'description': 'The engine inside Vantix.', 'icon': 'assets/vantix/icon.png',
+    'authors': ['KwamiX'], 'license': 'PolyForm-Shield-1.0.0',
+    'depends': {'minecraft': MC, 'fabric-api': '*', 'fabricloader': '>=' + LOADER, 'java': '>=21'},
+    'recommends': {'sodium': '>=' + sodium},
+    'breaks': {'gpu_booster': '*', 'ichor': '*', 'lunarclient': '*', 'sodium': '<' + sodium}}
+if iris:
+    data['breaks']['iris'] = '<' + iris[1]
+icon = OUT / 'resources/assets/vantix/icon.png'
+icon.parent.mkdir(parents=True, exist_ok=True)
+icon.write_bytes((pathlib.Path(__file__).parents[2] / 'src/main/resources/assets/vantix/icon.png').read_bytes())
+mod.write_text(json.dumps(data, indent=2) + '\n', 'utf-8')
+for path in (OUT / 'resources').glob('mixins.*.json'):
+    text = re.sub(r'(?m)^\s*//.*\n', '', path.read_text('utf-8')).replace('${id}', 'polydium')
+    path.write_text(json.dumps(json.loads(re.sub(r',(\s*[\]}])', r'\1', text)), indent=2) + '\n', 'utf-8')
+left = [p for p in OUT.rglob('*') if p.suffix in ('.java', '.json', '.accesswidener') and re.search(r'//\?|/\*\?|(?m:^#\?)', p.read_text('utf-8'))]
+if left:
+    raise SystemExit(f'version comments left in {left}')

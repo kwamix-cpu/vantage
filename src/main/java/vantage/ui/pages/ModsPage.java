@@ -69,8 +69,7 @@ public final class ModsPage extends Page {
         m.add(game("Crosshair", "Your own crosshair, coloured by what you aim at", Theme.Icon.CROSSHAIR, Prefs.Crosshair.ENABLED, () -> Pages.CROSSHAIR));
         m.add(game("Nametags", "Size, background, health and ping, badges, tiers, nick hider", Theme.Icon.PEOPLE, null,
                 NametagsPage::new));
-        m.add(game("Vantix", "The FPS engine and every FPS setting, in Settings", Theme.Icon.BOLT, null,
-                () -> Pages.SETTINGS.at(SettingsPage.PERFORMANCE)));
+        if (VantixPage.there()) m.add(game("Vantix", "FPS boosts and every video setting", Theme.Icon.BOLT, null, () -> Pages.VANTIX));
         m.add(game("Old Animations", "1.7 and 1.8 animations", Theme.Icon.RESET, null, OldAnimationsPage::new));
         m.add(game("Time & Weather", "The time and weather only you see", Theme.Icon.SUN, Prefs.Tweaks.TIME,
                 () -> new OptionsPage("Time & Weather", Theme.Icon.SUN, null, Prefs.Tweaks.TIME, Prefs.Tweaks.TIME_OF_DAY,
@@ -89,7 +88,7 @@ public final class ModsPage extends Page {
         m.add(game("Kill sounds", "A sound when you win or lose a fight", Theme.Icon.NOTE, Extras.Cues.ENABLED, ExtrasPage::cues));
         m.add(game("Stream mode", "Hides names, addresses and coordinates", Theme.Icon.FILM, Extras.Stream.ENABLED, ExtrasPage::stream));
         m.add(game("Screenshots", "Copy, open or delete them from chat", Theme.Icon.PAGE, Extras.Shots.BUTTONS, ExtrasPage::shots));
-        // 1.3.13: Instant sounds left the HUD page; it's still under Settings > Performance
+        // 1.3.13: Instant sounds left the HUD page; it's under Settings > Connection
         m.add(game("Damage tint", "The flash when something takes damage", Theme.Icon.POTION, Prefs.Tweaks.TINT,
                 () -> new OptionsPage("Damage tint", Theme.Icon.POTION, null, Prefs.Tweaks.TINT, Prefs.Tweaks.TINT_COLOR, Prefs.Tweaks.TINT_OPACITY,
                         Prefs.Tweaks.TINT_RAINBOW, Prefs.Tweaks.TINT_RAINBOW_SPEED)));

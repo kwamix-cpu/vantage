@@ -170,9 +170,14 @@ public class Vantage implements ModInitializer {
             }
         });
 
+        // Vantix asks these when it's installed too: it draws less in a fight, and never slows a replay down
+        var share = net.fabricmc.loader.api.FabricLoader.getInstance().getObjectShare();
+        share.put("vantage:fighting", (java.util.function.BooleanSupplier) FightTracker::active);
+        share.put("vantage:watching", (java.util.function.BooleanSupplier) () -> Mc.screen() instanceof vantage.replay.Replay3DScreen
+                || vantage.session.SessionPlayer.active() != null);
+
         // After the world is drawn and before menus: grab the frame for MP4 recording
         Hooks.afterWorld(ReplayRecorder::onWorldRendered);
-        Hooks.afterWorld(vantage.perf.Walls::frameDone);
 
         // A Vantage button on the title screen, so fights and replays work without a world
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
@@ -290,11 +295,6 @@ public class Vantage implements ModInitializer {
             LOG.debug("coach tick failed", t);
         }
         BetterHitReg.tick(mc);
-        try {
-            vantage.perf.Performance.tick(mc);
-        } catch (Throwable t) {
-            LOG.debug("performance tick failed", t);
-        }
         try {
             vantage.tweaks.Tweaks.endTick(mc);
         } catch (Throwable t) {

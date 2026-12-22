@@ -3,7 +3,7 @@
 # - A new mod_version in gradle.properties makes a new release, tagged v<version>. Its notes come from
 #   .github/release-notes/v<version>.md when that file exists, otherwise a list of the merged changes
 #   (just the changes, no "by @user in #PR" and no New Contributors section).
-# - Every Minecraft version under versions/ is built and its jar attached to the same release
+# - Every Minecraft version under versions/ is built and its Vantage and Vantix jars attached to the same release
 #   (or only the ones named in the "mc" input, e.g. to add one version's jar to an existing release).
 # - Running it again with the same version replaces the jars on that version's release.
 name: release
@@ -34,13 +34,14 @@ jobs:
           distribution: 'temurin'
       - run: chmod +x ./gradlew
 
-      # One jar per Minecraft version folder (versions/*), all attached to the same release
+      # A Vantage and a Vantix jar per Minecraft version folder (versions/*), all attached to the same release
       - name: Build every Minecraft version
         id: v
         env:
           MC_INPUT: ${{ inputs.mc }}
         run: |
           version=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          vantix=$(grep '^vantix_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
           mkdir -p dist
           mcs=""
           if [ "${MC_INPUT:-all}" = "all" ]; then targets=$(ls -d versions/*/ | xargs -n1 basename | sort -rV); else targets="$MC_INPUT"; fi
@@ -49,6 +50,9 @@ jobs:
             ./gradlew clean build --no-daemon -Pmc="$mc"
             jar="build/libs/vantage-${version}+${mc}.jar"
             test -f "$jar" || { echo "Jar not found: $jar"; ls build/libs; exit 1; }
+            cp "$jar" dist/
+            jar="vantix/build/libs/vantix-${vantix}+${mc}.jar"
+            test -f "$jar" || { echo "Jar not found: $jar"; ls vantix/build/libs; exit 1; }
             cp "$jar" dist/
             mcs="${mcs:+$mcs and }$mc"
           done

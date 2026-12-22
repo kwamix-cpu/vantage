@@ -30,3 +30,7 @@ jobs:
         with:
           name: vantage-jar-${{ matrix.mc }}
           path: build/libs/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vantix-jar-${{ matrix.mc }}
+          path: vantix/build/libs/

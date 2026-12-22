@@ -20,7 +20,7 @@ public final class Prefs {
         Updates.AUTO_UPDATE.get();
         Coach.FOCUS.get();
         Tweaks.TOGGLE_SPRINT.get();
-        Performance.BACKGROUND_FPS.get();
+        Performance.HUD_PICTURE.get();
         Extras.init();
     }
 
@@ -71,7 +71,6 @@ public final class Prefs {
         public static final BoolOption TITLE_MENU = new BoolOption("app.titleMenu", "Custom main menu",
                 "Replace Minecraft's title screen with Vantage's menu. Its Vanilla menu button still opens the normal one.", true);
         // 1.3.14: more of how the menu looks and feels
-        public static final ChoiceOption TEXT_SHADOW = new ChoiceOption("app.textShadow", "Text shadow", "The shadow under the game's text", 0, "Normal", "Soft", "Off");
         public static final ColorOption GLASS = new ColorOption("app.glass", "Menu colour",
                 "The colour of the menu's glass", 0xFF0C1219, false);
         public static final IntOption ANIM_SPEED = new IntOption("app.animSpeed", "Animation speed",
@@ -488,49 +487,8 @@ public final class Prefs {
         static String clock(int minutes) { return String.format("%02d:%02d", minutes / 60, minutes % 60); }
     }
 
-    /** FPS boosts (1.3.5-beta.19); see vantage.perf.Performance. */
+    /** How Vantage's own HUD is drawn (1.3.6-beta.19). The FPS boosts that were here are in Vantix since 1.3.14-beta.9. */
     public static final class Performance {
-        private static String blocks(int v) { return v + " blocks"; }
-
-        public static final BoolOption BACKGROUND_FPS = new BoolOption("perf.backgroundFps", "Lower FPS in the background",
-                "Cap the frame rate while you're tabbed out, so your PC stays cool and fast for when you come back", true);
-        public static final IntOption BACKGROUND_LIMIT = new IntOption("perf.backgroundLimit", "Background FPS",
-                "The frame rate while the game isn't the window you're using", 30, 5, 60, 5, v -> v + " FPS");
-        // 1.3.6-beta.18: frame-rate states after Dynamic FPS (MIT, ideas only): minimized, idle, and a clean-up on tab-out
-        public static final BoolOption MINIMIZED_PAUSE = new BoolOption("perf.minimizedPause", "Almost stop when minimized",
-                "Draw 1 frame a second while the game is minimized, instead of the game's 10", true);
-        public static final BoolOption IDLE_FPS = new BoolOption("perf.idleFps", "Lower FPS when idle",
-                "Cap the frame rate when you haven't touched the mouse or keyboard for a while (never during a fight)", true);
-        public static final IntOption IDLE_MINUTES = new IntOption("perf.idleMinutes", "Idle after",
-                "How long without input before the idle cap starts", 3, 1, 15, 1, v -> v + (v == 1 ? " minute" : " minutes"));
-        public static final IntOption IDLE_LIMIT = new IntOption("perf.idleLimit", "Idle FPS",
-                "The frame rate while you're idle", 30, 5, 60, 5, v -> v + " FPS");
-        // 1.3.14
-        public static final BoolOption WALL_CULL = new BoolOption("perf.wallCull", "Hide what's behind walls",
-                "Don't draw mobs, objects, chests, signs, heads and banners you can't see because a wall is in the way. Players always show", true);
-        // 1.3.14-beta.9
-        public static final BoolOption STILL = new BoolOption("perf.still", "Keep still blocks drawn",
-                "Chests, signs, beds, shulker boxes, pots, bells and heads that don't move are drawn once and reused", true);
-        public static final BoolOption AUTO_BOOST = new BoolOption("perf.autoBoost", "Boost when FPS drops",
-                "While your FPS is under the target, stop drawing far mobs, objects and particles a step at a time. Players always show", true);
-        public static final IntOption AUTO_TARGET = new IntOption("perf.autoTarget", "Keep me above",
-                "The FPS to stay above", 60, 30, 240, 10, v -> v + " FPS");
-        public static final BoolOption MENU_FPS = new BoolOption("perf.menuFps", "Lower FPS in menus",
-                "Cap the frame rate while a menu is open (never during a fight)", false);
-        public static final IntOption MENU_LIMIT = new IntOption("perf.menuLimit", "Menu FPS",
-                "The frame rate while a menu is open", 120, 30, 240, 10, v -> v + " FPS");
-        public static final BoolOption FIGHT_BOOST = new BoolOption("perf.fightBoostAuto", "Fight boost",
-                "While you're in a fight, draw mobs, objects, chests, signs and particles only half as far. Works by itself, whatever else is on. Players, projectiles, crystals and lit TNT always show", true);
-        public static final BoolOption KEEP_STANDS = new BoolOption("perf.keepStands", "Always show armour stands",
-                "Servers use armour stands for floating text", true);
-        public static final BoolOption ITEM_CULL = new BoolOption("perf.itemCull", "Hide far dropped items",
-                "Don't draw dropped items and XP past the distance below", false);
-        public static final IntOption ITEM_DISTANCE = new IntOption("perf.itemDistance", "Dropped item distance",
-                "How far away dropped items still show", 24, 4, 64, 4, Performance::blocks);
-        public static final IntOption PARTICLE_LIMIT = new IntOption("perf.particleLimit", "Most new particles",
-                "At most this many new particles each tick", 0, 0, 500, 25, v -> v == 0 ? "No limit" : v + " a tick");
-        public static final BoolOption CLEAN_ON_TABOUT = new BoolOption("perf.cleanOnTabOut", "Free memory when you tab out",
-                "Tidy up unused memory once each time you leave the game window, so it isn't done mid-fight later", false);
         // 1.3.6-beta.19: HUD caching. Index 0 is every frame; the rest are refreshes per second
         public static final ChoiceOption HUD_REFRESH = new ChoiceOption("perf.hudRefresh", "HUD refresh rate",
                 "How often Vantage's HUD is drawn again. It's drawn as one picture, and in between the game just shows that picture, which costs almost nothing",
@@ -545,34 +503,5 @@ public final class Prefs {
         public static final BoolOption NAMETAG_REUSE = new BoolOption("perf.nametagReuse", "Reuse nametag layout",
                 "When a player's nametag hasn't changed, hand the game last frame's copy so it keeps its text layout instead of redoing it", true);
         public static int hudRefreshHz() { return switch (HUD_REFRESH.i()) { case 1 -> 240; case 2 -> 120; case 3 -> 60; default -> 0; }; }
-        public static final BoolOption ENTITY_CULL = new BoolOption("perf.entityCull", "Hide far mobs and objects",
-                "Don't draw mobs, dropped items, armour stands and other objects past the distance below. Players and projectiles always show", false);
-        public static final IntOption ENTITY_DISTANCE = new IntOption("perf.entityDistance", "Mob and object distance",
-                "How far away mobs and objects are still drawn", 48, 16, 128, 8, Performance::blocks);
-        public static final BoolOption PARTICLE_CULL = new BoolOption("perf.particleCull", "Hide far particles",
-                "Don't make particles past the distance below. Big fights and lobbies spawn thousands", false);
-        public static final IntOption PARTICLE_DISTANCE = new IntOption("perf.particleDistance", "Particle distance",
-                "How far away particles still show", 24, 8, 64, 4, Performance::blocks);
-        // 1.3.6-beta.20: block entities, after Titanium's block entity culling (LGPL, ideas only)
-        public static final BoolOption BLOCK_ENTITY_CULL = new BoolOption("perf.blockEntityCull", "Hide far chests, signs and heads",
-                "Don't draw chests, signs, heads, banners, beds and other block entities past the distance below. Lobbies are full of them. Beacons always show", false);
-        public static final IntOption BLOCK_ENTITY_DISTANCE = new IntOption("perf.blockEntityDistance", "Chest, sign and head distance",
-                "How far away block entities are still drawn", 32, 8, 96, 4, Performance::blocks);
-        // 1.3.6-beta.22: culling after MoreCulling's ideas (none of its code): leaf faces, sign text, item frames
-        public static final ChoiceOption LEAF_CULL = new ChoiceOption("perf.leafCull", "Hide hidden leaf faces",
-                "Leaves keep their see-through look, but faces pressed against other leaves aren't drawn. Tops and bottoms only is hard to spot; all of them is fastest",
-                1, "Off", "Tops and bottoms", "All of them");
-        public static final BoolOption SIGN_TEXT_CULL = new BoolOption("perf.signTextCull", "Hide sign text you can't read",
-                "Don't draw the writing on the side of a sign facing away from you, or on signs past the distance below", true);
-        public static final IntOption SIGN_TEXT_DISTANCE = new IntOption("perf.signTextDistance", "Sign text distance",
-                "How far away the writing on signs still shows", 24, 8, 64, 4, Performance::blocks);
-        public static final BoolOption FRAME_CULL = new BoolOption("perf.frameCull", "Hide items in far item frames",
-                "Don't draw the item or map in an item frame seen from behind, or past the distance below. The frame itself still shows", true);
-        public static final IntOption FRAME_DISTANCE = new IntOption("perf.frameDistance", "Item frame distance",
-                "How far away items and maps in frames still show", 32, 8, 96, 4, Performance::blocks);
-        public static final BoolOption NAMETAG_CULL = new BoolOption("perf.nametagCull", "Hide far nametags",
-                "Don't draw nametags past the distance below. Busy lobbies have dozens", false);
-        public static final IntOption NAMETAG_DISTANCE = new IntOption("perf.nametagDistance", "Nametag distance",
-                "How far away nametags still show", 32, 8, 64, 4, Performance::blocks);
     }
 }

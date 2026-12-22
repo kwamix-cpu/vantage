@@ -1,0 +1,37 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "vantix.mixin",
+  "compatibilityLevel": "JAVA_${java_version}",
+  "client": [
+    "ArmorStandNameMixin",
+    "BlockEntityCullMixin",
+    "BorderlessMixin",
+    "EntityCullMixin",
+    "FramerateLimitMixin",
+    "ItemFrameCullMixin",
+    "LeafCullMixin",
+    "LivingNametagMixin",
+    "ModMenuCountMixin",
+    "ModMenuListMixin",
+    "MovedShaderMixin",
+    "NametagMixin",
+    "ParticleAccessor",
+    "ParticleCullMixin",
+    "PolytoneIdleMixin",
+    "RenderPipelineInvoker",
+    "RenderSetupAccessor",
+    "RenderTypeAccessor",
+    "StillDrawMixin",
+    "StillFrameMixin",
+    "StillHolderMixin",
+    "StillLevelMixin",
+    "StillLightMixin",
+    "StillPacketMixin",
+    "TextShadowMixin",
+    "VideoSettingsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
