@@ -7,10 +7,16 @@ import net.caffeinemc.mods.sodium.api.vertex.format.common.EntityVertex;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.TextureTransform;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryStack;
+import vantix.mixin.RenderSetupAccessor;
+import vantix.mixin.RenderTypeAccessor;
+import vantix.mixin.TextureBindingAccessor;
 
 /** The faces of an item's model, which the game keeps differently in each version. */
 public final class Quads {
@@ -59,5 +65,12 @@ public final class Quads {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VertexBufferWriter.sodium$of(to).sodium$push(stack, from, corners, EntityVertex.FORMAT);
         }
+    }
+
+    /** The one texture this is drawn with, or null when it is moved about on the model or there is another. */
+    public static @Nullable Identifier texture(RenderType type) {
+        RenderSetupAccessor s = (RenderSetupAccessor) (Object) ((RenderTypeAccessor) type).vantix$state();
+        Object texture = s.vantix$textures().size() == 1 && s.vantix$transform() == TextureTransform.DEFAULT_TEXTURING ? s.vantix$textures().get("Sampler0") : null;
+        return texture instanceof TextureBindingAccessor t ? t.vantix$location() : null;
     }
 }

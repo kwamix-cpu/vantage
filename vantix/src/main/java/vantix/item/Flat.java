@@ -22,9 +22,9 @@ public final class Flat {
     /** Position, texture position. */
     private static final int CORNER = 5, FACE = CORNER * 4;
     /** Bytes of a corner in the game's entity format. */
-    private static final int STRIDE = 36;
+    public static final int STRIDE = 36;
     /** The camera can sway this far, in blocks, from where the poses say it is (view bobbing). */
-    private static final float SWAY = 0.35F;
+    public static final float SWAY = 0.35F;
     private static final int MOST_MODELS = 2048;
     /** Models are forgotten now and then, so those of an old resource pack don't stay. */
     private static final int FORGET_TICKS = 6000;
@@ -97,6 +97,8 @@ public final class Flat {
 
     /** Set while the world is drawn. Only there is the camera where the poses start from. */
     public static void world(boolean on) { world = on; }
+
+    public static boolean inWorld() { return world && !shaders; }
 
     /** The model made of these faces, or null when the game should draw it itself. */
     public static @Nullable Flat of(List<?> quads) {
@@ -188,7 +190,7 @@ public final class Flat {
         return (int) ((out - buffer) / STRIDE);
     }
 
-    private static int pack(float v) { return (int) (Math.max(-1, Math.min(1, v)) * 127) & 255; }
+    public static int pack(float v) { return (int) (Math.max(-1, Math.min(1, v)) * 127) & 255; }
 
     private static int abgr(int argb) { return argb & 0xFF00FF00 | argb >> 16 & 0xFF | (argb & 0xFF) << 16; }
 

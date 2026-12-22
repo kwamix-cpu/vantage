@@ -11,6 +11,8 @@ import vantix.config.Settings;
 import vantix.perf.Link;
 import vantix.perf.Performance;
 import vantix.perf.Walls;
+import vantix.system.AsyncLog;
+import vantix.system.GamePriority;
 import vantix.ui.MenuScreen;
 
 import java.util.function.UnaryOperator;
@@ -25,6 +27,7 @@ public final class Vantix implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        AsyncLog.start();
         Settings.load();
         Link.init();
         // Vantage opens Vantix's screen with this
@@ -38,6 +41,7 @@ public final class Vantix implements ClientModInitializer {
                 tickFailed = true;
             }
         });
+        ClientLifecycleEvents.CLIENT_STARTED.register(mc -> GamePriority.ask());
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> Settings.saveIfDirty());
     }
 }
