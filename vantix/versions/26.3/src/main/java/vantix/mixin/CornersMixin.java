@@ -24,17 +24,21 @@ public abstract class CornersMixin implements Corners, VertexConsumer {
 
     @Shadow private void endLastVertex() {}
 
+    @Override public long vantix$room(int corners) {
+        ensureBuilding();
+        endLastVertex();
+        if (vertices + corners > 0xFFFFFF) throw new IllegalStateException("Too many vertices for one buffer");
+        long to = buffer.reserve(corners * vertexSize);
+        vertices += corners;
+        vertexPointer = to + (long) (corners - 1) * vertexSize;
+        elementsToFill = 0;
+        return to;
+    }
+
     @Override public void vantix$add(long from, int corners, int stride, Object of) {
         if (corners == 0) return;
         if (of == format) {
-            ensureBuilding();
-            endLastVertex();
-            if (vertices + corners > 0xFFFFFF) throw new IllegalStateException("Too many vertices for one buffer");
-            long to = buffer.reserve(corners * stride);
-            MemoryUtil.memCopy(from, to, (long) corners * stride);
-            vertices += corners;
-            vertexPointer = to + (long) (corners - 1) * vertexSize;
-            elementsToFill = 0;
+            MemoryUtil.memCopy(from, vantix$room(corners), (long) corners * stride);
             return;
         }
         // the other way round for the ones this format doesn't have: they're left out

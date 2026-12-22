@@ -10,5 +10,8 @@ public interface Corners {
     /** With the format of the vertices, which this may turn into another. */
     void vantix$add(long from, int corners, int stride, Object format);
 
+    /** Room for that many in its own format, to be written before anything else is. */
+    default long vantix$room(int corners) { throw new UnsupportedOperationException(); }
+
     static boolean takes(@Nullable Object to) { return to instanceof Corners c && c.vantix$ready(); }
 }
