@@ -1036,6 +1036,7 @@ public final class FightTracker {
         }
         long endAt = result == FightRecord.ENDED ? lastActivity : System.currentTimeMillis();
 
+        vantage.tweaks.Cues.fight(result);
         FightRecord r = new FightRecord();
         r.opponent = opponent.name;
         r.start = start;

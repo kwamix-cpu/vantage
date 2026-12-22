@@ -39,6 +39,10 @@ final class Commands {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> {
             var root = lit("vantage").executes(ctx -> { Vantage.requestMenu(); return 1; });
 
+            // the buttons under a screenshot
+            root.then(lit("shot").then(arg("action", StringArgumentType.word()).then(arg("name", StringArgumentType.greedyString())
+                    .executes(ctx -> { vantage.tweaks.Screenshots.run(StringArgumentType.getString(ctx, "action"), StringArgumentType.getString(ctx, "name")); return 1; }))));
+
             root.then(staff("note")
                     .then(arg("player", StringArgumentType.word())
                             .then(arg("text", StringArgumentType.greedyString())

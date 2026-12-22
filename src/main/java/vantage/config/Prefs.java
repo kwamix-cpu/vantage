@@ -21,6 +21,7 @@ public final class Prefs {
         Coach.FOCUS.get();
         Tweaks.TOGGLE_SPRINT.get();
         Performance.BACKGROUND_FPS.get();
+        Extras.init();
     }
 
     private static String pct(int v) { return v + "%"; }

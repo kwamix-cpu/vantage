@@ -55,7 +55,7 @@ public final class Coordinates extends HudModule {
 
     @Override public int height(Font f) { return lines() * lineGap.i() + 4; }
 
-    @Override public boolean active() { return true; }
+    @Override public boolean active() { return !vantage.config.Extras.Stream.ENABLED.on() || !vantage.config.Extras.Stream.COORDS.on(); }
 
     private String sep() { return separator.i() == 0 ? ", " : " " + separator.text() + " "; }
 

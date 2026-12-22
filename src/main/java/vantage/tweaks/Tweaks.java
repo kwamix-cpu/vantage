@@ -19,7 +19,7 @@ import java.time.LocalTime;
 public final class Tweaks {
     private Tweaks() {}
 
-    private static KeyMapping sprintKey, sneakKey;
+    private static KeyMapping sprintKey, sneakKey, brightKey, streamKey;
 
     public static KeyMapping sprintKey() { return sprintKey; }
 
@@ -31,12 +31,15 @@ public final class Tweaks {
     public static void init() {
         sprintKey = vantage.Binds.add("Toggle sprint", "Flips toggle sprint on or off", -1); // unbound until you pick a key
         sneakKey = vantage.Binds.add("Toggle sneak", "Flips toggle sneak on or off", -1);
+        brightKey = vantage.Binds.add("Toggle fullbright", "Turns fullbright on or off", -1);
+        streamKey = vantage.Binds.add("Toggle stream mode", "Hides names, addresses and coordinates on your screen", -1);
     }
 
     // ------------------------------------------------------------------ toggle sprint and sneak
 
     /** Before the player reads its input: hold sprint / sneak down while toggled on. */
     public static void startTick(Minecraft mc) {
+        SlotLocks.tick(mc);
         if (mc.player == null || mc.level == null) {
             heldSprint = heldSneak = false;
             return;
@@ -89,6 +92,10 @@ public final class Tweaks {
         }
         while (sprintKey.consumeClick()) Prefs.Tweaks.TOGGLE_SPRINT.toggle();
         while (sneakKey.consumeClick()) Prefs.Tweaks.TOGGLE_SNEAK.toggle();
+        while (brightKey.consumeClick()) vantage.config.Extras.Light.FULLBRIGHT.toggle();
+        while (streamKey.consumeClick()) vantage.config.Extras.Stream.ENABLED.toggle();
+        Visuals.tick(mc);
+        StreamMode.tick(mc);
         DamageTint.update();
     }
 

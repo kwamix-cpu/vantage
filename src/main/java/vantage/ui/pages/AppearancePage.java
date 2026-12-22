@@ -43,7 +43,7 @@ public final class AppearancePage extends Page {
 
         b.card("Vantage screens");
         options(b, Prefs.Appearance.TITLE_MENU, Prefs.Appearance.PAUSE_MENU, Prefs.Appearance.SERVER_LIST, Prefs.Appearance.MENUS,
-                Prefs.Appearance.KEY_MENU, Prefs.Appearance.HUD_LOOK, Prefs.Appearance.INVENTORIES);
+                Prefs.Appearance.KEY_MENU, Prefs.Appearance.HUD_LOOK, Prefs.Appearance.INVENTORIES, vantage.config.Extras.Quit.CONFIRM);
         b.end();
 
         b.card("Behind the menu");

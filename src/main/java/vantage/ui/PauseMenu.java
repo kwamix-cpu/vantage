@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
@@ -13,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import vantage.compat.Hooks;
 import vantage.compat.Mc;
+import vantage.config.Extras;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,12 +34,13 @@ final class PauseMenu {
     private static Button vantage, record;
     /** Buttons Vantage added to Options, and the game menu's buttons they press. */
     private static final List<Button> extra = new ArrayList<>();
-    private static AbstractButton world, lan;
+    private static AbstractButton world, lan, leaving;
 
     private static String key(AbstractWidget w) { return w.getMessage().getContents() instanceof TranslatableContents t ? t.getKey() : ""; }
 
     static void opened(Screen screen) {
         if (screen instanceof PauseScreen && GameScreens.styled(screen)) {
+            confirm(screen);
             world = lan = null;
             record = null;
             Hooks.addButton(screen, vantage = Button.builder(Component.literal("Vantage"), b -> Mc.setScreen(new MenuScreen(screen))).bounds(0, 0, 100, 20).build());
@@ -46,6 +49,20 @@ final class PauseMenu {
 
     /** Vantage's Record button on this menu, so it lines up with the rest. */
     static void record(Button b) { record = b; }
+
+    /** Asks first when you press Disconnect (an option): the game's own button still does the leaving. */
+    private static void confirm(Screen screen) {
+        if (!Extras.Quit.CONFIRM.on()) return;
+        for (var child : List.copyOf(screen.children())) {
+            if (!(child instanceof AbstractButton b) || !(key(b).equals("menu.disconnect") || key(b).equals("menu.returnToMenu"))) continue;
+            leaving = b;
+            Button ask = Button.builder(b.getMessage(), x -> Mc.setScreen(new ConfirmScreen(yes -> {
+                if (yes) b.onPress(new MouseButtonInfo(0, 0));
+                else Mc.setScreen(screen);
+            }, Component.literal("Leave this " + (Minecraft.getInstance().hasSingleplayerServer() ? "world?" : "server?")), Component.empty()))).bounds(0, 0, 204, 20).build();
+            Hooks.addButton(screen, ask);
+        }
+    }
 
     private static void options(Screen screen) {
         extra.clear();
@@ -85,6 +102,10 @@ final class PauseMenu {
         List<AbstractWidget> links = new ArrayList<>();
         for (var child : screen.children()) {
             if (!(child instanceof AbstractWidget w) || w == vantage || w == record) continue;
+            if (w == leaving && Extras.Quit.CONFIRM.on()) {
+                w.visible = false;
+                continue;
+            }
             String key = key(w);
             switch (key) {
                 case "menu.returnToGame" -> back = w;
