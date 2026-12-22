@@ -12,6 +12,11 @@ import net.caffeinemc.mods.sodium.client.config.structure.OptionGroup;
 import net.caffeinemc.mods.sodium.client.config.structure.Page;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.debug.DebugOptionsScreen;
+
+import vantix.compat.Mc;
+import vantix.config.Looks;
+import vantix.config.Prefs;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -33,7 +38,7 @@ public final class VideoOptions {
     public record Section(Part part, String title, List<Setting> settings) {}
 
     /** One setting. What it can do depends on its kind. */
-    public sealed interface Setting permits Toggle, Choice, Number, Link, Own {
+    public sealed interface Setting permits Toggle, Choice, Number, Link, Own, Saved {
         String name();
 
         /** What it does, in the game's language. */
@@ -42,7 +47,7 @@ public final class VideoOptions {
 
     private static String about(Option o) {
         var text = o.getTooltip();
-        return text == null ? "" : text.getString().replace("Sodium Extra's ", "the ");
+        return text == null ? "" : text.getString();
     }
 
     public record Toggle(String name, BooleanOption option) implements Setting {
@@ -108,6 +113,13 @@ public final class VideoOptions {
     /** One of Vantix's own, stepped through its values. */
     public record Own(String name, String about, java.util.function.Supplier<String> text, java.util.function.IntConsumer step) implements Setting {}
 
+    /** One that's saved with Vantix's other settings. */
+    public record Saved(vantix.config.Option<?> option) implements Setting {
+        @Override public String name() { return option.label; }
+
+        @Override public String about() { return option.description; }
+    }
+
     public static boolean there() { return FabricLoader.getInstance().isModLoaded("sodium"); }
 
     /** Reads the settings again, as opening the video settings does. */
@@ -126,21 +138,35 @@ public final class VideoOptions {
             Map.entry("sodium/1", new Place(Part.QUALITY, "Graphics")),
             Map.entry("sodium/2", new Place(Part.PERFORMANCE, "Terrain")),
             Map.entry("sodium/3", new Place(Part.PERFORMANCE, "Graphics card")),
-            Map.entry("continuity/0", new Place(Part.QUALITY, "Textures from resource packs")),
-            Map.entry("sspb/0", new Place(Part.QUALITY, "Lighting")),
-            Map.entry("sodium-extra/0", new Place(Part.DETAILS, "Animations")),
-            Map.entry("sodium-extra/1", new Place(Part.DETAILS, "Particles")),
-            Map.entry("sodium-extra/2", new Place(Part.DETAILS, "Sky and weather")),
-            Map.entry("sodium-extra/3", new Place(Part.DETAILS, "Fog")),
-            Map.entry("sodium-extra/3/7", new Place(Part.DETAILS, "Objects")),
-            Map.entry("sodium-extra/3/8", new Place(Part.DETAILS, "Objects")),
-            Map.entry("sodium-extra/3/9", new Place(Part.DETAILS, "Objects")),
-            Map.entry("sodium-extra/3/10", new Place(Part.DETAILS, "Objects")),
-            Map.entry("sodium-extra/4", new Place(Part.GENERAL, "On screen")));
+            Map.entry("continuity/0", new Place(Part.QUALITY, "Textures from resource packs")));
 
-    /** Clearer names for settings that only made sense under the name of a mod. */
-    private static final Map<String, String> NAMES = Map.of(
-            "sodium-extra/All", "All of these");
+    /** The ones that are Vantix's own, under the title of the section they're in. */
+    private static void own(Map<Place, List<Setting>> out) {
+        saved(out, Part.GENERAL, "Screen", Looks.Screen.ADAPTIVE);
+        if (MAC) saved(out, Part.GENERAL, "Screen", Looks.Screen.MAC_HALF);
+        saved(out, Part.GENERAL, "On screen", Looks.Screen.FPS, Looks.Screen.FPS_MORE, Looks.Screen.COORDS, Looks.Screen.CORNER, Looks.Screen.TEXT,
+                Looks.Screen.QUICK_SNEAK, Looks.Screen.NO_EFFECTS, Looks.Screen.STEADY_F3, Looks.Screen.F3_TICKS);
+        add(out, new Place(Part.GENERAL, "On screen"), new Link("Lines of the F3 screen", s -> Mc.setScreen(new DebugOptionsScreen())));
+        saved(out, Part.GENERAL, "Pop-ups", Looks.Screen.TOASTS, Looks.Screen.ADVANCEMENTS, Looks.Screen.RECIPES, Looks.Screen.SYSTEM, Looks.Screen.TUTORIAL);
+        saved(out, Part.QUALITY, "Lighting", Prefs.World.BLOCK_SHADOWS, Prefs.World.PATHS_ONLY, Prefs.World.EXACT_PATHS);
+        saved(out, Part.DETAILS, "Animations", Looks.Moving.ALL, Looks.Moving.WATER, Looks.Moving.LAVA, Looks.Moving.FIRE, Looks.Moving.PORTAL, Looks.Moving.SCULK, Looks.Moving.BLOCKS);
+        saved(out, Part.DETAILS, "Sky and weather", Looks.Sky.SKY, Looks.Sky.SUN, Looks.Sky.MOON, Looks.Sky.STARS, Looks.Sky.WEATHER, Looks.Sky.BIOME_COLORS,
+                Looks.Sky.SKY_COLORS, Looks.Sky.CLOUD_HEIGHT_ON, Looks.Sky.CLOUD_HEIGHT);
+        saved(out, Part.DETAILS, "Fog", Looks.Fog.ALL.options().toArray(vantix.config.Option<?>[]::new));
+        saved(out, Part.DETAILS, "Fog", Looks.Fog.BY_PLACE);
+        Looks.Fog.PLACES.values().forEach(f -> saved(out, Part.DETAILS, "Fog for each dimension", f.options().toArray(vantix.config.Option<?>[]::new)));
+        saved(out, Part.DETAILS, "Fog that hides things", Looks.Fog.BLINDING_ON, Looks.Fog.BLINDNESS, Looks.Fog.DARKNESS, Looks.Fog.LAVA, Looks.Fog.SNOW, Looks.Fog.WATER);
+        saved(out, Part.DETAILS, "Objects", Looks.Things.FRAMES, Looks.Things.STANDS, Looks.Things.PAINTINGS, Looks.Things.PISTONS, Looks.Things.BEAMS, Looks.Things.SHORT_BEAMS,
+                Looks.Things.BOOKS, Looks.Things.FRAME_NAMES, Looks.Things.PLAYER_NAMES, Looks.Things.LIGHT);
+        saved(out, Part.DETAILS, "Particles", Looks.Particles.ALL, Looks.Particles.RAIN, Looks.Particles.BREAK, Looks.Particles.BREAKING);
+        saved(out, Part.DETAILS, "Kinds of particles", Looks.Particles.KINDS.values().toArray(vantix.config.Option<?>[]::new));
+    }
+
+    private static final boolean MAC = System.getProperty("os.name", "").startsWith("Mac");
+
+    private static void saved(Map<Place, List<Setting>> out, Part part, String title, vantix.config.Option<?>... options) {
+        for (vantix.config.Option<?> o : options) add(out, new Place(part, title), new Saved(o));
+    }
 
     /** The sections in order. A mod of your own that adds video settings gets a section with its name. */
     public static List<Section> sections() {
@@ -155,8 +181,6 @@ public final class VideoOptions {
                 int g = 0;
                 for (OptionGroup group : page.groups()) {
                     Place here = PLACES.getOrDefault(key + "/" + g++, place);
-                    // the same settings again for each dimension
-                    String before = key.equals("sodium-extra/3") && group.name() != null ? group.name().getString() + ": " : "";
                     for (Option o : group.options()) {
                         if (Fullscreen.pointless(o.getName())) continue;
                         if (Fullscreen.replaces(o.getName())) {
@@ -165,7 +189,6 @@ public final class VideoOptions {
                             continue;
                         }
                         String name = o.getName().getString();
-                        name = before + NAMES.getOrDefault(mod.configId() + "/" + name, name);
                         // off means that it does nothing here, or not until another setting is on
                         if (!o.isEnabled()) continue;
                         if (o instanceof BooleanOption b) add(out, here, new Toggle(name, b));
@@ -176,6 +199,7 @@ public final class VideoOptions {
                 }
             }
         }
+        own(out);
         List<Section> sections = new ArrayList<>();
         out.forEach((place, settings) -> sections.add(new Section(place.part, place.title, settings)));
         return sections;
