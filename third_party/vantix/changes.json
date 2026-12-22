@@ -1,0 +1,22 @@
+[
+  {
+    "file": "java/org/polyfrost/polydium/client/perf/RawGl.java",
+    "old": "org.polyfrost.oneconfig.api.notifications.v1.Notifications",
+    "new": "org.polyfrost.polydium.client.Notices"
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/perf/RawGl.java",
+    "old": "Notifications.info",
+    "new": "Notices.info"
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/PolydiumToggles.java",
+    "old": "import org.polyfrost.oneconfig.api.config.v1.annotations.Slider;\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/PolydiumToggles.java",
+    "old": "import org.polyfrost.oneconfig.api.config.v1.annotations.Switch;\n",
+    "new": ""
+  }
+]

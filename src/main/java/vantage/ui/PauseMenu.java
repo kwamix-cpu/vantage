@@ -59,7 +59,9 @@ final class PauseMenu {
             Button ask = Button.builder(b.getMessage(), x -> Mc.setScreen(new ConfirmScreen(yes -> {
                 if (yes) b.onPress(new MouseButtonInfo(0, 0));
                 else Mc.setScreen(screen);
-            }, Component.literal("Leave this " + (Minecraft.getInstance().hasSingleplayerServer() ? "world?" : "server?")), Component.empty()))).bounds(0, 0, 204, 20).build();
+            }, Component.literal("Leave this " + (Minecraft.getInstance().hasSingleplayerServer() ? "world?" : "server?")),
+                    Component.literal(Minecraft.getInstance().hasSingleplayerServer() ? "The world is saved first." : "You can join again from the server list."),
+                    Component.literal("Leave"), Component.literal("Stay")))).bounds(0, 0, 204, 20).build();
             Hooks.addButton(screen, ask);
         }
     }
