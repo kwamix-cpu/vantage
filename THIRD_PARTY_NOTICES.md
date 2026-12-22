@@ -71,12 +71,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Dynamic FPS (ideas only)
-
-The frame-rate states on the Performance tab (a lower cap while minimized, in the background or idle, and tidying
-memory when you leave the window, in `vantage.perf.Performance`) follow the idea of Dynamic FPS by Julian Dunskus
-(MIT License). No Dynamic FPS code is used.
-
 ## In-Game Account Switcher
 
 Vantage's account switcher is In-Game Account Switcher 9.0.9-SNAPSHOT, a separate mod included unchanged in Vantage's
@@ -101,14 +95,6 @@ Animatium's jar carries MixinConstraints by Moulberry and MixinSquared by Bawnor
 Vantage's jar also carries Fabric Language Kotlin by FabricMC (Apache License 2.0), which Animatium needs:
 https://github.com/FabricMC/fabric-language-kotlin.
 
-## Vantix (Polydium)
-
-Vantage's jar carries Vantix, a separate mod made from Polydium 1.4.48 by Polyfrost. Polydium is under the PolyForm Shield
-License 1.0.0 (`LICENSE-Polydium.md_vantix` in the jar), and Vantage carries it with the owner's permission, given to KwamiX
-in December 2026. Its sources and Vantage's changes are in `third_party/vantix` of https://github.com/kwamix-cpu/vantage.
-Its jar carries MixinSquared by Bawnorton (MIT License) and, for Minecraft 1.21.11, LWJGL (BSD 3-Clause License) with MoltenVK
-(Apache License 2.0).
-
 ## Vantage's own versions of other mods
 
 These parts of Vantage were written for it, with the settings and ideas of the mods named here. None of their code is in
@@ -122,5 +108,5 @@ Vantage.
 
 ## Other bundled mods
 
-The jars also carry other people's mods, unchanged. Who made each one, its licence and its source are in
+The jar also carries Simple Voice Chat, unchanged. Who made it, its licence and its source are in
 `NOTICES.md_bundled` in the jar and `third_party/mods/NOTICES.md` in the repository.

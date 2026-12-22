@@ -101,7 +101,7 @@ final class SearchPage extends Page {
         }
         if (found == 0) {
             l.card(null);
-            l.add(new Widgets.Note(() -> "Nothing in Vantage matches that. Try a shorter word, like \"reach\", \"colour\" or \"coach\"."));
+            l.add(new Widgets.Note(() -> "Nothing in Vantage matches that. Try a shorter word."));
             l.end();
         }
     }

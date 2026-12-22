@@ -37,39 +37,42 @@ sourceSets.main.java.srcDir("versions/${mc}/src/main/java")
 
 // In-Game Account Switcher, shipped unchanged as its own mod inside Vantage's jar (see third_party/ias/README.md)
 repositories {
-    maven {
-        name = 'IAS'
-        url = file('third_party/ias/maven')
-        metadataSources { artifact() }
-        content { includeGroup('ru.vidtu.ias') }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'IAS'
+                url = file('third_party/ias/maven')
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup('ru.vidtu.ias') }
     }
 }
 // Animatium, built from its 4.4.1 sources as its own mod inside Vantage's jar (see third_party/animatium/README.md)
 repositories {
-    maven {
-        name = 'Animatium'
-        url = file('third_party/animatium/maven')
-        metadataSources { artifact() }
-        content { includeGroup('org.visuals.legacy') }
-    }
-}
-// Vantix, the FPS engine: its own mod inside Vantage's jar, made from Polydium's sources (see third_party/vantix/README.md)
-repositories {
-    maven {
-        name = 'Vantix'
-        url = file('third_party/vantix/maven')
-        metadataSources { artifact() }
-        content { includeModule('vantage', 'vantix') }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Animatium'
+                url = file('third_party/animatium/maven')
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup('org.visuals.legacy') }
     }
 }
 // The other mods Vantage carries, unchanged: listed in third_party/mods/<Minecraft version>.txt, downloaded from Modrinth
 // and checked against the SHA-1 there (see third_party/mods/README.md)
 repositories {
-    maven {
-        name = 'Modrinth'
-        url = 'https://api.modrinth.com/maven'
-        metadataSources { artifact() }
-        content { includeGroup('maven.modrinth') }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup('maven.modrinth') }
     }
 }
 def modHashes = [:]
@@ -78,10 +81,9 @@ def bundled = file("third_party/mods/${mc}.txt").readLines().findAll { it && !it
     modHashes["${slug}-${id}.jar".toString()] = sha1
     "maven.modrinth:${slug}:${id}".toString()
 }
-def vantix = "vantage:vantix:${project.vantix_version}+${mc}"
 def ias = "ru.vidtu.ias:IAS:9.0.9-SNAPSHOT+${mc}-fabric"
 def animatium = "org.visuals.legacy:animatium:4.4.1+${mc}-fabric"
-// The Kotlin runtime that Animatium and some of the bundled mods need
+// The Kotlin runtime that Animatium needs
 def kotlinRuntime = 'net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0'
 
 configurations { bundledMods { transitive = false } }
@@ -90,14 +92,10 @@ dependencies {
     include ias
     include animatium
     include kotlinRuntime
-    include vantix
     bundled.each {
         include it
         bundledMods it
     }
-    // Vantix's settings page reads the video settings that are registered with it
-    def sodium = bundled.find { it.startsWith('maven.modrinth:sodium:') }
-    if (obfuscated) modCompileOnly sodium else compileOnly sodium
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     if (obfuscated) {
         mappings loom.officialMojangMappings()
@@ -156,8 +154,7 @@ jar {
     from('THIRD_PARTY_NOTICES.md')
     from('third_party/ias') { include('LICENSE', 'GPL'); rename { "${it}_IAS" } }
     from('third_party/animatium') { include('LICENSE'); rename { "${it}_animatium" } }
-    from('third_party/vantix') { include('LICENSE*'); rename { "${it}_vantix" } }
-    from('third_party/mods') { include('GPL-3.0', 'LGPL-3.0', 'NOTICES.md'); rename { "${it}_bundled" } }
+    from('third_party/mods') { include('NOTICES.md'); rename { "${it}_bundled" } }
 }
 
 // Plain unit tests for rules that don't need the game (Tier Ranking's points)

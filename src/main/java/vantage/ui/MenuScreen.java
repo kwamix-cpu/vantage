@@ -25,7 +25,9 @@ import vantage.compat.VScreen;
  */
 public class MenuScreen extends VScreen {
     /** Sidebar width, top bar height and the tabs/title row under it. */
-    private static final int SIDE_W = 156, TOP_H = 36, HEAD_H = 28, NAV_H = 21;
+    private static final int SIDE_W = 156, TOP_H = 36, HEAD_H = 28;
+    /** A page's row in the sidebar: lower when the pages wouldn't all fit above the buttons. */
+    private int navH = 21;
 
     private List<Page> pages = sidebarPages();
     private Page root;                          // the sidebar page that's open
@@ -132,6 +134,7 @@ public class MenuScreen extends VScreen {
 
     public void open(Page p) {
         if (p.gone()) { toast("The Vantage team locked " + p.title() + " for now."); return; }
+        if (p.opens(this)) return;
         query = "";
         if (pages.contains(p)) {
             root = p;
@@ -474,40 +477,46 @@ public class MenuScreen extends VScreen {
         // every page, in its group
         int ny = py + 29;
         if (navY.length != pages.size()) navY = new int[pages.size()];
+        int groups = 0;
+        for (int i = 1; i < pages.size(); i++) if (!java.util.Objects.equals(Pages.groupOf(pages.get(i)), Pages.groupOf(pages.get(i - 1)))) groups++;
+        int room = footY() - 4 - ny - groups * 8, n = Math.max(1, pages.size());
+        boolean labels = n * 18 + (groups + 1) * 12 <= room;
+        navH = Math.max(12, Math.min(21, (room - (labels ? (groups + 1) * 12 : 0)) / n - 2));
+        int in = (navH - 11) / 2;   // from the top of a row to its text
         for (int i = 0; i < pages.size(); i++) {
             Page p = pages.get(i);
             String group = Pages.groupOf(p);
             boolean starts = group != null && (i == 0 || !group.equals(Pages.groupOf(pages.get(i - 1))));
             if (starts && i > 0) ny += 8;
-            if (starts && ny + NAV_H * 2 < footY()) {
+            if (starts && labels) {
                 Theme.small(g, font, group, x + 2, ny + 1, Theme.DIM);
                 ny += 12;
             }
             navY[i] = ny;
-            boolean sel = p == root && query.isBlank(), hot = Theme.inside(mx, my, wx + 6, ny, SIDE_W - 12, NAV_H);
+            boolean sel = p == root && query.isBlank(), hot = Theme.inside(mx, my, wx + 6, ny, SIDE_W - 12, navH);
             if (sel) {
-                Theme.frame(g, wx + 6, ny, SIDE_W - 12, NAV_H, Theme.alpha(Theme.accent(), 0x26), Theme.alpha(Theme.accent(), 0x70));
-                Theme.boxPart(g, wx + 6, ny, SIDE_W - 12, NAV_H, Theme.accent(), wx + 7, ny + 4, wx + 9, ny + NAV_H - 4);
+                Theme.frame(g, wx + 6, ny, SIDE_W - 12, navH, Theme.alpha(Theme.accent(), 0x26), Theme.alpha(Theme.accent(), 0x70));
+                Theme.boxPart(g, wx + 6, ny, SIDE_W - 12, navH, Theme.accent(), wx + 7, ny + 4, wx + 9, ny + navH - 4);
             } else if (hot) {
-                Theme.box(g, wx + 6, ny, SIDE_W - 12, NAV_H, Theme.ROW_HOVER);
+                Theme.box(g, wx + 6, ny, SIDE_W - 12, navH, Theme.ROW_HOVER);
             }
-            Theme.icon(g, p.icon(), x + 4, ny + 5, sel ? Theme.accentSoft() : hot ? Theme.TEXT : Theme.LABEL);
+            Theme.icon(g, p.icon(), x + 4, ny + in, sel ? Theme.accentSoft() : hot ? Theme.TEXT : Theme.LABEL);
             MenuEdits.key("page:" + p.title());
-            Theme.text(g, font, railName(p), x + 17, ny + 5, sel ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL);
+            Theme.text(g, font, railName(p), x + 17, ny + in, sel ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL);
             MenuEdits.key(null);
             if (MenuEdits.hidden("page:" + p.title())) {
-                Theme.box(g, wx + 6, ny, SIDE_W - 12, NAV_H, 0x90000000);
-                Theme.small(g, font, "HIDDEN", wx + SIDE_W - 44, ny + 7, Theme.WARN);
+                Theme.box(g, wx + 6, ny, SIDE_W - 12, navH, 0x90000000);
+                Theme.small(g, font, "HIDDEN", wx + SIDE_W - 44, ny + in + 2, Theme.WARN);
             }
             boolean locked = vantage.remote.Locks.marked("page:" + p.title());
-            if (locked) Theme.small(g, font, "LOCKED", wx + SIDE_W - 44, ny + 7, Theme.WARN);
+            if (locked) Theme.small(g, font, "LOCKED", wx + SIDE_W - 44, ny + in + 2, Theme.WARN);
             String b = locked ? null : p.badge();
             if (b != null) {
                 int bw = Theme.width(font, b) + 8;
-                Theme.pill(g, wx + SIDE_W - 10 - bw, ny + 3, bw, 12, sel ? Theme.alpha(Theme.accent(), 0x55) : 0x30FFFFFF);
-                Theme.centered(g, font, b, wx + SIDE_W - 10 - bw / 2, ny + 5, sel ? 0xFFFFFFFF : Theme.LABEL);
+                Theme.pill(g, wx + SIDE_W - 10 - bw, ny + (navH - 12) / 2, bw, 12, sel ? Theme.alpha(Theme.accent(), 0x55) : 0x30FFFFFF);
+                Theme.centered(g, font, b, wx + SIDE_W - 10 - bw / 2, ny + (navH - 12) / 2 + 2, sel ? 0xFFFFFFFF : Theme.LABEL);
             }
-            ny += NAV_H + 2;
+            ny += navH + 2;
         }
 
         // Edit layout and Reset layout at the bottom, whatever page is open
@@ -695,7 +704,7 @@ public class MenuScreen extends VScreen {
 
     private boolean startDrag(double mx, double my) {
         for (int i = 0; i < Math.min(pages.size(), navY.length); i++) {
-            if (Theme.inside(mx, my, wx + 6, navY[i], SIDE_W - 12, NAV_H)) {
+            if (Theme.inside(mx, my, wx + 6, navY[i], SIDE_W - 12, navH)) {
                 beginDrag(1, mx, my);
                 dragIndex = i;
                 dragLabel = MenuEdits.t(railName(pages.get(i)));
@@ -755,7 +764,7 @@ public class MenuScreen extends VScreen {
 
     private int[] navHeights() {
         int[] h = new int[Math.min(pages.size(), navY.length)];
-        java.util.Arrays.fill(h, NAV_H);
+        java.util.Arrays.fill(h, navH);
         return h;
     }
 
@@ -781,7 +790,7 @@ public class MenuScreen extends VScreen {
             int j = dropIndex(tops, navHeights(), dragIndex, my);
             List<Integer> others = new ArrayList<>();
             for (int i = 0; i < n; i++) if (i != dragIndex) others.add(i);
-            int ly = others.isEmpty() ? navY[0] : j < others.size() ? navY[others.get(j)] - 1 : navY[others.get(others.size() - 1)] + NAV_H + 1;
+            int ly = others.isEmpty() ? navY[0] : j < others.size() ? navY[others.get(j)] - 1 : navY[others.get(others.size() - 1)] + navH + 1;
             g.fill(wx + 6, ly - 1, wx + SIDE_W - 6, ly + 1, lineColor);
         } else if (drag == 2 && dragRun != null) {
             int[][] b = runBoxes(dragRun);
@@ -1074,7 +1083,7 @@ public class MenuScreen extends VScreen {
             }
             for (int i = 0; i < Math.min(pages.size(), navY.length); i++) {
                 Page p = pages.get(i);
-                if (Theme.inside(mx, my, wx + 6, navY[i], SIDE_W - 12, NAV_H)) {
+                if (Theme.inside(mx, my, wx + 6, navY[i], SIDE_W - 12, navH)) {
                     if (p != root || !stack.isEmpty() || !query.isBlank()) { Widget.clickSound(); open(p); }
                     return true;
                 }

@@ -1,0 +1,23 @@
+package vantix.compat;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+
+/** Game calls whose names differ between Minecraft versions. */
+public final class Mc {
+    private Mc() {}
+
+    public static net.minecraft.resources.Identifier id(String path) { return net.minecraft.resources.Identifier.fromNamespaceAndPath("vantix", path); }
+
+    public static Screen screen() { return Minecraft.getInstance().gui.screen(); }
+
+    public static void setScreen(Screen s) { Minecraft.getInstance().gui.setScreen(s); }
+
+    public static void reloadChunks() { var x = Minecraft.getInstance().levelExtractor; if (x != null) x.allChanged(); }
+
+    public static net.minecraft.world.phys.Vec3 cameraPos() { return Minecraft.getInstance().gameRenderer.mainCamera().position(); }
+
+    public static int fps() { return Minecraft.getInstance().getFps(); }
+
+    public static boolean windowMinimized() { return Minecraft.getInstance().getWindow().isMinimized(); }
+}
