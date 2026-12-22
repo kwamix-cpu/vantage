@@ -4,7 +4,6 @@ import vantix.compat.Mc;
 import vantix.config.Prefs;
 import vantix.perf.GameSettings;
 import vantix.perf.Performance;
-import vantix.perf.VideoOptions;
 import vantix.perf.Walls;
 import vantix.ui.Layout;
 import vantix.ui.MenuScreen;
@@ -61,7 +60,6 @@ final class BoostPage extends Page {
 
         b.card("Minecraft's settings");
         for (GameSettings.Row r : GameSettings.frameRows()) b.add(new Widgets.CycleRow(r.name(), r.value(), r.step()));
-        if (!VideoOptions.there()) for (GameSettings.Row r : GameSettings.rows()) b.add(new Widgets.CycleRow(r.name(), r.value(), r.step()));
         b.end();
 
         b.card("Lower FPS when you don't need it");

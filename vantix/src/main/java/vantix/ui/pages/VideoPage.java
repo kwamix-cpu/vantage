@@ -41,23 +41,15 @@ final class VideoPage extends Page {
 
     @Override public void build(MenuScreen s, Layout l) {
         Layout[] c = l.columns();
-        if (VideoOptions.there()) {
-            VideoOptions.refresh();
-            for (VideoOptions.Section section : VideoOptions.sections()) {
-                if (section.part() != kind.part) continue;
-                Layout to = shorter(c);
-                to.card(section.title());
-                if (section.settings().size() > LONG && !searching)
-                    to.add(new Widgets.ActionRow(section.settings().size() + " settings", "", "Open", false, () -> s.open(new SectionPage(section.title()))));
-                else for (VideoOptions.Setting o : section.settings()) to.add(row(s, o));
-                to.end();
-            }
-        }
-        if (kind == Kind.GENERAL && !VideoOptions.there()) {
-            c[0].card("Screen");
-            if (!Fullscreen.HANDLED_ELSEWHERE) c[0].add(row(s, Fullscreen.setting()));
-            c[0].add(row(s, Fullscreen.pause()));
-            c[0].end();
+        VideoOptions.refresh();
+        for (VideoOptions.Section section : VideoOptions.sections()) {
+            if (section.part() != kind.part) continue;
+            Layout to = shorter(c);
+            to.card(section.title());
+            if (section.settings().size() > LONG && !searching)
+                to.add(new Widgets.ActionRow(section.settings().size() + " settings", "", "Open", false, () -> s.open(new SectionPage(section.title()))));
+            else for (VideoOptions.Setting o : section.settings()) to.add(row(s, o));
+            to.end();
         }
         if (kind == Kind.GENERAL) {
             Layout to = shorter(c);
@@ -80,7 +72,6 @@ final class VideoPage extends Page {
             case VideoOptions.Saved(vantix.config.BoolOption b) when b == Looks.Fog.BY_PLACE || b == Looks.Fog.BLINDING_ON ->
                     new Widgets.SwitchRow(b.label, b.description, b::on, () -> { b.set(!b.on()); s.requestRebuild(); });
             case VideoOptions.Saved saved -> Widgets.option(saved.option());
-            case VideoOptions.Own own -> new Widgets.CycleRow(own.name(), own.about(), own.text(), by -> { own.step().accept(by); s.requestRebuild(); });
             case VideoOptions.Link link -> new Widgets.ActionRow(link.name(), "", "Open", false, () -> link.open().accept(s));
         };
     }

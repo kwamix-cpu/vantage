@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.phys.AABB;
 import vantix.draw.Moving;
+import vantix.look.Fogs;
 
 import java.util.List;
 
@@ -28,6 +29,7 @@ public final class Chunks {
     public static ObjectArrayList<SectionRenderDispatcher.RenderSection> inSight(ObjectArrayList<SectionRenderDispatcher.RenderSection> all, CameraRenderState seen) {
         SEEN.clear();
         hollow = hollow(seen.pos.y);
+        fogged = FogRenderer.fogEnabled && !Fogs.flat();
         for (int i = 0, n = all.size(); i < n; i++) {
             var section = all.get(i);
             SectionMesh mesh = section.getSectionMesh();
@@ -41,6 +43,8 @@ public final class Chunks {
 
     /** Whether the sky has its dark lower half, which would show where something that's all fog is left out. */
     private static boolean hollow;
+    /** Whether fog hides what's farther away than it ends. Flat fog lets you see farther at the sides. */
+    private static boolean fogged;
 
     private static boolean hollow(double eye) {
         ClientLevel level = Minecraft.getInstance().level;
@@ -55,7 +59,7 @@ public final class Chunks {
         double x = at.getX() - seen.pos.x, y = at.getY() - seen.pos.y, z = at.getZ() - seen.pos.z;
         double dx = Math.max(0, Math.max(x - 1, -x - 17)), dy = Math.max(0, Math.max(y - 1, -y - 17)), dz = Math.max(0, Math.max(z - 1, -z - 17));
         double flat = dx * dx + dz * dz, end = seen.fogData.environmentalEnd, far = seen.fogData.renderDistanceEnd;
-        if (FogRenderer.fogEnabled && (flat + dy * dy > end * end || !hollow && Math.max(flat, dy * dy) > far * far)) return false;
+        if (fogged && (flat + dy * dy > end * end || !hollow && Math.max(flat, dy * dy) > far * far)) return false;
         return seen.isFrustumCaptured || seen.cullFrustum.isVisible(new AABB(at.getX() - 1, at.getY() - 1, at.getZ() - 1, at.getX() + 17, at.getY() + 17, at.getZ() + 17));
     }
 

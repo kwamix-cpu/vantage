@@ -123,6 +123,7 @@
     "ToastIdleMixin",
     "ToastKindMixin",
     "TwoCornersMixin",
+    "VideoScreenMixin",
     "VideoSettingsMixin",
     "WideMixin",
     "WorldDrawMixin",

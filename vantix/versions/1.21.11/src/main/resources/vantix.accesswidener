@@ -44,3 +44,15 @@ accessible field net/minecraft/client/renderer/fog/FogRenderer fogEnabled Z
 accessible method com/mojang/blaze3d/opengl/GlCommandEncoder trySetup (Lcom/mojang/blaze3d/opengl/GlRenderPass;Ljava/util/Collection;)Z
 accessible field com/mojang/blaze3d/opengl/GlBuffer handle I
 accessible method com/mojang/blaze3d/opengl/GlCommandEncoder getDevice ()Lcom/mojang/blaze3d/opengl/GlDevice;
+accessible class net/minecraft/client/OptionInstance$SliderableValueSet
+accessible class net/minecraft/client/OptionInstance$CycleableValueSet
+accessible class net/minecraft/client/OptionInstance$ValueSet
+accessible class net/minecraft/client/OptionInstance$SliderableOrCyclableValueSet
+accessible class net/minecraft/client/OptionInstance$TooltipSupplier
+accessible field net/minecraft/client/OptionInstance tooltip Lnet/minecraft/client/OptionInstance$TooltipSupplier;
+accessible field net/minecraft/client/OptionInstance toString Ljava/util/function/Function;
+accessible field net/minecraft/client/OptionInstance caption Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/components/Tooltip message Lnet/minecraft/network/chat/Component;
+accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen qualityOptions (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen displayOptions (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen preferenceOptions (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
