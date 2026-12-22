@@ -56,6 +56,7 @@
     "ListLookMixin",
     "SliderLookMixin",
     "AccountButtonMixin",
+    "PolytoneIdleMixin",
     "SkinMixin",
     "OverlayMixin",
     "ScreenEffectMixin",

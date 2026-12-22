@@ -66,6 +66,10 @@ dependencies {
         }
     }
 }
+if (mc == '1.21.11') {  // macOS has no Vulkan of its own
+    def molten = configurations.detachedConfiguration(*['macos', 'macos-arm64'].collect { dependencies.create("org.lwjgl:lwjgl-vulkan:3.4.1:natives-${it}") })
+    tasks.named('jar') { from({ molten.files.findAll { it.name.contains('natives') }.collect { zipTree(it) } }) { include('macos/**', 'META-INF/macos/**') } }
+}
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release.set(vp.java_version.trim() as int)

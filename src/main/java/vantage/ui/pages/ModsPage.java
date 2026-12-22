@@ -69,7 +69,7 @@ public final class ModsPage extends Page {
         m.add(game("Crosshair", "Your own crosshair, coloured by what you aim at", Theme.Icon.CROSSHAIR, Prefs.Crosshair.ENABLED, () -> Pages.CROSSHAIR));
         m.add(game("Nametags", "Size, background, health and ping, badges, tiers, nick hider", Theme.Icon.PEOPLE, null,
                 NametagsPage::new));
-        m.add(game("Performance", "FPS boost and the Optimizer, in Settings", Theme.Icon.BOLT, null,
+        m.add(game("Vantix", "The FPS engine and every FPS setting, in Settings", Theme.Icon.BOLT, null,
                 () -> Pages.SETTINGS.at(SettingsPage.PERFORMANCE)));
         m.add(game("Old Animations", "1.7 and 1.8 animations", Theme.Icon.RESET, null, OldAnimationsPage::new));
         m.add(game("Time & Weather", "The time and weather only you see", Theme.Icon.SUN, Prefs.Tweaks.TIME,

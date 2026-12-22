@@ -21,7 +21,7 @@ import java.util.List;
 
 /**
  * The game menu with only what you need (1.3.14-beta.7): Back to Game, Vantage, Record, the server's links, Options and
- * Disconnect. What else is worth reaching (Mod Menu, reporting a player, and in your own world its options and opening
+ * Disconnect. What else is worth reaching (Mod Menu, reporting a player, your statistics, and in your own world its options and opening
  * it to LAN) moved into Options.
  */
 final class PauseMenu {
@@ -29,19 +29,19 @@ final class PauseMenu {
 
     /** The menu's own buttons by the game's name for them. Anything not here or from another mod goes. */
     private static final java.util.Set<String> GONE = java.util.Set.of("gui.advancements", "gui.stats", "menu.sendFeedback", "menu.reportBugs",
-            "menu.feedback", "menu.playerReporting", "menu.shareToLan", "options.worldOptions.button", "menu.modded", "modmenu.title", "gui.friends");
+            "menu.feedback", "menu.playerReporting", "menu.shareToLan", "menu.multiplayerOptions.button", "options.worldOptions.button", "menu.modded", "modmenu.title", "gui.friends");
 
     private static Button vantage, record;
     /** Buttons Vantage added to Options, and the game menu's buttons they press. */
     private static final List<Button> extra = new ArrayList<>();
-    private static AbstractButton world, lan, leaving;
+    private static AbstractButton stats, world, lan, leaving;
 
     private static String key(AbstractWidget w) { return w.getMessage().getContents() instanceof TranslatableContents t ? t.getKey() : ""; }
 
     static void opened(Screen screen) {
         if (screen instanceof PauseScreen && GameScreens.styled(screen)) {
             confirm(screen);
-            world = lan = null;
+            stats = world = lan = null;
             record = null;
             Hooks.addButton(screen, vantage = Button.builder(Component.literal("Vantage"), b -> Mc.setScreen(new MenuScreen(screen))).bounds(0, 0, 100, 20).build());
         } else if (screen instanceof OptionsScreen && GameScreens.styled(screen)) options(screen);
@@ -73,7 +73,7 @@ final class PauseMenu {
         if (mods != null) add(screen, Component.literal("Mods..."), () -> Mc.setScreen(mods));
         if (mc.level == null) return;
         add(screen, Component.translatable("menu.playerReporting"), () -> Mc.setScreen(new SocialInteractionsScreen(screen)));
-        for (AbstractButton b : new AbstractButton[]{world, lan})
+        for (AbstractButton b : new AbstractButton[]{stats, world, lan})
             if (b != null) add(screen, b.getMessage(), () -> b.onPress(new MouseButtonInfo(0, 0)));
     }
 
@@ -115,8 +115,9 @@ final class PauseMenu {
                 case "menu.disconnect", "menu.returnToMenu" -> leave = w;
                 default -> {
                     if (w instanceof AbstractButton b) {
+                        if (key.equals("gui.stats")) stats = b;
                         if (key.equals("options.worldOptions.button")) world = b;
-                        if (key.equals("menu.shareToLan")) lan = b;
+                        if (key.equals("menu.shareToLan") || key.equals("menu.multiplayerOptions.button")) lan = b;
                         // small icon buttons, what's on the list, and buttons other mods made their own kind of
                         if (GONE.contains(key) || w.getWidth() < 60 || !w.getClass().getName().startsWith("net.minecraft.")) w.visible = false;
                         else links.add(w);

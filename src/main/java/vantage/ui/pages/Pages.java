@@ -52,7 +52,7 @@ public final class Pages {
     public static List<java.util.Map.Entry<String, java.util.function.Supplier<Page>>> cardPages() {
         List<java.util.Map.Entry<String, java.util.function.Supplier<Page>>> out = new java.util.ArrayList<>();
         for (ModsPage.Mod m : ModsPage.mods()) {
-            if (m.page == null || "Performance".equals(m.name) || !ModsPage.listed(m)) continue;
+            if (m.page == null || "Vantix".equals(m.name) || !ModsPage.listed(m)) continue;
             out.add(java.util.Map.entry(m.name, m.page));
         }
         return out;

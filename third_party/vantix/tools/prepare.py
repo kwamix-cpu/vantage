@@ -105,7 +105,6 @@ toml = (SRC / 'stonecutter.properties.toml').read_text('utf-8')
 section = re.search(rf'\["{re.escape(".".join(MC.split(".")) )}"\](.*?)(?:\n\[|\Z)', toml, re.S)[1]
 sodium = re.search(r'mod\.sodium_min = "(.*?)"', section)[1]
 iris = re.search(r'mod\.iris_min = "(.*?)"', section)
-async_particles = re.search(r'mod\.asyncparticles_min = "(.*?)"', section)
 mod = OUT / 'resources/fabric.mod.json'
 data = json.loads(re.sub(r'\$\{(\w+)}', lambda m: {'mod_id': 'polydium', 'mod_version': VERSION}.get(m[1], m[1]), mod.read_text('utf-8')))
 data |= {
@@ -117,8 +116,6 @@ data |= {
     'breaks': {'gpu_booster': '*', 'ichor': '*', 'lunarclient': '*', 'sodium': '<' + sodium}}
 if iris:
     data['breaks']['iris'] = '<' + iris[1]
-if async_particles:
-    data['breaks']['asyncparticles'] = '<' + async_particles[1]
 mod.write_text(json.dumps(data, indent=2) + '\n', 'utf-8')
 for path in (OUT / 'resources').glob('mixins.*.json'):
     text = re.sub(r'(?m)^\s*//.*\n', '', path.read_text('utf-8')).replace('${id}', 'polydium')

@@ -9,6 +9,7 @@ import vantage.data.FightRecord;
 import vantage.data.Store;
 import vantage.perf.GameSettings;
 import vantage.perf.Performance;
+import vantage.perf.Vantix;
 import vantage.perf.Walls;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
@@ -17,14 +18,15 @@ import vantage.ui.Theme;
 import vantage.ui.Widgets;
 
 /**
- * Performance (made simpler in 1.3.14): what most people need on one page, every setting on a second, and your
- * connection with how your hits registered on a third.
+ * Vantix, called Performance before 1.3.14-beta.7: what most people need on one page, the engine's own switches and the
+ * mods that run with it on a second, every other setting on a third, and your connection with how your hits registered on
+ * a fourth.
  */
 final class PerformancePage extends Page {
-    private static final String[] PARTS = {"Main", "All settings", "Connection"};
+    private static final String[] PARTS = {"Main", "Engine", "All settings", "Connection"};
     private static int part;
 
-    @Override public String title() { return "Performance"; }
+    @Override public String title() { return "Vantix"; }
 
     @Override public Theme.Icon icon() { return Theme.Icon.BOLT; }
 
@@ -36,7 +38,8 @@ final class PerformancePage extends Page {
             Layout[] c = l.columns();
             switch (i) {
                 case 0 -> main(s, c[0], c[1]);
-                case 1 -> all(s, c[0], c[1]);
+                case 1 -> engine(s, c[0], c[1]);
+                case 2 -> all(s, c[0], c[1]);
                 default -> connection(s, c[0], c[1]);
             }
             l.join(c);
@@ -67,18 +70,20 @@ final class PerformancePage extends Page {
         a.add(Widgets.option(Prefs.Performance.FIGHT_BOOST));
         a.end();
 
-        if (vantage.perf.Ephemera.hasSettings()) {
-            b.card("Ephemera");
-            b.add(new Widgets.ActionRow("Engine settings", "", "Open", false, () -> {
-                var settings = vantage.perf.Ephemera.settings(s);
-                if (settings == null) s.toast("Couldn't open Ephemera's settings.");
-                else vantage.compat.Mc.setScreen(settings);
-            }));
-            b.end();
-        }
         b.card("Minecraft's settings");
         for (GameSettings.Row r : GameSettings.frameRows()) b.add(new Widgets.CycleRow(r.name(), r.value(), r.step()));
         for (GameSettings.Row r : GameSettings.rows()) b.add(new Widgets.CycleRow(r.name(), r.value(), r.step()));
+        b.end();
+    }
+
+    private static void engine(MenuScreen s, Layout a, Layout b) {
+        String version = Vantix.version();
+        a.card("Vantix " + (version == null ? "" : version));
+        if (version == null) a.add(new Widgets.InfoRow("Engine", "", () -> "Your own Polydium runs instead"));
+        for (Vantix.Switch o : Vantix.switches()) a.add(new Widgets.CycleRow(o.name(), () -> o.on() ? "On" : "Off", i -> o.flip()));
+        a.end();
+        b.card("Runs with it");
+        for (Vantix.Part p : Vantix.PARTS) b.add(new Widgets.InfoRow(p.does(), "", p::state));
         b.end();
     }
 
@@ -111,12 +116,6 @@ final class PerformancePage extends Page {
         options(b, Prefs.Performance.HUD_BATCH, Prefs.Performance.TEXT_CACHE, Prefs.Tweaks.ROLE_BADGES, Prefs.Tweaks.TAB_BADGES,
                 Prefs.Appearance.BLUR, Prefs.Appearance.ANIMATIONS);
         b.end();
-        if (vantage.perf.Polydium.ours()) {
-            b.card("Polydium");
-            for (var o : vantage.perf.Polydium.SWITCHES)
-                b.add(new Widgets.CycleRow(o.name(), () -> vantage.perf.Polydium.on(o) ? "On" : "Off", i -> vantage.perf.Polydium.flip(o)));
-            b.end();
-        }
         b.card("Instant sounds");
         options(b, Prefs.Tweaks.INSTANT_MACE, Prefs.Tweaks.INSTANT_ANCHOR);
         b.end();

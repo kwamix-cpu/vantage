@@ -18,5 +18,37 @@
     "file": "java/org/polyfrost/polydium/client/PolydiumToggles.java",
     "old": "import org.polyfrost.oneconfig.api.config.v1.annotations.Switch;\n",
     "new": ""
+  },
+  {
+    "why": "Polytone's change here only marks block buffers and leaves the vertices alone",
+    "file": "java/org/polyfrost/polydium/client/perf/DirectVertexBuffers.java",
+    "old": "\"xaeroplus.mixin.client.mc.MixinBufferBuilder\",",
+    "new": "\"xaeroplus.mixin.client.mc.MixinBufferBuilder\",\n            \"net.mehvahdjukaar.polytone.mixins.BufferBuilderMixin\","
+  },
+  {
+    "why": "Vantage carries Animatium, which OverflowAnimations was made from",
+    "file": "java/org/polyfrost/polydium/client/perf/ParticleFastExtract.java",
+    "old": "\"org.polyfrost.overflowanimations.\"",
+    "new": "\"org.visuals.legacy.animatium.\""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/perf/ParticleFastExtract.java",
+    "old": "#overflowanimations$extractSprite",
+    "new": "#animatium$extractSprite"
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/perf/ParticleFastExtract.java",
+    "old": "config.OverflowAnimationsConfig",
+    "new": "config.AnimatiumConfig"
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/perf/ParticleFastExtract.java",
+    "old": "OA + \"OverflowAnimations\"",
+    "new": "OA + \"Animatium\""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/perf/ParticleFastExtract.java",
+    "old": "overflowanimations$sprites",
+    "new": "animatium$sprites"
   }
 ]

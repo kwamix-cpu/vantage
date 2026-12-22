@@ -13,7 +13,7 @@ import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Keeps Polydium's settings in config/polydium-vantage.json, in place of its OneConfig page. */
+/** Keeps Polydium's settings in config/vantix.json, in place of its OneConfig page. */
 public final class PolydiumConfig {
     public static final PolydiumConfig INSTANCE = new PolydiumConfig();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -22,7 +22,7 @@ public final class PolydiumConfig {
     }
 
     private static Path file() {
-        return FabricLoader.getInstance().getConfigDir().resolve("polydium-vantage.json");
+        return FabricLoader.getInstance().getConfigDir().resolve("vantix.json");
     }
 
     public void preload() {
