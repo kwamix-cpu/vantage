@@ -5,35 +5,27 @@ its own licence, and Vantix's licence doesn't apply to them. The source for each
 
 | Mod | By | Licence | Source | 26.3 | 26.2 | 1.21.11 |
 |---|---|---|---|---|---|---|
-| Concurrent Chunk Management Engine | RelativityMC, ishland | LGPL-3.0-only | https://github.com/RelativityMC/C2ME-fabric | 0.4.2-alpha.0.126+26.3 | 0.4.2-alpha.0.73+26.2 | 0.4.0-alpha.0.28+1.21.11 |
 | Continuity | PepperCode1 | LGPL-3.0-only | https://github.com/PepperCode1/Continuity | 3.0.1+26.3 | 3.0.1+26.2 | 3.0.1-beta.1+1.21.11 |
-| Fast Noise | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.1.3+26.3 | 1.1.1+26.2 | 1.1.2+1.21.11 |
-| Fast Surface | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.0.1+26.3 | 1.0.0+26.2 | none |
 | Faster Shadow Mapper | maDU59_ | MIT | https://github.com/maDU59/FasterShadowMapper | 1.0.2 | 1.0.2 | 1.0.2 |
 | FerriteCore | malte0811 | MIT | https://github.com/malte0811/FerriteCore | 9.0.0-fabric | 9.0.0-fabric | 8.2.0-fabric |
 | Ixeris | decce | LGPL-3.0-only | https://github.com/decce6/Ixeris | 4.7.1+26.3-fabric | 4.7.1+26.2-fabric | 4.7.1+1.21.11-fabric |
 | Krypton | tuxed | LGPL-3.0-only | https://github.com/astei/krypton | 0.3.2 | 0.3.1 | 0.2.10 |
 | Ksyxis | VidTu | MIT | https://github.com/VidTu/Ksyxis | 1.4.6 | 1.4.6 | 1.4.6 |
 | Lithium | JellySquid, 2No2Name | LGPL-3.0-only | https://github.com/caffeinemc/lithium-fabric | mc26.3-0.26.6-fabric | mc26.2-0.25.3-fabric | mc1.21.11-0.21.4-fabric |
-| Material Rule Compiler | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.1.4+26.3 | 1.1.2+26.2 | 1.1.3+1.21.11 |
 | ModernFix | embeddedt | LGPL-3.0-only | https://github.com/coredex-source/ModernFix---mVUS | 5.27.21-build.2 | 5.27.21-build.1 | 5.26.3-build.2 |
 | PolyReflex | Polyfrost | GPL-3.0-only | https://github.com/Polyfrost/PolyReflex/ | 0.2.4 | 0.2.4 | 0.2.4 |
-| ScalableLux | Spottedleaf, ishland | LGPL-3.0-only | https://github.com/RelativityMC/ScalableLux | 0.3.0-alpha.0.7+26.3 | 0.2.1+fabric.2b08348 | 0.1.6+fabric.c25518a |
 | ServerCore | Wesley1808 | MIT | https://github.com/Wesley1808/ServerCore | 1.5.21+26.3 | 1.5.19+26.2 | 1.5.15+1.21.11 |
 | Sodium | JellySquid (jellysquid3) | PolyForm-Shield-1.0.0 | https://github.com/CaffeineMC/sodium | mc26.3-0.9.4-fabric | mc26.2-0.9.4-fabric | mc1.21.11-0.8.15-fabric |
 | Sodium Extra | FlashyReese | LGPL-3.0-only | https://github.com/FlashyReese/sodium-extra-fabric | mc26.3-0.9.7+fabric | mc26.2-0.9.6+fabric | mc1.21.11-0.9.6+fabric |
 | Sodium Shadowy Path Blocks | Rynnavinx | LGPL-3.0-only | https://github.com/Rynnavinx/sodium-shadowy-path-blocks | 8.1.0-fabric | 7.0.1-fabric | 6.0.1-fabric |
 | TT20 | JX_Snack, Lemonnik | PolyForm-Shield-1.0.0 | https://github.com/snackbag/tt20 | 0.9.3 | 0.9.3 | 0.9.3 |
 | Very Many Players | ishland | MIT | https://github.com/RelativityMC/VMP-fabric | 0.2.0+beta.7.239+26.3 | 0.2.0+beta.7.237+26.2 | 0.2.0+beta.7.228+1.21.11 |
-| ZConfig | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.0.0+26.x | 1.0.0+26.x | 1.0.0+1.21.x |
 
 The GPL-3.0 and LGPL-3.0 texts are in Vantix's jar as `GPL-3.0_bundled` and `LGPL-3.0_bundled`. The other licences
 are in each mod's own jar, or below.
 
 Some licences don't allow bundling by themselves: Sodium and TT20. Vantix carries
 these with their owners' permission, given to KwamiX in December 2026.
-
-The mods under MPL-2.0 (https://mozilla.org/MPL/2.0/) have their source at their link.
 
 ## MIT License
 
