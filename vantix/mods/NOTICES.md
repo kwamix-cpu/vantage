@@ -20,14 +20,11 @@ its own licence, and Vantix's licence doesn't apply to them. The source for each
 | Material Rule Compiler | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.1.4+26.3 | 1.1.2+26.2 | 1.1.3+1.21.11 |
 | ModernFix | embeddedt | LGPL-3.0-only | https://github.com/coredex-source/ModernFix---mVUS | 5.27.21-build.2 | 5.27.21-build.1 | 5.26.3-build.2 |
 | PolyReflex | Polyfrost | GPL-3.0-only | https://github.com/Polyfrost/PolyReflex/ | 0.2.4 | 0.2.4 | 0.2.4 |
-| quick-pack | Drex | MIT | https://github.com/DrexHD/quick-pack | fabric-1.5.2+26.3 | fabric-1.5.2+26.2 | fabric-1.5.2+1.21.11 |
-| Resourcefulconfig | ThatGravyBoat | MIT | https://github.com/Team-Resourceful/Resourceful-Config | 6.0.2 | 5.0.1 | 3.11.3 |
 | ScalableLux | Spottedleaf, ishland | LGPL-3.0-only | https://github.com/RelativityMC/ScalableLux | 0.3.0-alpha.0.7+26.3 | 0.2.1+fabric.2b08348 | 0.1.6+fabric.c25518a |
 | ServerCore | Wesley1808 | MIT | https://github.com/Wesley1808/ServerCore | 1.5.21+26.3 | 1.5.19+26.2 | 1.5.15+1.21.11 |
 | Sodium | JellySquid (jellysquid3) | PolyForm-Shield-1.0.0 | https://github.com/CaffeineMC/sodium | mc26.3-0.9.4-fabric | mc26.2-0.9.4-fabric | mc1.21.11-0.8.15-fabric |
 | Sodium Extra | FlashyReese | LGPL-3.0-only | https://github.com/FlashyReese/sodium-extra-fabric | mc26.3-0.9.7+fabric | mc26.2-0.9.6+fabric | mc1.21.11-0.9.6+fabric |
 | Sodium Shadowy Path Blocks | Rynnavinx | LGPL-3.0-only | https://github.com/Rynnavinx/sodium-shadowy-path-blocks | 8.1.0-fabric | 7.0.1-fabric | 6.0.1-fabric |
-| Structure Layout Optimizer | TelepathicGrunt | MIT | https://github.com/TelepathicGrunt/StructureLayoutOptimizer | 1.1.7+26.3-fabric | 1.1.4+26.1-fabric | 1.1.7+1.21.11-fabric |
 | TT20 | JX_Snack, Lemonnik | PolyForm-Shield-1.0.0 | https://github.com/snackbag/tt20 | 0.9.3 | 0.9.3 | 0.9.3 |
 | Very Many Players | ishland | MIT | https://github.com/RelativityMC/VMP-fabric | 0.2.0+beta.7.239+26.3 | 0.2.0+beta.7.237+26.2 | 0.2.0+beta.7.228+1.21.11 |
 | ZConfig | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.0.0+26.x | 1.0.0+26.x | 1.0.0+1.21.x |

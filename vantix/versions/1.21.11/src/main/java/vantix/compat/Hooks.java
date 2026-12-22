@@ -4,8 +4,27 @@ package vantix.compat;
 public final class Hooks {
     private Hooks() {}
 
+    /** The game's own processors that look at one block at a time. */
+    private static final java.util.Set<Class<?>> ONE_BY_ONE = java.util.Set.of(
+            net.minecraft.world.level.levelgen.structure.templatesystem.BlackstoneReplaceProcessor.class,
+            net.minecraft.world.level.levelgen.structure.templatesystem.BlockAgeProcessor.class,
+            net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor.class,
+            net.minecraft.world.level.levelgen.structure.templatesystem.BlockRotProcessor.class,
+            net.minecraft.world.level.levelgen.structure.templatesystem.GravityProcessor.class,
+            net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor.class,
+            net.minecraft.world.level.levelgen.structure.templatesystem.LavaSubmergedBlockProcessor.class,
+            net.minecraft.world.level.levelgen.structure.templatesystem.NopProcessor.class,
+            net.minecraft.world.level.levelgen.structure.templatesystem.ProtectedBlockProcessor.class,
+            net.minecraft.world.level.levelgen.structure.templatesystem.RuleProcessor.class);
+
     /** Runs after the world is drawn and before menus. */
     public static void afterWorld(Runnable r) {
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.END_MAIN.register(context -> r.run());
+    }
+
+    /** Whether a structure's blocks can be worked out without those around them. */
+    public static boolean oneByOne(net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor p, net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings how) {
+        // with a random source of its own, each block would change the numbers the next one gets
+        return ONE_BY_ONE.contains(p.getClass()) && how.getRandom(null) != how.getRandom(null);
     }
 }

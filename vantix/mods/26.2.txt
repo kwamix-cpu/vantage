@@ -11,14 +11,11 @@ ksyxis kzLBJQLn 6de6271329e0c83e3ccc0512a0d3cfcc3e790d3f 1.4.6
 lithium f7vZ0VWU 435ad0289209bb72195e7a423756a03f5dfa5a9a mc26.2-0.25.3-fabric
 modernfix-mvus L57PZeYe 3c0af7b7fc7728667ef190b998adf26828a1bab6 5.27.21-build.1
 polyreflex wY5woi77 c485939a6b94dc076be6d624048993a567833e22 0.2.4
-quick-pack fBl1pT4R ec1764d4e9d3d6bcdcbcaf54cac8e0ac443cfa1d fabric-1.5.2+26.2
-resourceful-config WcCx1Mqe d2047e86f38f83bbacefd26deda233b975057836 5.0.1
 scalablelux FuGn0NlI 4f04d101866a35a50c713efec7181a33f9f657e2 0.2.1+fabric.2b08348
 servercore edrtnY9v 43eda9e44e32e0e736ada0ff125f83cb87cbd59a 1.5.19+26.2
 sodium ptevCkYt 194d95478968b87588c45621b9c3ba4e8cadb40b mc26.2-0.9.4-fabric
 sodium-extra JLwO95QA b5eaa6f0007473c9fee1c6fad00f7056aed76e98 mc26.2-0.9.6+fabric
 sodium-shadowy-path-blocks RuObFGbA cc4db7119694bf7cf05b278c621dec0efa42d290 7.0.1-fabric
-structure-layout-optimizer JwbecFqq 4a0fc84879fe358bdfd395af9238e14950dca748 1.1.4+26.1-fabric
 tt20 mPiRTjdq dfbf21a41160774f2be8ee7be3b1aa2ce5143b5e 0.9.3
 vmp-fabric HvWbv5xG cb8bb53e94dcc87b18f738e5b1149dda5fe2631b 0.2.0+beta.7.237+26.2
 zconfig tsgt79sG 91dab4f25559cf79d493177fbe0a50c4083a27cb 1.0.0+26.x

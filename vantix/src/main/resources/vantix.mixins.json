@@ -11,11 +11,16 @@
     "EntityCullMixin",
     "FastModelMixin",
     "FlatItemsMixin",
+    "FontLoadMixin",
+    "FontSetMixin",
     "FramerateLimitMixin",
     "ItemFrameCullMixin",
+    "LayoutMixin",
     "LeafCullMixin",
     "LightmapMixin",
     "LivingNametagMixin",
+    "LoadingFadeMixin",
+    "MipmapMixin",
     "ModMenuCountMixin",
     "ModMenuListMixin",
     "ModelTypeMixin",
@@ -26,6 +31,7 @@
     "ParticleCullMixin",
     "ParticleLightMixin",
     "ParticleTickMixin",
+    "PiecesMixin",
     "PolytoneIdleMixin",
     "RenderPipelineInvoker",
     "RenderSetupAccessor",
@@ -41,9 +47,12 @@
     "StillPacketMixin",
     "TextShadowMixin",
     "TextureBindingAccessor",
+    "TitleFadeMixin",
     "ToastIdleMixin",
     "VideoSettingsMixin",
-    "WorldDrawMixin"
+    "WorldDrawMixin",
+    "ZipAccessMixin",
+    "ZipPackMixin"
   ],
   "injectors": {
     "defaultRequire": 1
