@@ -118,7 +118,7 @@ if iris:
     data['breaks']['iris'] = '<' + iris[1]
 icon = OUT / 'resources/assets/vantix/icon.png'
 icon.parent.mkdir(parents=True, exist_ok=True)
-icon.write_bytes((Path(__file__).parents[3] / 'src/main/resources/assets/vantage/icon.png').read_bytes())
+icon.write_bytes((pathlib.Path(__file__).parents[3] / 'src/main/resources/assets/vantage/icon.png').read_bytes())
 mod.write_text(json.dumps(data, indent=2) + '\n', 'utf-8')
 for path in (OUT / 'resources').glob('mixins.*.json'):
     text = re.sub(r'(?m)^\s*//.*\n', '', path.read_text('utf-8')).replace('${id}', 'polydium')
