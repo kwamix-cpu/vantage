@@ -3,11 +3,11 @@ package vantix.speed.mixin.move;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -40,7 +40,7 @@ abstract class StateNotesMixin implements StateNotes {
                 else if (shape.isEmpty()) n |= OPEN;
             }
             if (!Overrides.powers(s.getBlock())) n |= MUTE;
-            if (s.getBlock() == Blocks.REDSTONE_WIRE) n |= s.getValue(RedstoneWireBlock.POWER) << POWER;
+            if (s.getBlock() == Blocks.REDSTONE_WIRE) n |= s.getValue(BlockStateProperties.POWER) << POWER;
             vantix$noted = (short) n;
         }
         return n;
