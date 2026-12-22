@@ -12,6 +12,7 @@
     "ImprovedNoiseMixin",
     "LightEngineMixin",
     "LightTasksMixin",
+    "LongTickMixin",
     "OnePlacerMixin",
     "PaletteMixin",
     "PerlinNoiseMixin",
@@ -22,7 +23,13 @@
     "StructureMixin",
     "SurfaceMixin",
     "TurnsMixin",
+    "ViewLimitMixin",
+    "ViewQueueMixin",
+    "ViewTicketsMixin",
     "WorkersMixin"
+  ],
+  "client": [
+    "ViewOptionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

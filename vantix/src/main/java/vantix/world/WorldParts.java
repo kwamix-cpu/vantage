@@ -19,7 +19,9 @@ public final class WorldParts implements IMixinConfigPlugin {
         WORKERS(Set.of("DispatcherMixin", "OnePlacerMixin", "PaletteMixin", "StateProviderMixin", "StepMixin", "StructureMixin", "TurnsMixin", "WorkersMixin"), "c2me", "moonrise"),
         TERRAIN(Set.of("BlendMixin", "FillMixin", "ImprovedNoiseMixin", "PerlinNoiseMixin", "PlaceMixin", "SmearedNoiseMixin"), "c2me", "zfastnoise", "noisium"),
         SURFACE(Set.of("SurfaceMixin"), "c2me", "zfastsurface", "zmatcomp"),
-        LIGHT(Set.of("BothLightsMixin", "LightEngineMixin", "LightTasksMixin"), "scalablelux", "starlight", "moonrise");
+        TICKS(Set.of("LongTickMixin"), "c2me", "moonrise"),
+        LIGHT(Set.of("BothLightsMixin", "LightEngineMixin", "LightTasksMixin"), "scalablelux", "starlight", "moonrise"),
+        VIEW(Set.of("ViewLimitMixin", "ViewOptionMixin", "ViewQueueMixin", "ViewTicketsMixin"), "c2me", "moonrise");
 
         final Set<String> mixins;
         final boolean on;
