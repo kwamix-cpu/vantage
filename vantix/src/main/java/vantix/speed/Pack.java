@@ -268,6 +268,10 @@ public final class Pack {
         int[] lit = litCode, dist = distCode;
         long buf = buffer;
         int n = filled, to = this.to;
+        LONG.set(out, to, buf);
+        to += n >> 3;
+        buf >>>= n & ~7;
+        n &= 7;
         for (int i = 0; i <= pieces; i++) {
             int until = at + (i == pieces ? rest : plain[i]);
             // up to three codes of 15 bits fit before anything has to be written

@@ -51,6 +51,9 @@ public final class Lag {
         if (total < before) before = total - slow;
     }
 
+    /** How long a tick took on average in the last two seconds, in ms. */
+    public static double average() { return sum / (double) SPAN / 1e6; }
+
     /** How many ticks went missing before this one. */
     public static int extra() { return extra; }
 

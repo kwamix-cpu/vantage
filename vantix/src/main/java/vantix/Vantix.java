@@ -30,6 +30,8 @@ public final class Vantix implements ClientModInitializer {
         AsyncLog.start();
         Settings.load();
         vantix.speed.Switches.keepTime = vantix.config.Prefs.Performance.KEEP_TIME::get;
+        vantix.speed.Switches.easeOff = vantix.config.Prefs.Performance.EASE_OFF::get;
+        vantix.speed.Switches.farMobs = vantix.config.Prefs.Performance.FAR_MOBS::get;
         Link.init();
         // Vantage opens Vantix's screen with this
         FabricLoader.getInstance().getObjectShare().put("vantix:screen", (UnaryOperator<Screen>) MenuScreen::new);

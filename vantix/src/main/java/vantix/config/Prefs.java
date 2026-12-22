@@ -54,6 +54,10 @@ public final class Prefs {
         // Vantix's own game speed
         public static final BoolOption KEEP_TIME = new BoolOption("perf.keepTime", "Keep time when the world lags",
                 "In your own worlds: eating, mining, potions, cooldowns and the day take as long as always, even when the world can't keep up", true);
+        public static final BoolOption EASE_OFF = new BoolOption("perf.easeOff", "Ease off when the world lags",
+                "In your own worlds: while the world can't keep up, fewer new mobs spawn and less of the land far from players keeps going. It goes back by itself", false);
+        public static final BoolOption FAR_MOBS = new BoolOption("perf.farMobs", "Slow down far mobs",
+                "In your own worlds: mobs more than 48 blocks from every player that aren't up to anything move only every fourth tick", false);
         public static final BoolOption AUTO_BOOST = new BoolOption("perf.autoBoost", "Boost when FPS drops",
                 "While your FPS is under the target, stop drawing far mobs, objects and particles a step at a time. Players always show", true);
         public static final IntOption AUTO_TARGET = new IntOption("perf.autoTarget", "Keep me above",

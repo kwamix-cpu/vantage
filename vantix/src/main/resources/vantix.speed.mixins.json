@@ -41,6 +41,10 @@
     "look.LevelChunksMixin",
     "look.TagKeyMixin",
     "look.TickRangeMixin",
+    "many.ConnectionMixin",
+    "many.ContainerMixin",
+    "many.JoinMixin",
+    "many.TrackedMixin",
     "mob.EnchantmentsMixin",
     "mob.EquipmentMixin",
     "mob.FluidsMixin",
@@ -76,7 +80,17 @@
     "rest.HopperMixin",
     "rest.LevelTickMixin",
     "rest.ShulkerBoxMixin",
-    "rest.StampMixin"
+    "rest.StampMixin",
+    "world.BedMixin",
+    "world.BeeMixin",
+    "world.ComparatorMixin",
+    "world.EaseMixin",
+    "world.FarMixin",
+    "world.ListenerMixin",
+    "world.MapMixin",
+    "world.MobCapMixin",
+    "world.PathMixin",
+    "world.TrampleMixin"
   ],
   "injectors": {
     "defaultRequire": 1

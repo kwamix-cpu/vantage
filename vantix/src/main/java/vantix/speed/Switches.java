@@ -6,5 +6,5 @@ import java.util.function.BooleanSupplier;
 public final class Switches {
     private Switches() {}
 
-    public static BooleanSupplier keepTime = () -> true;
+    public static BooleanSupplier keepTime = () -> true, easeOff = () -> false, farMobs = () -> false;
 }
