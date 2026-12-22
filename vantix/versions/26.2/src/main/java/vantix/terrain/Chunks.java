@@ -21,15 +21,19 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.chunk.SectionMesh;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Util;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryUtil;
+
+import vantix.draw.Moving;
 
 import java.nio.IntBuffer;
 import java.util.ArrayList;
@@ -79,10 +83,12 @@ public final class Chunks {
     private PointerBuffer firsts = MemoryUtil.memAllocPointer(1024);
     private Matrix4f view;
     private int wide, high;
+    /** How many sections were drawn last, for tests and the debug screen. */
+    public static int drawn;
 
     public Chunks() { for (int i = 0; i < LAYERS.length; i++) calls.add(new ArrayList<>()); }
 
-    public ChunkSectionsToRender prepare(List<SectionRenderDispatcher.RenderSection> sections, SectionRenderDispatcher from, TextureManager textures, Matrix4fc view) {
+    public ChunkSectionsToRender prepare(List<SectionRenderDispatcher.RenderSection> sections, SectionRenderDispatcher from, TextureManager textures, Matrix4fc view, CameraRenderState seen) {
         for (List<Call> l : calls) {
             for (Call c : l) c.corners = c.order = null;
             spare.addAll(l);
@@ -95,14 +101,15 @@ public final class Chunks {
         GpuTextureView atlas = textures.getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
         wide = atlas.getWidth(0);
         high = atlas.getHeight(0);
-        Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        Vec3 camera = seen.pos;
         long now = Util.getMillis();
+        drawn = 0;
         from.lock();
         try {
             for (int i = 0, n = sections.size(); i < n; i++) {
                 var section = sections.get(i);
                 SectionMesh mesh = section.getSectionMesh();
-                if (mesh instanceof Region.Kept kept && mesh.hasRenderableLayers()) add(section, mesh, kept, from, camera, now);
+                if (mesh instanceof Region.Kept kept && mesh.hasRenderableLayers() && inSight(section.getRenderOrigin(), seen)) add(section, mesh, kept, from, camera, now);
             }
         } finally {
             from.unlock();
@@ -115,8 +122,22 @@ public final class Chunks {
         return out;
     }
 
+    /**
+     * The game keeps a list of sections that's a bit wider than the view, so it doesn't have to be made again with each
+     * step. The ones off the screen and behind the fog are left out here. Models may stick out of theirs by a block.
+     */
+    private static boolean inSight(BlockPos at, CameraRenderState seen) {
+        double x = at.getX() - seen.pos.x, y = at.getY() - seen.pos.y, z = at.getZ() - seen.pos.z;
+        double dx = Math.max(0, Math.max(x - 1, -x - 17)), dy = Math.max(0, Math.max(y - 1, -y - 17)), dz = Math.max(0, Math.max(z - 1, -z - 17));
+        double flat = dx * dx + dz * dz, end = seen.fogData.environmentalEnd, far = seen.fogData.renderDistanceEnd;
+        if (flat + dy * dy > end * end || Math.max(flat, dy * dy) > far * far) return false;
+        return seen.isFrustumCaptured || seen.cullFrustum.isVisible(new AABB(at.getX() - 1, at.getY() - 1, at.getZ() - 1, at.getX() + 17, at.getY() + 17, at.getZ() + 17));
+    }
+
     private void add(SectionRenderDispatcher.RenderSection section, SectionMesh mesh, Region.Kept kept, SectionRenderDispatcher from, Vec3 camera, long now) {
         BlockPos at = section.getRenderOrigin();
+        drawn++;
+        if (kept.vantix$moving() != null) for (Moving m : kept.vantix$moving()) m.vantix$seen();
         int[][] groups = kept.vantix$groups();
         int mask = groups == null ? -1 : ~Region.MASK, x = at.getX() & mask, y = at.getY() & mask, z = at.getZ() & mask;
         float shown = section.getVisibility(now);
@@ -160,7 +181,7 @@ public final class Chunks {
             }
             int start = kept.vantix$starts()[l];
             if (order != null) c.add(first, draw.indexCount(), start);
-            else if (groups == null || groups[l] == null) quads(c, start, 0, draw.indexCount() / 6);
+            else if (groups == null) quads(c, start, 0, draw.indexCount() / 6);
             else facing(c, start, groups[l], at, camera);
         }
     }

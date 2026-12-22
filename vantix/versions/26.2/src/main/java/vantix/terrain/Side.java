@@ -3,6 +3,7 @@ package vantix.terrain;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
+import vantix.draw.Moving;
 
 /** One face of a block's model with what lighting it takes worked out before. */
 final class Side {
@@ -17,6 +18,7 @@ final class Side {
     int group;
     int face, tint, glow, layer;
     boolean shade, emissive;
+    Moving moving;
     /** Smaller than the block's side; on the block's side; parallel to it. */
     boolean partial, edge, flat;
     /** Null leaves it to the block. */
@@ -38,6 +40,7 @@ final class Side {
         s.glow = m.lightEmission();
         s.layer = m.layer().ordinal();
         s.shade = m.shade();
+        s.moving = m.sprite() != null && m.sprite().contents().isAnimated() ? (Moving) m.sprite().contents() : null;
         s.measure();
         return s;
     }

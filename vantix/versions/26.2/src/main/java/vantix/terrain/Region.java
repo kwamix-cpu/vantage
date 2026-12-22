@@ -1,6 +1,7 @@
 package vantix.terrain;
 
 import com.mojang.blaze3d.buffers.GpuBuffer;
+import vantix.draw.Moving;
 
 /**
  * Chunks are built with their corners counted from the start of the region they're in, 8 sections long each way.
@@ -17,6 +18,11 @@ public final class Region {
         int[][] vantix$groups();
 
         void vantix$groups(int[][] groups);
+
+        /** The animated textures in it. */
+        Moving[] vantix$moving();
+
+        void vantix$moving(Moving[] moving);
 
         /** Which buffer it's in and from which corner on, once it's there. */
         GpuBuffer[] vantix$buffers();

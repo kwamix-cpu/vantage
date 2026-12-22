@@ -10,20 +10,30 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import vantix.draw.Moving;
 import vantix.terrain.Region;
 
 @Mixin(CompiledSectionMesh.class)
 public abstract class SectionMeshMixin implements Region.Kept {
     @Unique private int[][] vantix$groups;
+    @Unique private Moving[] vantix$moving;
     @Unique private final GpuBuffer[] vantix$buffers = new GpuBuffer[ChunkSectionLayer.values().length];
     @Unique private final int[] vantix$starts = new int[ChunkSectionLayer.values().length];
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void vantix$keep(TranslucencyPointOfView from, SectionCompiler.Results results, CallbackInfo ci) { vantix$groups = ((Region.Kept) (Object) results).vantix$groups(); }
+    private void vantix$keep(TranslucencyPointOfView from, SectionCompiler.Results results, CallbackInfo ci) {
+        var made = (Region.Kept) (Object) results;
+        vantix$groups = made.vantix$groups();
+        vantix$moving = made.vantix$moving();
+    }
 
     @Override public int[][] vantix$groups() { return vantix$groups; }
 
     @Override public void vantix$groups(int[][] groups) { vantix$groups = groups; }
+
+    @Override public Moving[] vantix$moving() { return vantix$moving; }
+
+    @Override public void vantix$moving(Moving[] moving) { vantix$moving = moving; }
 
     @Override public GpuBuffer[] vantix$buffers() { return vantix$buffers; }
 
