@@ -1,0 +1,63 @@
+package vantix.compat;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.caffeinemc.mods.sodium.api.texture.SpriteUtil;
+import net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter;
+import net.caffeinemc.mods.sodium.api.vertex.format.common.EntityVertex;
+import net.minecraft.client.model.geom.builders.UVPair;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.core.Direction;
+import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
+import org.lwjgl.system.MemoryStack;
+
+/** The faces of an item's model, which the game keeps differently in each version. */
+public final class Quads {
+    private Quads() {}
+
+    public record Side(int id, float x, float y, float z) {}
+
+    public static final Side[] SIDES = java.util.Arrays.stream(Direction.values())
+            .map(d -> new Side(d.get3DDataValue(), d.getStepX(), d.getStepY(), d.getStepZ())).toArray(Side[]::new);
+
+    /** Each corner's place and texture place, from {@code at}. */
+    public static void corners(Object quad, float[] to, int at) {
+        BakedQuad q = (BakedQuad) quad;
+        for (int i = 0; i < 4; i++, at += 5) {
+            Vector3fc p = q.position(i);
+            to[at] = p.x();
+            to[at + 1] = p.y();
+            to[at + 2] = p.z();
+            to[at + 3] = UVPair.unpackU(q.packedUV(i));
+            to[at + 4] = UVPair.unpackV(q.packedUV(i));
+        }
+    }
+
+    public static Direction side(Object quad) { return ((BakedQuad) quad).direction(); }
+
+    public static int tint(Object quad) { return ((BakedQuad) quad).materialInfo().tintIndex(); }
+
+    public static int glow(Object quad) { return ((BakedQuad) quad).materialInfo().lightEmission(); }
+
+    public static int light(int light, int glow) { return net.minecraft.util.LightCoordsUtil.lightCoordsWithEmission(light, glow); }
+
+    public static @Nullable Object type(Object quad) { return ((BakedQuad) quad).materialInfo(); }
+
+    /** The face's texture if it is an animated one. */
+    public static @Nullable Object movingSprite(Object quad) {
+        TextureAtlasSprite s = ((BakedQuad) quad).materialInfo().sprite();
+        return s != null && SpriteUtil.INSTANCE.hasAnimation(s) ? s : null;
+    }
+
+    /** Animated textures only move while something that shows them says so. */
+    public static void keepMoving(Object sprite) { SpriteUtil.INSTANCE.markSpriteActive((TextureAtlasSprite) sprite); }
+
+    public static boolean takes(VertexConsumer to) { return VertexBufferWriter.sodium$tryOf(to) != null; }
+
+    public static void push(VertexConsumer to, long from, int corners) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VertexBufferWriter.sodium$of(to).sodium$push(stack, from, corners, EntityVertex.FORMAT);
+        }
+    }
+}

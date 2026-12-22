@@ -8,6 +8,7 @@
     "BlockEntityCullMixin",
     "BorderlessMixin",
     "EntityCullMixin",
+    "FlatItemsMixin",
     "FramerateLimitMixin",
     "ItemFrameCullMixin",
     "LeafCullMixin",
@@ -29,7 +30,8 @@
     "StillLightMixin",
     "StillPacketMixin",
     "TextShadowMixin",
-    "VideoSettingsMixin"
+    "VideoSettingsMixin",
+    "WorldDrawMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -112,6 +112,7 @@ public final class Performance {
     public static void tick(Minecraft mc) {
         tickLeaves();
         vantix.still.Still.tick();
+        vantix.item.Flat.tick();
         madeThisTick = 0;
         Link.tick(mc);
         Walls.tick(mc);

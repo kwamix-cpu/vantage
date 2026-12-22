@@ -41,6 +41,7 @@ final class BoostPage extends Page {
         a.add(Walls.handledElsewhere() ? new Widgets.InfoRow(Prefs.Performance.WALL_CULL.label, "", () -> "Another mod does this")
                 : Widgets.option(Prefs.Performance.WALL_CULL));
         a.add(Widgets.option(Prefs.Performance.STILL));
+        a.add(Widgets.option(Prefs.Performance.FLAT_ITEMS));
         Rows.with(s, a, searching, Prefs.Performance.AUTO_BOOST, Prefs.Performance.AUTO_TARGET);
         a.add(Widgets.option(Prefs.Performance.FIGHT_BOOST));
         a.end();

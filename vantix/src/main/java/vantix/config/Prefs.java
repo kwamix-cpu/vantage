@@ -36,6 +36,9 @@ public final class Prefs {
         // 1.3.14-beta.9
         public static final BoolOption STILL = new BoolOption("perf.still", "Keep still blocks drawn",
                 "Chests, signs, beds, shulker boxes, pots, bells and heads that don't move are drawn once and reused", true);
+        // Vantix 2.0.0-beta.2
+        public static final BoolOption FLAT_ITEMS = new BoolOption("perf.flatItems", "Faster items",
+                "Held, dropped and framed items are read once and drawn in one go, without the faces you can't see", true);
         public static final BoolOption AUTO_BOOST = new BoolOption("perf.autoBoost", "Boost when FPS drops",
                 "While your FPS is under the target, stop drawing far mobs, objects and particles a step at a time. Players always show", true);
         public static final IntOption AUTO_TARGET = new IntOption("perf.autoTarget", "Keep me above",
