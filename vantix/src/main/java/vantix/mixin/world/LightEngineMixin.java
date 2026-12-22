@@ -31,28 +31,28 @@ abstract class LightEngineMixin implements Together.Side {
      * @reason see {@link Spread}
      */
     @Overwrite
-    private int propagateIncreases() { return vantix$spread().increase(); }
+    public int propagateIncreases() { return vantix$spread().increase(); }
 
     /**
      * @author KwamiX
      * @reason see {@link Spread}
      */
     @Overwrite
-    private int propagateDecreases() { return vantix$spread().decrease(); }
+    public int propagateDecreases() { return vantix$spread().decrease(); }
 
     /**
      * @author KwamiX
      * @reason see {@link Spread}
      */
     @Overwrite
-    protected void enqueueDecrease(long node, long entry) { vantix$spread().addDown(node, entry); }
+    public void enqueueDecrease(long node, long entry) { vantix$spread().addDown(node, entry); }
 
     /**
      * @author KwamiX
      * @reason see {@link Spread}
      */
     @Overwrite
-    protected void enqueueIncrease(long node, long entry) { vantix$spread().addUp(node, entry); }
+    public void enqueueIncrease(long node, long entry) { vantix$spread().addUp(node, entry); }
 
     @Override
     public int vantix$waiting() {
