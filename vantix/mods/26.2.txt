@@ -3,7 +3,6 @@ c2me-fabric LUiKaxGQ 7cbdace5483f186ed832a90cd6029f7b19497346 0.4.2-alpha.0.73+2
 continuity mgUN5Xz2 8fa8bc108e84158b0828a4aa59bf906d31676eec 3.0.1+26.2
 faster-shadow-mapper PQ6EJxIc 8e700b78d4f766167c0dd2c3a4f5d26c98d7d8b4 1.0.2
 ferrite-core d5ddUdiB eac76ff0f3753422c61b2c44487d0d195d88d4bc 9.0.0-fabric
-immediatelyfast PzdmDwx6 6b38eaad1e168843c278ced01b9b12ba60509dec 1.16.6+26.2-fabric
 ixeris FjHHi7Ya 9dc551e3785cc7719d026bfb2dd624388378939d 4.7.1+26.2-fabric
 krypton 5WeL0Nkz c83ed92c0f9f8523d7e6096151e74222fea91e96 0.3.1
 ksyxis kzLBJQLn 6de6271329e0c83e3ccc0512a0d3cfcc3e790d3f 1.4.6
