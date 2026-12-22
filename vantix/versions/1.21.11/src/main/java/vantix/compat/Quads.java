@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.caffeinemc.mods.sodium.api.texture.SpriteUtil;
 import net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter;
 import net.caffeinemc.mods.sodium.api.vertex.format.common.EntityVertex;
+import net.caffeinemc.mods.sodium.api.vertex.format.common.GlyphVertex;
+import net.caffeinemc.mods.sodium.api.util.ColorARGB;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -64,6 +66,24 @@ public final class Quads {
     public static void push(VertexConsumer to, long from, int corners) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VertexBufferWriter.of(to).push(stack, from, corners, EntityVertex.FORMAT);
+        }
+    }
+
+    /** How many bytes one corner of a letter takes. */
+    public static final int LETTER = GlyphVertex.STRIDE;
+
+    /** Whether this draws letters the usual way. */
+    public static boolean letters(RenderType type) {
+        return GlyphVertex.FORMAT.equals(type.format()) && type.mode() == com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS;
+    }
+
+    public static void letter(long to, float x, float y, float z, int argb, float u, float v, int light) {
+        GlyphVertex.put(to, x, y, z, ColorARGB.toABGR(argb), u, v, light);
+    }
+
+    public static void pushLetters(VertexConsumer to, long from, int corners) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VertexBufferWriter.of(to).push(stack, from, corners, GlyphVertex.FORMAT);
         }
     }
 

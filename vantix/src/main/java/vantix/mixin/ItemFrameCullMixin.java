@@ -17,4 +17,9 @@ public abstract class ItemFrameCullMixin {
     private void vantix$cullFrame(ItemFrame frame, ItemFrameRenderState state, float partialTicks, CallbackInfo ci) {
         Performance.trimFrame(frame, state);
     }
+
+    @Inject(method = "shouldShowName(Lnet/minecraft/world/entity/decoration/ItemFrame;D)Z", at = @At("HEAD"), cancellable = true)
+    private void vantix$name(ItemFrame frame, double distance, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        if (!vantix.config.Looks.Things.FRAME_NAMES.on()) cir.setReturnValue(false);
+    }
 }

@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import vantix.pack.Glyphs;
+import vantix.text.Words;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -27,6 +28,7 @@ public abstract class FontSetMixin {
 
     @Inject(method = "selectProviders", at = @At("HEAD"), cancellable = true)
     private void vantix$select(List<GlyphProvider.Conditional> all, Set<FontOption> options, CallbackInfoReturnable<List<GlyphProvider>> ci) {
+        Words.forget();
         List<GlyphProvider> parts = all.stream().filter(p -> p.filter().apply(options)).map(GlyphProvider.Conditional::provider).toList();
         Set<GlyphProvider> used = Collections.newSetFromMap(new IdentityHashMap<>());
         Glyphs.find(parts, (part, c, glyph) -> {

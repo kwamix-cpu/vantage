@@ -1,9 +1,7 @@
 # Mods in Vantix's jar for Minecraft 26.3: Modrinth project, version id, SHA-1 of the file, version
 c2me-fabric uJXIGMNg de15fbe4ca4357271d07771f0d31507702d0ce27 0.4.2-alpha.0.126+26.3
 continuity Jt2sCWTQ 63d51781b2c87e3b4b4ca98a133db8c98d3f2afb 3.0.1+26.3
-faster-shadow-mapper 6anHEsuT 3c310325157b9d3ce7106d457d65664a2c6f0fea 1.0.2
 ferrite-core d5ddUdiB eac76ff0f3753422c61b2c44487d0d195d88d4bc 9.0.0-fabric
-immediatelyfast T5V2fmpY df87bab7c3c3ce47a512832272bff961ed8c3903 1.17.2+26.3-fabric
 ixeris YamXTvZD 21d3280f43666bfcc06cf9b615bbb64b8b4c53d4 4.7.1+26.3-fabric
 krypton UugdIYJw 21b21cb88e412f0bce73b6609de6dd6aca958d7d 0.3.2
 ksyxis kzLBJQLn 6de6271329e0c83e3ccc0512a0d3cfcc3e790d3f 1.4.6
@@ -13,8 +11,6 @@ polyreflex bmnPEYCf 3c2370ed9912962d583d2135c98e9d33fd523ec3 0.2.4
 scalablelux Rk0njkTn b8e4e39123d40cb68cf1184aa14c0661da7c98a5 0.3.0-alpha.0.7+26.3
 servercore YNdFPSov 5d8957f5dcee0f2f13c52e1ca649fd88fa20c1d1 1.5.21+26.3
 sodium WpLMZKBh 861d8a780378d6b4ee7aa0ec4b15a41ae8ef9d72 mc26.3-0.9.4-fabric
-sodium-extra x7dhlTg5 222c261b80f40b0cd7ebbcda2077fd3ccc87169e mc26.3-0.9.7+fabric
-sodium-shadowy-path-blocks EQRZPfUE c2495fb63919a2b2e0d4f7d6de8d12315bd47f00 8.1.0-fabric
 tt20 X4d1kC2P 39c1c55091bf8d34e14da7a8202f8acb0d7c6ac0 0.9.3
 vmp-fabric xuX8fZOf 5daf43de47f33b90f758f796e86e4e6e84b8726a 0.2.0+beta.7.239+26.3
 zconfig tsgt79sG 91dab4f25559cf79d493177fbe0a50c4083a27cb 1.0.0+26.x
