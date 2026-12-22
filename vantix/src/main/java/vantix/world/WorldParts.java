@@ -21,7 +21,7 @@ public final class WorldParts implements IMixinConfigPlugin {
         SURFACE(Set.of("SurfaceMixin"), "c2me", "zfastsurface", "zmatcomp"),
         TICKS(Set.of("LongTickMixin"), "c2me", "moonrise"),
         LIGHT(Set.of("BothLightsMixin", "LightEngineMixin", "LightTasksMixin"), "scalablelux", "starlight", "moonrise"),
-        VIEW(Set.of("ViewLimitMixin", "ViewOptionMixin", "ViewQueueMixin", "ViewTicketsMixin"), "c2me", "moonrise");
+        VIEW(Set.of("ViewLimitMixin", "ViewOptionMixin", "ViewQueueMixin", "ViewSodiumMixin", "ViewTicketsMixin"), "c2me", "moonrise");
 
         final Set<String> mixins;
         final boolean on;

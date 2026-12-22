@@ -30,6 +30,7 @@
     "WorkersMixin"
   ],
   "client": [
+    "ViewSodiumMixin",
     "ViewOptionMixin"
   ],
   "injectors": {
