@@ -9,7 +9,7 @@ public interface SolidCount {
 
     int vantix$count(int kind);
 
-    void vantix$countIn(int[] all);
+    void vantix$join(Crowd world, long place);
 
     List<?> vantix$all();
 }

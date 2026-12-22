@@ -1,7 +1,9 @@
 package vantix.speed;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.WorldlyContainerHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ChestBlock;
@@ -17,6 +19,9 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * A hopper that found nothing to move, together with all it looked at. For as long as none of that is any different it
  * won't find anything the next time either.
@@ -25,6 +30,50 @@ public final class Idle {
     private final BlockState self;
     private final int stamp;
     private final End to, from;
+    private @Nullable HopperBlockEntity asleep;
+    private int calm;
+
+    /** Who waits for something to happen, by place. */
+    public static final class Watch extends Long2ObjectOpenHashMap<List<Idle>> {
+        void add(long place, Idle who) { computeIfAbsent(place, k -> new ArrayList<>(2)).add(who); }
+
+        void remove(long place, Idle who) {
+            List<Idle> l = get(place);
+            if (l != null && l.remove(who) && l.isEmpty()) remove(place);
+        }
+
+        public void wake(long place) {
+            List<Idle> l = get(place);
+            if (l != null) Idle.wake(l);
+        }
+    }
+
+    public static void wake(List<Idle> all) {
+        // waking takes it out of the list
+        for (Idle i : all.toArray(new Idle[0])) i.wake();
+    }
+
+    private void wake() {
+        if (asleep != null) ((Rests) asleep).vantix$wake();
+    }
+
+    /** Lets the hopper sleep after a few turns without anything new. */
+    public void settle(Level level, HopperBlockEntity hopper) {
+        if (++calm < 8 || asleep != null) return;
+        asleep = hopper;
+        to.watch(this, level, true);
+        from.watch(this, level, true);
+        ((Rests) hopper).vantix$rest();
+    }
+
+    /** The hopper is awake again. */
+    public void awake(Level level) {
+        if (asleep == null) return;
+        asleep = null;
+        calm = 0;
+        to.watch(this, level, false);
+        from.watch(this, level, false);
+    }
 
     private Idle(BlockState self, int stamp, End to, End from) {
         this.self = self;
@@ -62,10 +111,33 @@ public final class Idle {
             return (one == null ? 0 : ((Stamped) one).vantix$stamp()) + (two == null ? 0 : ((Stamped) two).vantix$stamp());
         }
 
+        void watch(Idle who, Level level, boolean on) {
+            if (one != null) {
+                if (on) ((Rests) one).vantix$watch(who);
+                else ((Rests) one).vantix$unwatch(who);
+                if (two != null && on) ((Rests) two).vantix$watch(who);
+                else if (two != null) ((Rests) two).vantix$unwatch(who);
+                return;
+            }
+            Watch blocks = ((Watched) level).vantix$blocks();
+            if (on) blocks.add(at.asLong(), who);
+            else blocks.remove(at.asLong(), who);
+            // the parts of the world where the game looks for entities that may be in the box
+            Watch parts = ((Nearby) level).vantix$crowd().parts;
+            for (int x = SectionPos.posToSectionCoord(around.minX - 2), x1 = SectionPos.posToSectionCoord(around.maxX + 2); x <= x1; x++) {
+                for (int z = SectionPos.posToSectionCoord(around.minZ - 2), z1 = SectionPos.posToSectionCoord(around.maxZ + 2); z <= z1; z++) {
+                    for (int y = SectionPos.posToSectionCoord(around.minY - 4), y1 = SectionPos.posToSectionCoord(around.maxY); y <= y1; y++) {
+                        if (on) parts.add(SectionPos.asLong(x, y, z), who);
+                        else parts.remove(SectionPos.asLong(x, y, z), who);
+                    }
+                }
+            }
+        }
+
         boolean same(Level level) {
-            if (one != null && (one.isRemoved() || two != null && two.isRemoved() || stamps(one, two) != stamp)) return false;
+            // what holds items knows its own block
+            if (one != null) return one.getBlockState() == state && !one.isRemoved() && (two == null || !two.isRemoved()) && stamps(one, two) == stamp;
             if (level.getBlockState(at) != state) return false;
-            if (one != null) return true;
             Nearby n = (Nearby) level;
             return !n.vantix$any(around, SolidCount.HOLDERS) && (!items || !n.vantix$any(around, SolidCount.ITEMS));
         }

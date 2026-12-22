@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import vantix.speed.Cells;
+import vantix.speed.Crowd;
 import vantix.speed.Moves;
 import vantix.speed.Overrides;
 import vantix.speed.Nearby;
@@ -56,4 +57,6 @@ abstract class LevelMixin implements LevelAccessor, Nearby {
     }
 
     @Override public boolean vantix$any(AABB box, int kind) { return !(getEntities() instanceof SolidEntities s) || s.vantix$near(box, kind); }
+
+    @Override public Crowd vantix$crowd() { return ((SolidEntities) getEntities()).vantix$crowd(); }
 }

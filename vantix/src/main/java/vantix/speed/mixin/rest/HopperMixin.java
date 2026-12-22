@@ -1,4 +1,4 @@
-package vantix.speed.mixin.blocks;
+package vantix.speed.mixin.rest;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -6,25 +6,39 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import vantix.speed.Idle;
+import vantix.speed.Rests;
 import vantix.speed.Stamped;
 
 import java.util.function.BooleanSupplier;
 
 /** A hopper with nothing to do doesn't look for something to do again until something near it changes. */
 @Mixin(HopperBlockEntity.class)
-abstract class HopperMixin {
+abstract class HopperMixin extends BlockEntity implements Rests {
+    @Shadow private long tickedGameTime;
     @Unique private Idle vantix$idle;
     /** Set while the hopper's own turn runs, and not when an item falls into it. */
     @Unique private boolean vantix$turn;
     @Unique private byte vantix$tries;
+
+    private HopperMixin(BlockEntityType<?> type, BlockPos at, BlockState state) { super(type, at, state); }
+
+    @Override
+    public void vantix$woke(long last) {
+        // it notes the time of each turn, for hoppers that push something into it
+        tickedGameTime = last;
+        if (vantix$idle != null && level != null) vantix$idle.awake(level);
+    }
 
     @Inject(method = "setItem", at = @At("HEAD"))
     private void vantix$changed(int slot, ItemStack stack, CallbackInfo ci) { ((Stamped) this).vantix$touch(); }
@@ -49,7 +63,12 @@ abstract class HopperMixin {
             return moved;
         }
         if (h.vantix$idle != null) {
-            if (h.vantix$idle.still(level, hopper, state)) return false;
+            // woken for something
+            h.vantix$idle.awake(level);
+            if (h.vantix$idle.still(level, hopper, state)) {
+                h.vantix$idle.settle(level, hopper);
+                return false;
+            }
             h.vantix$idle = null;
         }
         // one that keeps finding things isn't worth the notes

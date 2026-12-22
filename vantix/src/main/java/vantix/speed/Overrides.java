@@ -5,6 +5,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -43,6 +44,14 @@ public final class Overrides {
     private static final ClassValue<Boolean> SHAPED = new ClassValue<>() {
         @Override protected Boolean computeValue(Class<?> c) { return has(c, BlockBehaviour.class, Names.GET_COLLISION_SHAPE, SHAPE); }
     };
+    private static final Class<?>[] SIGNAL = {BlockState.class, BlockGetter.class, BlockPos.class, Direction.class};
+    private static final ClassValue<Boolean> POWERS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> c) {
+            return has(c, BlockBehaviour.class, Names.GET_SIGNAL, SIGNAL) || has(c, BlockBehaviour.class, Names.GET_DIRECT_SIGNAL, SIGNAL)
+                    || has(c, BlockBehaviour.class, "ownSignal", BlockState.class, BlockGetter.class, BlockPos.class);
+        }
+    };
     private static final Class<?>[] SLOT = {EquipmentSlot.class};
     private static final String WORN_NAME = Arrays.stream(LivingEntity.class.getDeclaredMethods())
             .filter(m -> m.getReturnType() == ItemStack.class && Arrays.equals(m.getParameterTypes(), SLOT)).map(Method::getName).findFirst().orElse(null);
@@ -52,6 +61,9 @@ public final class Overrides {
 
     /** Whether what this block collides with may depend on who asks. */
     public static boolean shaped(Block b) { return b.hasDynamicShape() || SHAPED.get(b.getClass()); }
+
+    /** Whether this block may power others. */
+    public static boolean powers(Block b) { return POWERS.get(b.getClass()); }
 
     /** Whether this mob keeps what it wears in its own way. */
     public static boolean dressed(LivingEntity e) { return DRESSED.get(e.getClass()); }

@@ -21,7 +21,7 @@ public final class Signals {
             BlockState s = peek.at(nx, ny, nz);
             if (s.isAir()) continue;
             BlockPos p = new BlockPos(nx, ny, nz);
-            int n = s.getSignal(level, p, d);
+            int n = StateNotes.mute(s) ? 0 : s.getSignal(level, p, d);
             if (s.isRedstoneConductor(level, p)) n = Math.max(n, through(peek, level, nx, ny, nz));
             if (n >= enough) return n;
             if (n > best) best = n;
@@ -35,7 +35,7 @@ public final class Signals {
         for (Direction d : ALL) {
             int nx = x + d.getStepX(), ny = y + d.getStepY(), nz = z + d.getStepZ();
             BlockState s = peek.at(nx, ny, nz);
-            if (s.isAir()) continue;
+            if (StateNotes.mute(s)) continue;
             best = Math.max(best, s.getDirectSignal(level, new BlockPos(nx, ny, nz), d));
             if (best >= 15) return best;
         }

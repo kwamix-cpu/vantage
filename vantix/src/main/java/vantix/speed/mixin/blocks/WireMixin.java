@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.redstone.RedstoneWireEvaluator;
@@ -13,6 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import vantix.speed.Peek;
+import vantix.speed.StateNotes;
 
 /** The power a wire gets from the wires next to it, one block up and one block down. */
 @Mixin(RedstoneWireEvaluator.class)
@@ -47,11 +49,14 @@ abstract class WireMixin {
                 ny = y + 1;
             }
             s = peek.at(nx, ny, nz);
-            if (s.is(wireBlock)) best = Math.max(best, vantix$power(new BlockPos(nx, ny, nz), s));
+            if (s.getBlock() == wireBlock) best = Math.max(best, vantix$power(new BlockPos(nx, ny, nz), s));
         }
         return Math.max(0, best - 1);
     }
 
     @Unique
-    private int vantix$power(BlockPos at, BlockState s) { return s.is(wireBlock) ? getWireSignal(at, s) : 0; }
+    private int vantix$power(BlockPos at, BlockState s) {
+        if (s.getBlock() != wireBlock) return 0;
+        return wireBlock == Blocks.REDSTONE_WIRE ? StateNotes.of(s) >> StateNotes.POWER : getWireSignal(at, s);
+    }
 }

@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import vantix.speed.Crowd;
 import vantix.speed.SolidCount;
 import vantix.speed.SolidEntities;
 
@@ -26,10 +27,10 @@ import java.util.List;
 @Mixin(EntitySectionStorage.class)
 abstract class EntityStorageMixin<T extends EntityAccess> implements SolidEntities {
     @Shadow @Final private Long2ObjectMap<EntitySection<T>> sections;
-    @Unique private final int[] vantix$all = new int[SolidCount.KINDS];
+    @Unique private final Crowd vantix$world = new Crowd();
 
     @Inject(method = "createSection", at = @At("RETURN"))
-    private void vantix$count(long key, CallbackInfoReturnable<EntitySection<T>> ci) { ((SolidCount) ci.getReturnValue()).vantix$countIn(vantix$all); }
+    private void vantix$count(long key, CallbackInfoReturnable<EntitySection<T>> ci) { ((SolidCount) ci.getReturnValue()).vantix$join(vantix$world, key); }
 
     @Inject(method = "forEachAccessibleNonEmptySection", at = @At("HEAD"), cancellable = true)
     private void vantix$near(AABB box, AbortableIterationConsumer<EntitySection<T>> to, CallbackInfo ci) {
@@ -55,7 +56,7 @@ abstract class EntityStorageMixin<T extends EntityAccess> implements SolidEntiti
 
     @Override
     public boolean vantix$near(AABB box, int kind) {
-        if (vantix$all[kind] == 0) return false;
+        if (vantix$world.counts[kind] == 0) return false;
         int x0 = SectionPos.posToSectionCoord(box.minX - 2.0), x1 = SectionPos.posToSectionCoord(box.maxX + 2.0);
         int y0 = SectionPos.posToSectionCoord(box.minY - 4.0), y1 = SectionPos.posToSectionCoord(box.maxY);
         int z0 = SectionPos.posToSectionCoord(box.minZ - 2.0), z1 = SectionPos.posToSectionCoord(box.maxZ + 2.0);
@@ -99,4 +100,6 @@ abstract class EntityStorageMixin<T extends EntityAccess> implements SolidEntiti
         }
         return true;
     }
+
+    @Override public Crowd vantix$crowd() { return vantix$world; }
 }

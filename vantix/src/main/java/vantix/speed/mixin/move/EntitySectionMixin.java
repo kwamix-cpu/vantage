@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import vantix.speed.Crowd;
 import vantix.speed.EntityList;
 import vantix.speed.Overrides;
 import vantix.speed.SolidCount;
@@ -29,21 +30,23 @@ import java.util.List;
 abstract class EntitySectionMixin<T extends EntityAccess> implements SolidCount {
     @Shadow @Final private ClassInstanceMultiMap<T> storage;
     @Unique private final int[] vantix$counts = new int[KINDS];
-    /** How many there are in the whole world, in a place all its parts share. */
-    @Unique private int[] vantix$world = new int[KINDS];
+    @Unique private Crowd vantix$world = new Crowd();
+    @Unique private long vantix$place;
 
     @Override public int vantix$count(int kind) { return vantix$counts[kind]; }
 
     @Override
-    public void vantix$countIn(int[] all) {
-        for (int k = 0; k < KINDS; k++) all[k] += vantix$counts[k];
-        vantix$world = all;
+    public void vantix$join(Crowd world, long place) {
+        for (int k = 0; k < KINDS; k++) world.counts[k] += vantix$counts[k];
+        vantix$world = world;
+        vantix$place = place;
     }
 
     @Unique
     private void vantix$add(int kind, int n) {
         vantix$counts[kind] += n;
-        vantix$world[kind] += n;
+        vantix$world.counts[kind] += n;
+        if (n > 0 && kind != SOLID && !vantix$world.parts.isEmpty()) vantix$world.parts.wake(vantix$place);
     }
 
     @Unique

@@ -3,6 +3,7 @@ package vantix.speed.mixin.move;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -18,7 +19,7 @@ import vantix.speed.StateNotes;
 
 @Mixin(BlockBehaviour.BlockStateBase.class)
 abstract class StateNotesMixin implements StateNotes {
-    @Unique private byte vantix$noted;
+    @Unique private short vantix$noted;
 
     @Shadow protected abstract BlockState asState();
 
@@ -38,7 +39,9 @@ abstract class StateNotesMixin implements StateNotes {
                 if (shape == Shapes.block()) n |= FULL;
                 else if (shape.isEmpty()) n |= OPEN;
             }
-            vantix$noted = (byte) n;
+            if (!Overrides.powers(s.getBlock())) n |= MUTE;
+            if (s.getBlock() == Blocks.REDSTONE_WIRE) n |= s.getValue(RedstoneWireBlock.POWER) << POWER;
+            vantix$noted = (short) n;
         }
         return n;
     }
