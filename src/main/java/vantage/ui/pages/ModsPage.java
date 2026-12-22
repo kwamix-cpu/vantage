@@ -71,6 +71,7 @@ public final class ModsPage extends Page {
                 NametagsPage::new));
         m.add(game("Vantix", "The FPS engine and every FPS setting, in Settings", Theme.Icon.BOLT, null,
                 () -> Pages.SETTINGS.at(SettingsPage.PERFORMANCE)));
+        m.add(game("Mods inside Vantage", "Settings and credits of the mods Vantage carries", Theme.Icon.LIST, null, BundledPage::new));
         m.add(game("Old Animations", "1.7 and 1.8 animations", Theme.Icon.RESET, null, OldAnimationsPage::new));
         m.add(game("Time & Weather", "The time and weather only you see", Theme.Icon.SUN, Prefs.Tweaks.TIME,
                 () -> new OptionsPage("Time & Weather", Theme.Icon.SUN, null, Prefs.Tweaks.TIME, Prefs.Tweaks.TIME_OF_DAY,
