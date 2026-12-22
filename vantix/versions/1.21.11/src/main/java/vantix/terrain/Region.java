@@ -2,11 +2,14 @@ package vantix.terrain;
 
 import vantix.draw.Moving;
 
-/** What the drawing of chunks needs to know of how they were built. In this version each section keeps its own place, which the graphics card looks up. */
+/**
+ * Chunks are built with their corners counted from the start of the region they're in, 8 sections long each way.
+ * That's all that was different from one to the next, so all of a region can be drawn with one call.
+ */
 public final class Region {
     private Region() {}
 
-    static final int MASK = 0;
+    static final int MASK = 127;
 
     /** What a built section keeps for drawing it. */
     public interface Kept {
@@ -19,5 +22,10 @@ public final class Region {
         Moving[] vantix$moving();
 
         void vantix$moving(Moving[] moving);
+
+        /** Where the corners of each layer are, and the order to draw them in if it isn't the usual one. */
+        Shelf.Place[] vantix$corners();
+
+        Shelf.Place[] vantix$orders();
     }
 }
