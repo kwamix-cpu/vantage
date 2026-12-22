@@ -41,6 +41,11 @@ public final class Prefs {
                 "Held, dropped and framed items are read once and drawn in one go, without the faces you can't see", true);
         public static final BoolOption FAST_MODELS = new BoolOption("perf.fastModels", "Faster mobs and armour",
                 "Mobs, players and armour are drawn without the sides you can't see", true);
+        // Vantix 2.0.0-beta.4
+        public static final BoolOption KEEP_HUD = new BoolOption("perf.keepHud", "Keep the HUD drawn",
+                "The HUD is put together only as often as set below, and drawn again as it was in the frames between", true);
+        public static final IntOption HUD_RATE = new IntOption("perf.hudRate", "HUD updates",
+                "How often a second the HUD is put together", 60, 20, 240, 10, v -> v + " a second");
         public static final BoolOption AUTO_BOOST = new BoolOption("perf.autoBoost", "Boost when FPS drops",
                 "While your FPS is under the target, stop drawing far mobs, objects and particles a step at a time. Players always show", true);
         public static final IntOption AUTO_TARGET = new IntOption("perf.autoTarget", "Keep me above",
