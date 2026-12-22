@@ -29,6 +29,7 @@ public final class Vantix implements ClientModInitializer {
     public void onInitializeClient() {
         AsyncLog.start();
         Settings.load();
+        vantix.speed.Switches.keepTime = vantix.config.Prefs.Performance.KEEP_TIME::get;
         Link.init();
         // Vantage opens Vantix's screen with this
         FabricLoader.getInstance().getObjectShare().put("vantix:screen", (UnaryOperator<Screen>) MenuScreen::new);

@@ -51,6 +51,9 @@ public final class Prefs {
                 "Name tags, signs and other text are laid out once and reused while they stay the same", true);
         public static final BoolOption MAP_SHEET = new BoolOption("perf.mapSheet", "Faster maps",
                 "All maps share one texture, so a wall of them is drawn in one go", true);
+        // Vantix's own game speed
+        public static final BoolOption KEEP_TIME = new BoolOption("perf.keepTime", "Keep time when the world lags",
+                "In your own worlds: eating, mining, potions, cooldowns and the day take as long as always, even when the world can't keep up", true);
         public static final BoolOption AUTO_BOOST = new BoolOption("perf.autoBoost", "Boost when FPS drops",
                 "While your FPS is under the target, stop drawing far mobs, objects and particles a step at a time. Players always show", true);
         public static final IntOption AUTO_TARGET = new IntOption("perf.autoTarget", "Keep me above",
