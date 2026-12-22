@@ -101,20 +101,26 @@ Animatium's jar carries MixinConstraints by Moulberry and MixinSquared by Bawnor
 Vantage's jar also carries Fabric Language Kotlin by FabricMC (Apache License 2.0), which Animatium needs:
 https://github.com/FabricMC/fabric-language-kotlin.
 
-## Ephemera
+## Vantix (Polydium)
 
-Vantage's jars for Minecraft 26.2 and 26.3 carry Ephemera 1.12.1 by Kalib as a separate mod, with other starting settings.
-It is released under the MIT License, Copyright (c) 2026 Kalib (`LICENSE_ephemera` in the jar). Its source and Vantage's
-changes are in `third_party/ephemera` of https://github.com/kwamix-cpu/vantage, and the original is at
-https://github.com/kalibsolomon-pixel/Ephemera.
+Vantage's jar carries Vantix, a separate mod made from Polydium 1.4.48 by Polyfrost. Polydium is under the PolyForm Shield
+License 1.0.0 (`LICENSE-Polydium.md_vantix` in the jar), and Vantage carries it with the owner's permission, given to KwamiX
+in December 2026. Its sources and Vantage's changes are in `third_party/vantix` of https://github.com/kwamix-cpu/vantage.
+Its jar carries MixinSquared by Bawnorton (MIT License) and, for Minecraft 1.21.11, LWJGL (BSD 3-Clause License) with MoltenVK
+(Apache License 2.0).
 
-## Polydium
+## Vantage's own versions of other mods
 
-Vantage's `-combined` and `-polydium` jars for Minecraft 26.2 carry Polydium 1.4.48 by Polyfrost as a separate mod, changed to
-run without OneConfig. It is under the PolyForm Shield License 1.0.0 (`LICENSE_polydium.md` in the jar), and Vantage carries it
-with the owner's permission. Vantage's changes are in `third_party/polydium`.
+These parts of Vantage were written for it, with the settings and ideas of the mods named here. None of their code is in
+Vantage.
+
+- Light, Held items, Screen overlays, View shake, World, Chat, Slot locks, Kill sounds, Stream mode and Screenshots: BetterGamma,
+  Better Night Vision, Held Item Tweaks, Overlay Tweaks, Vignette Tweaks, Shake Tweaks, Render Tweaks, ChatBlock, Favorita,
+  OofMod, StreamHider, Screencapper, Confirm Disconnect and Confirm Reset Keys
+- Armour HUD: uku's Armor HUD by BerdinskiyBear and uku
+- Keybinds: Controlling and Searchables by Jaredlll08
 
 ## Other bundled mods
 
-The jars for Minecraft 26.2 and 26.3 also carry other people's mods, unchanged. Who made each one, its licence and its
-source are in `NOTICES.md_bundled` in the jar and `third_party/mods/NOTICES.md` in the repository.
+The jars also carry other people's mods, unchanged. Who made each one, its licence and its source are in
+`NOTICES.md_bundled` in the jar and `third_party/mods/NOTICES.md` in the repository.

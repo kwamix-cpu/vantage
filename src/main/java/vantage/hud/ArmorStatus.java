@@ -36,6 +36,15 @@ public final class ArmorStatus extends HudModule {
     final vantage.config.BoolOption onlyLow = own(new vantage.config.BoolOption("hud.armor.onlyLow", "Only when low", "Only show pieces under the warning level", false));
     final vantage.config.BoolOption onlyArmour = own(new vantage.config.BoolOption("hud.armor.pieces", "Armour pieces", "Your helmet, chestplate, leggings and boots", true));
 
+    // 1.3.14-beta.7: where it sits, how it looks, counts and warnings, after uku's Armor HUD (MIT, uku); written for Vantage
+    final ChoiceOption place = own(new ChoiceOption("hud.armor.place", "Position", "Where you drag it, or fixed to the hotbar at any window size", 0, "Free", "Left of hotbar", "Right of hotbar", "Above hotbar"));
+    final ChoiceOption style = own(new ChoiceOption("hud.armor.style", "Style", "One panel, slots like the hotbar's, or only the items", 0, "Panel", "Hotbar slots", "Only items"));
+    final BoolOption outOf = own(new BoolOption("hud.armor.outOf", "Show uses out of the most", "Write 312/363 when Show percent is off", false));
+    final BoolOption arrows = own(new BoolOption("hud.armor.arrows", "Arrow count", "How many arrows you carry, while you hold a bow or crossbow", false));
+    final BoolOption totems = own(new BoolOption("hud.armor.totems", "Totem count", "How many totems of undying you carry", false));
+    final BoolOption warnText = own(new BoolOption("hud.armor.warnText", "Low armour message", "Write which piece is about to break when it drops under the warning level", true));
+    final BoolOption warnSound = own(new BoolOption("hud.armor.warnSound", "Low armour sound", "Play a sound when a piece drops under the warning level", false));
+
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     static final int ROW = 18, W = 92, COL = 30;
     private ItemStack[] sample;
@@ -48,15 +57,86 @@ public final class ArmorStatus extends HudModule {
 
     private boolean horizontal() { return layout.i() == 1; }
 
-    private int count() { return 4 + (held.on() ? 1 : 0) + (offhand.on() ? 1 : 0); }
+    private int count() {
+        return (onlyArmour.on() ? 4 : 0) + (held.on() ? 1 : 0) + (offhand.on() ? 1 : 0) + (arrows.on() ? 1 : 0) + (totems.on() ? 1 : 0);
+    }
+
+    private boolean slots() { return style.i() == 1; }
+
+    /** One thing in the list: an item, and how many you carry when that's what matters (arrows, totems), else -1. */
+    private record Piece(ItemStack stack, int count) {
+        boolean wears() { return count < 0 && stack.isDamageableItem() && stack.getMaxDamage() > 0; }
+
+        float left() { return (stack.getMaxDamage() - stack.getDamageValue()) / (float) stack.getMaxDamage(); }
+    }
 
     private int row() { return ROW + spacing.i(); }
 
     private int col() { return COL + spacing.i(); }
 
-    @Override public int width(Font f) { return horizontal() ? 4 + col() * count() : numbers.on() || bars.on() ? W : 26; }
+    @Override public int width(Font f) {
+        if (slots()) return horizontal() ? Math.max(1, count()) * (20 + spacing.i()) + 2 - spacing.i() : 22;
+        return horizontal() ? 4 + col() * count() : numbers.on() || bars.on() ? W : 26;
+    }
 
-    @Override public int height(Font f) { return horizontal() ? 6 + 16 + (numbers.on() ? 9 : 0) + (bars.on() ? 4 : 0) : 6 + row() * count(); }
+    @Override public int height(Font f) {
+        if (slots()) return horizontal() ? 22 : Math.max(1, count()) * (20 + spacing.i()) + 2 - spacing.i();
+        return horizontal() ? 6 + 16 + (numbers.on() ? 9 : 0) + (bars.on() ? 4 : 0) : 6 + row() * Math.max(1, count());
+    }
+
+    // ------------------------------------------------------------------ fixed to the hotbar
+
+    @Override boolean autoPlaced() { return place.i() == 0 && super.autoPlaced(); }
+
+    @Override public Box bounds(Font f, int sw, int sh) {
+        Box b = super.bounds(f, sw, sh);
+        if (place.i() == 0) return b;
+        var pl = Minecraft.getInstance().player;
+        boolean rightHanded = pl == null || pl.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
+        int off = pl != null && !pl.getOffhandItem().isEmpty() ? 29 : 0;
+        return switch (place.i()) {
+            case 1 -> new Box(sw / 2 - 91 - 4 - (rightHanded ? off : 0) - b.w(), sh - b.h(), b.w(), b.h());
+            case 2 -> new Box(sw / 2 + 91 + 4 + (rightHanded ? 0 : off), sh - b.h(), b.w(), b.h());
+            default -> new Box(sw / 2 - b.w() / 2, sh - 62 - b.h(), b.w(), b.h());
+        };
+    }
+
+    /** Dragging it in the editor lets go of the hotbar. */
+    @Override public void moveTo(int x, int y, Font f, int sw, int sh) {
+        place.set(0);
+        super.moveTo(x, y, f, sw, sh);
+    }
+
+    @Override public void resetLayout() {
+        super.resetLayout();
+        place.reset();
+    }
+
+    // ------------------------------------------------------------------ about to break
+
+    private final boolean[] wasLow = new boolean[4];
+
+    private void warnWhenLow() {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        for (int i = 0; i < 4; i++) {
+            Piece p = new Piece(mc.player.getItemBySlot(SLOTS[i]), -1);
+            boolean low = p.wears() && p.left() * 100 < warn.i();
+            if (low && !wasLow[i]) {
+                if (warnText.on()) vantage.compat.Mc.title(net.minecraft.network.chat.Component.empty(),
+                        net.minecraft.network.chat.Component.literal(p.stack.getHoverName().getString() + " is at " + Math.round(p.left() * 100) + "%").withColor(lowColor.argb() & 0xFFFFFF));
+                if (warnSound.on()) mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.ITEM_BREAK, 1.2f));
+            }
+            wasLow[i] = low;
+        }
+    }
+
+    private static int carried(java.util.function.Predicate<ItemStack> what) {
+        var inv = Minecraft.getInstance().player.getInventory();
+        int n = 0;
+        for (int i = 0; i < inv.getContainerSize(); i++) if (what.test(inv.getItem(i))) n += inv.getItem(i).getCount();
+        return n;
+    }
 
     @Override public boolean active() {
         var pl = Minecraft.getInstance().player;
@@ -75,7 +155,20 @@ public final class ArmorStatus extends HudModule {
         return sample;
     }
 
-    private List<ItemStack> items(boolean p) {
+    private List<Piece> items(boolean p) {
+        List<Piece> pieces = new ArrayList<>();
+        for (ItemStack s : worn(p)) pieces.add(new Piece(s, -1));
+        var pl = Minecraft.getInstance().player;
+        boolean sample = p || pl == null;
+        boolean bow = !sample && (pl.getMainHandItem().getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem
+                || pl.getOffhandItem().getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem);
+        if (arrows.on() && (sample || bow)) pieces.add(new Piece(new ItemStack(Items.ARROW), sample ? 64 : carried(s -> s.is(net.minecraft.tags.ItemTags.ARROWS))));
+        int totem = !totems.on() ? 0 : sample ? 3 : carried(s -> s.is(Items.TOTEM_OF_UNDYING));
+        if (totem > 0) pieces.add(new Piece(new ItemStack(Items.TOTEM_OF_UNDYING), totem));
+        return pieces;
+    }
+
+    private List<ItemStack> worn(boolean p) {
         List<ItemStack> out = new ArrayList<>();
         var pl = Minecraft.getInstance().player;
         if (p || pl == null) {
@@ -100,27 +193,29 @@ public final class ArmorStatus extends HudModule {
     }
 
     @Override public void draw(Gfx g, Font f, boolean p) {
-        List<ItemStack> items = items(p);
+        List<Piece> items = items(p);
+        if (!p) warnWhenLow();
         boolean phase = (System.currentTimeMillis() / 400) % 2 == 0;
         int lowText = pulse.on() ? (phase ? lowColor.argb() : Theme.TEXT) : lowColor.argb();
+        if (slots()) {
+            drawSlots(g, f, items, lowText);
+            return;
+        }
         if (horizontal()) {
             int w = 4 + col() * Math.max(1, items.size());
-            panel(g, w, height(f), false);
+            if (style.i() == 0) panel(g, w, height(f), false);
             int x = 2;
-            for (ItemStack s : items) {
+            for (Piece piece : items) {
+                ItemStack s = piece.stack;
                 g.item(s, x + (col() - 16) / 2, 3);
                 int y = 20;
-                if (s.isDamageableItem() && s.getMaxDamage() > 0) {
-                    float frac = (s.getMaxDamage() - s.getDamageValue()) / (float) s.getMaxDamage();
+                if (piece.count >= 0 || !piece.wears() && s.getCount() > 1) small(g, f, "x" + Math.max(piece.count, s.getCount()), x + col() / 2f, y, 0.75f, piece.count == 0 ? lowText : Theme.TEXT);
+                if (piece.wears()) {
+                    float frac = piece.left();
                     boolean low = frac * 100 < warn.i();
                     int col = low ? lowColor.argb() : frac < 0.5f ? midColor.argb() : highlight();
                     if (numbers.on()) {
-                        g.push();
-                        g.translate(x + col() / 2f, y);
-                        g.scale(0.75f, 0.75f);
-                        String t = durability(s, frac);
-                        g.text(f, t, -Theme.width(f, t) / 2, 0, low ? lowText : textByWear.on() ? col : Theme.TEXT, shadow.on());
-                        g.pop();
+                        small(g, f, durability(s, frac), x + col() / 2f, y, 0.75f, low ? lowText : textByWear.on() ? col : Theme.TEXT);
                         y += 9;
                     }
                     if (bars.on()) {
@@ -134,14 +229,14 @@ public final class ArmorStatus extends HudModule {
         }
         int w = width(f);
         int h = 6 + row() * Math.max(1, items.size());
-        panel(g, w, h, false);
+        if (style.i() == 0) panel(g, w, h, false);
         int y = 3;
-        for (ItemStack s : items) {
+        for (Piece piece : items) {
+            ItemStack s = piece.stack;
             g.item(s, 4, y + 1);
             int bx = 24, bw = w - bx - 6;
-            if (s.isDamageableItem() && s.getMaxDamage() > 0) {
-                int max = s.getMaxDamage(), left = max - s.getDamageValue();
-                float frac = left / (float) max;
+            if (piece.wears()) {
+                float frac = piece.left();
                 boolean low = frac * 100 < warn.i();
                 int col = low ? lowColor.argb() : frac < 0.5f ? midColor.argb() : highlight();
                 if (numbers.on()) text(g, f, durability(s, frac), bx, bars.on() ? y + 1 : y + 5, low ? lowText : textByWear.on() ? col : Theme.TEXT);
@@ -153,13 +248,45 @@ public final class ArmorStatus extends HudModule {
                     else Theme.gradientPill(g, bx, by, fw, 3, col, Theme.mix(col, Theme.ACCENT2, 0.6f));
                 }
             } else if (numbers.on() || bars.on()) {
-                text(g, f, s.getCount() > 1 ? "x" + s.getCount() : "\u221e", bx, y + 5, labelCol());
+                text(g, f, piece.count >= 0 ? "x" + piece.count : s.getCount() > 1 ? "x" + s.getCount() : "\u221e", bx, y + 5, piece.count == 0 ? lowText : labelCol());
             }
             y += row();
         }
     }
 
+    /** A row or column of slots like the hotbar's, with the bar and the text inside each. */
+    private void drawSlots(Gfx g, Font f, List<Piece> items, int lowText) {
+        int step = 20 + spacing.i(), i = 0;
+        for (Piece piece : items) {
+            int x = 1 + (horizontal() ? i * step : 0), y = 1 + (horizontal() ? 0 : i * step);
+            i++;
+            boolean wears = piece.wears(), low = wears && piece.left() * 100 < warn.i();
+            Theme.frame(g, x - 1, y - 1, 22, 22, Theme.alpha(bgColor.get(), Math.round(opacity.i() * 2.55f)), low ? lowText : border.on() ? borderColor.argb() : Theme.BORDER_HOT);
+            g.item(piece.stack, x + 2, y + (wears && numbers.on() ? 0 : 2));
+            if (!wears) {
+                int n = piece.count >= 0 ? piece.count : piece.stack.getCount();
+                if (n != 1 || piece.count >= 0) small(g, f, String.valueOf(n), x + 14, y + 13, 0.75f, piece.count == 0 ? lowText : Theme.TEXT);
+                continue;
+            }
+            int col = low ? lowColor.argb() : piece.left() < 0.5f ? midColor.argb() : highlight();
+            if (bars.on()) {
+                Theme.pill(g, x + 2, y + 17, 16, 2, 0x60000000);
+                Theme.pill(g, x + 2, y + 17, Math.max(2, Math.round(16 * piece.left())), 2, col);
+            }
+            if (numbers.on()) small(g, f, durability(piece.stack, piece.left()), x + 10, y + (bars.on() ? 11 : 14), 0.6f, low ? lowText : textByWear.on() ? col : Theme.TEXT);
+        }
+    }
+
+    /** Centred text at part of its size. */
+    private void small(Gfx g, Font f, String t, float cx, int y, float scale, int color) {
+        g.push();
+        g.translate(cx, y);
+        g.scale(scale, scale);
+        g.text(f, t, -Theme.width(f, t) / 2, 0, color, shadow.on());
+        g.pop();
+    }
+
     private String durability(ItemStack s, float frac) {
-        return percent.on() ? Math.round(frac * 100) + "%" : String.valueOf(s.getMaxDamage() - s.getDamageValue());
+        return percent.on() ? Math.round(frac * 100) + "%" : (s.getMaxDamage() - s.getDamageValue()) + (outOf.on() ? "/" + s.getMaxDamage() : "");
     }
 }

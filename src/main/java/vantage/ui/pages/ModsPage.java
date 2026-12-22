@@ -2,6 +2,7 @@ package vantage.ui.pages;
 
 import net.minecraft.client.gui.Font;
 import vantage.config.BoolOption;
+import vantage.config.Extras;
 import vantage.config.Option;
 import vantage.config.Prefs;
 import vantage.hud.Hud;
@@ -68,7 +69,7 @@ public final class ModsPage extends Page {
         m.add(game("Crosshair", "Your own crosshair, coloured by what you aim at", Theme.Icon.CROSSHAIR, Prefs.Crosshair.ENABLED, () -> Pages.CROSSHAIR));
         m.add(game("Nametags", "Size, background, health and ping, badges, tiers, nick hider", Theme.Icon.PEOPLE, null,
                 NametagsPage::new));
-        m.add(game("Performance", "FPS boost and the Optimizer, in Settings", Theme.Icon.BOLT, null,
+        m.add(game("Vantix", "The FPS engine and every FPS setting, in Settings", Theme.Icon.BOLT, null,
                 () -> Pages.SETTINGS.at(SettingsPage.PERFORMANCE)));
         m.add(game("Old Animations", "1.7 and 1.8 animations", Theme.Icon.RESET, null, OldAnimationsPage::new));
         m.add(game("Time & Weather", "The time and weather only you see", Theme.Icon.SUN, Prefs.Tweaks.TIME,
@@ -77,9 +78,17 @@ public final class ModsPage extends Page {
         m.add(game("Hitboxes", "Colours for F3 + B hitboxes", Theme.Icon.HUD, Prefs.Tweaks.HITBOX,
                 () -> new OptionsPage("Hitboxes", Theme.Icon.HUD, null, Prefs.Tweaks.HITBOX, Prefs.Tweaks.HITBOX_COLOR,
                         Prefs.Tweaks.HITBOX_TARGET, Prefs.Tweaks.HITBOX_HURT_ON, Prefs.Tweaks.HITBOX_HURT, Prefs.Tweaks.HITBOX_EYES, Prefs.Tweaks.HITBOX_PLAYERS_ONLY)));
-        m.add(game("Chat", "Stack repeated messages, timestamps", Theme.Icon.LIST, Prefs.Tweaks.STACK_CHAT,
-                () -> new OptionsPage("Chat", Theme.Icon.LIST, null, Prefs.Tweaks.STACK_CHAT, Prefs.Tweaks.STACK_STYLE, Prefs.Tweaks.STACK_COLOR,
-                        Prefs.Tweaks.CHAT_TIMESTAMPS, Prefs.Tweaks.CHAT_TIME_FORMAT, Prefs.Tweaks.CHAT_TIME_COLOR)));
+        m.add(game("Chat", "Stack repeats, timestamps, hide words", Theme.Icon.CHAT, null, ExtrasPage::chat));
+        // 1.3.14-beta.7: the small mods Vantage has its own version of
+        m.add(game("Light", "Fullbright and steady night vision", Theme.Icon.BULB, Extras.Light.FULLBRIGHT, ExtrasPage::light));
+        m.add(game("Held items", "Move, turn and resize what you hold, swing time", Theme.Icon.SWORD, Extras.Hand.ENABLED, ExtrasPage::hand));
+        m.add(game("Screen overlays", "Fire, pumpkin, frost, portal, totem and vignette", Theme.Icon.EYE, null, ExtrasPage::overlays));
+        m.add(game("View shake", "Walking and damage shake for your view and hand", Theme.Icon.MOVE, null, ExtrasPage::shake));
+        m.add(game("World", "Grass, lightning, fishing line and world border", Theme.Icon.GLOBE, null, ExtrasPage::world));
+        m.add(game("Slot locks", "Lock inventory slots so nothing leaves them", Theme.Icon.SHIELD, Extras.Slots.ENABLED, ExtrasPage::slots));
+        m.add(game("Kill sounds", "A sound when you win or lose a fight", Theme.Icon.NOTE, Extras.Cues.ENABLED, ExtrasPage::cues));
+        m.add(game("Stream mode", "Hides names, addresses and coordinates", Theme.Icon.FILM, Extras.Stream.ENABLED, ExtrasPage::stream));
+        m.add(game("Screenshots", "Copy, open or delete them from chat", Theme.Icon.PAGE, Extras.Shots.BUTTONS, ExtrasPage::shots));
         // 1.3.13: Instant sounds left the HUD page; it's still under Settings > Performance
         m.add(game("Damage tint", "The flash when something takes damage", Theme.Icon.POTION, Prefs.Tweaks.TINT,
                 () -> new OptionsPage("Damage tint", Theme.Icon.POTION, null, Prefs.Tweaks.TINT, Prefs.Tweaks.TINT_COLOR, Prefs.Tweaks.TINT_OPACITY,

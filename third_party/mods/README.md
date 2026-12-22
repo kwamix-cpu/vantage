@@ -1,9 +1,10 @@
 # Bundled mods
 
-Every jar in `<Minecraft version>/` goes into Vantage's jar for that version as its own mod, unchanged. To add or remove
-one, add or delete its jar (named after its mod id) and update `NOTICES.md`, which lists who made each one, its licence
-and where its source is. Check the licence first: some don't allow bundling.
+`<Minecraft version>.txt` lists the mods that go into Vantage's jar for that version, each as its own mod, unchanged. The
+build downloads them from Modrinth and stops if a file's SHA-1 isn't the one on the list.
+
+To add or update one, change its line (`project version-id sha1 version`) in every list, so all versions keep the same
+features, and update `NOTICES.md`, which says who made each one, its licence and where its source is. Check the licence
+first: some don't allow bundling.
 
 Fabric loads the newest copy, so a player's own newer one in the mods folder wins.
-
-26.3 carries only the ones that load on it; the rest of the 26.2 ones crash or refuse to start there.

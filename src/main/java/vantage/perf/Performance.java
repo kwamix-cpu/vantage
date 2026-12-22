@@ -44,8 +44,13 @@ public final class Performance {
 
     /** A distance squared: the one you picked, or half of it with Fight boost while you fight. */
     private static double sq(int blocks) {
-        double d = Prefs.Performance.FIGHT_BOOST.on() && vantage.combat.FightTracker.active() ? blocks / 2.0 : blocks;
+        double d = fighting() ? blocks / 2.0 : blocks;
         return d * d;
+    }
+
+    /** Fight boost is on and you're in a fight. */
+    private static boolean fighting() {
+        return Prefs.Performance.FIGHT_BOOST.on() && vantage.combat.FightTracker.active();
     }
 
     // ------------------------------------------------------------------ auto boost (1.3.14)
@@ -79,9 +84,12 @@ public final class Performance {
         }
     }
 
-    /** The distance squared for a kind of thing: yours when its switch is on, auto boost's when that's shorter. */
+    /**
+     * The distance squared for a kind of thing: yours when its switch is on, auto boost's when that's shorter. In a
+     * fight, Fight boost halves the distance whether or not the switch is on, so it works by itself (1.3.14-beta.7).
+     */
     private static double limit(boolean on, int blocks) {
-        double own = on ? sq(blocks) : Double.MAX_VALUE;
+        double own = on || fighting() ? sq(blocks) : Double.MAX_VALUE;
         return autoStep == 0 ? own : Math.min(own, sq(AUTO_BLOCKS[autoStep]));
     }
 
@@ -149,21 +157,44 @@ public final class Performance {
         if (mc != null && !mc.isWindowActive() && Prefs.Performance.BACKGROUND_FPS.on()) return "Background: " + Prefs.Performance.BACKGROUND_LIMIT.i() + " FPS";
         if (mc != null && inMenu(mc)) return "In a menu: " + Prefs.Performance.MENU_LIMIT.i() + " FPS";
         if (autoStep > 0) return "Low FPS: drawing " + AUTO_BLOCKS[autoStep] + " blocks far";
-        if (Prefs.Performance.FIGHT_BOOST.on() && vantage.combat.FightTracker.active()) return "Fighting: shorter distances";
+        if (fighting()) return "Fighting: shorter distances";
         return "Playing: your normal frame rate";
     }
 
     /** False to skip drawing this entity: a mob or object past the distance you picked, or behind a wall. */
     public static boolean shouldRender(Entity e, double camX, double camY, double camZ) {
         if (e == null || e instanceof Player || e instanceof Projectile) return true;
-        return !tooFar(e, camX, camY, camZ) && !Walls.hides(e);
+        return !tooFar(e, camX, camY, camZ) && !farText(e, camX, camY, camZ) && !Walls.hides(e);
+    }
+
+    /** Floating text past the nametag distance: text displays, and the unseen armour stands servers hang names on. */
+    private static boolean farText(Entity e, double camX, double camY, double camZ) {
+        if (!Prefs.Performance.NAMETAG_CULL.on()) return false;
+        boolean text = e instanceof net.minecraft.world.entity.Display.TextDisplay
+                || e instanceof net.minecraft.world.entity.decoration.ArmorStand a && a.isInvisible() && a.hasCustomName() && bare(a);
+        return text && !nametagInRange(e, e.distanceToSqr(camX, camY, camZ));
+    }
+
+    /** Nothing worn or held, so an invisible stand is only its name. */
+    private static boolean bare(net.minecraft.world.entity.decoration.ArmorStand a) {
+        for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) if (!a.getItemBySlot(slot).isEmpty()) return false;
+        return true;
+    }
+
+    /** What you need to see in a fight at any distance: crystals and lit TNT. */
+    private static boolean danger(Entity e) {
+        return e instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal || e instanceof net.minecraft.world.entity.item.PrimedTnt
+                || e instanceof net.minecraft.world.entity.vehicle.minecart.MinecartTNT;
     }
 
     private static boolean tooFar(Entity e, double camX, double camY, double camZ) {
         boolean all = Prefs.Performance.ENTITY_CULL.on(), items = Prefs.Performance.ITEM_CULL.on();
-        if (!all && !items && autoStep == 0) return false;
+        boolean fight = fighting();
+        if (!all && !items && autoStep == 0 && !fight) return false;
+        // the switch being on is a choice to hide crystals too; Fight boost by itself never does that
+        if (fight && !all && autoStep == 0 && danger(e)) return false;
         double limit = limit(all, Prefs.Performance.ENTITY_DISTANCE.i());
-        if (items && (e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb))
+        if ((items || fight) && (e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb))
             limit = Math.min(limit, sq(Prefs.Performance.ITEM_DISTANCE.i()));
         if (e.distanceToSqr(camX, camY, camZ) <= limit) return false;
         // servers use armour stands and text displays for floating text
@@ -181,7 +212,7 @@ public final class Performance {
         Minecraft mc = Minecraft.getInstance();
         int most = Prefs.Performance.PARTICLE_LIMIT.i();
         if (most > 0 && ++madeThisTick > most) return false;
-        if (!Prefs.Performance.PARTICLE_CULL.on() && autoStep == 0) return true;
+        if (!Prefs.Performance.PARTICLE_CULL.on() && autoStep == 0 && !fighting()) return true;
         Entity cam = mc.getCameraEntity();
         if (cam == null) return true;
         double dx = x - cam.getX(), dy = y - cam.getEyeY(), dz = z - cam.getZ();
@@ -191,8 +222,9 @@ public final class Performance {
     /** False to hide a nametag past the distance you picked; distanceSq is what the game passes. */
     public static boolean nametagInRange(Entity e, double distanceSq) {
         if (!Prefs.Performance.NAMETAG_CULL.on()) return true;
-        int d = Prefs.Performance.NAMETAG_DISTANCE.i();
-        return distanceSq <= (double) d * d;
+        double d = Prefs.Performance.NAMETAG_DISTANCE.i();
+        if (!(e instanceof Player)) return distanceSq <= sq((int) d);
+        return distanceSq <= d * d;
     }
 
     /**
@@ -203,7 +235,7 @@ public final class Performance {
     public static boolean blockEntityInRange(net.minecraft.world.level.block.entity.BlockEntity be) {
         if (be == null) return true;
         if (Walls.hides(be)) return false;
-        if (!Prefs.Performance.BLOCK_ENTITY_CULL.on() && autoStep == 0) return true;
+        if (!Prefs.Performance.BLOCK_ENTITY_CULL.on() && autoStep == 0 && !fighting()) return true;
         if (be instanceof net.minecraft.world.level.block.entity.BeaconBlockEntity) return true;
         Minecraft mc = Minecraft.getInstance();
         Entity cam = mc.getCameraEntity();
@@ -256,8 +288,7 @@ public final class Performance {
             cz = pos.getZ() + c.z;
         }
         double dx = cx - cam.x, dy = pos.getY() + 0.5 - cam.y, dz = cz - cam.z;
-        int d = Prefs.Performance.SIGN_TEXT_DISTANCE.i();
-        if (dx * dx + dy * dy + dz * dz > (double) d * d) { s.frontText = null; s.backText = null; return; }
+        if (dx * dx + dy * dy + dz * dz > sq(Prefs.Performance.SIGN_TEXT_DISTANCE.i())) { s.frontText = null; s.backText = null; return; }
         if (!(state.getBlock() instanceof net.minecraft.world.level.block.SignBlock sign)) return;
         // the same test the game uses to pick the side you edit, with a margin so text never pops when seen edge-on
         float facing = sign.getYRotationDegrees(state);
@@ -276,9 +307,8 @@ public final class Performance {
         try { cam = vantage.compat.Mc.cameraPos(); } catch (Throwable t) { return; }
         if (cam == null) return;
         double dx = cam.x - frame.getX(), dy = cam.y - frame.getY(), dz = cam.z - frame.getZ();
-        int d = Prefs.Performance.FRAME_DISTANCE.i();
         var dir = s.direction;
-        boolean far = dx * dx + dy * dy + dz * dz > (double) d * d;
+        boolean far = dx * dx + dy * dy + dz * dz > sq(Prefs.Performance.FRAME_DISTANCE.i());
         // behind: the camera is on the wall side of the frame's face
         boolean behind = dir != null && dx * dir.getStepX() + dy * dir.getStepY() + dz * dir.getStepZ() < -0.1;
         if (far || behind) {
@@ -291,22 +321,26 @@ public final class Performance {
 
     public static final String[] PRESETS = {"Quality", "Balanced", "Most FPS"};
 
-    /** What each preset sets: the option, then its value in Quality, Balanced and Most FPS. */
+    /**
+     * What each preset sets: the option, then its value in Quality, Balanced and Most FPS. Quality keeps every default
+     * that saves work you can't see (hidden leaf faces, unreadable signs, boost when FPS drops), so it's never slower
+     * than an untouched Vantage (1.3.14-beta.7).
+     */
     private static final Object[][] PRESET = {
-            {Prefs.Performance.WALL_CULL, true, true, true}, {Prefs.Performance.AUTO_BOOST, false, true, true},
+            {Prefs.Performance.WALL_CULL, true, true, true}, {Prefs.Performance.AUTO_BOOST, true, true, true},
             {Prefs.Performance.ENTITY_CULL, false, true, true}, {Prefs.Performance.ENTITY_DISTANCE, 128, 64, 32},
             {Prefs.Performance.ITEM_CULL, false, true, true}, {Prefs.Performance.ITEM_DISTANCE, 64, 32, 16},
             {Prefs.Performance.PARTICLE_CULL, false, true, true}, {Prefs.Performance.PARTICLE_DISTANCE, 64, 32, 16},
             {Prefs.Performance.PARTICLE_LIMIT, 0, 0, 100},
             {Prefs.Performance.BLOCK_ENTITY_CULL, false, true, true}, {Prefs.Performance.BLOCK_ENTITY_DISTANCE, 96, 48, 24},
             {Prefs.Performance.NAMETAG_CULL, false, false, true}, {Prefs.Performance.NAMETAG_DISTANCE, 64, 48, 32},
-            {Prefs.Performance.LEAF_CULL, 0, 1, 2}, {Prefs.Performance.SIGN_TEXT_CULL, true, true, true},
-            {Prefs.Performance.SIGN_TEXT_DISTANCE, 64, 24, 12}, {Prefs.Performance.FRAME_CULL, true, true, true},
-            {Prefs.Performance.FRAME_DISTANCE, 96, 32, 16}, {Prefs.Performance.HUD_REFRESH, 1, 2, 3},
+            {Prefs.Performance.LEAF_CULL, 1, 1, 2}, {Prefs.Performance.SIGN_TEXT_CULL, true, true, true},
+            {Prefs.Performance.SIGN_TEXT_DISTANCE, 24, 24, 12}, {Prefs.Performance.FRAME_CULL, true, true, true},
+            {Prefs.Performance.FRAME_DISTANCE, 32, 32, 16}, {Prefs.Performance.HUD_REFRESH, 2, 2, 3},
             {Prefs.Performance.HUD_PICTURE, true, true, true}, {Prefs.Performance.HUD_BATCH, true, true, true},
             {Prefs.Performance.TEXT_CACHE, true, true, true}, {Prefs.Performance.NAMETAG_REUSE, true, true, true},
             {Prefs.Performance.BACKGROUND_FPS, true, true, true}, {Prefs.Performance.MENU_FPS, false, false, true},
-            {Prefs.Performance.FIGHT_BOOST, false, false, true}};
+            {Prefs.Performance.FIGHT_BOOST, true, true, true}};
 
     @SuppressWarnings("unchecked")
     public static void preset(int i) {

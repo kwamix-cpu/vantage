@@ -186,6 +186,7 @@ public class Vantage implements ModInitializer {
                     toggleRecording();
                     b.setMessage(recordLabel());
                 }).bounds(4, 4, 110, 20).build();
+                vantage.ui.GameScreens.record(button);
                 Hooks.addButton(screen, button);
             }
         });

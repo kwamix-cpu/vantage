@@ -22,7 +22,7 @@
     "fabricloader": ">=${loader_min}",
     "minecraft": "~${minecraft_version}",
     "java": ">=${java_version}",
-    "fabric-api": "*"
+    "fabric-api": ">=${fabric_min}"
   },
   "suggests": {
     "modmenu": "*"
