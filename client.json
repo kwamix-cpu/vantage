@@ -1,9 +1,5 @@
 {
   "locks": {
-    "hud.watermark.enabled": {
-      "value": false,
-      "who": "players"
-    },
     "hud.hitreg.enabled": {
       "value": false,
       "who": "players"
@@ -17,6 +13,10 @@
       "who": "players"
     },
     "tweaks.instantAnchor": {
+      "value": false,
+      "who": "players"
+    },
+    "hud.watermark.enabled": {
       "value": false,
       "who": "players"
     }
