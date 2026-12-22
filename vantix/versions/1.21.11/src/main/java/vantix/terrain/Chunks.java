@@ -6,6 +6,8 @@ import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DynamicUniforms;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
@@ -13,8 +15,10 @@ import net.minecraft.client.renderer.chunk.SectionBuffers;
 import net.minecraft.client.renderer.chunk.SectionMesh;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Util;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.phys.AABB;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -38,6 +42,7 @@ public final class Chunks {
     private static final ChunkSectionLayer[] LAYERS = Side.LAYERS;
 
     public static ChunkSectionsToRender prepare(List<SectionRenderDispatcher.RenderSection> sections, GpuTextureView atlas, Matrix4fc turn, double cx, double cy, double cz) {
+        hollow = hollow(cy);
         var draws = new EnumMap<ChunkSectionLayer, List<RenderPass.Draw<GpuBufferSlice[]>>>(ChunkSectionLayer.class);
         for (ChunkSectionLayer layer : LAYERS) draws.put(layer, new ArrayList<>());
         List<DynamicUniforms.ChunkSectionInfo> places = new ArrayList<>();
@@ -88,6 +93,14 @@ public final class Chunks {
         return new RenderPass.Draw<>(0, corners, order, kind, first, count, (all, to) -> to.upload("ChunkSection", all[place]));
     }
 
+    /** Whether the sky has its dark lower half, which would show where something that's all fog is left out. */
+    private static boolean hollow;
+
+    private static boolean hollow(double eye) {
+        ClientLevel level = Minecraft.getInstance().level;
+        return level != null && level.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD && eye < level.getLevelData().getHorizonHeight(level) + 2;
+    }
+
     /**
      * The game keeps a list of sections that's a bit wider than the view, so it doesn't have to be made again with each
      * step. The ones off the screen and behind the fog are left out here. Models may stick out of theirs by a block.
@@ -95,7 +108,7 @@ public final class Chunks {
     private static boolean inSight(BlockPos at, double x, double y, double z) {
         double dx = Math.max(0, Math.max(-1 - x, x - 17)), dy = Math.max(0, Math.max(-1 - y, y - 17)), dz = Math.max(0, Math.max(-1 - z, z - 17));
         double flat = dx * dx + dz * dz;
-        if (flat + dy * dy > (double) fogEnd * fogEnd || Math.max(flat, dy * dy) > (double) farEnd * farEnd) return false;
+        if (FogRenderer.fogEnabled && (flat + dy * dy > (double) fogEnd * fogEnd || !hollow && Math.max(flat, dy * dy) > (double) farEnd * farEnd)) return false;
         return view == null || view.isVisible(new AABB(at.getX() - 1, at.getY() - 1, at.getZ() - 1, at.getX() + 17, at.getY() + 17, at.getZ() + 17));
     }
 }

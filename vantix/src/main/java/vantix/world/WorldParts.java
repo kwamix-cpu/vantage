@@ -40,7 +40,9 @@ public final class WorldParts implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String target, String mixin) {
-        Part p = PARTS.get(mixin.substring(mixin.lastIndexOf('.') + 1));
+        String name = mixin.substring(mixin.lastIndexOf('.') + 1);
+        if (name.equals("ViewSodiumMixin") && !FabricLoader.getInstance().isModLoaded("sodium")) return false;
+        Part p = PARTS.get(name);
         return p == null || p.on;
     }
 

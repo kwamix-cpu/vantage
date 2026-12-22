@@ -1,12 +1,16 @@
 package vantix.terrain;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DynamicGpuData.IndexedDraw;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.SectionMesh;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
+import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.phys.AABB;
 import vantix.draw.Moving;
 
@@ -23,6 +27,7 @@ public final class Chunks {
     /** Those with something in them that are on the screen. */
     public static ObjectArrayList<SectionRenderDispatcher.RenderSection> inSight(ObjectArrayList<SectionRenderDispatcher.RenderSection> all, CameraRenderState seen) {
         SEEN.clear();
+        hollow = hollow(seen.pos.y);
         for (int i = 0, n = all.size(); i < n; i++) {
             var section = all.get(i);
             SectionMesh mesh = section.getSectionMesh();
@@ -34,6 +39,14 @@ public final class Chunks {
         return SEEN;
     }
 
+    /** Whether the sky has its dark lower half, which would show where something that's all fog is left out. */
+    private static boolean hollow;
+
+    private static boolean hollow(double eye) {
+        ClientLevel level = Minecraft.getInstance().level;
+        return level != null && level.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD && eye < level.getLevelData().getHorizonHeight(level) + 2;
+    }
+
     /**
      * The game keeps a list of sections that's a bit wider than the view, so it doesn't have to be made again with each
      * step. The ones off the screen and behind the fog are left out here. Models may stick out of theirs by a block.
@@ -42,7 +55,7 @@ public final class Chunks {
         double x = at.getX() - seen.pos.x, y = at.getY() - seen.pos.y, z = at.getZ() - seen.pos.z;
         double dx = Math.max(0, Math.max(x - 1, -x - 17)), dy = Math.max(0, Math.max(y - 1, -y - 17)), dz = Math.max(0, Math.max(z - 1, -z - 17));
         double flat = dx * dx + dz * dz, end = seen.fogData.environmentalEnd, far = seen.fogData.renderDistanceEnd;
-        if (flat + dy * dy > end * end || Math.max(flat, dy * dy) > far * far) return false;
+        if (FogRenderer.fogEnabled && (flat + dy * dy > end * end || !hollow && Math.max(flat, dy * dy) > far * far)) return false;
         return seen.isFrustumCaptured || seen.cullFrustum.isVisible(new AABB(at.getX() - 1, at.getY() - 1, at.getZ() - 1, at.getX() + 17, at.getY() + 17, at.getZ() + 17));
     }
 

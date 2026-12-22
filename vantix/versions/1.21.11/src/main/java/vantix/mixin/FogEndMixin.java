@@ -13,7 +13,7 @@ import vantix.terrain.Chunks;
 /** Remembers where the fog ends, as nothing behind it has to be drawn. */
 @Mixin(FogRenderer.class)
 public abstract class FogEndMixin {
-    @Inject(method = "setupFog", at = @At("RETURN"))
+    @Inject(method = "setupFog", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/fog/FogRenderer;updateBuffer(Ljava/nio/ByteBuffer;ILorg/joml/Vector4f;FFFFFF)V"))
     private void vantix$end(CallbackInfoReturnable<Vector4f> cir, @Local FogData fog) {
         Chunks.fogEnd = fog.environmentalEnd;
         Chunks.farEnd = fog.renderDistanceEnd;
