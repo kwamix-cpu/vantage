@@ -18,7 +18,8 @@ public final class WorldParts implements IMixinConfigPlugin {
     private enum Part {
         WORKERS(Set.of("DispatcherMixin", "OnePlacerMixin", "PaletteMixin", "StateProviderMixin", "StepMixin", "StructureMixin", "TurnsMixin", "WorkersMixin"), "c2me", "moonrise"),
         TERRAIN(Set.of("BlendMixin", "FillMixin", "ImprovedNoiseMixin", "PerlinNoiseMixin", "PlaceMixin", "SmearedNoiseMixin"), "c2me", "zfastnoise", "noisium"),
-        SURFACE(Set.of("SurfaceMixin"), "c2me", "zfastsurface", "zmatcomp");
+        SURFACE(Set.of("SurfaceMixin"), "c2me", "zfastsurface", "zmatcomp"),
+        LIGHT(Set.of("BothLightsMixin", "LightEngineMixin", "LightTasksMixin"), "scalablelux", "starlight", "moonrise");
 
         final Set<String> mixins;
         final boolean on;

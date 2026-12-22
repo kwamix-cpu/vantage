@@ -21,3 +21,16 @@ accessible field net/minecraft/world/level/levelgen/SurfaceRules$Context surface
 accessible field net/minecraft/world/level/levelgen/SurfaceSystem defaultBlock Lnet/minecraft/world/level/block/state/BlockState;
 accessible method net/minecraft/world/level/levelgen/SurfaceSystem erodedBadlandsExtension (Lnet/minecraft/world/level/chunk/BlockColumn;IIILnet/minecraft/world/level/LevelHeightAccessor;)V
 accessible method net/minecraft/world/level/levelgen/SurfaceSystem frozenOceanExtension (ILnet/minecraft/world/level/biome/Biome;Lnet/minecraft/world/level/chunk/BlockColumn;Lnet/minecraft/core/BlockPos$MutableBlockPos;III)V
+accessible field net/minecraft/world/level/lighting/LightEngine storage Lnet/minecraft/world/level/lighting/LayerLightSectionStorage;
+accessible field net/minecraft/world/level/lighting/LightEngine chunkSource Lnet/minecraft/world/level/chunk/LightChunkGetter;
+accessible method net/minecraft/world/level/lighting/LightEngine getChunk (II)Lnet/minecraft/world/level/chunk/LightChunk;
+accessible method net/minecraft/world/level/lighting/LightEngine getOpacity (Lnet/minecraft/world/level/block/state/BlockState;)I
+accessible method net/minecraft/world/level/lighting/LightEngine shapeOccludes (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;)Z
+accessible field net/minecraft/world/level/lighting/LayerLightSectionStorage updatingSectionData Lnet/minecraft/world/level/lighting/DataLayerStorageMap;
+accessible field net/minecraft/world/level/lighting/LayerLightSectionStorage changedSections Lit/unimi/dsi/fastutil/longs/LongSet;
+accessible field net/minecraft/world/level/lighting/LayerLightSectionStorage sectionsAffectedByLightUpdates Lit/unimi/dsi/fastutil/longs/LongSet;
+accessible method net/minecraft/world/level/lighting/LayerLightSectionStorage lightOnInSection (J)Z
+accessible method net/minecraft/world/level/lighting/SkyLightEngine countEmptySectionsBelowIfAtBorder (J)I
+accessible method net/minecraft/world/level/lighting/SkyLightEngine propagateFromEmptySections (JLnet/minecraft/core/Direction;IZI)V
+accessible field net/minecraft/world/level/chunk/DataLayer data [B
+accessible field net/minecraft/world/level/chunk/DataLayer defaultValue I

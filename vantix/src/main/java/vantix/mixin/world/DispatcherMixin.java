@@ -22,6 +22,7 @@ public abstract class DispatcherMixin implements Workers {
     @Shadow protected boolean sleeping;
     @Unique private Executor vantix$pool;
     @Unique private int vantix$most;
+    @Unique private Runnable vantix$idle;
     /** Changed only by the dispatcher itself. */
     @Unique private volatile int vantix$running;
 
@@ -31,6 +32,13 @@ public abstract class DispatcherMixin implements Workers {
     private void vantix$pool(net.minecraft.util.thread.TaskScheduler<Runnable> one, Executor pool, CallbackInfo ci) { vantix$pool = pool; }
 
     @Override public void vantix$workers(int most) { vantix$most = most; }
+
+    @Override public void vantix$whenIdle(Runnable run) { vantix$idle = run; }
+
+    @Inject(method = "popTasks", at = @At("RETURN"))
+    private void vantix$idle(CallbackInfoReturnable<ChunkTaskPriorityQueue.TasksForChunk> cir) {
+        if (vantix$idle != null && cir.getReturnValue() == null) vantix$idle.run();
+    }
 
     @Inject(method = "hasWork", at = @At("HEAD"), cancellable = true)
     private void vantix$hasWork(CallbackInfoReturnable<Boolean> cir) { if (vantix$running > 0) cir.setReturnValue(true); }

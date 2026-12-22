@@ -6,9 +6,12 @@
   "compatibilityLevel": "JAVA_${java_version}",
   "mixins": [
     "BlendMixin",
+    "BothLightsMixin",
     "DispatcherMixin",
     "FillMixin",
     "ImprovedNoiseMixin",
+    "LightEngineMixin",
+    "LightTasksMixin",
     "OnePlacerMixin",
     "PaletteMixin",
     "PerlinNoiseMixin",
