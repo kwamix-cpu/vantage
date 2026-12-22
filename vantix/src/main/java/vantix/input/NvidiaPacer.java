@@ -50,10 +50,15 @@ final class NvidiaPacer extends Latency.Pacer {
                 long s = Vk.struct(stack, SLEEP_MODE, 32);
                 MemoryUtil.memPutInt(s + 16, wanted ? 1 : 0);
                 MemoryUtil.memPutInt(s + 24, wanted ? micros : 0);
-                on = wanted && Vk.call(device, chain, s, setMode) == 0 || !wanted && Vk.call(device, chain, s, setMode) != 0 && on;
+                boolean set = Vk.call(device, chain, s, setMode) == 0;
                 modeFor = chain;
                 interval = micros;
-                if (wanted && !on) { swapchain = 0; return; }
+                on = wanted && set;
+                if (wanted && !set) {
+                    // nothing more until there's a new swapchain
+                    swapchain = 0;
+                    return;
+                }
             }
             if (on && presented) {
                 long s = Vk.struct(stack, SLEEP, 32);

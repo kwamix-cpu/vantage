@@ -23,6 +23,10 @@ public final class Latency {
     private static long handedOver, onThread;
     private static volatile Thread presenter;
     private static volatile boolean presented;
+    /** The last frame that went to the screen, or to that thread. */
+    private static long sent;
+    /** The engine got a frame, but may still give it back to the game's thread. */
+    private static boolean numbered;
 
     static void start(Pacer p) { pacer = p; }
 
@@ -31,6 +35,7 @@ public final class Latency {
         Pacer p = pacer;
         if (p == null) return;
         frame++;
+        numbered = false;
         boolean last = presented;
         presented = false;
         p.frame(frame, fpsLimit, last, Prefs.Performance.LOW_DELAY.get());
@@ -67,6 +72,10 @@ public final class Latency {
     public static void presenting(VkQueue queue, VkPresentInfoKHR info, MemoryStack stack) {
         Pacer p = pacer;
         if (p == null || p.swapchain == 0) return;
+        if (Thread.currentThread() != presenter) {
+            if (!numbered) number();
+            numbered = false;
+        }
         p.presenting(current(), queue, info, stack);
         presented = true;
     }
@@ -78,6 +87,8 @@ public final class Latency {
 
     /** The frame goes to the engine's own thread, while the game starts on the next one. */
     public static void handOver() {
+        number();
+        numbered = true;
         handedOver = frame;
         presented = true;
     }
@@ -86,6 +97,12 @@ public final class Latency {
     public static void takeOver() {
         onThread = handedOver;
         presenter = Thread.currentThread();
+    }
+
+    /** The loading screen draws many frames without a look at the mouse, and each needs its own number. */
+    private static void number() {
+        if (frame <= sent) frame = sent + 1;
+        sent = frame;
     }
 
     private static long current() { return Thread.currentThread() == presenter ? onThread : frame; }

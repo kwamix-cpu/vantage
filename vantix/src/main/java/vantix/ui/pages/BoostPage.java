@@ -47,6 +47,7 @@ final class BoostPage extends Page {
         a.add(Widgets.option(Prefs.Performance.MAP_SHEET));
         a.add(Widgets.option(Prefs.Performance.KEEP_HUD));
         a.add(Widgets.option(Prefs.Performance.HUD_RATE));
+        a.add(Widgets.option(Prefs.Performance.LOW_DELAY));
         Rows.with(s, a, searching, Prefs.Performance.AUTO_BOOST, Prefs.Performance.AUTO_TARGET);
         a.add(Widgets.option(Prefs.Performance.FIGHT_BOOST));
         a.end();

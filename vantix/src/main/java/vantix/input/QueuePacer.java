@@ -13,20 +13,23 @@ import org.lwjgl.vulkan.VkTimelineSemaphoreSubmitInfo;
 
 /**
  * For cards without a driver that helps. At most one frame waits for the graphics card, and the game pauses before it
- * looks at the mouse so that even that one has almost no wait. The pause is found by trying: if the card was still
- * busy when a frame reached it, the next pause is a bit longer; if the card had run out of work, a lot shorter. So the
+ * looks at the mouse so that even that one has almost no wait. The pause is found by trying: while the card is still
+ * busy when frames reach it, the next pause is a bit longer; once it ran out of work, a lot shorter. So the
  * FPS stay what they were, and a card that is never busy gets no pause at all.
  *
  * <p>With VSync, frames wait for the screen and not for the card, so there the game waits until the last one shows.
  */
 final class QueuePacer extends Latency.Pacer {
     private static final long MOST = 50_000_000L, GIVE_UP = 100_000_000L;
+    private static final int SURE = 4;
 
     private final long counter;
     private final Shown shown;
     /** The last two frames that went to the screen. */
     private volatile long last, before;
     private volatile long pause;
+    /** How many frames in a row found the card still busy. */
+    private volatile int busy;
     private volatile boolean on;
     private boolean vsync;
 
@@ -61,7 +64,7 @@ final class QueuePacer extends Latency.Pacer {
         on = wanted;
         if (!wanted || swapchain == 0 || !presented) return;
         long l = last, b = before;
-        if (b != 0) Vk.await(device, counter, b, GIVE_UP);
+        if (b != 0 && busy > SURE) Vk.await(device, counter, b, GIVE_UP);
         long nanos = pause;
         if (l != 0 && nanos > 0) Vk.await(device, counter, l, nanos);
         if (vsync && shown != null) waitForScreen(queued == 0 ? l : b);
@@ -93,7 +96,12 @@ final class QueuePacer extends Latency.Pacer {
         if (began != 0) worked += System.nanoTime() - began;
         if (on && l != 0) {
             long p = pause;
-            pause = Vk.value(device, counter) >= l ? Math.max(0, p - p / 4 - 100_000) : Math.min(MOST, p + p / 16 + 50_000);
+            if (Vk.value(device, counter) >= l) {
+                busy = 0;
+                pause = Math.max(0, p - p / 3 - 200_000);
+            } else if (++busy > SURE) {
+                pause = Math.min(MOST, p + p / 24 + 30_000);
+            }
         }
         VkTimelineSemaphoreSubmitInfo value = VkTimelineSemaphoreSubmitInfo.calloc(stack).sType$Default().signalSemaphoreValueCount(1).pSignalSemaphoreValues(stack.longs(id));
         VkSubmitInfo done = VkSubmitInfo.calloc(stack).sType$Default().pNext(value.address()).pSignalSemaphores(stack.longs(counter));

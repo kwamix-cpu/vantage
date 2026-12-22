@@ -15,6 +15,7 @@
   "environment": "client",
   "entrypoints": {
     "client": ["vantix.Vantix"],
+    "polydium-vulkan": ["vantix.input.EngineLatency"],
     "modmenu": ["vantix.compat.modmenu.ModMenuIntegration"]
   },
   "mixins": ["vantix.mixins.json"],

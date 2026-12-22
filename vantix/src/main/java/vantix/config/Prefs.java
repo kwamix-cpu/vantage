@@ -51,6 +51,9 @@ public final class Prefs {
                 "Name tags, signs and other text are laid out once and reused while they stay the same", true);
         public static final BoolOption MAP_SHEET = new BoolOption("perf.mapSheet", "Faster maps",
                 "All maps share one texture, so a wall of them is drawn in one go", true);
+        // Vantix 2.0.0-beta.6
+        public static final BoolOption LOW_DELAY = new BoolOption("perf.lowDelay", "Less input delay",
+                "Stops finished frames from waiting in line, so clicks and mouse moves show sooner. For Vulkan", true);
         public static final BoolOption AUTO_BOOST = new BoolOption("perf.autoBoost", "Boost when FPS drops",
                 "While your FPS is under the target, stop drawing far mobs, objects and particles a step at a time. Players always show", true);
         public static final IntOption AUTO_TARGET = new IntOption("perf.autoTarget", "Keep me above",
