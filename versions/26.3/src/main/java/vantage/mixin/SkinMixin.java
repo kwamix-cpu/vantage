@@ -43,11 +43,16 @@ public abstract class SkinMixin {
     @ModifyVariable(method = "fill(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;IIIII)V", at = @At("HEAD"), argsOnly = true, ordinal = 4, require = 0)
     private int vantage$fill(int color) { return Skin.tint ? Skin.fill(color) : color; }
 
+    @Inject(method = "fill(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;IIIII)V", at = @At("HEAD"), cancellable = true, require = 0)
+    private void vantage$popup(RenderPipeline p, int x1, int y1, int x2, int y2, int color, CallbackInfo ci) {
+        if (Skin.popup(new Gfx((GuiGraphicsExtractor) (Object) this), x1, y1, x2, y2, color)) ci.cancel();
+    }
+
     @ModifyVariable(method = "text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V", at = @At("HEAD"), argsOnly = true, ordinal = 2, require = 0)
     private int vantage$text(int color) { return Skin.text(color); }
 
     @Inject(method = "centeredText(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V", at = @At("HEAD"), cancellable = true, require = 0)
     private void vantage$title(Font f, Component text, int x, int y, int color, CallbackInfo ci) {
-        if (GameScreens.titleShown(text)) ci.cancel();
+        if (GameScreens.titleShown(text, y)) ci.cancel();
     }
 }

@@ -3,6 +3,7 @@ package vantage.ui;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.Identifier;
 import vantage.compat.Gfx;
 import vantage.compat.Mc;
@@ -25,6 +26,7 @@ public final class Skin {
 
     /** A picture by name at (x, y), w x h. True when Vantage drew it. */
     public static boolean sprite(Gfx g, Identifier id, int x, int y, int w, int h, int color) {
+        if (id.getNamespace().equals("ias")) return GameScreens.styledNow() && accounts(g, id.getPath(), x, y, w, h);
         if (!id.getNamespace().equals("minecraft") || w <= 0 || h <= 0) return false;
         String p = id.getPath();
         float a = (color >>> 24) / 255f;
@@ -44,6 +46,21 @@ public final class Skin {
         }
         if ((p.startsWith("container/") || p.startsWith("recipe_book/")) && inventory()) return inventorySprite(g, p, x, y, w, h, color);
         return false;
+    }
+
+    /** In-Game Account Switcher's own button on the server list, and the arrows that sort its accounts. */
+    private static boolean accounts(Gfx g, String p, int x, int y, int w, int h) {
+        boolean hot = p.endsWith("_focus"), off = p.endsWith("_disabled");
+        if (p.startsWith("button_")) {
+            Theme.frame(g, x, y, w, h, off ? 0x5A10161F : hot ? 0xF0243145 : 0xE0161E2A, hot ? Theme.accent() : Theme.BORDER);
+            Theme.icon(g, Theme.Icon.SWAP, x + w / 2 - 4, y + h / 2 - 4, off ? Theme.DIM : hot ? Theme.TEXT : Theme.accent());
+            return true;
+        }
+        if (!p.startsWith("up_") && !p.startsWith("down_")) return false;
+        boolean up = p.startsWith("up_");
+        int color = off ? 0x40FFFFFF : hot ? Theme.TEXT : Theme.accent();
+        for (int i = 0; i < 5; i++) g.fill(x + 5 - i, y + (up ? 1 + i : 5 - i), x + 6 + i, y + (up ? 2 + i : 6 - i), color);
+        return true;
     }
 
     // ------------------------------------------------------------------ menu widgets
@@ -200,6 +217,23 @@ public final class Skin {
         if (rgb == 0) return Theme.alpha(Prefs.Appearance.GLASS.get(), Math.min(255, a * 5 / 4));
         // the player list's rows: a faint white
         return rgb == 0xFFFFFF && a <= 0x40 ? Theme.alpha(0xBFD6F5, a / 2 + 6) : color;
+    }
+
+    /** In-Game Account Switcher draws its pop-ups and their text boxes from plain colours, with a line on each side. */
+    public static boolean popup(Gfx g, int x1, int y1, int x2, int y2, int color) {
+        if (color != 0xF8202030 && color != 0xFF000000 && color != 0xFFFFFFFF) return false;
+        Screen s = Mc.screen();
+        if (s == null || !s.getClass().getName().endsWith("PopupScreen") || !GameScreens.styledNow()) return false;
+        int w = x2 - x1, h = y2 - y1;
+        switch (color) {
+            case 0xF8202030 -> { if (h > 2) Theme.overlay(g, x1 - 6, y1 - 7, w + 12, h + 14); }
+            case 0xFF000000 -> {
+                if (h < 14 || w < 30) return false;
+                Theme.frame(g, x1 - 1, y1 - 1, w + 2, h + 2, 0xFF080D14, Theme.accent());
+            }
+            default -> { return h == 1 && w > 30 || w == 1 && h > 14; }
+        }
+        return true;
     }
 
     // ------------------------------------------------------------------ inventories

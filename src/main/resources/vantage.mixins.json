@@ -55,6 +55,7 @@
     "ScreenLookMixin",
     "ListLookMixin",
     "SliderLookMixin",
+    "AccountButtonMixin",
     "SkinMixin",
     "TintMixin"
   ],

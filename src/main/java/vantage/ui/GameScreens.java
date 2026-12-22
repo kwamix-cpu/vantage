@@ -53,19 +53,22 @@ public final class GameScreens {
     private static boolean panel(Screen s) {
         if (s instanceof AbstractContainerScreen || s instanceof DeathScreen) return false;
         String n = s.getClass().getName();
-        return !n.startsWith("net.minecraft.client.gui.screens.inventory.") && !n.startsWith("net.minecraft.client.gui.screens.advancements.");
+        return !n.endsWith("PopupScreen") && !n.startsWith("net.minecraft.client.gui.screens.inventory.") && !n.startsWith("net.minecraft.client.gui.screens.advancements.");
     }
 
     // ------------------------------------------------------------------ the panel and its header
 
     /** The panel behind the screen being drawn, for lines that should stop at its edges. */
     static int panelLeft, panelRight;
-    /** True once the header has written the screen's title, so the game's own is left out. */
-    private static boolean titleDrawn;
+    /** The title the header has written, so the game's own is left out. */
+    private static Component titleDrawn;
+    /** Where the open screen last wrote its own title, for screens that write above their buttons without widgets. */
+    private static int titleY = -1;
 
     /** The screen just made its widgets: its own title gives way to the header drawn in {@link #background}. */
     public static void opened(Screen screen) {
         Skin.opened();
+        titleY = -1;
         PauseMenu.opened(screen);
         if (styled(screen) || !(screen instanceof JoinMultiplayerScreen)) return;
         StringWidget title = title(screen);
@@ -83,7 +86,7 @@ public final class GameScreens {
 
     /** Drawn over the game's blur and dim, under the screen's widgets. */
     public static void background(Gfx g, Screen screen) {
-        titleDrawn = false;
+        titleDrawn = null;
         panelLeft = 0;
         panelRight = screen.width;
         if (!styled(screen)) return;
@@ -96,7 +99,7 @@ public final class GameScreens {
     private static void menu(Gfx g, Screen screen) {
         StringWidget title = title(screen);
         int middle = screen.width / 2, left = Integer.MAX_VALUE, top = left, right = 0, bottom = 0, listTop = left, listBottom = 0;
-        boolean list = false, tabs = false, scrolls = false;
+        boolean list = false, tabs = false, scrolls = false, typing = false;
         for (var child : screen.children()) {
             if (child instanceof TabNavigationBar) { tabs = true; continue; }
             if (!(child instanceof AbstractWidget w) || !w.visible || w == title) continue;
@@ -107,6 +110,7 @@ public final class GameScreens {
                 list = true;
             } else if (w instanceof AbstractScrollArea) scrolls = true;
             else if (x2 < middle - 60 || x1 > middle + 60) continue; // a button another mod put in a corner
+            if (w instanceof net.minecraft.client.gui.components.EditBox) typing = true;
             if (list || scrolls) {
                 listTop = Math.min(listTop, y1);
                 listBottom = Math.max(listBottom, y2);
@@ -124,20 +128,27 @@ public final class GameScreens {
         half = Math.min(half, middle - 2);
         left = middle - half;
         right = middle + half;
+        // a screen that writes its own title: a form gets the header, a message gets a panel around all its text
+        boolean form = title == null && typing && titleY >= 0, message = title == null && !typing && titleY >= 0 && titleY < top;
+        if (message) {
+            half = Math.max(half, middle - 20);
+            left = middle - half;
+            right = middle + half;
+        }
         boolean full = tabs || (list || scrolls) && listBottom - listTop > screen.height / 3;
         int y, end;
         if (full) {
-            y = tabs ? 24 : 3;
+            y = tabs ? 24 : titleY >= 0 && titleY < 6 ? -2 : 3; // the account list writes its title at the very top
             end = screen.height - 3;
         } else {
-            y = Math.max(2, top - (title == null && !(screen instanceof PauseScreen) ? PAD : HEADER));
+            y = Math.max(2, message ? titleY - PAD : top - (form ? HEADER + 14 : title == null && !(screen instanceof PauseScreen) ? PAD : HEADER));
             end = Math.min(screen.height - 2, bottom + PAD);
         }
         panelLeft = left + 1;
         panelRight = right - 1;
         Theme.glass(g, left, y, right - left, end - y, 0);
         Theme.frame(g, left, y, right - left, end - y, Theme.overlayFill(), Theme.BORDER);
-        if (tabs || name.isBlank() || title == null && !(screen instanceof PauseScreen)) return;
+        if (tabs || name.isBlank() || title == null && !full && !form && !(screen instanceof PauseScreen)) return;
         // room for the logo and two lines beside whatever sits in the header, or the title alone where the game puts it
         int hx = left + PAD, hy = y + (full ? 3 : 7), hw = Logo.widthFor(22) + 8 + Theme.width(font, name);
         boolean room = hx + hw <= right - PAD && hy + 24 <= Math.min(listTop, screen.height);
@@ -147,14 +158,14 @@ public final class GameScreens {
         if (title != null) title.visible = !room;
         if (!room) return;
         header(g, hx, hy, name);
-        titleDrawn = true;
+        titleDrawn = screen.getTitle();
         if (!full) g.fill(left + PAD, y + HEADER - 7, right - PAD, y + HEADER - 6, Theme.LINE);
     }
 
     private static void serverList(Gfx g, Screen screen) {
         StringWidget title = title(screen);
         if (title != null) title.visible = false;
-        titleDrawn = true;
+        titleDrawn = screen.getTitle();
         g.fill(0, 0, screen.width, screen.height, Theme.alpha(Prefs.Appearance.GLASS.get(), 0xC8));
         header(g, 10, 5, screen.getTitle().getString());
         g.fill(0, 32, screen.width, 33, Theme.BORDER);
@@ -170,10 +181,10 @@ public final class GameScreens {
     }
 
     /** Some screens write their title themselves instead of with a widget: true to leave it out, the header has it. */
-    public static boolean titleShown(Component text) {
-        if (!titleDrawn) return false;
+    public static boolean titleShown(Component text, int y) {
         Screen s = Mc.screen();
-        return s != null && text.equals(s.getTitle());
+        if (s != null && text.equals(s.getTitle())) titleY = y;
+        return titleDrawn != null && text.equals(titleDrawn);
     }
 
     // ------------------------------------------------------------------ buttons, switches and sliders
@@ -208,6 +219,21 @@ public final class GameScreens {
             Theme.text(g, f, Theme.fit(f, b.getMessage().getString(), w - 28), x + 21, y + (h - 8) / 2, col);
             labelled = b;
         }
+        return true;
+    }
+
+    /** A button of In-Game Account Switcher's pop-ups: green ones log in or add, red ones remove. */
+    public static boolean popupButton(Gfx g, AbstractButton b, float red, float green) {
+        if (!styledNow()) return false;
+        int x = b.getX(), y = b.getY(), w = b.getWidth(), h = b.getHeight();
+        boolean hot = b.isHoveredOrFocused() && b.active;
+        if (!b.active) Theme.frame(g, x, y, w, h, 0x5A10161F, 0x18FFFFFF);
+        else if (green > red) Theme.gradientBox(g, x, y, w, h, hot ? Theme.lighten(Theme.accent()) : Theme.accent(), Theme.mix(Theme.accent(), Theme.ACCENT2, 0.6f));
+        else if (red > green && !(b.getMessage().equals(Component.translatable("ias.add.offline"))))
+            Theme.frame(g, x, y, w, h, hot ? 0xE05A1F2A : 0xC03A1620, hot ? Theme.BAD : Theme.alpha(Theme.BAD, 0x70));
+        else Theme.frame(g, x, y, w, h, hot ? 0xF0243145 : 0xE0161E2A, hot ? Theme.accent() : Theme.BORDER);
+        Font f = Minecraft.getInstance().font;
+        Theme.centered(g, f, Theme.fit(f, b.getMessage().getString(), w - 8), x + w / 2, y + (h - 8) / 2, b.active ? Theme.TEXT : Theme.DIM);
         return true;
     }
 
