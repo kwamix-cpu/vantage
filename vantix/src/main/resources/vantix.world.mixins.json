@@ -10,6 +10,7 @@
     "DispatcherMixin",
     "FillMixin",
     "ImprovedNoiseMixin",
+    "LateBlocksMixin",
     "LightEngineMixin",
     "LightTasksMixin",
     "LongTickMixin",

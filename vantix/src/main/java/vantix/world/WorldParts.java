@@ -16,7 +16,7 @@ import java.util.Set;
 public final class WorldParts implements IMixinConfigPlugin {
     /** Each part: its mixins, and the mods that do the same. */
     private enum Part {
-        WORKERS(Set.of("DispatcherMixin", "OnePlacerMixin", "PaletteMixin", "StateProviderMixin", "StepMixin", "StructureMixin", "TurnsMixin", "WorkersMixin"), "c2me", "moonrise"),
+        WORKERS(Set.of("DispatcherMixin", "LateBlocksMixin", "OnePlacerMixin", "PaletteMixin", "StateProviderMixin", "StepMixin", "StructureMixin", "TurnsMixin", "WorkersMixin"), "c2me", "moonrise"),
         TERRAIN(Set.of("BlendMixin", "FillMixin", "ImprovedNoiseMixin", "PerlinNoiseMixin", "PlaceMixin", "SmearedNoiseMixin"), "c2me", "zfastnoise", "noisium"),
         SURFACE(Set.of("SurfaceMixin"), "c2me", "zfastsurface", "zmatcomp"),
         TICKS(Set.of("LongTickMixin"), "c2me", "moonrise"),
