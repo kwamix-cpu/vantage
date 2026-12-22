@@ -48,6 +48,7 @@ final class BoostPage extends Page {
         if (vantix.still.Shaders.there()) a.add(Widgets.option(Prefs.Performance.SHADER_SHADOWS));
         a.add(Widgets.option(Prefs.Performance.KEEP_HUD));
         a.add(Widgets.option(Prefs.Performance.HUD_RATE));
+        a.add(Widgets.option(Prefs.Performance.LOW_DELAY));
         Rows.with(s, a, searching, Prefs.Performance.AUTO_BOOST, Prefs.Performance.AUTO_TARGET);
         a.add(Widgets.option(Prefs.Performance.FIGHT_BOOST));
         a.end();

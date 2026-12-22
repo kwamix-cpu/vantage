@@ -8,42 +8,15 @@ its own licence, and Vantix's licence doesn't apply to them. The source for each
 | Concurrent Chunk Management Engine | RelativityMC, ishland | LGPL-3.0-only | https://github.com/RelativityMC/C2ME-fabric | 0.4.2-alpha.0.126+26.3 | 0.4.2-alpha.0.73+26.2 | 0.4.0-alpha.0.28+1.21.11 |
 | Fast Noise | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.1.3+26.3 | 1.1.1+26.2 | 1.1.2+1.21.11 |
 | Fast Surface | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.0.1+26.3 | 1.0.0+26.2 | none |
-| FerriteCore | malte0811 | MIT | https://github.com/malte0811/FerriteCore | 9.0.0-fabric | 9.0.0-fabric | 8.2.0-fabric |
-| Ixeris | decce | LGPL-3.0-only | https://github.com/decce6/Ixeris | 4.7.1+26.3-fabric | 4.7.1+26.2-fabric | 4.7.1+1.21.11-fabric |
-| Ksyxis | VidTu | MIT | https://github.com/VidTu/Ksyxis | 1.4.6 | 1.4.6 | 1.4.6 |
 | Material Rule Compiler | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.1.4+26.3 | 1.1.2+26.2 | 1.1.3+1.21.11 |
-| ModernFix | embeddedt | LGPL-3.0-only | https://github.com/coredex-source/ModernFix---mVUS | 5.27.21-build.2 | 5.27.21-build.1 | 5.26.3-build.2 |
-| PolyReflex | Polyfrost | GPL-3.0-only | https://github.com/Polyfrost/PolyReflex/ | 0.2.4 | 0.2.4 | 0.2.4 |
 | ScalableLux | Spottedleaf, ishland | LGPL-3.0-only | https://github.com/RelativityMC/ScalableLux | 0.3.0-alpha.0.7+26.3 | 0.2.1+fabric.2b08348 | 0.1.6+fabric.c25518a |
 | Sodium | JellySquid (jellysquid3) | PolyForm-Shield-1.0.0 | https://github.com/CaffeineMC/sodium | mc26.3-0.9.4-fabric | mc26.2-0.9.4-fabric | mc1.21.11-0.8.15-fabric |
 | ZConfig | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.0.0+26.x | 1.0.0+26.x | 1.0.0+1.21.x |
 
 The GPL-3.0 and LGPL-3.0 texts are in Vantix's jar as `GPL-3.0_bundled` and `LGPL-3.0_bundled`. The other licences
-are in each mod's own jar, or below.
+are in each mod's own jar.
 
 One licence doesn't allow bundling by itself: Sodium's. Vantix carries it with its
 owner's permission, given to KwamiX in December 2026.
 
 The mods under MPL-2.0 (https://mozilla.org/MPL/2.0/) have their source at their link.
-
-## MIT License
-
-Copyright (c) the authors of each mod marked MIT above
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.

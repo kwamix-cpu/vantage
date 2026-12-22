@@ -53,6 +53,9 @@ public final class Prefs {
                 "Name tags, signs and other text are laid out once and reused while they stay the same", true);
         public static final BoolOption MAP_SHEET = new BoolOption("perf.mapSheet", "Faster maps",
                 "All maps share one texture, so a wall of them is drawn in one go", true);
+        // Vantix 2.0.0-beta.6
+        public static final BoolOption LOW_DELAY = new BoolOption("perf.lowDelay", "Less input delay",
+                "Stops finished frames from waiting in line, so clicks and mouse moves show sooner. For Vulkan", true);
         // Vantix's own game speed
         public static final BoolOption KEEP_TIME = new BoolOption("perf.keepTime", "Keep time when the world lags",
                 "In your own worlds: eating, mining, potions, cooldowns and the day take as long as always, even when the world can't keep up", true);
@@ -60,7 +63,6 @@ public final class Prefs {
                 "In your own worlds: while the world can't keep up, fewer new mobs spawn and less of the land far from players keeps going. It goes back by itself", false);
         public static final BoolOption FAR_MOBS = new BoolOption("perf.farMobs", "Slow down far mobs",
                 "In your own worlds: mobs more than 48 blocks from every player that aren't up to anything move only every fourth tick", false);
-        // Vantix 2.0.0-beta.6
         public static final BoolOption SHADER_SHADOWS = new BoolOption("perf.shaderShadows", "Faster shader shadows",
                 "With a shader pack, leave out what can't be seen in a shadow: sign text, banner patterns, maps and the enchanted shine", true);
         public static final BoolOption AUTO_BOOST = new BoolOption("perf.autoBoost", "Boost when FPS drops",
