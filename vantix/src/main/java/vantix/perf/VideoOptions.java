@@ -128,8 +128,6 @@ public final class VideoOptions {
             Map.entry("sodium/3", new Place(Part.PERFORMANCE, "Graphics card")),
             Map.entry("continuity/0", new Place(Part.QUALITY, "Textures from resource packs")),
             Map.entry("sspb/0", new Place(Part.QUALITY, "Lighting")),
-            Map.entry("gnetum/0", new Place(Part.PERFORMANCE, "HUD drawing")),
-            Map.entry("gnetum/1", new Place(Part.PERFORMANCE, "HUD parts")),
             Map.entry("sodium-extra/0", new Place(Part.DETAILS, "Animations")),
             Map.entry("sodium-extra/1", new Place(Part.DETAILS, "Particles")),
             Map.entry("sodium-extra/2", new Place(Part.DETAILS, "Sky and weather")),
@@ -142,7 +140,6 @@ public final class VideoOptions {
 
     /** Clearer names for settings that only made sense under the name of a mod. */
     private static final Map<String, String> NAMES = Map.of(
-            "gnetum/Enabled", "Spread HUD drawing over frames",
             "sodium-extra/All", "All of these");
 
     /** The sections in order. A mod of your own that adds video settings gets a section with its name. */

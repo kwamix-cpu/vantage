@@ -11,7 +11,6 @@ its own licence, and Vantix's licence doesn't apply to them. The source for each
 | Fast Surface | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.0.1+26.3 | 1.0.0+26.2 | none |
 | Faster Shadow Mapper | maDU59_ | MIT | https://github.com/maDU59/FasterShadowMapper | 1.0.2 | 1.0.2 | 1.0.2 |
 | FerriteCore | malte0811 | MIT | https://github.com/malte0811/FerriteCore | 9.0.0-fabric | 9.0.0-fabric | 8.2.0-fabric |
-| Gnetum | decce | LGPL-3.0-only | https://github.com/decce6/Gnetum | 4.7.0+26.3-fabric | 4.7.0+26.2-fabric | 4.7.0+1.21.11-fabric |
 | ImmediatelyFast | RK_01 | LGPL-3.0-or-later | https://github.com/RaphiMC/ImmediatelyFast | 1.17.2+26.3-fabric | 1.16.6+26.2-fabric | 1.14.4+1.21.11-fabric |
 | Ixeris | decce | LGPL-3.0-only | https://github.com/decce6/Ixeris | 4.7.1+26.3-fabric | 4.7.1+26.2-fabric | 4.7.1+1.21.11-fabric |
 | Krypton | tuxed | LGPL-3.0-only | https://github.com/astei/krypton | 0.3.2 | 0.3.1 | 0.2.10 |
