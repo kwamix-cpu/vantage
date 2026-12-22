@@ -8,6 +8,8 @@ public final class Prefs {
     public static void init() {
         Performance.BACKGROUND_FPS.get();
         Video.TEXT_SHADOW.get();
+        World.BLOCK_SHADOWS.get();
+        Looks.init();
         Appearance.ACCENT.get();
     }
 
@@ -51,6 +53,16 @@ public final class Prefs {
                 "Name tags, signs and other text are laid out once and reused while they stay the same", true);
         public static final BoolOption MAP_SHEET = new BoolOption("perf.mapSheet", "Faster maps",
                 "All maps share one texture, so a wall of them is drawn in one go", true);
+        // Vantix's own game speed
+        public static final BoolOption KEEP_TIME = new BoolOption("perf.keepTime", "Keep time when the world lags",
+                "In your own worlds: eating, mining, potions, cooldowns and the day take as long as always, even when the world can't keep up", true);
+        public static final BoolOption EASE_OFF = new BoolOption("perf.easeOff", "Ease off when the world lags",
+                "In your own worlds: while the world can't keep up, fewer new mobs spawn and less of the land far from players keeps going. It goes back by itself", false);
+        public static final BoolOption FAR_MOBS = new BoolOption("perf.farMobs", "Slow down far mobs",
+                "In your own worlds: mobs more than 48 blocks from every player that aren't up to anything move only every fourth tick", false);
+        // Vantix 2.0.0-beta.6
+        public static final BoolOption SHADER_SHADOWS = new BoolOption("perf.shaderShadows", "Faster shader shadows",
+                "With a shader pack, leave out what can't be seen in a shadow: sign text, banner patterns, maps and the enchanted shine", true);
         public static final BoolOption AUTO_BOOST = new BoolOption("perf.autoBoost", "Boost when FPS drops",
                 "While your FPS is under the target, stop drawing far mobs, objects and particles a step at a time. Players always show", true);
         public static final IntOption AUTO_TARGET = new IntOption("perf.autoTarget", "Keep me above",
@@ -104,6 +116,16 @@ public final class Prefs {
         // the drawing code shared with Vantage asks for these; Vantix always does both
         public static final BoolOption HUD_BATCH = new BoolOption("menu.batch", "", "", true);
         public static final BoolOption TEXT_CACHE = new BoolOption("menu.textCache", "", "", true);
+    }
+
+    /** How the world looks (2.0.0-beta.6). */
+    public static final class World {
+        public static final IntOption BLOCK_SHADOWS = new IntOption("world.blockShadows", "Shadows on path and slabs",
+                "How strong the shadow is on blocks that don't fill their space, next to taller ones. At 100% it's the game's own, or a little darker", 85, 0, 100, 5, v -> v == 0 ? "Off" : v + "%");
+        public static final BoolOption PATHS_ONLY = new BoolOption("world.pathsOnly", "Only shadows on path",
+                "Give path the shadow above and leave other blocks that don't fill their space without it", false);
+        public static final BoolOption EXACT_PATHS = new BoolOption("world.exactPaths", "Path shadows like Minecraft",
+                "Light path exactly the way Minecraft does, whatever the strength above", false);
     }
 
     public static final class Video {

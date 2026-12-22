@@ -18,7 +18,7 @@
     "modmenu": ["vantix.compat.modmenu.ModMenuIntegration"]
   },
   "accessWidener": "vantix.accesswidener",
-  "mixins": ["vantix.mixins.json", "vantix.world.mixins.json"],
+  "mixins": ["vantix.mixins.json", "vantix.speed.mixins.json", "vantix.world.mixins.json"],
   "depends": {
     "fabricloader": ">=${loader_min}",
     "minecraft": "~${minecraft_version}",
