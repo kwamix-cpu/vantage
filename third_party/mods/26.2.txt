@@ -14,7 +14,6 @@ krypton 5WeL0Nkz c83ed92c0f9f8523d7e6096151e74222fea91e96 0.3.1
 ksyxis kzLBJQLn 6de6271329e0c83e3ccc0512a0d3cfcc3e790d3f 1.4.6
 lithium f7vZ0VWU 435ad0289209bb72195e7a423756a03f5dfa5a9a mc26.2-0.25.3-fabric
 modernfix-mvus L57PZeYe 3c0af7b7fc7728667ef190b998adf26828a1bab6 5.27.21-build.1
-obe kygNvlLm dc4b9c7aba952f5e35f032287ef38b9ca66146e4 1.3.3
 particle-core NPLw1nMG 1e04e1a40ea29c704c5ce008a8e737938a53a7f5 0.3.3+fix1+26.2
 polyreflex wY5woi77 c485939a6b94dc076be6d624048993a567833e22 0.2.4
 quick-pack fBl1pT4R ec1764d4e9d3d6bcdcbcaf54cac8e0ac443cfa1d fabric-1.5.2+26.2

@@ -14,8 +14,16 @@ import vantage.perf.Performance;
 public abstract class BlockEntityCullMixin {
     @Inject(method = "tryExtractRenderState", at = @At("HEAD"), cancellable = true, require = 0)
     private void vantage$cull(CallbackInfoReturnable<Object> cir, @Local(argsOnly = true) BlockEntity be) {
-        if (!Performance.blockEntityInRange(be)) cir.setReturnValue(null);
+        if (vantage.vantix.Still.covers(be) || !Performance.blockEntityInRange(be)) cir.setReturnValue(null);
     }
+
+    @Inject(method = "tryExtractRenderState", at = @At("RETURN"), require = 0)
+    private void vantage$still(CallbackInfoReturnable<Object> cir, @Local(argsOnly = true) BlockEntity be) {
+        if (cir.getReturnValue() instanceof net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState s) vantage.vantix.Still.drawnByGame(be, s);
+    }
+
+    @Inject(method = "onResourceManagerReload", at = @At("HEAD"), require = 0)
+    private void vantage$reload(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) { vantage.vantix.Still.clear(); }
 
     /** Sign text you can't read (the far side, or far signs) is dropped (1.3.6-beta.22). */
     @Inject(method = "tryExtractRenderState", at = @At("RETURN"), require = 0)

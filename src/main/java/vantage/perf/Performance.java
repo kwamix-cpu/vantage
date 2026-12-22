@@ -116,6 +116,7 @@ public final class Performance {
     /** Once a client tick: notices input (mouse, keys, turning) for the idle cap, and tidies memory on tab-out. */
     public static void tick(Minecraft mc) {
         tickLeaves();
+        vantage.vantix.Still.tick();
         madeThisTick = 0;
         Walls.tick(mc);
         tickAuto(mc);
@@ -243,6 +244,15 @@ public final class Performance {
         var pos = be.getBlockPos();
         double dx = pos.getX() + 0.5 - cam.getX(), dy = pos.getY() + 0.5 - cam.getEyeY(), dz = pos.getZ() + 0.5 - cam.getZ();
         return dx * dx + dy * dy + dz * dz <= limit(Prefs.Performance.BLOCK_ENTITY_CULL.on(), Prefs.Performance.BLOCK_ENTITY_DISTANCE.i());
+    }
+
+    /** The same for a whole section of still blocks, by its middle; the game itself stops at 64 blocks. */
+    public static boolean sectionInRange(double x, double y, double z) {
+        Entity cam = Minecraft.getInstance().getCameraEntity();
+        if (cam == null) return true;
+        double most = Math.sqrt(Math.min(limit(Prefs.Performance.BLOCK_ENTITY_CULL.on(), Prefs.Performance.BLOCK_ENTITY_DISTANCE.i()), 64 * 64)) + 8;
+        double dx = x - cam.getX(), dy = y - cam.getEyeY(), dz = z - cam.getZ();
+        return dx * dx + dy * dy + dz * dz <= most * most;
     }
 
     // ------------------------------------------------------------------ culling (1.3.6-beta.22)

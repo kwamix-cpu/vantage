@@ -75,6 +75,7 @@ final class PerformancePage extends Page {
         a.card("Boosts");
         a.add(Walls.handledElsewhere() ? new Widgets.InfoRow(Prefs.Performance.WALL_CULL.label, "", () -> "Another mod does this")
                 : Widgets.option(Prefs.Performance.WALL_CULL));
+        a.add(Widgets.option(Prefs.Performance.STILL));
         with(s, a, Prefs.Performance.AUTO_BOOST, Prefs.Performance.AUTO_TARGET);
         a.add(Widgets.option(Prefs.Performance.FIGHT_BOOST));
         a.end();
