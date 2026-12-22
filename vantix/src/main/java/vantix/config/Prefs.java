@@ -128,6 +128,14 @@ public final class Prefs {
                 "Give path the shadow above and leave other blocks that don't fill their space without it", false);
         public static final BoolOption EXACT_PATHS = new BoolOption("world.exactPaths", "Path shadows like Minecraft",
                 "Light path exactly the way Minecraft does, whatever the strength above", false);
+        public static final BoolOption CONNECTED = new BoolOption("world.connected", "Connected textures",
+                "Blocks next to each other look like one, with resource packs that have textures for it", true);
+        public static final BoolOption GLOWING = new BoolOption("world.glowing", "Glowing textures",
+                "Parts of blocks and items glow in the dark, with resource packs that have textures for it", true);
+        public static final BoolOption OWN_TILES = new BoolOption("world.ownTiles", "Connected glass and sandstone",
+                "Also without a resource pack for it: glass, sandstone and bookshelves next to each other look like one. The game loads its textures again when you close the menu", false);
+        public static final BoolOption PANES = new BoolOption("world.panes", "Seamless glass panes",
+                "Don't draw the edges between glass panes on top of each other", true);
     }
 
     public static final class Video {

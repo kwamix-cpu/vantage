@@ -1,11 +1,8 @@
 package vantix.compat;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.caffeinemc.mods.sodium.api.texture.SpriteUtil;
-import net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter;
-import net.caffeinemc.mods.sodium.api.vertex.format.common.EntityVertex;
-import net.caffeinemc.mods.sodium.api.vertex.format.common.GlyphVertex;
-import net.caffeinemc.mods.sodium.api.util.ColorARGB;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
@@ -15,7 +12,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
-import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
+import vantix.draw.Corners;
 import vantix.mixin.RenderSetupAccessor;
 import vantix.mixin.RenderTypeAccessor;
 import vantix.mixin.TextureBindingAccessor;
@@ -23,6 +21,9 @@ import vantix.mixin.TextureBindingAccessor;
 /** The faces of an item's model, which the game keeps differently in each version. */
 public final class Quads {
     private Quads() {}
+
+    /** With it, textures only move while they're on screen. */
+    private static final boolean SODIUM = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium");
 
     public record Side(int id, float x, float y, float z) {}
 
@@ -55,37 +56,39 @@ public final class Quads {
     /** The face's texture if it is an animated one. */
     public static @Nullable Object movingSprite(Object quad) {
         TextureAtlasSprite s = ((BakedQuad) quad).materialInfo().sprite();
-        return s != null && SpriteUtil.INSTANCE.hasAnimation(s) ? s : null;
+        return s != null && (SODIUM ? SpriteUtil.INSTANCE.hasAnimation(s) : s.contents().isAnimated()) ? s : null;
     }
 
     /** Animated textures only move while something that shows them says so. */
-    public static void keepMoving(Object sprite) { SpriteUtil.INSTANCE.markSpriteActive((TextureAtlasSprite) sprite); }
-
-    public static boolean takes(VertexConsumer to) { return VertexBufferWriter.tryOf(to) != null; }
-
-    public static void push(VertexConsumer to, long from, int corners) {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            VertexBufferWriter.of(to).sodium$push(stack, from, corners, EntityVertex.FORMAT);
-        }
+    public static void keepMoving(Object sprite) {
+        if (SODIUM) SpriteUtil.INSTANCE.markSpriteActive((TextureAtlasSprite) sprite);
+        else ((vantix.draw.Moving) ((TextureAtlasSprite) sprite).contents()).vantix$seen();
     }
 
+    /** Whether it can be handed many corners at once. */
+    public static boolean takes(VertexConsumer to) { return Corners.takes(to); }
+
+    public static void push(VertexConsumer to, long from, int corners) { ((Corners) to).vantix$add(from, corners, 36, DefaultVertexFormat.ENTITY); }
+
     /** How many bytes one corner of a letter takes. */
-    public static final int LETTER = GlyphVertex.STRIDE;
+    public static final int LETTER = 28;
 
     /** Whether this draws letters the usual way. */
     public static boolean letters(RenderType type) {
-        return GlyphVertex.FORMAT.equals(type.format()) && type.primitiveTopology() == com.mojang.blaze3d.PrimitiveTopology.QUADS;
+        return type.format() == DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP && type.primitiveTopology() == com.mojang.blaze3d.PrimitiveTopology.QUADS;
     }
 
     public static void letter(long to, float x, float y, float z, int argb, float u, float v, int light) {
-        GlyphVertex.put(to, x, y, z, ColorARGB.toABGR(argb), u, v, light);
+        MemoryUtil.memPutFloat(to, x);
+        MemoryUtil.memPutFloat(to + 4, y);
+        MemoryUtil.memPutFloat(to + 8, z);
+        MemoryUtil.memPutInt(to + 12, argb & 0xFF00FF00 | argb >> 16 & 0xFF | (argb & 0xFF) << 16);
+        MemoryUtil.memPutFloat(to + 16, u);
+        MemoryUtil.memPutFloat(to + 20, v);
+        MemoryUtil.memPutInt(to + 24, light);
     }
 
-    public static void pushLetters(VertexConsumer to, long from, int corners) {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            VertexBufferWriter.of(to).sodium$push(stack, from, corners, GlyphVertex.FORMAT);
-        }
-    }
+    public static void pushLetters(VertexConsumer to, long from, int corners) { ((Corners) to).vantix$add(from, corners, LETTER, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP); }
 
     /** The one texture this is drawn with, or null when it is moved about on the model or there is another. */
     public static @Nullable Identifier texture(RenderType type) {

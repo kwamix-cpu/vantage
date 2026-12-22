@@ -1,5 +1,6 @@
 package vantix.ui.pages;
 
+import vantix.config.Looks;
 import vantix.config.Prefs;
 import vantix.perf.Fullscreen;
 import vantix.perf.VideoOptions;
@@ -75,6 +76,9 @@ final class VideoPage extends Page {
             case VideoOptions.Toggle t -> new Widgets.SwitchRow(t.name(), t.about(), t::on, () -> { t.set(!t.on()); s.requestRebuild(); });
             case VideoOptions.Choice ch -> new Widgets.CycleRow(ch.name(), ch.about(), ch::text, by -> { ch.step(by); s.requestRebuild(); });
             case VideoOptions.Number n -> new Widgets.NumberRow(n.name(), n.about(), n::share, n::text, n::show, n::use);
+            // others only show while it's on
+            case VideoOptions.Saved(vantix.config.BoolOption b) when b == Looks.Fog.BY_PLACE || b == Looks.Fog.BLINDING_ON ->
+                    new Widgets.SwitchRow(b.label, b.description, b::on, () -> { b.set(!b.on()); s.requestRebuild(); });
             case VideoOptions.Saved saved -> Widgets.option(saved.option());
             case VideoOptions.Own own -> new Widgets.CycleRow(own.name(), own.about(), own.text(), by -> { own.step().accept(by); s.requestRebuild(); });
             case VideoOptions.Link link -> new Widgets.ActionRow(link.name(), "", "Open", false, () -> link.open().accept(s));

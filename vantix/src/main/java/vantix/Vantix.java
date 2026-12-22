@@ -42,6 +42,7 @@ public final class Vantix implements ClientModInitializer {
             Corner.frame();
         });
         vantix.compat.Hooks.hud(Corner::draw);
+        vantix.compat.Hooks.joined();
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             try {
                 Performance.tick(mc);

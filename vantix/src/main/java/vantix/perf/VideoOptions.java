@@ -137,25 +137,26 @@ public final class VideoOptions {
             Map.entry("sodium/0", new Place(Part.GENERAL, "Screen")),
             Map.entry("sodium/1", new Place(Part.QUALITY, "Graphics")),
             Map.entry("sodium/2", new Place(Part.PERFORMANCE, "Terrain")),
-            Map.entry("sodium/3", new Place(Part.PERFORMANCE, "Graphics card")),
-            Map.entry("continuity/0", new Place(Part.QUALITY, "Textures from resource packs")));
+            Map.entry("sodium/3", new Place(Part.PERFORMANCE, "Graphics card")));
 
     /** The ones that are Vantix's own, under the title of the section they're in. */
     private static void own(Map<Place, List<Setting>> out) {
         saved(out, Part.GENERAL, "Screen", Looks.Screen.ADAPTIVE);
         if (MAC) saved(out, Part.GENERAL, "Screen", Looks.Screen.MAC_HALF);
         saved(out, Part.GENERAL, "On screen", Looks.Screen.FPS, Looks.Screen.FPS_MORE, Looks.Screen.COORDS, Looks.Screen.CORNER, Looks.Screen.TEXT,
-                Looks.Screen.QUICK_SNEAK, Looks.Screen.NO_EFFECTS, Looks.Screen.STEADY_F3, Looks.Screen.F3_TICKS);
+                Looks.Screen.WIDE, Looks.Screen.WIDE_STRENGTH, Looks.Screen.QUICK_SNEAK, Looks.Screen.NO_EFFECTS, Looks.Screen.STEADY_F3, Looks.Screen.F3_TICKS);
         add(out, new Place(Part.GENERAL, "On screen"), new Link("Lines of the F3 screen", s -> Mc.setScreen(new DebugOptionsScreen())));
         saved(out, Part.GENERAL, "Pop-ups", Looks.Screen.TOASTS, Looks.Screen.ADVANCEMENTS, Looks.Screen.RECIPES, Looks.Screen.SYSTEM, Looks.Screen.TUTORIAL);
+        saved(out, Part.QUALITY, "Connected textures", Prefs.World.CONNECTED, Prefs.World.OWN_TILES, Prefs.World.PANES, Prefs.World.GLOWING);
         saved(out, Part.QUALITY, "Lighting", Prefs.World.BLOCK_SHADOWS, Prefs.World.PATHS_ONLY, Prefs.World.EXACT_PATHS);
         saved(out, Part.DETAILS, "Animations", Looks.Moving.ALL, Looks.Moving.WATER, Looks.Moving.LAVA, Looks.Moving.FIRE, Looks.Moving.PORTAL, Looks.Moving.SCULK, Looks.Moving.BLOCKS);
         saved(out, Part.DETAILS, "Sky and weather", Looks.Sky.SKY, Looks.Sky.SUN, Looks.Sky.MOON, Looks.Sky.STARS, Looks.Sky.WEATHER, Looks.Sky.BIOME_COLORS,
                 Looks.Sky.SKY_COLORS, Looks.Sky.CLOUD_HEIGHT_ON, Looks.Sky.CLOUD_HEIGHT);
         saved(out, Part.DETAILS, "Fog", Looks.Fog.ALL.options().toArray(vantix.config.Option<?>[]::new));
         saved(out, Part.DETAILS, "Fog", Looks.Fog.BY_PLACE);
-        Looks.Fog.PLACES.values().forEach(f -> saved(out, Part.DETAILS, "Fog for each dimension", f.options().toArray(vantix.config.Option<?>[]::new)));
-        saved(out, Part.DETAILS, "Fog that hides things", Looks.Fog.BLINDING_ON, Looks.Fog.BLINDNESS, Looks.Fog.DARKNESS, Looks.Fog.LAVA, Looks.Fog.SNOW, Looks.Fog.WATER);
+        if (Looks.Fog.BY_PLACE.on()) Looks.Fog.PLACES.values().forEach(f -> saved(out, Part.DETAILS, "Fog for each dimension", f.options().toArray(vantix.config.Option<?>[]::new)));
+        saved(out, Part.DETAILS, "Fog that hides things", Looks.Fog.BLINDING_ON);
+        if (Looks.Fog.BLINDING_ON.on()) saved(out, Part.DETAILS, "Fog that hides things", Looks.Fog.BLINDNESS, Looks.Fog.DARKNESS, Looks.Fog.LAVA, Looks.Fog.SNOW, Looks.Fog.WATER);
         saved(out, Part.DETAILS, "Objects", Looks.Things.FRAMES, Looks.Things.STANDS, Looks.Things.PAINTINGS, Looks.Things.PISTONS, Looks.Things.BEAMS, Looks.Things.SHORT_BEAMS,
                 Looks.Things.BOOKS, Looks.Things.FRAME_NAMES, Looks.Things.PLAYER_NAMES, Looks.Things.LIGHT);
         saved(out, Part.DETAILS, "Particles", Looks.Particles.ALL, Looks.Particles.RAIN, Looks.Particles.BREAK, Looks.Particles.BREAKING);

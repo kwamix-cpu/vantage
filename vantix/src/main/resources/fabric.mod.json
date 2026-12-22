@@ -18,7 +18,8 @@
     "polydium-vulkan": ["vantix.input.EngineLatency"],
     "modmenu": ["vantix.compat.modmenu.ModMenuIntegration"]
   },
-  "mixins": ["vantix.mixins.json", "vantix.speed.mixins.json", "vantix.base.mixins.json"],
+  "accessWidener": "vantix.accesswidener",
+  "mixins": ["vantix.mixins.json", "vantix.speed.mixins.json", "vantix.base.mixins.json", "vantix.world.mixins.json"],
   "depends": {
     "fabricloader": ">=${loader_min}",
     "minecraft": "~${minecraft_version}",

@@ -51,13 +51,13 @@ public final class Looks {
     }
 
     public static final class Sky {
-        public static final BoolOption SKY = shown("sky", "Sky", "Draw the sky; without it you see the colour of the fog");
+        public static final BoolOption SKY = shown("sky", "Sky", "Draw the sky; without it you see the color of the fog");
         public static final BoolOption SUN = shown("sun", "Sun", "Draw the sun");
         public static final BoolOption MOON = shown("moon", "Moon", "Draw the moon");
         public static final BoolOption STARS = shown("stars", "Stars", "Draw the stars");
         public static final BoolOption WEATHER = shown("weather", "Rain and snow", "Draw falling rain and snow");
-        public static final BoolOption BIOME_COLORS = shown("biomeColors", "Biome colours", "Grass, leaves and water have the colour of their biome; off gives them the same colour everywhere");
-        public static final BoolOption SKY_COLORS = shown("skyColors", "Sky colours", "The sky has the colour of the biome; off makes it the same blue everywhere");
+        public static final BoolOption BIOME_COLORS = shown("biomeColors", "Biome colors", "Grass, leaves and water have the color of their biome; off gives them the same color everywhere");
+        public static final BoolOption SKY_COLORS = shown("skyColors", "Sky colors", "The sky has the color of the biome; off makes it the same blue everywhere");
         public static final BoolOption CLOUD_HEIGHT_ON = off("cloudHeightOn", "Own cloud height", "Put the clouds at the height below");
         public static final IntOption CLOUD_HEIGHT = new IntOption("look.cloudHeight", "Cloud height", "How high the clouds are", 192, -64, 384, 4, v -> "Y " + v);
     }
@@ -110,7 +110,7 @@ public final class Looks {
 
     public static final class Things {
         public static final BoolOption FRAMES = shown("frames", "Item frames", "Draw item frames and what's in them");
-        public static final BoolOption STANDS = shown("stands", "Armour stands", "Draw armour stands");
+        public static final BoolOption STANDS = shown("stands", "Armor stands", "Draw armor stands");
         public static final BoolOption PAINTINGS = shown("paintings", "Paintings", "Draw paintings");
         public static final BoolOption PISTONS = shown("pistons", "Moving pistons", "Draw pistons and blocks while they move");
         public static final BoolOption BEAMS = shown("beams", "Beacon beams", "Draw the beams of beacons");
@@ -132,6 +132,8 @@ public final class Looks {
         public static final BoolOption RECIPES = shown("toastRecipes", "Recipes", "Pop-ups for new recipes");
         public static final BoolOption SYSTEM = shown("toastSystem", "Game messages", "Pop-ups such as a failed resource pack");
         public static final BoolOption TUTORIAL = shown("toastTutorial", "Tutorial", "Pop-ups that teach you to play");
+        public static final BoolOption WIDE = off("wide", "Wide-angle view", "Bends the picture so a high field of view doesn't stretch the sides of the screen. Not while a shader pack is on");
+        public static final IntOption WIDE_STRENGTH = new IntOption("look.wideStrength", "Wide-angle strength", "How much it bends", 25, 0, 100, 5, v -> v == 0 ? "Off" : v + "%");
         public static final BoolOption QUICK_SNEAK = off("quickSneak", "Sneak at once", "The camera goes down and up at once when you sneak");
         public static final BoolOption NO_EFFECTS = off("noEffects", "No mob views", "Watching through a creeper, spider or enderman looks like it does for you");
         public static final BoolOption STEADY_F3 = shown("steadyF3", "Steady F3 screen", "The F3 text changes only as often as set below, so you can read it");

@@ -1,0 +1,39 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "vantix.mixin.world",
+  "plugin": "vantix.world.WorldParts",
+  "compatibilityLevel": "JAVA_${java_version}",
+  "mixins": [
+    "BlendMixin",
+    "BothLightsMixin",
+    "DispatcherMixin",
+    "FillMixin",
+    "ImprovedNoiseMixin",
+    "LateBlocksMixin",
+    "LightEngineMixin",
+    "LightTasksMixin",
+    "LongTickMixin",
+    "OnePlacerMixin",
+    "PaletteMixin",
+    "PerlinNoiseMixin",
+    "PlaceMixin",
+    "SmearedNoiseMixin",
+    "StateProviderMixin",
+    "StepMixin",
+    "StructureMixin",
+    "SurfaceMixin",
+    "TurnsMixin",
+    "ViewLimitMixin",
+    "ViewQueueMixin",
+    "ViewTicketsMixin",
+    "WorkersMixin"
+  ],
+  "client": [
+    "ViewSodiumMixin",
+    "ViewOptionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
