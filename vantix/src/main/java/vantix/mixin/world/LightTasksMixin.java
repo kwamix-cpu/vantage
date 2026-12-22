@@ -4,9 +4,11 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ChunkTaskDispatcher;
 import net.minecraft.server.level.ThreadedLevelLightEngine;
+import net.minecraft.util.thread.ConsecutiveExecutor;
 import net.minecraft.world.level.chunk.LightChunkGetter;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import org.spongepowered.asm.mixin.Final;
@@ -33,9 +35,11 @@ abstract class LightTasksMixin extends LevelLightEngine {
 
     @Shadow @Final private ChunkTaskDispatcher taskDispatcher;
 
-    @Shadow public abstract void tryScheduleUpdate();
+    @Shadow @Final private ConsecutiveExecutor consecutiveExecutor;
 
-    @Unique private volatile boolean vantix$ask;
+    @Shadow @Final private ObjectList<?> lightTasks;
+
+    @Shadow public abstract void tryScheduleUpdate();
 
     @Unique
     private static long vantix$chunk(int x, int z) { return x & 0xFFFFFFFFL | (long) z << 32; }
@@ -49,7 +53,6 @@ abstract class LightTasksMixin extends LevelLightEngine {
             else {
                 vantix$waiting.put(chunk, c = new Changed(chunk, this::vantix$look));
                 task.set(c);
-                vantix$ask = true;
             }
             c.blocks.add(pos.asLong());
         }
@@ -59,17 +62,17 @@ abstract class LightTasksMixin extends LevelLightEngine {
     private Runnable vantix$task(Runnable single, @Share("task") LocalRef<Changed> task) { return task.get(); }
 
     /**
-     * The game waits for its main thread to ask for light again, which can take a whole tick. Here changed blocks also get
-     * their light when the last task that came with them has been handed over.
+     * The game waits for its main thread to ask for light again, which can take a whole tick. Here light is
+     * also worked out once the last waiting task has been handed over.
      */
     @Inject(method = "<init>", at = @At("RETURN"))
     private void vantix$soon(CallbackInfo ci) {
-        if ((Object) taskDispatcher instanceof Workers w) w.vantix$whenIdle(() -> {
-            if (!vantix$ask) return;
-            vantix$ask = false;
-            tryScheduleUpdate();
-        });
+        if ((Object) taskDispatcher instanceof Workers w) w.vantix$whenIdle(this::tryScheduleUpdate);
     }
+
+    /** While a run is still going nothing can ask for the next one, so what came in meanwhile is looked for when it's over. */
+    @Inject(method = "runUpdate", at = @At("RETURN"))
+    private void vantix$again(CallbackInfo ci) { if (!lightTasks.isEmpty()) consecutiveExecutor.schedule(this::tryScheduleUpdate); }
 
     @Unique
     private void vantix$look(Changed c) {

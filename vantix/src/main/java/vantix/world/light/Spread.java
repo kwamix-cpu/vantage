@@ -30,6 +30,13 @@ public final class Spread {
     private static final BlockState AIR = Blocks.AIR.defaultBlockState(), BEDROCK = Blocks.BEDROCK.defaultBlockState();
     private static final int ALL_WAYS = 63 << 4, EMPTY = 1 << 10, EMITS = 1 << 11;
     private static final int OPEN = 1 << 10;
+    /** Besides how much light a block takes away: that its shape matters, and that it gives light. */
+    private static final int SHAPED = 16, GLOWS = 32;
+    /** After this many blocks of a section, looking at all of them at once is quicker. */
+    private static final int ASKED = 300;
+    /** How far the next block that way is inside a section, as {@link #at} counts. */
+    private static final int[] STEP = {-256, 256, -16, 16, -1, 1};
+    private static final int[] DX = {0, 0, 0, 0, -1, 1}, DY = {-1, 1, 0, 0, 0, 0}, DZ = {0, 0, -1, 1, 0, 0};
 
     /** One section that is open: its light, and its blocks. */
     private static final class Open {
@@ -44,8 +51,9 @@ public final class Spread {
         /** The only block there is, when nothing needs to be looked up. */
         BlockState only;
         LightChunk slow;
-        /** Whether any of the blocks may give light: 1 yes, 0 no, -1 not looked at yet. */
-        int glows = -1;
+        /** What light needs to know of each block, once enough of them were asked for: see {@link #kind}. */
+        byte[] kinds;
+        int asked;
 
         Open(long key, int time) { this.key = key; this.time = time; }
 
@@ -145,6 +153,12 @@ public final class Spread {
 
     private static int at(int x, int y, int z) { return (y & 15) << 8 | (z & 15) << 4 | x & 15; }
 
+    /** Whether all six neighbours are in the same section. */
+    private static boolean inside(int at) {
+        int x = at & 15, z = at >> 4 & 15, y = at >> 8;
+        return (x - 1 | 14 - x | z - 1 | 14 - z | y - 1 | 14 - y) >= 0;
+    }
+
     private static boolean edge(int x, int z) {
         x &= 15;
         z &= 15;
@@ -159,6 +173,8 @@ public final class Spread {
         private int count;
         private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         private final Bright next = new Bright();
+        private final byte[] table = new byte[256];
+        private final int[] numbers = new int[4096];
         /** Brighter blocks found while light went away, which it comes back from afterwards. */
         private final LongArrayList again = new LongArrayList();
 
@@ -208,11 +224,36 @@ public final class Spread {
             return o;
         }
 
-        /** The light a block gives by itself. */
-        private int glow(Open o, int x, int y, int z) {
-            if (o.glows < 0) o.glows = o.only != null ? o.only.getLightEmission() : o.blocks == null || o.blocks.maybeHas(b -> b.getLightEmission() > 0) ? 1 : 0;
-            return o.glows == 0 ? 0 : state(o, x, y, z).getLightEmission();
+        /** How much light the block takes away, at least one, with {@link #SHAPED} and {@link #GLOWS}. */
+        private int kind(Open o, int at) {
+            if (o.kinds != null) return o.kinds[at];
+            if (o.only == null && o.blocks != null) {
+                if (++o.asked == ASKED && kinds(o)) return o.kinds[at];
+                return kind(o.blocks.getBlockState(at & 15, at >> 8, at >> 4 & 15));
+            }
+            return kind(state(o, SectionPos.sectionToBlockCoord(SectionPos.x(o.key)) + (at & 15), SectionPos.sectionToBlockCoord(SectionPos.y(o.key)) + (at >> 8),
+                    SectionPos.sectionToBlockCoord(SectionPos.z(o.key)) + (at >> 4 & 15)));
         }
+
+        private boolean kinds(Open o) {
+            try {
+                var data = o.blocks.states.data;
+                var palette = data.palette();
+                int size = palette.getSize();
+                if (size > table.length) return false;
+                for (int i = 0; i < size; i++) table[i] = (byte) kind(palette.valueFor(i));
+                data.storage().unpack(numbers);
+                byte[] k = new byte[4096];
+                for (int i = 0; i < 4096; i++) k[i] = table[numbers[i]];
+                o.kinds = k;
+                return true;
+            } catch (RuntimeException e) {
+                // the world changed right now, so the blocks are asked for one by one as before
+                return false;
+            }
+        }
+
+        private int kind(BlockState s) { return engine.getOpacity(s) | (empty(s) ? 0 : SHAPED) | (s.getLightEmission() > 0 ? GLOWS : 0); }
 
         private BlockState state(Open o, int x, int y, int z) {
             if (o.only != null) return o.only;
@@ -233,7 +274,7 @@ public final class Spread {
             int i = at >> 1, shift = (at & 1) << 2;
             d[i] = (byte) (d[i] & ~(15 << shift) | level << shift);
             // the sections around it are told as well when it's at the edge
-            int side = side(x & 15) * 9 + side(y & 15) * 3 + side(z & 15);
+            int side = inside(at) ? 13 : side(x & 15) * 9 + side(y & 15) * 3 + side(z & 15);
             if ((o.told >> side & 1) == 0) {
                 o.told |= 1 << side;
                 synchronized (storage) {
@@ -254,39 +295,55 @@ public final class Spread {
         }
 
         private void increase(Open here, int x, int y, int z, int entry, int level) {
+            boolean plain = (entry & EMPTY) != 0;
             BlockState state = null;
             int below = sky != null && (y & 15) == 0 && edge(x, z) ? emptyBelow(x, y, z) : 0;
+            int from = at(x, y, z);
+            boolean inside = inside(from);
             for (int w = 0; w < 6; w++) {
                 if ((entry >> 4 + w & 1) == 0) continue;
-                Direction way = WAYS[w];
-                int nx = x + way.getStepX(), ny = y + way.getStepY(), nz = z + way.getStepZ();
-                Open o = ((nx ^ x | ny ^ y | nz ^ z) & ~15) == 0 ? here : open(nx >> 4, ny >> 4, nz >> 4);
-                if (o.light == null) continue;
-                int at = at(nx, ny, nz), old = o.level(at);
+                int nx = x + DX[w], ny = y + DY[w], nz = z + DZ[w], at;
+                Open o = here;
+                if (inside || ((nx ^ x | ny ^ y | nz ^ z) & ~15) == 0) at = from + STEP[w];
+                else {
+                    o = open(nx >> 4, ny >> 4, nz >> 4);
+                    if (o.light == null) continue;
+                    at = at(nx, ny, nz);
+                }
+                int old = o.level(at);
                 if (level - 1 <= old) continue;
-                BlockState to = state(o, nx, ny, nz);
-                int dim = level - engine.getOpacity(to);
+                int kind = kind(o, at), dim = level - (kind & 15);
                 if (dim <= old) continue;
-                if (state == null) state = (entry & EMPTY) != 0 ? AIR : state(here, x, y, z);
-                boolean empty = empty(to);
-                if (!(empty && empty(state)) && engine.shapeOccludes(state, to, way)) continue;
+                boolean empty = (kind & SHAPED) == 0;
+                if (!plain) {
+                    if (state == null && (kind(here, from) & SHAPED) == 0) plain = true;
+                    else if (state == null) state = state(here, x, y, z);
+                }
+                if (!(empty && plain) && engine.shapeOccludes(plain ? AIR : state, state(o, nx, ny, nz), WAYS[w])) continue;
                 set(o, nx, ny, nz, at, dim);
                 if (dim > 1) next.add(nx, ny, nz, ALL_WAYS & ~(1 << 4 + (w ^ 1)) | (empty ? EMPTY : 0) | dim);
-                if (below != 0) here = below(nx, ny, nz, way, dim, true, below, x, y, z);
+                if (below != 0) here = below(nx, ny, nz, WAYS[w], dim, true, below, x, y, z);
             }
         }
 
         private void decrease(int x, int y, int z, int entry) {
             int level = entry & 15;
             Open here = open(x >> 4, y >> 4, z >> 4);
+            if (here.light == null) return;
             int below = sky != null && (y & 15) == 0 && edge(x, z) ? emptyBelow(x, y, z) : 0;
+            int from = at(x, y, z);
+            boolean inside = inside(from);
             for (int w = 0; w < 6; w++) {
                 if ((entry >> 4 + w & 1) == 0) continue;
-                Direction way = WAYS[w];
-                int nx = x + way.getStepX(), ny = y + way.getStepY(), nz = z + way.getStepZ();
-                Open o = ((nx ^ x | ny ^ y | nz ^ z) & ~15) == 0 ? here : open(nx >> 4, ny >> 4, nz >> 4);
-                if (o.light == null) continue;
-                int at = at(nx, ny, nz), old = o.level(at);
+                int nx = x + DX[w], ny = y + DY[w], nz = z + DZ[w], at;
+                Open o = here;
+                if (inside || ((nx ^ x | ny ^ y | nz ^ z) & ~15) == 0) at = from + STEP[w];
+                else {
+                    o = open(nx >> 4, ny >> 4, nz >> 4);
+                    if (o.light == null) continue;
+                    at = at(nx, ny, nz);
+                }
+                int old = o.level(at);
                 if (old == 0) continue;
                 int back = 1 << 4 + (w ^ 1);
                 if (old > level - 1) {
@@ -296,14 +353,13 @@ public final class Spread {
                 if (sky != null) {
                     set(o, nx, ny, nz, at, 0);
                     next.add(nx, ny, nz, ALL_WAYS & ~back | old);
-                    if (below != 0) here = below(nx, ny, nz, way, old, false, below, x, y, z);
+                    if (below != 0) here = below(nx, ny, nz, WAYS[w], old, false, below, x, y, z);
                     continue;
                 }
-                int glow = glow(o, nx, ny, nz);
-                if (glow > 0 && !on(o.key)) glow = 0;
+                int kind = kind(o, at), glow = (kind & GLOWS) != 0 && on(o.key) ? state(o, nx, ny, nz).getLightEmission() : 0;
                 set(o, nx, ny, nz, at, 0);
                 if (glow < old) next.add(nx, ny, nz, ALL_WAYS & ~back | old);
-                if (glow > 0) again(nx, ny, nz, ALL_WAYS | EMITS | (empty(state(o, nx, ny, nz)) ? EMPTY : 0) | glow);
+                if (glow > 0) again(nx, ny, nz, ALL_WAYS | EMITS | ((kind & SHAPED) == 0 ? EMPTY : 0) | glow);
             }
         }
 

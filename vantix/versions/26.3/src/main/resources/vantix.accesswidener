@@ -22,3 +22,6 @@ accessible method net/minecraft/world/level/lighting/SkyLightEngine countEmptySe
 accessible method net/minecraft/world/level/lighting/SkyLightEngine propagateFromEmptySections (JLnet/minecraft/core/Direction;IZI)V
 accessible field net/minecraft/world/level/chunk/DataLayer data [B
 accessible field net/minecraft/world/level/chunk/DataLayer defaultValue I
+accessible field net/minecraft/world/level/chunk/LevelChunkSection states Lnet/minecraft/world/level/chunk/PalettedContainer;
+accessible field net/minecraft/world/level/chunk/PalettedContainer data Lnet/minecraft/world/level/chunk/PalettedContainer$Data;
+accessible class net/minecraft/world/level/chunk/PalettedContainer$Data
