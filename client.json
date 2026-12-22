@@ -1,26 +1,4 @@
 {
-  "locks": {
-    "hud.hitreg.enabled": {
-      "value": false,
-      "who": "players"
-    },
-    "hud.panel.row.hit_reg": {
-      "value": false,
-      "who": "players"
-    },
-    "tweaks.instantMace": {
-      "value": false,
-      "who": "players"
-    },
-    "tweaks.instantAnchor": {
-      "value": false,
-      "who": "players"
-    },
-    "hud.watermark.enabled": {
-      "value": false,
-      "who": "players"
-    }
-  },
   "min_version": "1.3.7",
   "announcement": {
     "id": "1797442502451",
@@ -85,5 +63,15 @@
   "betas": [
     "NovaX23_",
     "KwamiX"
-  ]
+  ],
+  "locks": {
+    "hud.hitreg.enabled": {
+      "value": false,
+      "who": "players"
+    },
+    "hud.watermark.enabled": {
+      "value": false,
+      "who": "players"
+    }
+  }
 }
