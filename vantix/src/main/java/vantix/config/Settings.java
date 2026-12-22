@@ -38,7 +38,7 @@ public final class Settings {
 
     private static Path vantageFile() { return FabricLoader.getInstance().getConfigDir().resolve("vantage/settings.json"); }
 
-    private static JsonObject read(Path f) {
+    static JsonObject read(Path f) {
         try {
             if (Files.exists(f) && JsonParser.parseString(Files.readString(f)) instanceof JsonObject o) return o;
         } catch (Exception e) {
@@ -47,11 +47,19 @@ public final class Settings {
         return null;
     }
 
+    /** One that's made after the settings were read, such as for something from another mod. */
+    static void late(Option<?> o) {
+        JsonElement v = loaded.get(o.id);
+        if (v != null) o.fromJson(v);
+        else Before.use(Map.of(o.id, o), loaded);
+    }
+
     public static void load() {
         Prefs.init();
         JsonObject saved = read(file());
         boolean first = saved == null;
         if (first) saved = read(vantageFile());
+        Before.use(OPTIONS, saved == null ? new JsonObject() : saved);
         if (saved == null) return;
         use(saved, "");
         if (first) save();

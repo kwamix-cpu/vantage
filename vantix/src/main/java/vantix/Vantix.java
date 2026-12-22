@@ -7,7 +7,9 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.Screen;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import vantix.config.Looks;
 import vantix.config.Settings;
+import vantix.look.Corner;
 import vantix.perf.Link;
 import vantix.perf.Performance;
 import vantix.perf.Walls;
@@ -35,7 +37,11 @@ public final class Vantix implements ClientModInitializer {
         Link.init();
         // Vantage opens Vantix's screen with this
         FabricLoader.getInstance().getObjectShare().put("vantix:screen", (UnaryOperator<Screen>) MenuScreen::new);
-        vantix.compat.Hooks.afterWorld(Walls::frameDone);
+        vantix.compat.Hooks.afterWorld(() -> {
+            Walls.frameDone();
+            Corner.frame();
+        });
+        vantix.compat.Hooks.hud(Corner::draw);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             try {
                 Performance.tick(mc);
@@ -44,7 +50,10 @@ public final class Vantix implements ClientModInitializer {
                 tickFailed = true;
             }
         });
-        ClientLifecycleEvents.CLIENT_STARTED.register(mc -> GamePriority.ask());
+        ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
+            GamePriority.ask();
+            Looks.Particles.find();
+        });
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> Settings.saveIfDirty());
     }
 }
