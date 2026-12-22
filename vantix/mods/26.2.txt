@@ -3,16 +3,11 @@ c2me-fabric LUiKaxGQ 7cbdace5483f186ed832a90cd6029f7b19497346 0.4.2-alpha.0.73+2
 continuity mgUN5Xz2 8fa8bc108e84158b0828a4aa59bf906d31676eec 3.0.1+26.2
 ferrite-core d5ddUdiB eac76ff0f3753422c61b2c44487d0d195d88d4bc 9.0.0-fabric
 ixeris FjHHi7Ya 9dc551e3785cc7719d026bfb2dd624388378939d 4.7.1+26.2-fabric
-krypton 5WeL0Nkz c83ed92c0f9f8523d7e6096151e74222fea91e96 0.3.1
 ksyxis kzLBJQLn 6de6271329e0c83e3ccc0512a0d3cfcc3e790d3f 1.4.6
-lithium f7vZ0VWU 435ad0289209bb72195e7a423756a03f5dfa5a9a mc26.2-0.25.3-fabric
 modernfix-mvus L57PZeYe 3c0af7b7fc7728667ef190b998adf26828a1bab6 5.27.21-build.1
 polyreflex wY5woi77 c485939a6b94dc076be6d624048993a567833e22 0.2.4
 scalablelux FuGn0NlI 4f04d101866a35a50c713efec7181a33f9f657e2 0.2.1+fabric.2b08348
-servercore edrtnY9v 43eda9e44e32e0e736ada0ff125f83cb87cbd59a 1.5.19+26.2
 sodium ptevCkYt 194d95478968b87588c45621b9c3ba4e8cadb40b mc26.2-0.9.4-fabric
-tt20 mPiRTjdq dfbf21a41160774f2be8ee7be3b1aa2ce5143b5e 0.9.3
-vmp-fabric HvWbv5xG cb8bb53e94dcc87b18f738e5b1149dda5fe2631b 0.2.0+beta.7.237+26.2
 zconfig tsgt79sG 91dab4f25559cf79d493177fbe0a50c4083a27cb 1.0.0+26.x
 zfastnoise WWl1RXk0 378ae834f84b913209ac0853b49b5d8c05e34fc8 1.1.1+26.2
 zfastsurface j79zOW02 68828692ab109096f2fd1c53645d66c3ab88b278 1.0.0+26.2
