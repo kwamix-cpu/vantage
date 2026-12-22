@@ -33,18 +33,27 @@ sourceSets.main.java.srcDir("versions/${mc}/src/main/java")
 
 repositories {
     // Vantix's engine: its own mod inside the jar, made from Polydium's sources (see engine/README.md)
-    maven {
-        name = 'Engine'
-        url = file('engine/maven')
-        metadataSources { artifact() }
-        content { includeGroup('vantix') }
+    // exclusive: otherwise every repository is asked for these first, and Maven Central answers 429 when it has had enough
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Engine'
+                url = file('engine/maven')
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup('vantix') }
     }
     // The other mods Vantix carries, unchanged (see mods/README.md)
-    maven {
-        name = 'Modrinth'
-        url = 'https://api.modrinth.com/maven'
-        metadataSources { artifact() }
-        content { includeGroup('maven.modrinth') }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup('maven.modrinth') }
     }
 }
 def modHashes = [:]

@@ -37,30 +37,42 @@ sourceSets.main.java.srcDir("versions/${mc}/src/main/java")
 
 // In-Game Account Switcher, shipped unchanged as its own mod inside Vantage's jar (see third_party/ias/README.md)
 repositories {
-    maven {
-        name = 'IAS'
-        url = file('third_party/ias/maven')
-        metadataSources { artifact() }
-        content { includeGroup('ru.vidtu.ias') }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'IAS'
+                url = file('third_party/ias/maven')
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup('ru.vidtu.ias') }
     }
 }
 // Animatium, built from its 4.4.1 sources as its own mod inside Vantage's jar (see third_party/animatium/README.md)
 repositories {
-    maven {
-        name = 'Animatium'
-        url = file('third_party/animatium/maven')
-        metadataSources { artifact() }
-        content { includeGroup('org.visuals.legacy') }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Animatium'
+                url = file('third_party/animatium/maven')
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup('org.visuals.legacy') }
     }
 }
 // The other mods Vantage carries, unchanged: listed in third_party/mods/<Minecraft version>.txt, downloaded from Modrinth
 // and checked against the SHA-1 there (see third_party/mods/README.md)
 repositories {
-    maven {
-        name = 'Modrinth'
-        url = 'https://api.modrinth.com/maven'
-        metadataSources { artifact() }
-        content { includeGroup('maven.modrinth') }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup('maven.modrinth') }
     }
 }
 def modHashes = [:]
