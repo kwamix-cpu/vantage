@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import vantix.speed.Peek;
-import vantix.speed.StateNotes;
+import vantix.speed.Signals;
 
 /** The power a wire gets from the wires next to it, one block up and one block down. */
 @Mixin(RedstoneWireEvaluator.class)
@@ -57,6 +57,6 @@ abstract class WireMixin {
     @Unique
     private int vantix$power(BlockPos at, BlockState s) {
         if (s.getBlock() != wireBlock) return 0;
-        return wireBlock == Blocks.REDSTONE_WIRE ? StateNotes.of(s) >> StateNotes.POWER : getWireSignal(at, s);
+        return wireBlock == Blocks.REDSTONE_WIRE ? Signals.power(s) : getWireSignal(at, s);
     }
 }

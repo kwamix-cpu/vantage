@@ -10,6 +10,7 @@
     "blocks.FlowMixin",
     "blocks.SignalsMixin",
     "blocks.WireMixin",
+    "blocks.WirePowerMixin",
     "brain.BehaviorMixin",
     "brain.BrainMixin",
     "brain.GateBehaviorMixin",
