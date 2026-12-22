@@ -9,7 +9,7 @@ public final class Shaders {
     private static final boolean IRIS = FabricLoader.getInstance().isModLoaded("iris");
 
     /** An Iris shader pack is on. It draws entities its own way, so Vantix leaves them to it. */
-    static boolean inUse() {
+    public static boolean inUse() {
         if (!IRIS) return false;
         try {
             Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");

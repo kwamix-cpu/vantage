@@ -67,8 +67,6 @@ configurations { bundledMods { transitive = false } }
 
 dependencies {
     include "vantix:engine:${project.vantix_engine_version}+${mc}"
-    // some of the bundled mods need the Kotlin runtime
-    include 'net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0'
     bundled.each {
         include it
         bundledMods it

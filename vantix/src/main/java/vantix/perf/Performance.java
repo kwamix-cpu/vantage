@@ -110,8 +110,10 @@ public final class Performance {
 
     /** Once a client tick: notices input (mouse, keys, turning) for the idle cap, and tidies memory on tab-out. */
     public static void tick(Minecraft mc) {
+        ticks++;
         tickLeaves();
         vantix.still.Still.tick();
+        vantix.item.Flat.tick();
         madeThisTick = 0;
         Link.tick(mc);
         Walls.tick(mc);
@@ -203,6 +205,10 @@ public final class Performance {
 
     /** New particles since the last tick, for the limit. */
     private static int madeThisTick;
+    private static int ticks;
+
+    /** Goes up by one each client tick. */
+    public static int ticks() { return ticks; }
 
     /** False to drop a particle spawned past the distance you picked. */
     public static boolean keepParticle(double x, double y, double z) {
