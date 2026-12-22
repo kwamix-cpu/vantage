@@ -51,13 +51,13 @@ public final class Looks {
     }
 
     public static final class Sky {
-        public static final BoolOption SKY = shown("sky", "Sky", "Draw the sky; without it you see the colour of the fog");
+        public static final BoolOption SKY = shown("sky", "Sky", "Draw the sky; without it you see the color of the fog");
         public static final BoolOption SUN = shown("sun", "Sun", "Draw the sun");
         public static final BoolOption MOON = shown("moon", "Moon", "Draw the moon");
         public static final BoolOption STARS = shown("stars", "Stars", "Draw the stars");
         public static final BoolOption WEATHER = shown("weather", "Rain and snow", "Draw falling rain and snow");
-        public static final BoolOption BIOME_COLORS = shown("biomeColors", "Biome colours", "Grass, leaves and water have the colour of their biome; off gives them the same colour everywhere");
-        public static final BoolOption SKY_COLORS = shown("skyColors", "Sky colours", "The sky has the colour of the biome; off makes it the same blue everywhere");
+        public static final BoolOption BIOME_COLORS = shown("biomeColors", "Biome colors", "Grass, leaves and water have the color of their biome; off gives them the same color everywhere");
+        public static final BoolOption SKY_COLORS = shown("skyColors", "Sky colors", "The sky has the color of the biome; off makes it the same blue everywhere");
         public static final BoolOption CLOUD_HEIGHT_ON = off("cloudHeightOn", "Own cloud height", "Put the clouds at the height below");
         public static final IntOption CLOUD_HEIGHT = new IntOption("look.cloudHeight", "Cloud height", "How high the clouds are", 192, -64, 384, 4, v -> "Y " + v);
     }
@@ -110,7 +110,7 @@ public final class Looks {
 
     public static final class Things {
         public static final BoolOption FRAMES = shown("frames", "Item frames", "Draw item frames and what's in them");
-        public static final BoolOption STANDS = shown("stands", "Armour stands", "Draw armour stands");
+        public static final BoolOption STANDS = shown("stands", "Armor stands", "Draw armor stands");
         public static final BoolOption PAINTINGS = shown("paintings", "Paintings", "Draw paintings");
         public static final BoolOption PISTONS = shown("pistons", "Moving pistons", "Draw pistons and blocks while they move");
         public static final BoolOption BEAMS = shown("beams", "Beacon beams", "Draw the beams of beacons");

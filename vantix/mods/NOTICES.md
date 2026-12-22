@@ -6,7 +6,6 @@ its own licence, and Vantix's licence doesn't apply to them. The source for each
 | Mod | By | Licence | Source | 26.3 | 26.2 | 1.21.11 |
 |---|---|---|---|---|---|---|
 | Concurrent Chunk Management Engine | RelativityMC, ishland | LGPL-3.0-only | https://github.com/RelativityMC/C2ME-fabric | 0.4.2-alpha.0.126+26.3 | 0.4.2-alpha.0.73+26.2 | 0.4.0-alpha.0.28+1.21.11 |
-| Continuity | PepperCode1 | LGPL-3.0-only | https://github.com/PepperCode1/Continuity | 3.0.1+26.3 | 3.0.1+26.2 | 3.0.1-beta.1+1.21.11 |
 | Fast Noise | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.1.3+26.3 | 1.1.1+26.2 | 1.1.2+1.21.11 |
 | Fast Surface | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.0.1+26.3 | 1.0.0+26.2 | none |
 | FerriteCore | malte0811 | MIT | https://github.com/malte0811/FerriteCore | 9.0.0-fabric | 9.0.0-fabric | 8.2.0-fabric |

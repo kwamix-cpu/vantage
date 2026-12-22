@@ -1,6 +1,5 @@
 # Mods in Vantix's jar for Minecraft 1.21.11: Modrinth project, version id, SHA-1 of the file, version
 c2me-fabric j1RWyU0M 5af7f84ab3a5024907b353585b4009737d9858e5 0.4.0-alpha.0.28+1.21.11
-continuity mX1iknM1 51d34c3f2035db0c7fca321b2d94f01b5167707c 3.0.1-beta.1+1.21.11
 ferrite-core Ii0gP3D8 c2e2f5e008f5bc9f401dfad8ca94909917006b65 8.2.0-fabric
 ixeris MP0R3Y33 86aff6ae8d1437bcd371c9e4c4d507fa6e28a434 4.7.1+1.21.11-fabric
 krypton O9LmWYR7 94ddaeeae6ca7fecc79e54a0aa02a5438a775a99 0.2.10

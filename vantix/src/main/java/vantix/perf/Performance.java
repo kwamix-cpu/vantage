@@ -277,7 +277,8 @@ public final class Performance {
     static void tickChunkSettings() {
         int m = Prefs.Performance.LEAF_CULL.i();
         leafMode = m;
-        int now = (vantix.world.BlockLight.settings() * 3 + m) * 2 + (Looks.Sky.BIOME_COLORS.on() ? 1 : 0);
+        int now = ((vantix.world.BlockLight.settings() * 3 + m) * 2 + (Looks.Sky.BIOME_COLORS.on() ? 1 : 0)) * 8
+                + (Prefs.World.CONNECTED.on() ? 2 : 0) + (Prefs.World.GLOWING.on() ? 1 : 0) + (Prefs.World.PANES.on() ? 4 : 0);
         tickLooks();
         if (builtWith == -1) builtWith = now;
         if (now != changedTo) { changedTo = now; waited = 0; }
@@ -286,16 +287,19 @@ public final class Performance {
         try { vantix.compat.Mc.reloadChunks(); } catch (Throwable ignored) {}
     }
 
-    private static Boolean flatFog, adaptive;
+    private static Boolean flatFog, ownTiles, adaptive;
 
     /** Settings that something has to be made again for. */
     private static void tickLooks() {
         Minecraft mc = Minecraft.getInstance();
-        boolean flat = Fogs.flat(), late = Looks.Screen.ADAPTIVE.on();
+        boolean flat = Fogs.flat(), own = Prefs.World.OWN_TILES.on(), late = Looks.Screen.ADAPTIVE.on();
         // only once the menu is closed: it takes a moment, and you may be stepping past it
-        if (flatFog == null) flatFog = flat;
-        else if (flat != flatFog && Mc.screen() == null) {
+        if (flatFog == null) {
             flatFog = flat;
+            ownTiles = own;
+        } else if ((flat != flatFog || own != ownTiles) && Mc.screen() == null) {
+            flatFog = flat;
+            ownTiles = own;
             mc.reloadResourcePacks();
         }
         if (adaptive == null) adaptive = late;
