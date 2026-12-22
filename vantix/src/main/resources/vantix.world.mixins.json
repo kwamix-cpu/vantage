@@ -15,6 +15,7 @@
     "StateProviderMixin",
     "StepMixin",
     "StructureMixin",
+    "SurfaceMixin",
     "TurnsMixin",
     "WorkersMixin"
   ],

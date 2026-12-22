@@ -17,6 +17,7 @@
     "client": ["vantix.Vantix"],
     "modmenu": ["vantix.compat.modmenu.ModMenuIntegration"]
   },
+  "accessWidener": "vantix.accesswidener",
   "mixins": ["vantix.mixins.json", "vantix.world.mixins.json"],
   "depends": {
     "fabricloader": ">=${loader_min}",
