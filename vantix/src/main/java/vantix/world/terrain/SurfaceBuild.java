@@ -36,6 +36,8 @@ public abstract class SurfaceBuild implements BlockColumn {
     private Plans.Plan[] used = new Plans.Plan[4];
     private int[] floors = new int[4], ceilings = new int[4], columns = new int[4];
     private int now = -1;
+    /** The last two blocks that {@link #put} could change without the height maps. */
+    private BlockState lastOld, lastState;
 
     protected SurfaceBuild(Plans plans, ChunkAccess chunk, BiomeCells biomes) {
         this.plans = plans;
@@ -120,17 +122,13 @@ public abstract class SurfaceBuild implements BlockColumn {
             if (!covers(old) || y > genMax || y < genMin) continue;
             int below = y - ground + 1;
             Plans.Plan plan = plan(biomes.at(x, y, z), id);
-            BlockState state;
-            if (above > floors[now] && below > ceilings[now]) {
-                int h = y - plans.minY;
-                if (h >= 0 && h < plans.height && plan.sure[h]) state = plan.states[h];
-                else {
-                    block(above, below, water, x, y, z);
-                    state = plan.deep.at(this, x, y, z);
-                }
-            } else {
+            int h = y - plans.minY;
+            Plans.Node node = h < 0 || h >= plans.height ? plan.outside : (above > floors[now] && below > ceilings[now] ? plan.deep : plan.all)[h];
+            if (node == Plans.NOTHING) continue;
+            BlockState state = Plans.always(node);
+            if (state == null) {
                 block(above, below, water, x, y, z);
-                state = plan.all.at(this, x, y, z);
+                state = node.at(this, x, y, z);
             }
             if (state != null && state != old) put(y, old, state);
         }
@@ -183,9 +181,11 @@ public abstract class SurfaceBuild implements BlockColumn {
 
     /** Replaces a solid block. The height maps only need to know when the new one could let something through. */
     private void put(int y, BlockState old, BlockState state) {
-        if (!state.isAir() && state.getFluidState().isEmpty() && FLOOR.test(state) && FLOOR.test(old))
+        if (state == lastState && old == lastOld || !state.isAir() && state.getFluidState().isEmpty() && FLOOR.test(state) && FLOOR.test(old)) {
+            lastState = state;
+            lastOld = old;
             sections[y - minY >> 4].setBlockState(x & 15, y & 15, z & 15, state, false);
-        else setBlock(y, state);
+        } else setBlock(y, state);
     }
 
     @Override

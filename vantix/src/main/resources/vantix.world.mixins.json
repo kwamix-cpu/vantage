@@ -7,11 +7,13 @@
   "mixins": [
     "BlendMixin",
     "DispatcherMixin",
+    "FillMixin",
     "ImprovedNoiseMixin",
     "OnePlacerMixin",
     "PaletteMixin",
     "PerlinNoiseMixin",
     "PlaceMixin",
+    "SmearedNoiseMixin",
     "StateProviderMixin",
     "StepMixin",
     "StructureMixin",

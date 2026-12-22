@@ -65,25 +65,26 @@ public abstract class Plans {
         }
     }
 
-    private static final Node NOTHING = new Row(new Node[0]);
+    static final Node NOTHING = new Row(new Node[0]);
 
-    /** The rules of one biome. */
+    /** The rules of one biome, with what is left of them at each height: everywhere, and deep in the ground. */
     public static final class Plan {
-        final Node all, deep;
+        final Node[] all, deep;
+        /** All the rules, for a block above or below the heights the dimension is made for. */
+        final Node outside;
         /** The checks for how deep a block is in the ground. */
         final int[] depths;
-        /** What the deep plan gives at each height: whether that is always the same, and the block (null: leave it). */
-        final boolean[] sure;
-        final BlockState[] states;
 
-        Plan(Node all, Node deep, int[] depths, int height) {
+        Plan(Node outside, Node[] all, Node[] deep, int[] depths) {
+            this.outside = outside;
             this.all = all;
             this.deep = deep;
             this.depths = depths;
-            sure = new boolean[height];
-            states = new BlockState[height];
         }
     }
+
+    /** The block a step always gives; null when it gives none or depends on more. */
+    static BlockState always(Node n) { return n instanceof Block b ? b.state : null; }
 
     protected final int minY, height;
     private final Map<Object, Integer> known = new HashMap<>();
@@ -115,12 +116,12 @@ public abstract class Plans {
         Node all = or(read(biome)), deep = or(deepen(all));
         List<Integer> depths = new ArrayList<>();
         depths(all, depths);
-        p = new Plan(all, deep, depths.stream().distinct().mapToInt(Integer::intValue).toArray(), height);
+        Node[] alls = new Node[height], deeps = new Node[height];
         for (int i = 0; i < height; i++) {
-            Node end = settle(deep, minY + i);
-            p.sure[i] = end != UNSURE;
-            p.states[i] = end instanceof Block b ? b.state : null;
+            alls[i] = or(at(all, minY + i));
+            deeps[i] = or(at(deep, minY + i));
         }
+        p = new Plan(all, alls, deeps, depths.stream().distinct().mapToInt(Integer::intValue).toArray());
         plans.put(biome, p);
         return p;
     }
@@ -188,26 +189,19 @@ public abstract class Plans {
         } else if (n instanceof Row r) for (Node x : r.nodes) depths(x, out);
     }
 
-    private static final Node UNSURE = new Row(new Node[0]);
-
-    /** What a plan gives at a height: a block, null for nothing, or UNSURE. */
-    private Node settle(Node n, int y) {
+    /** What is left of a plan at one height. */
+    private Node at(Node n, int y) {
         return switch (n) {
-            case Block b -> b;
-            case Rule r -> UNSURE;
             case Check c -> {
-                int a = atHeight(checks[c.check >> 1], y);
-                if (a >= 0 && (a == 1) == ((c.check & 1) == 1)) yield null;
-                Node then = settle(c.then, y);
-                yield a >= 0 || then == null ? then : UNSURE;
+                int a = atHeight(checks[c.check >> 1], y), check = a < 0 ? c.check : (a == 1) == ((c.check & 1) == 0) ? ALWAYS : NEVER;
+                yield check == NEVER ? null : when(check, at(c.then, y));
             }
             case Row r -> {
-                for (Node x : r.nodes) {
-                    Node s = settle(x, y);
-                    if (s != null) yield s;
-                }
-                yield null;
+                List<Node> l = new ArrayList<>();
+                for (Node x : r.nodes) l.add(at(x, y));
+                yield row(l);
             }
+            default -> n;
         };
     }
 }
