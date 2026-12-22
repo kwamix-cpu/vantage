@@ -13,6 +13,8 @@ final class Side {
     /** The colors of its corners, for models that have some. */
     int[] colors;
     int[] lights;
+    /** Which group it goes in: 0, or 1 and on for what faces exactly one side. */
+    int group;
     int face, tint, glow, layer;
     boolean shade, emissive;
     /** Smaller than the block's side; on the block's side; parallel to it. */
@@ -59,5 +61,14 @@ final class Side {
         int low = face & ~1;
         flat = e[low] == e[low + 1];
         edge = flat && ((face & 1) == 0 ? e[low] < 1e-4f : e[low + 1] > .9999f);
+        group = flat && faces() ? face + 1 : 0;
+    }
+
+    /** Whether it really looks that way, by the order of its corners. */
+    private boolean faces() {
+        int a = switch (face >> 1) { case 0 -> 2; case 1 -> 0; default -> 1; }, b = (a + 1) % 3;
+        float[] p = at;
+        float turn = (p[6 + a] - p[a]) * (p[9 + b] - p[3 + b]) - (p[6 + b] - p[b]) * (p[9 + a] - p[3 + a]);
+        return (face & 1) == 1 ? turn > 1e-6f : turn < -1e-6f;
     }
 }

@@ -12,7 +12,8 @@ import java.util.Set;
 public final class Fitting implements IMixinConfigPlugin {
     private static final Set<String> INTO_SODIUM = Set.of("BlockLightMixin", "FogReachMixin", "VideoSettingsMixin", "FlatFogTerrainMixin");
     /** Those that do what Sodium does, for when it isn't. */
-    private static final Set<String> INSTEAD = Set.of("FactsMixin", "PackedMixin", "PartMixin", "SectionCompilerMixin");
+    private static final Set<String> INSTEAD = Set.of("FactsMixin", "PackedMixin", "PartMixin", "SectionCompilerMixin", "ResultsMixin", "SectionMeshMixin",
+            "SectionSortMixin", "ChunkDrawMixin", "ChunkPrepareMixin");
     private final boolean sodium = FabricLoader.getInstance().isModLoaded("sodium");
 
     @Override public boolean shouldApplyMixin(String target, String mixin) {

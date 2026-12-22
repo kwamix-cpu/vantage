@@ -47,25 +47,27 @@ import java.util.List;
 public final class Builder {
     private static final ThreadLocal<Builder> MINE = ThreadLocal.withInitial(Builder::new);
     private static final Direction[] ALL = Direction.values();
-    private static final int STRIDE = 28;
+    private static final int STRIDE = Pile.STRIDE, GROUPS = 7;
 
     private final Around around = new Around();
     private final Light light = new Light();
     private final Sight sight = new Sight();
     private final RandomSource random = RandomSource.createThreadLocalInstance(0);
     private final List<BlockStateModelPart> parts = new ArrayList<>();
-    private final BufferBuilder[] layers = new BufferBuilder[Side.LAYERS.length];
+    /** For each layer what faces anywhere, then what faces each side. */
+    private final Pile[] piles = new Pile[Side.LAYERS.length * GROUPS];
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
     private final MutableMesh mesh = Renderer.get().mutableMesh();
     private final Side loose = new Side();
 
-    private SectionBufferBuilderPack memory;
+    { for (int i = 0; i < piles.length; i++) piles[i] = new Pile(); }
+
     private BlockColors colors;
     private CardinalLighting sides;
     private BlockState state;
     private int at, shown, asked, tinted, tint;
     private float x, y, z;
-    private boolean smooth, opaque;
+    private boolean smooth, opaque, plain;
 
     public static SectionCompiler.Results build(SectionPos section, RenderSectionRegion region, VertexSorting sorting, SectionBufferBuilderPack memory,
                                                 boolean smooth, boolean cutoutLeaves, BlockStateModelSet models, FluidStateModelSet fluids, BlockColors colors) {
@@ -80,7 +82,14 @@ public final class Builder {
             out.visibilitySet = sight.end();
             return out;
         }
-        this.memory = memory;
+        boolean plain = Switch.plain;
+        for (Pile p : piles) {
+            p.used = 0;
+            p.x = plain ? 0 : section.minBlockX() & Region.MASK;
+            p.y = plain ? 0 : section.minBlockY() & Region.MASK;
+            p.z = plain ? 0 : section.minBlockZ() & Region.MASK;
+        }
+        this.plain = plain;
         this.colors = colors;
         sides = region.cardinalLighting();
         FluidRenderer fluid = null;
@@ -104,7 +113,7 @@ public final class Builder {
                         }
                         if ((facts & Facts.FLUID) != 0 && !(buried(i, Facts.FLUID) && deep(i, s))) {
                             if (fluid == null) fluid = new FluidRenderer(fluids);
-                            fluid.tesselate(region, pos, layer -> layer(layer.ordinal()), s, s.getFluidState());
+                            fluid.tesselate(region, pos, layer -> piles[layer.ordinal() * GROUPS], s, s.getFluidState());
                         }
                         if ((facts & Facts.MODEL) == 0) continue;
                         state = s;
@@ -130,17 +139,31 @@ public final class Builder {
                     }
                 }
             }
-            for (int i = 0; i < layers.length; i++) {
-                if (layers[i] == null) continue;
-                MeshData built = layers[i].build();
+            int[][] groups = new int[Side.LAYERS.length][];
+            for (int l = 0; l < groups.length; l++) {
+                int bytes = 0;
+                int[] ends = new int[GROUPS];
+                for (int g = 0; g < GROUPS; g++) {
+                    bytes += piles[l * GROUPS + g].used;
+                    ends[g] = bytes / (STRIDE * 4);
+                }
+                if (bytes == 0) continue;
+                ChunkSectionLayer layer = Side.LAYERS[l];
+                BufferBuilder all = new BufferBuilder(memory.buffer(layer), PrimitiveTopology.QUADS, layer.vertexFormat());
+                long to = ((Corners) all).vantix$room(bytes / STRIDE);
+                for (int g = 0; g < GROUPS; g++) {
+                    Pile p = piles[l * GROUPS + g];
+                    if (p.used > 0) MemoryUtil.memCopy(p.start(), to, p.used);
+                    to += p.used;
+                }
+                MeshData built = all.build();
                 if (built == null) continue;
-                ChunkSectionLayer layer = Side.LAYERS[i];
                 if (layer == ChunkSectionLayer.TRANSLUCENT) out.transparencyState = built.sortQuads(memory.buffer(layer), sorting);
+                else groups[l] = ends;
                 out.renderedLayers.put(layer, built);
             }
+            if (!plain) ((Region.Kept) (Object) out).vantix$groups(groups);
         } finally {
-            java.util.Arrays.fill(layers, null);
-            this.memory = null;
             around.end();
         }
         out.visibilitySet = sight.end();
@@ -211,7 +234,10 @@ public final class Builder {
             }
             c = tint;
         }
-        long p = ((Corners) layer(opaque ? ChunkSectionLayer.SOLID.ordinal() : f.layer)).vantix$room(4);
+        int layer = opaque ? ChunkSectionLayer.SOLID.ordinal() : f.layer;
+        Pile pile = piles[layer * GROUPS + (plain || layer == ChunkSectionLayer.TRANSLUCENT.ordinal() ? 0 : f.group)];
+        float x = this.x + pile.x, y = this.y + pile.y, z = this.z + pile.z;
+        long p = pile.room(STRIDE * 4);
         for (int i = 0; i < 4; i++, p += STRIDE) {
             int color = light.color[i];
             if (c != -1) color = ARGB.multiply(color, c);
@@ -219,7 +245,7 @@ public final class Builder {
             MemoryUtil.memPutFloat(p, f.at[i * 3] + x);
             MemoryUtil.memPutFloat(p + 4, f.at[i * 3 + 1] + y);
             MemoryUtil.memPutFloat(p + 8, f.at[i * 3 + 2] + z);
-            MemoryUtil.memPutInt(p + 12, color & 0xFF00FF00 | color >> 16 & 0xFF | (color & 0xFF) << 16);
+            MemoryUtil.memPutInt(p + 12, Pile.swap(color));
             MemoryUtil.memPutFloat(p + 16, f.uv[i * 2]);
             MemoryUtil.memPutFloat(p + 20, f.uv[i * 2 + 1]);
             MemoryUtil.memPutInt(p + 24, f.emissive ? LightCoordsUtil.FULL_BRIGHT : f.glow == 0 ? light.light[i] : LightCoordsUtil.lightCoordsWithEmission(light.light[i], f.glow));
@@ -234,12 +260,6 @@ public final class Builder {
         IntArrayList given = new IntArrayList();
         factory.collect(state, around.region, pos, given);
         return which < given.size() ? given.getInt(which) : -1;
-    }
-
-    private BufferBuilder layer(int i) {
-        BufferBuilder b = layers[i];
-        if (b == null) layers[i] = b = new BufferBuilder(memory.buffer(Side.LAYERS[i]), PrimitiveTopology.QUADS, Side.LAYERS[i].vertexFormat());
-        return b;
     }
 
     // models other mods make, which write their faces themselves
