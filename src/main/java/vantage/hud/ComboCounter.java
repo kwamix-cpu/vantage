@@ -22,6 +22,12 @@ public final class ComboCounter extends HudModule {
     final BoolOption pop = own(new BoolOption("hud.combo.pop", "Pop on hit", "The number grows for a moment each time it goes up", true));
     final BoolOption bigNumber = own(new BoolOption("hud.combo.big", "Large number", "Draw the number twice as big", false));
 
+    // 1.3.14
+    final vantage.config.IntOption midFrom = own(new vantage.config.IntOption("hud.combo.midFrom", "Warm from", "Hits before the colour starts to change", 5, 2, 15, 1, v -> v + " hits"));
+    final vantage.config.IntOption bigFrom = own(new vantage.config.IntOption("hud.combo.bigFrom", "Big from", "Hits before the big combo colour", 8, 3, 30, 1, v -> v + " hits"));
+    final vantage.config.ChoiceOption prefix = own(new vantage.config.ChoiceOption("hud.combo.prefix", "Around the number", "What goes next to the number", 0, "None", "x7", "7x", "+7"));
+    final vantage.config.IntOption popSize = own(new vantage.config.IntOption("hud.combo.popSize", "Pop size", "How much the number grows on a hit", 25, 5, 100, 5, v -> v + "%"));
+
     ComboCounter() {
         super("combo", "Combo counter", "Your combo, beside the crosshair", true, 4, 30, -26, false, 0xFFFFD43B);
     }
@@ -32,7 +38,8 @@ public final class ComboCounter extends HudModule {
 
     private float numScale() { return bigNumber.on() ? 2f : 1f; }
 
-    private String number(int c, int b) { return c + (best.on() ? " / " + b : ""); }
+    private String number(int c, int b) { String n = switch (prefix.i()) { case 1 -> "x" + c; case 2 -> c + "x"; case 3 -> "+" + c; default -> String.valueOf(c); };
+        return n + (best.on() ? " / " + b : ""); }
 
     @Override public int width(Font f) {
         int nw = Math.round(Theme.width(f, number(99, 99)) * numScale());
@@ -55,8 +62,8 @@ public final class ComboCounter extends HudModule {
 
     private int colourFor(int c) {
         if (!colourBySize.on()) return highlight();
-        if (c >= 8) return bigColor.argb();
-        if (c >= 5) return Theme.mix(highlight(), bigColor.argb(), 0.5f);
+        if (c >= bigFrom.i()) return bigColor.argb();
+        if (c >= midFrom.i()) return Theme.mix(highlight(), bigColor.argb(), 0.5f);
         return highlight();
     }
 
@@ -70,7 +77,7 @@ public final class ComboCounter extends HudModule {
         String n = number(c, b);
         float s = numScale();
         float age = (now - poppedAt) / 150f;
-        if (pop.on() && !p && age < 1f) s *= 1f + 0.25f * (1f - age);
+        if (pop.on() && !p && age < 1f) s *= 1f + popSize.i() / 100f * (1f - age);
         boolean oneLine = label.on() && layout.i() == 1;
         int nw = Math.round(Theme.width(f, n) * s);
         int nx = oneLine ? 2 : (w - nw) / 2;

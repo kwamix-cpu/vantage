@@ -2,12 +2,18 @@ package vantage.ui;
 
 /** One page of the menu. Pages describe their content with a {@link Layout}; the screen draws it. */
 public abstract class Page {
+    /** On while pages are built to be searched: a page that shows a part at a time adds all of it. */
+    protected static boolean searching;
+
     public abstract String title();
 
     public abstract Theme.Icon icon();
 
     /** A short line under the title, or null. */
     public String subtitle() { return null; }
+
+    /** Taken away by the Vantage team (a lock): the menu doesn't open it. */
+    public boolean gone() { return vantage.ui.pages.Pages.gone(this); }
 
     public abstract void build(MenuScreen screen, Layout l);
 

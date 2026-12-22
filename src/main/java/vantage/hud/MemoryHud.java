@@ -6,6 +6,11 @@ import vantage.ui.Theme;
 public final class MemoryHud extends InfoLine {
     final vantage.config.ChoiceOption format = own(new vantage.config.ChoiceOption("hud.memory.format", "Format", "How it's written", 0, "41% 1650/4096 MB", "41%", "1650/4096 MB", "1.6/4.0 GB"));
     final vantage.config.BoolOption colourBy = own(new vantage.config.BoolOption("hud.memory.colourBy", "Colour by use", "Yellow above 70%, red above 90%", false));
+    // 1.3.14
+    final vantage.config.IntOption warnFrom = own(new vantage.config.IntOption("hud.memory.warn", "Yellow from", "Memory use that turns it yellow", 70, 10, 95, 5, v -> v + "%"));
+    final vantage.config.IntOption badFrom = own(new vantage.config.IntOption("hud.memory.bad", "Red from", "Memory use that turns it red", 90, 20, 100, 5, v -> v + "%"));
+    final vantage.config.BoolOption onlyHigh = own(new vantage.config.BoolOption("hud.memory.onlyHigh", "Only when high", "Hide it until it reaches the yellow mark", false));
+
     private long pct;
 
     MemoryHud() { super("memory", "Memory", "How much memory the game is using", 8, -6); }
@@ -20,7 +25,13 @@ public final class MemoryHud extends InfoLine {
 
     @Override int valueColor(boolean preview) {
         if (!colourBy.on()) return highlight();
-        return pct >= 90 ? vantage.ui.Theme.BAD : pct >= 70 ? vantage.ui.Theme.WARN : highlight();
+        return pct >= badFrom.i() ? vantage.ui.Theme.BAD : pct >= warnFrom.i() ? vantage.ui.Theme.WARN : highlight();
+    }
+
+    @Override public boolean active() {
+        if (!onlyHigh.on()) return true;
+        value(false);
+        return pct >= warnFrom.i();
     }
 
     @Override String value(boolean p) {

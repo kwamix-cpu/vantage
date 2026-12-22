@@ -44,18 +44,29 @@ public abstract class LivingEntityMixin {
     // require = 0: if this ever stops matching, hits are still found from the hurt animation (tick timing)
     @Inject(method = "handleDamageEvent(Lnet/minecraft/world/damagesource/DamageSource;)V", at = @At("HEAD"), require = 0)
     private void vantage$onDamage(DamageSource source, CallbackInfo ci) {
-        if ((Object) this != Minecraft.getInstance().player) return;
+        if (!((Object) this instanceof net.minecraft.world.entity.player.Player victim)) return;
         net.minecraft.world.entity.Entity by = null;
+        String type = null;
         try {
             by = source == null ? null : source.getEntity();
+            type = source == null ? null : source.typeHolder().getRegisteredName();
         } catch (Throwable ignored) {
         }
-        if (by == (Object) this) by = null;
+        if (by == (Object) this) { by = null; type = null; }   // your own crystal is nobody's hit
+        if (victim != Minecraft.getInstance().player) {
+            // who hurt your opponent last decides whose kill it is (1.3.14-beta.3)
+            try {
+                vantage.combat.FightTracker.onDamage(victim, by, type);
+            } catch (Throwable t) {
+                vantage.Vantage.LOG.debug("damage hook failed", t);
+            }
+            return;
+        }
         // only hits from real players count as jump reset chances and as hits taken in a fight; mobs, fall,
         // fire and poison don't
         try {
             JumpResets.onDamage(System.nanoTime(), vantage.combat.FightTracker.isRealPlayer(by));
-            vantage.combat.FightTracker.onHurtBy(by);
+            vantage.combat.FightTracker.onDamage(victim, by, type);
         } catch (Throwable t) {
             vantage.Vantage.LOG.debug("damage hook failed", t);
         }

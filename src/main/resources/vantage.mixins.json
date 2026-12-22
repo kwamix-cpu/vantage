@@ -49,7 +49,10 @@
     "ModModeTagMixin",
     "LivingSwingAccessor",
     "SwingStateAccessor",
-    "PartnerServerMixin"
+    "PartnerServerMixin",
+    "ButtonLookMixin",
+    "ScreenLookMixin",
+    "ServerRowMixin"
   ],
   "injectors": {
     "defaultRequire": 1

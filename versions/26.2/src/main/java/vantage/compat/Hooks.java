@@ -57,6 +57,12 @@ public final class Hooks {
         net.minecraft.client.Minecraft.getInstance().options.save();
     }
 
+    /** The keyboard key (a GLFW code) a keybind is set to, or -1 for a mouse button or none. */
+    public static int keyCode(KeyMapping k) {
+        InputConstants.Key key = InputConstants.getKey(k.saveString());
+        return key.getType() == InputConstants.Type.KEYSYM ? key.getValue() : -1;
+    }
+
     /** Puts a keybind back to the key it starts with. */
     public static void resetBind(KeyMapping k) {
         k.setKey(k.getDefaultKey());

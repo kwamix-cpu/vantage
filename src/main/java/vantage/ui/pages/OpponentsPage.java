@@ -27,7 +27,7 @@ public final class OpponentsPage extends Page {
         l.add(Widgets.option(Prefs.Opponents.REMINDERS));
         l.end();
 
-        l.card("Write a note", "shows under their name here and in fight reminders");
+        l.card("Write a note", null);
         l.add(new Widgets.TextBox("opponents.noteWho", "Player name", () -> noteWho, v -> noteWho = v.trim(), 16, Theme.Icon.PEOPLE));
         l.add(new Widgets.TextBox("opponents.noteText", "Note, like Strafes left a lot", () -> noteText, v -> noteText = v, 120, Theme.Icon.PAGE));
         l.add(new Widgets.Button(() -> noteText.isBlank() ? "Clear note" : "Save note", Theme.Icon.PAGE, true, () -> !noteWho.isEmpty(), () -> {
@@ -113,9 +113,7 @@ public final class OpponentsPage extends Page {
         }
 
         @Override public String tooltip(Ctx c) {
-            if (Theme.inside(c.mx, c.my, tagX(), y + 5, 60, 14)) return "Click to change the tag";
-            if (Theme.inside(c.mx, c.my, forgetX(), y + 5, 48, 14)) return "Remove from the notebook (their fights are kept)";
-            return "Click to write a note about " + o.name;
+            return null;
         }
     }
 }

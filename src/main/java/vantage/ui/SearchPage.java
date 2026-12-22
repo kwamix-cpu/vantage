@@ -67,7 +67,12 @@ final class SearchPage extends Page {
             try {
                 Page p = src.page().get();
                 List<Widget> all = new ArrayList<>();
-                p.build(s, new Layout(all, net.minecraft.client.Minecraft.getInstance().font, 0, 0, l.width()));
+                searching = true;
+                try {
+                    p.build(s, new Layout(all, net.minecraft.client.Minecraft.getInstance().font, 0, 0, l.width()));
+                } finally {
+                    searching = false;
+                }
                 String section = "";
                 pageHit = matches(words, src.matchName());
                 for (Widget w : all) {
@@ -88,10 +93,8 @@ final class SearchPage extends Page {
             if (rows.isEmpty() && !pageHit) continue;
             found += Math.max(1, rows.size());
             l.card(src.name(), rows.isEmpty() ? null : rows.size() + (rows.size() == 1 ? " match" : " matches"));
-            l.add(new Widgets.ActionRow("Open " + src.name(), "Go to this page", "Open", rows.isEmpty(), () -> src.open().accept(s)));
+            l.add(new Widgets.ActionRow("Open " + src.name(), "", "Open", rows.isEmpty(), () -> src.open().accept(s)));
             for (Widget w : rows) {
-                // descriptions stay visible: they're often what matched
-                if (w instanceof Widgets.LabelRow r) r.compact = false;
                 l.add(w);
             }
             l.end();

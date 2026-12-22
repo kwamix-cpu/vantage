@@ -15,11 +15,10 @@ public final class AccountsPage extends Page {
     @Override public Theme.Icon icon() { return Theme.Icon.PEOPLE; }
 
     @Override public void build(MenuScreen s, Layout l) {
-        l.card("Accounts", "switch without restarting");
+        l.card("Accounts", null);
         l.add(new Widgets.Note(() -> "Playing as " + You.name()));
         l.add(new Widgets.Button("Switch or add account", Theme.Icon.PEOPLE, true, () -> You.switchAccount(s)));
         if (Minecraft.getInstance().level != null) l.add(new Widgets.Note(() -> "Leave your world or server first: accounts can only be switched from the main menu."));
-        l.add(new Widgets.Note(() -> "Opens In-Game Account Switcher by The_Fireplace and VidTu, which comes with Vantage."));
         l.end();
     }
 }

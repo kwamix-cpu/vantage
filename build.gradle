@@ -44,21 +44,39 @@ repositories {
         content { includeGroup('ru.vidtu.ias') }
     }
 }
+// Animatium, built from its 4.4.1 sources as its own mod inside Vantage's jar (see third_party/animatium/README.md)
+repositories {
+    maven {
+        name = 'Animatium'
+        url = file('third_party/animatium/maven')
+        metadataSources { artifact() }
+        content { includeGroup('org.visuals.legacy') }
+    }
+}
 def ias = "ru.vidtu.ias:IAS:9.0.9-SNAPSHOT+${mc}-fabric"
+def animatium = "org.visuals.legacy:animatium:4.4.1+${mc}-fabric"
+// The Kotlin runtime Animatium needs
+def kotlinRuntime = 'net.fabricmc:fabric-language-kotlin:1.14.1+kotlin.2.4.20'
 
 dependencies {
     include ias
+    include animatium
+    include kotlinRuntime
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     if (obfuscated) {
         mappings loom.officialMojangMappings()
         modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
         modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
         modImplementation ias
+        modRuntimeOnly animatium
+        modRuntimeOnly kotlinRuntime
     } else {
         // 26.1+ is unobfuscated: plain implementation, no mappings, no remapping
         implementation "net.fabricmc:fabric-loader:${project.loader_version}"
         implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
         implementation ias
+        runtimeOnly animatium
+        runtimeOnly kotlinRuntime
     }
 }
 
@@ -88,6 +106,7 @@ jar {
     from('LICENSE') { rename { "LICENSE_${project.archives_base_name}" } }
     from('THIRD_PARTY_NOTICES.md')
     from('third_party/ias') { include('LICENSE', 'GPL'); rename { "${it}_IAS" } }
+    from('third_party/animatium') { include('LICENSE'); rename { "${it}_animatium" } }
 }
 
 // Plain unit tests for rules that don't need the game (Tier Ranking's points)

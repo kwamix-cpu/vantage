@@ -100,7 +100,6 @@ public final class ProfilePage extends Page {
                 int half = (rows.size() + 1) / 2;
                 for (int i = 0; i < half; i++) sl.row(rows.get(i), i + half < rows.size() ? rows.get(i + half) : new Layout.Spacer(16));
             } else for (Widget w : rows) sl.add(w);
-            sl.add(new Widgets.Note(() -> "Each kit has its own skill tier from the fights you played in it."));
         } else if (wide) {
             // down the left column, then the right, so related skills stay together
             int half = (nSk + 1) / 2;
@@ -112,11 +111,8 @@ public final class ProfilePage extends Page {
         } else {
             for (int i = 0; i < nSk; i++) sl.add(bar(shown[i], sc, recent, old, hasOld));
         }
-        if (kit != null || snap.kits.isEmpty()) sl.add(new Widgets.Note(() -> "Each skill is graded F to S from its score ("
-                + Profile.letterTable() + "), and your Skill tier above is the mean of them (" + Profile.tierTable() + "); arrows compare your last " + WINDOW + " fights with the " + WINDOW + " before them, "
-                + "and scores from only a few fights are pulled toward the middle until there's enough to go on."));
         sl.add(Widgets.option(vantage.hud.Hud.PROFILE.enabled));
-        sl.add(new Widgets.ActionRow("   Skill Tier HUD settings", "Gamemode, skills, totals, trend, when it shows", "Edit", false,
+        sl.add(new Widgets.ActionRow("   Skill Tier HUD settings", "", "Edit", false,
                 () -> s.open(new ModulePage(vantage.hud.Hud.PROFILE))));
         sl.end();
 
@@ -126,7 +122,6 @@ public final class ProfilePage extends Page {
         for (int i = Math.min(fights.size(), 30) - 1; i >= 0; i--) pts.add(Profile.fightScore(fights.get(i)));
         pl.card("Progress", "last " + pts.size() + " fights" + (wide ? "" : ", oldest on the left"));
         pl.add(new Spark(pts));
-        if (wide) pl.add(new Widgets.Note(() -> "Each fight's own grade, F to S, oldest on the left."));
         pl.end();
         if (wide && kit == null) byKit(s, pl, modes);
         if (top != null) l.join(top);
@@ -329,13 +324,11 @@ public final class ProfilePage extends Page {
     private static void dotCard(Layout a, Profile.Sums all) {
         a.card("Hit map", all.dots.isEmpty() ? null : all.dots.size() + " swings");
         a.add(new DotMap(all.dots));
-        a.add(new Widgets.Note(() -> all.dots.isEmpty() ? "Swings are recorded from 1.3.2-beta.9 on. Green hit, red miss."
-                : "Each of your recent swings on their hitbox as you saw it. Green hit, red miss."));
         a.end();
     }
 
     private static void angleCard(Layout b, Profile.Sums all) {
-        b.card("Hitbox angle", "accuracy by view");
+        b.card("Hitbox angle", null);
         b.add(new AngleBars(all.angleHits, all.angleSwings));
         b.add(new Widgets.Note(() -> angleNote(all.angleHits, all.angleSwings)));
         b.end();
@@ -343,7 +336,7 @@ public final class ProfilePage extends Page {
 
     /** Each kit's overall grade and record; click one to see its profile. */
     private static void byKit(MenuScreen s, Layout l, CoachMode[] modes) {
-        l.card("By kit", "fights tagged with a gamemode");
+        l.card("By kit", null);
         boolean any = false;
         for (CoachMode m : modes) {
             Profile.Snapshot ksnap = Profile.snapshot(m);
@@ -464,8 +457,7 @@ public final class ProfilePage extends Page {
         }
 
         @Override public String tooltip(Ctx c) {
-            return score < 0 ? "Not enough fights for a skill tier yet."
-                    : "Your skill tier comes from your skill grades over your fights in this kit.";
+            return score < 0 ? "Not enough fights yet." : null;
         }
     }
 
@@ -497,8 +489,7 @@ public final class ProfilePage extends Page {
         }
 
         @Override public String tooltip(Ctx c) {
-            return name + ": " + help + (score < 0 ? "\nNot enough fights yet."
-                    : letters ? "\nGrade " + Profile.letter(score) + " (" + score + "/100)" : "");
+            return score < 0 ? "Not enough fights yet." : null;
         }
 
         private static int labelW = -1;
@@ -571,7 +562,7 @@ public final class ProfilePage extends Page {
         @Override public String tooltip(Ctx c) {
             int cw = 10, gx = x + (w - cw * 5) / 2, gy = y + 6;
             int col = (c.mx - gx) / cw, r = (c.my - gy) / 10;
-            if (col < 0 || col > 4 || r < 0 || r > 7) return "Where your hits land on their hitbox, as you see them (your left on the left)";
+            if (col < 0 || col > 4 || r < 0 || r > 7) return null;
             return heat[r * 5 + col] + " hits here";
         }
     }
@@ -620,7 +611,7 @@ public final class ProfilePage extends Page {
         }
 
         @Override public String tooltip(Ctx c) {
-            return "Hit rate by how square-on you were to their box: flat 0-12\u00b0, angled 12-30\u00b0, corner 30-45\u00b0";
+            return null;
         }
     }
 
@@ -675,6 +666,5 @@ public final class ProfilePage extends Page {
             return true;
         }
 
-        @Override public String tooltip(Ctx c) { return "Open the " + name + " tiers"; }
     }
 }

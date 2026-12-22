@@ -46,15 +46,23 @@ public final class Keystrokes extends HudModule {
 
     @Override public Theme.Icon icon() { return Theme.Icon.KEYS; }
 
+    // 1.3.14
+    final vantage.config.BoolOption move = own(new vantage.config.BoolOption("hud.keys.move", "Movement keys", "Forward, left, back and right", true));
+    final vantage.config.ChoiceOption spaceLabel = own(new vantage.config.ChoiceOption("hud.keys.spaceLabel", "Space bar label", "What is on the space bar", 0, "A line", "SPACE", "Nothing"));
+    final vantage.config.IntOption spaceH = own(new vantage.config.IntOption("hud.keys.spaceHeight", "Space bar height", "How tall the space bar is", 10, 6, 24, 1, v -> v + " px"));
+    final vantage.config.ChoiceOption mouseWords = own(new vantage.config.ChoiceOption("hud.keys.mouseWords", "Mouse labels", "What the mouse buttons are called", 0, "LMB / RMB", "L / R", "Left / Right"));
+    final vantage.config.ColorOption keyText = own(new vantage.config.ColorOption("hud.keys.text", "Key text colour", "The letters while the key is up", Theme.TEXT, true));
+    final vantage.config.IntOption glowFill = own(new vantage.config.IntOption("hud.keys.fill", "Pressed strength", "How strong the fill of a held key is", 90, 20, 100, 5, v -> v + "%"));
+
     @Override public int width(Font f) { dims(); return W; }
 
     @Override public int height(Font f) {
         dims();
-        int h = K * 2 + GAP;
+        int h = move.on() ? K * 2 + GAP : -GAP;
         if (sneakKey.on()) h += GAP + 10;
         if (mouse.on()) h += GAP + K;
-        if (space.on()) h += GAP + 10;
-        return h;
+        if (space.on()) h += GAP + spaceH.i();
+        return Math.max(10, h);
     }
 
     @Override public boolean active() { return true; }
@@ -92,23 +100,27 @@ public final class Keystrokes extends HudModule {
         if (p) System.arraycopy(new float[]{1, 0, 0, 0, 1, 0, 0, 0, 0}, 0, glow, 0, 9);
 
         String[] names = keyNames(o);
-        key(g, f, K + GAP, 0, K, K, names[0], glow[0]);
-        int y = K + GAP;
-        key(g, f, 0, y, K, K, names[1], glow[1]);
-        key(g, f, K + GAP, y, K, K, names[2], glow[2]);
-        key(g, f, (K + GAP) * 2, y, K, K, names[3], glow[3]);
-        y += K + GAP;
+        int y = 0;
+        if (move.on()) {
+            key(g, f, K + GAP, 0, K, K, names[0], glow[0]);
+            y = K + GAP;
+            key(g, f, 0, y, K, K, names[1], glow[1]);
+            key(g, f, K + GAP, y, K, K, names[2], glow[2]);
+            key(g, f, (K + GAP) * 2, y, K, K, names[3], glow[3]);
+            y += K + GAP;
+        }
         if (mouse.on()) {
             int mw = (W - GAP) / 2;
             int l = p ? 12 : HudEvents.cps(), r = p ? 0 : useCps();
-            mouseKey(g, f, 0, y, mw, "LMB", l, glow[4]);
-            mouseKey(g, f, mw + GAP, y, W - mw - GAP, "RMB", r, glow[5]);
+            mouseKey(g, f, 0, y, mw, mouseWord(0), l, glow[4]);
+            mouseKey(g, f, mw + GAP, y, W - mw - GAP, mouseWord(1), r, glow[5]);
             y += K + GAP;
         }
         if (space.on()) {
-            key(g, f, 0, y, W, 10, "", glow[6]);
-            g.fill(W / 2 - 8, y + 4, W / 2 + 8, y + 5, glow[6] > 0.5f ? pressedText.argb() : labelCol());
-            y += 10 + GAP;
+            int sh = spaceH.i();
+            key(g, f, 0, y, W, sh, spaceLabel.i() == 1 ? "SPACE" : "", glow[6]);
+            if (spaceLabel.i() == 0) g.fill(W / 2 - 8, y + sh / 2 - 1, W / 2 + 8, y + sh / 2, glow[6] > 0.5f ? pressedText.argb() : labelCol());
+            y += sh + GAP;
         }
         if (sneakKey.on()) {
             int hw = (W - GAP) / 2;
@@ -117,9 +129,17 @@ public final class Keystrokes extends HudModule {
         }
     }
 
+    private String mouseWord(int i) {
+        return switch (mouseWords.i()) {
+            case 1 -> i == 0 ? "L" : "R";
+            case 2 -> i == 0 ? "Left" : "Right";
+            default -> i == 0 ? "LMB" : "RMB";
+        };
+    }
+
     private void smallKey(Gfx g, Font f, int x, int y, int w, String label, float lit) {
         key(g, f, x, y, w, 10, "", lit);
-        int col = Theme.mix(Theme.TEXT, pressedText.argb(), lit * 0.85f);
+        int col = Theme.mix(keyText.argb(), pressedText.argb(), lit * 0.85f);
         g.push();
         g.translate(x + w / 2f, y + 2);
         g.scale(0.6f, 0.6f);
@@ -146,13 +166,13 @@ public final class Keystrokes extends HudModule {
     /** One key: dark glass when up, filled with the module colour (fading) when held. */
     private void key(Gfx g, Font f, int x, int y, int w, int h, String label, float lit) {
         int a = background.on() ? Math.round(opacity.i() * 2.55f) : 0;
-        if (a > 0) Theme.frame(g, x, y, w, h, Theme.alpha(Theme.GLASS, a), Theme.alpha(0xFFFFFF, 0x22));
+        if (a > 0) Theme.frame(g, x, y, w, h, bgColor.isDefault() ? Theme.alpha(Theme.GLASS, a) : slab(), border.on() ? borderColor.argb() : Theme.alpha(0xFFFFFF, 0x22));
         if (lit > 0.01f) {
-            Theme.box(g, x, y, w, h, Theme.fade(highlight(), 0.25f + 0.65f * lit));
+            Theme.box(g, x, y, w, h, Theme.fade(highlight(), (0.25f + 0.65f * lit) * glowFill.i() / 90f));
             Theme.boxPart(g, x, y, w, h, Theme.fade(0x30FFFFFF, lit), x, y, x + w, y + h / 2);
         }
         if (!label.isEmpty()) {
-            int col = Theme.mix(Theme.TEXT, pressedText.argb(), lit * 0.85f);
+            int col = Theme.mix(keyText.argb(), pressedText.argb(), lit * 0.85f);
             // centred on the letter's ink: its width already counts the shadow, and 8 px is the letter plus shadow
             text(g, f, label, x + Math.round((w - Theme.width(f, label)) / 2f), y + (h - 8) / 2, col);
         }
@@ -160,7 +180,7 @@ public final class Keystrokes extends HudModule {
 
     private void mouseKey(Gfx g, Font f, int x, int y, int w, String label, int cps, float lit) {
         key(g, f, x, y, w, K, "", lit);
-        int col = Theme.mix(Theme.TEXT, pressedText.argb(), lit * 0.85f);
+        int col = Theme.mix(keyText.argb(), pressedText.argb(), lit * 0.85f);
         String s = cps + " CPS";
         if (!mouseCps.on()) {
             label = vantage.ui.MenuEdits.t(label);

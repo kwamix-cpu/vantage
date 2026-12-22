@@ -15,6 +15,12 @@ import vantage.ui.Theme;
 public final class SprintStatus extends HudModule {
     final BoolOption brackets = own(new BoolOption("hud.sprint.brackets", "Brackets", "Show it as [Sprinting (toggled)]", false));
 
+    // 1.3.14
+    final vantage.config.BoolOption mode = own(new vantage.config.BoolOption("hud.sprint.mode", "How it is held", "Also write Toggled or Key held", true));
+    final vantage.config.BoolOption dot = own(new vantage.config.BoolOption("hud.sprint.dot", "Dot", "The coloured dot in front", true));
+    final vantage.config.ColorOption textColor = own(new vantage.config.ColorOption("hud.sprint.textColor", "Text colour", "The colour of Sprinting", 0xFFFFFFFF, true));
+    final vantage.config.BoolOption hideSprint = own(new vantage.config.BoolOption("hud.sprint.onlyToggled", "Only when toggled", "Hide it while you hold the key yourself", false));
+
     SprintStatus() {
         super("sprint", "Toggle Sprint", "Sprint and sneak without holding the key, and what you're doing on screen", false, 7, 0, -62, false, 0);
         own(Prefs.Tweaks.TOGGLE_SPRINT);
@@ -36,35 +42,40 @@ public final class SprintStatus extends HudModule {
     /** The words as drawn: [, the action, the mode, ]. One space between the action and the mode. */
     private int textWidth(Font f, String action, String mode) {
         int w = Theme.width(f, action);
-        if (mode != null) w += Theme.width(f, " ") + Theme.width(f, cap(mode));
+        if (mode != null && this.mode.on()) w += Theme.width(f, " ") + Theme.width(f, cap(mode));
         if (brackets.on()) w += Theme.width(f, "[") + Theme.width(f, "]");
         return w;
     }
 
-    @Override public int width(Font f) { return Math.max(textWidth(f, "Sprinting", "key held"), textWidth(f, "Sneaking", "toggled")) + 20; }
+    @Override public int width(Font f) { return Math.max(textWidth(f, "Sprinting", "key held"), textWidth(f, "Sneaking", "toggled")) + pad(); }
 
     @Override public int height(Font f) { return 14; }
 
-    @Override public boolean active() { return Tweaks.movementState() != null; }
+    @Override public boolean active() {
+        String s = Tweaks.movementState();
+        return s != null && (!hideSprint.on() || s.contains("toggled"));
+    }
+
+    private int pad() { return dot.on() ? 20 : 12; }
 
     @Override public void draw(Gfx g, Font f, boolean p) {
         String s = p ? "Sprinting (toggled)" : Tweaks.movementState();
         if (s == null) return;
         String[] parts = split(s);
-        int w = Math.max(width(f), textWidth(f, parts[0], parts[1]) + 20);
+        int w = Math.max(width(f), textWidth(f, parts[0], parts[1]) + pad());
         panel(g, w, 14, false);
         String mode = parts[1] == null ? "" : parts[1];
-        int dot = mode.contains("toggled") ? highlight() : mode.contains("held") ? Theme.WARN : labelCol();
-        Theme.dot(g, 7, 7, 2, dot);
-        int x = 13, tint = Theme.mix(dot, 0xFFFFFFFF, 0.35f);
-        if (brackets.on()) { text(g, f, "[", x, 3, 0xFFFFFFFF); x += Theme.width(f, "["); }
-        text(g, f, parts[0], x, 3, 0xFFFFFFFF);
+        int dotCol = mode.contains("toggled") ? highlight() : mode.contains("held") ? Theme.WARN : labelCol();
+        if (dot.on()) Theme.dot(g, 7, 7, 2, dotCol);
+        int x = dot.on() ? 13 : 6, tint = Theme.mix(dotCol, 0xFFFFFFFF, 0.35f);
+        if (brackets.on()) { text(g, f, "[", x, 3, textColor.argb()); x += Theme.width(f, "["); }
+        text(g, f, parts[0], x, 3, textColor.argb());
         x += Theme.width(f, parts[0]);
-        if (parts[1] != null) {
+        if (parts[1] != null && this.mode.on()) {
             x += Theme.width(f, " ");
             text(g, f, cap(mode), x, 3, tint);
             x += Theme.width(f, cap(mode));
         }
-        if (brackets.on()) text(g, f, "]", x, 3, parts[1] != null ? tint : 0xFFFFFFFF);
+        if (brackets.on()) text(g, f, "]", x, 3, parts[1] != null && this.mode.on() ? tint : textColor.argb());
     }
 }

@@ -48,6 +48,12 @@ public final class FightPanel extends HudModule {
     final BoolOption clock = own(new BoolOption("hud.panel.clock", "Fight clock", "The fight timer in the header", true));
     final BoolOption kit = own(new BoolOption("hud.panel.kit", "Gamemode in header", "Show the coach gamemode under the opponent's name", false));
     final BoolOption dividers = own(new BoolOption("hud.panel.dividers", "Row lines", "Faint lines between rows", false));
+    // 1.3.14
+    final vantage.config.BoolOption recDot = own(new vantage.config.BoolOption("hud.panel.dot", "Clock dot", "The blinking red dot next to the clock", true));
+    final vantage.config.BoolOption vs = own(new vantage.config.BoolOption("hud.panel.vs", "The word vs", "In front of your opponent's name", true));
+    final vantage.config.ColorOption nameColor = own(new vantage.config.ColorOption("hud.panel.nameColor", "Name colour", "The colour of your opponent's name", Theme.TEXT, true));
+    final vantage.config.IntOption barWidth = own(new vantage.config.IntOption("hud.panel.barWidth", "Advantage bar", "How wide the advantage bar is", 40, 20, 80, 2, v -> v + " px"));
+
     final BoolOption[] rows = new BoolOption[ROWS.length];
     private long lastActive;
     private final vantage.ui.Fmt reachFmt = new vantage.ui.Fmt(), missFmt = new vantage.ui.Fmt(), kbFmt = new vantage.ui.Fmt();
@@ -220,13 +226,14 @@ public final class FightPanel extends HudModule {
             var opp = FightTracker.opponent;
             if (opp != null && opp.name != null) lastName = opp.name;
             String name = p ? "Opponent" : lastName;
-            text(g, f, "vs", 6, 5, dimCol());
-            text(g, f, Theme.fit(f, name, w - 60), 6 + Theme.width(f, "vs "), 5, Theme.TEXT);
+            int nx = vs.on() ? 6 + Theme.width(f, "vs ") : 6;
+            if (vs.on()) text(g, f, "vs", 6, 5, dimCol());
+            text(g, f, Theme.fit(f, name, w - (clock.on() ? 40 : 6) - nx), nx, 5, nameColor.argb());
             if (clock.on() && (p || FightTracker.active())) {
                 String time = Theme.clock(p ? 4000 : FightTracker.elapsed());
                 right(g, f, time, w - 6, 5, Theme.TEXT);
                 boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
-                Theme.box(g, w - 12 - Theme.width(f, time), 7, 4, 4, blink ? Theme.BAD : Theme.fade(Theme.BAD, 0.35f));
+                if (recDot.on()) Theme.box(g, w - 12 - Theme.width(f, time), 7, 4, 4, blink ? Theme.BAD : Theme.fade(Theme.BAD, 0.35f));
             }
             int line = 16;
             if (kit.on()) {
@@ -263,7 +270,7 @@ public final class FightPanel extends HudModule {
             String who = adv > 0.05 ? "YOU" : adv < -0.05 ? "THEM" : "EVEN";
             int whoColor = adv > 0.05 ? Theme.GOOD : adv < -0.05 ? Theme.BAD : labelCol();
             text(g, f, "Advantage", 6, y, labelCol());
-            int barW = 40, bx = w - 6 - barW;
+            int barW = barWidth.i(), bx = w - 6 - barW;
             right(g, f, who, bx - 6, y, whoColor);
             g.fill(bx, y + 3, bx + barW, y + 5, Theme.OFF);
             int mid = bx + barW / 2, len = (int) Math.round(Math.abs(adv) * barW / 2.0);

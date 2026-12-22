@@ -111,11 +111,94 @@ public final class Settings {
         save();
     }
 
+    // ------------------------------------------------------------------ backups and sharing (1.3.14)
+
+    private static Path backupDir() { return dir().resolve("backups"); }
+
+    /** Options with no name are Vantage's own notes to itself, and staff and update ones are about you: they're never copied. */
+    private static boolean copied(Option<?> o) {
+        return !o.label.isEmpty() && !o.id.startsWith("updates.") && !o.id.startsWith("staff.") && !o.id.startsWith("share.");
+    }
+
+    /** Saves every setting to config/vantage/backups, named by the time. Returns its name, or null when it couldn't. */
+    public static String backup() {
+        String name = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss"));
+        try {
+            Files.createDirectories(backupDir());
+            Files.writeString(backupDir().resolve(name + ".json"), GSON.toJson(snapshot()));
+            return name;
+        } catch (Exception e) {
+            Vantage.LOG.warn("Could not back up settings", e);
+            return null;
+        }
+    }
+
+    /** The saved backups' names, newest first. */
+    public static List<String> backups() {
+        List<String> out = new ArrayList<>();
+        if (!Files.isDirectory(backupDir())) return out;
+        try (var s = Files.list(backupDir())) {
+            s.map(p -> p.getFileName().toString()).filter(n -> n.endsWith(".json")).forEach(n -> out.add(n.substring(0, n.length() - 5)));
+        } catch (Exception e) {
+            Vantage.LOG.warn("Could not list backups", e);
+        }
+        out.sort(java.util.Comparator.reverseOrder());
+        return out;
+    }
+
+    public static boolean restore(String name) {
+        try {
+            return use(Files.readString(backupDir().resolve(name + ".json")));
+        } catch (Exception e) {
+            Vantage.LOG.warn("Could not restore backup " + name, e);
+            return false;
+        }
+    }
+
+    public static boolean deleteBackup(String name) {
+        try {
+            return Files.deleteIfExists(backupDir().resolve(name + ".json"));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** The settings you've changed, as text to paste into another game. */
+    public static String export() {
+        JsonObject out = new JsonObject();
+        out.addProperty("vantage", 1);
+        for (Option<?> o : OPTIONS.values()) if (copied(o) && !o.isDefault()) out.add(o.id, o.toJson());
+        return new Gson().toJson(out);
+    }
+
+    /** Uses settings from {@link #export}; everything they don't mention goes back to default. False when it isn't Vantage's. */
+    public static boolean paste(String text) {
+        return text != null && text.contains("\"vantage\"") && use(text);
+    }
+
+    private static boolean use(String json) {
+        try {
+            JsonElement e = JsonParser.parseString(json);
+            if (!e.isJsonObject()) return false;
+            JsonObject j = e.getAsJsonObject();
+            for (Option<?> o : OPTIONS.values()) {
+                if (!copied(o)) continue;
+                JsonElement v = j.get(o.id);
+                if (v != null) o.fromJson(v);
+                else o.reset();
+            }
+            save();
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     static String toJson(JsonObject j) { return GSON.toJson(j); }
 
     /** Resets every option whose id starts with the prefix ("" = everything). */
     public static void resetAll(String prefix) {
-        for (Option<?> o : OPTIONS.values()) if (o.id.startsWith(prefix)) o.reset();
+        for (Option<?> o : OPTIONS.values()) if (o.id.startsWith(prefix) && !o.label.isEmpty()) o.reset();
         save();
     }
 }

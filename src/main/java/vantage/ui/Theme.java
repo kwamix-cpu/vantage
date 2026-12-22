@@ -120,12 +120,16 @@ public final class Theme {
 
     // ------------------------------------------------------------------ shapes
 
+    /** The corners of the HUD element being drawn, or -1 to use the menu's setting. */
+    public static int hudRadius = -1;
+
     /**
      * The corner radius boxes are drawn with: the Rounded corners setting, or 1 (just the corner pixel
      * left out) when it is off. Never more than half the box's short side, so small boxes become pills.
      */
     public static int radius(int w, int h) {
         if (w < 3 || h < 3) return 0;
+        if (hudRadius >= 0) return Math.min(hudRadius, Math.min(w, h) / 2);
         int r = Prefs.Appearance.ROUNDED.on() ? Prefs.Appearance.RADIUS.i() : 1;
         return Math.max(0, Math.min(r, Math.min(w, h) / 2));
     }
@@ -565,7 +569,7 @@ public final class Theme {
     }
 
     /** The fill of panels and chips drawn over the game: dark navy, at least 55% solid so text reads over a bright sky. */
-    public static int overlayFill() { return alpha(GLASS, Math.round(255 * Math.max(0.55f, Math.min(0.94f, 0.25f + opacity)))); }
+    public static int overlayFill() { return alpha(Prefs.Appearance.GLASS.get(), Math.round(255 * Math.max(0.55f, Math.min(0.94f, 0.25f + opacity)))); }
 
     /**
      * A left-to-right gradient from a to b in the shape of a pill (sliders, meters): the round ends in the
@@ -827,6 +831,7 @@ public final class Theme {
         SHIELD("########", "#......#", "#......#", "#......#", ".#....#.", "..#..#..", "...##...", "........"),
         POTION("..####..", "...##...", "..#..#..", ".#....#.", "#.####.#", "#######.", ".######.", "........"),
         SUN("...#....", "#..#..#.", ".#####..", "##...##.", ".#####..", "#..#..#.", "...#....", "........"),
+        POWER("...##...", ".#.##.#.", "#..##..#", "#..##..#", "#......#", "#......#", ".#....#.", "..####.."),
         SIGNAL("......##", "......##", "....####", "....####", "..######", "..######", "########", "........");
 
         final String[] rows;

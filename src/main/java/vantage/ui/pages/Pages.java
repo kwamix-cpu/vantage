@@ -30,10 +30,20 @@ public final class Pages {
 
     private Pages() {}
 
+    /** Pages the Vantage team can lock: Staff is only there for staff anyway. */
+    static final List<Page> LOCKABLE = List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, SETTINGS);
+
+    /** The pages this client has, without the ones locked for it. Settings stays if everything is locked. */
     public static List<Page> main() {
-        if (StaffPage.visible()) return List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, SETTINGS, STAFF);
-        return List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, SETTINGS);
+        List<Page> out = new java.util.ArrayList<>();
+        for (Page p : LOCKABLE) if (!gone(p)) out.add(p);
+        if (out.isEmpty()) out.add(SETTINGS);
+        if (StaffPage.visible()) out.add(STAFF);
+        return List.copyOf(out);
     }
+
+    /** Locked for you: no button, command or search result opens it. */
+    public static boolean gone(Page p) { return LOCKABLE.contains(p) && vantage.remote.Locks.pageGone(p.title()); }
 
     /**
      * Pages that open from a card on the HUD page (each HUD element, Nametags, Time & Weather and the rest), for search:

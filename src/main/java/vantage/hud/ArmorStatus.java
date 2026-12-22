@@ -28,6 +28,14 @@ public final class ArmorStatus extends HudModule {
     final BoolOption pulse = own(new BoolOption("hud.armor.pulse", "Pulse when low", "A piece under the warning level blinks", true));
     final BoolOption hideFull = own(new BoolOption("hud.armor.hideFull", "Hide undamaged pieces", "Only show pieces that have taken damage", false));
 
+    // 1.3.14
+    final vantage.config.IntOption spacing = own(new vantage.config.IntOption("hud.armor.spacing", "Extra spacing", "Extra room between pieces", 0, 0, 10, 1, v -> v + " px"));
+    final vantage.config.ColorOption lowColor = own(new vantage.config.ColorOption("hud.armor.lowColor", "Low colour", "A piece under the warning level", Theme.BAD, false));
+    final vantage.config.ColorOption midColor = own(new vantage.config.ColorOption("hud.armor.midColor", "Half worn colour", "A piece under half its durability", Theme.WARN, false));
+    final vantage.config.BoolOption textByWear = own(new vantage.config.BoolOption("hud.armor.textByWear", "Colour the text", "The durability text takes the colour of its bar", false));
+    final vantage.config.BoolOption onlyLow = own(new vantage.config.BoolOption("hud.armor.onlyLow", "Only when low", "Only show pieces under the warning level", false));
+    final vantage.config.BoolOption onlyArmour = own(new vantage.config.BoolOption("hud.armor.pieces", "Armour pieces", "Your helmet, chestplate, leggings and boots", true));
+
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     static final int ROW = 18, W = 92, COL = 30;
     private ItemStack[] sample;
@@ -42,9 +50,13 @@ public final class ArmorStatus extends HudModule {
 
     private int count() { return 4 + (held.on() ? 1 : 0) + (offhand.on() ? 1 : 0); }
 
-    @Override public int width(Font f) { return horizontal() ? 4 + COL * count() : numbers.on() || bars.on() ? W : 26; }
+    private int row() { return ROW + spacing.i(); }
 
-    @Override public int height(Font f) { return horizontal() ? 6 + 16 + (numbers.on() ? 9 : 0) + (bars.on() ? 4 : 0) : 6 + ROW * count(); }
+    private int col() { return COL + spacing.i(); }
+
+    @Override public int width(Font f) { return horizontal() ? 4 + col() * count() : numbers.on() || bars.on() ? W : 26; }
+
+    @Override public int height(Font f) { return horizontal() ? 6 + 16 + (numbers.on() ? 9 : 0) + (bars.on() ? 4 : 0) : 6 + row() * count(); }
 
     @Override public boolean active() {
         var pl = Minecraft.getInstance().player;
@@ -81,6 +93,8 @@ public final class ArmorStatus extends HudModule {
             java.util.Collections.reverse(armour);
             for (int i = 0; i < 4; i++) out.set(i, armour.get(i));
         }
+        if (!onlyArmour.on()) for (int i = 0; i < 4; i++) out.set(i, ItemStack.EMPTY);
+        if (onlyLow.on()) out.removeIf(s -> s == null || !s.isDamageableItem() || s.getMaxDamage() <= 0 || (s.getMaxDamage() - s.getDamageValue()) * 100f / s.getMaxDamage() >= warn.i());
         out.removeIf(s -> s == null || s.isEmpty() || (hideFull.on() && s.isDamageableItem() && s.getDamageValue() == 0));
         return out;
     }
@@ -88,38 +102,38 @@ public final class ArmorStatus extends HudModule {
     @Override public void draw(Gfx g, Font f, boolean p) {
         List<ItemStack> items = items(p);
         boolean phase = (System.currentTimeMillis() / 400) % 2 == 0;
-        int lowText = pulse.on() ? (phase ? Theme.BAD : Theme.TEXT) : Theme.BAD;
+        int lowText = pulse.on() ? (phase ? lowColor.argb() : Theme.TEXT) : lowColor.argb();
         if (horizontal()) {
-            int w = 4 + COL * Math.max(1, items.size());
+            int w = 4 + col() * Math.max(1, items.size());
             panel(g, w, height(f), false);
             int x = 2;
             for (ItemStack s : items) {
-                g.item(s, x + (COL - 16) / 2, 3);
+                g.item(s, x + (col() - 16) / 2, 3);
                 int y = 20;
                 if (s.isDamageableItem() && s.getMaxDamage() > 0) {
                     float frac = (s.getMaxDamage() - s.getDamageValue()) / (float) s.getMaxDamage();
                     boolean low = frac * 100 < warn.i();
-                    int col = low ? Theme.BAD : frac < 0.5f ? Theme.WARN : highlight();
+                    int col = low ? lowColor.argb() : frac < 0.5f ? midColor.argb() : highlight();
                     if (numbers.on()) {
                         g.push();
-                        g.translate(x + COL / 2f, y);
+                        g.translate(x + col() / 2f, y);
                         g.scale(0.75f, 0.75f);
                         String t = durability(s, frac);
-                        g.text(f, t, -Theme.width(f, t) / 2, 0, low ? lowText : Theme.TEXT, shadow.on());
+                        g.text(f, t, -Theme.width(f, t) / 2, 0, low ? lowText : textByWear.on() ? col : Theme.TEXT, shadow.on());
                         g.pop();
                         y += 9;
                     }
                     if (bars.on()) {
-                        Theme.pill(g, x + 3, y, COL - 6, 2, 0x40FFFFFF);
-                        Theme.pill(g, x + 3, y, Math.max(2, Math.round((COL - 6) * frac)), 2, col);
+                        Theme.pill(g, x + 3, y, col() - 6, 2, 0x40FFFFFF);
+                        Theme.pill(g, x + 3, y, Math.max(2, Math.round((col() - 6) * frac)), 2, col);
                     }
                 }
-                x += COL;
+                x += col();
             }
             return;
         }
         int w = width(f);
-        int h = 6 + ROW * Math.max(1, items.size());
+        int h = 6 + row() * Math.max(1, items.size());
         panel(g, w, h, false);
         int y = 3;
         for (ItemStack s : items) {
@@ -129,8 +143,8 @@ public final class ArmorStatus extends HudModule {
                 int max = s.getMaxDamage(), left = max - s.getDamageValue();
                 float frac = left / (float) max;
                 boolean low = frac * 100 < warn.i();
-                int col = low ? Theme.BAD : frac < 0.5f ? Theme.WARN : highlight();
-                if (numbers.on()) text(g, f, durability(s, frac), bx, bars.on() ? y + 1 : y + 5, low ? lowText : Theme.TEXT);
+                int col = low ? lowColor.argb() : frac < 0.5f ? midColor.argb() : highlight();
+                if (numbers.on()) text(g, f, durability(s, frac), bx, bars.on() ? y + 1 : y + 5, low ? lowText : textByWear.on() ? col : Theme.TEXT);
                 if (bars.on()) {
                     int by = numbers.on() ? y + 11 : y + 7;
                     Theme.pill(g, bx, by, bw, 3, 0x40FFFFFF);
@@ -141,7 +155,7 @@ public final class ArmorStatus extends HudModule {
             } else if (numbers.on() || bars.on()) {
                 text(g, f, s.getCount() > 1 ? "x" + s.getCount() : "\u221e", bx, y + 5, labelCol());
             }
-            y += ROW;
+            y += row();
         }
     }
 

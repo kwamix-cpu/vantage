@@ -25,9 +25,9 @@ public final class RecordingsPage extends Page {
 
     @Override public void build(MenuScreen s, Layout l) {
         boolean rec = SessionRecorder.recording();
-        l.card("Record", "everything you see, from Record until Stop");
+        l.card("Record", null);
         if (rec) {
-            l.add(new Widgets.InfoRow("Recording now", "Stops when you press Stop, F9, or leave the world",
+            l.add(new Widgets.InfoRow("Recording now", "",
                     () -> SessionHud.time(SessionRecorder.elapsedMs()) + " · " + SessionFiles.size(SessionRecorder.bytes()), () -> Theme.BAD));
         }
         l.add(new Widgets.ActionRow(rec ? "Stop recording" : "Start recording",

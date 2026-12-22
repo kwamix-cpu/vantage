@@ -60,9 +60,8 @@ public final class LeaderboardPage extends Page {
         }
         if (!any) b.add(new Widgets.Note(() -> "No events right now."));
         b.end();
-        b.card("How it works");
-        b.add(new Widgets.Note(() -> "Every win while you play with Vantage earns 3 points (6 during double points). Your name and tier show here. "
-                + "Turn off Show others you use Vantage (Nametags page) to stay off it. Status: " + Hub.status() + "."));
+        b.card("Status");
+        b.add(new Widgets.InfoRow("Your account", "", Hub::status));
         b.add(new Widgets.Button(() -> "Refresh", Theme.Icon.RESET, false, () -> true, () -> { StaffTools.board(null); evAt = 0; s.requestRebuild(); }));
         b.end();
         l.join(a, b);

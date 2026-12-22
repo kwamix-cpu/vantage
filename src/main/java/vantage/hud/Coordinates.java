@@ -21,6 +21,13 @@ public final class Coordinates extends HudModule {
     final BoolOption other = own(new BoolOption("hud.coords.other", "Other dimension", "Where you'd be in the Nether (or the Overworld from the Nether)", false));
     final BoolOption chunk = own(new BoolOption("hud.coords.chunk", "Chunk", "The chunk you're in, and where in it", false));
 
+    // 1.3.14
+    final vantage.config.ChoiceOption separator = own(new vantage.config.ChoiceOption("hud.coords.separator", "Between numbers", "For One line without axis letters", 0, ",", "/", "|"));
+    final vantage.config.ChoiceOption shortFacing = own(new vantage.config.ChoiceOption("hud.coords.facingStyle", "Facing style", "How the direction is written", 0, "North (-Z)", "North", "N"));
+    final vantage.config.BoolOption colourAxes = own(new vantage.config.BoolOption("hud.coords.colourAxes", "Colour the axes", "Red X, green Y and blue Z, like the game", false));
+    final vantage.config.BoolOption hideNumbers = own(new vantage.config.BoolOption("hud.coords.hide", "Hide the numbers", "Write ??? instead, for streaming", false));
+    final vantage.config.IntOption lineGap = own(new vantage.config.IntOption("hud.coords.spacing", "Line spacing", "The height of each line", 10, 9, 16, 1, v -> v + " px"));
+
     Coordinates() {
         super("coords", "Coordinates", "Your X, Y and Z, the way you're facing and the biome", false, 2, -6, 6, true, 0);
     }
@@ -28,11 +35,11 @@ public final class Coordinates extends HudModule {
     @Override public Theme.Icon icon() { return Theme.Icon.MAP; }
 
     private int lines() {
-        return (layout.i() == 1 ? 1 : 3) + (facing.on() ? 1 : 0) + (biome.on() ? 1 : 0) + (angles.on() ? 1 : 0) + (other.on() ? 1 : 0) + (chunk.on() ? 1 : 0);
+        return (layout.i() == 1 ? 1 : 3) + (facing.on() ? 1 : 0) + (biome.on() ? 1 : 0) + (angles.on() ? 1 : 0) + (hideNumbers.on() ? 0 : (other.on() ? 1 : 0) + (chunk.on() ? 1 : 0));
     }
 
     private String xyz(double x, double y, double z) {
-        return axisLabels.on() ? "X " + num(x) + "  Y " + num(y) + "  Z " + num(z) : num(x) + ", " + num(y) + ", " + num(z);
+        return axisLabels.on() ? "X " + num(x) + "  Y " + num(y) + "  Z " + num(z) : num(x) + sep() + num(y) + sep() + num(z);
     }
 
     @Override public int width(Font f) {
@@ -46,11 +53,14 @@ public final class Coordinates extends HudModule {
         return w + 10;
     }
 
-    @Override public int height(Font f) { return lines() * 10 + 4; }
+    @Override public int height(Font f) { return lines() * lineGap.i() + 4; }
 
     @Override public boolean active() { return true; }
 
+    private String sep() { return separator.i() == 0 ? ", " : " " + separator.text() + " "; }
+
     private String num(double v) {
+        if (hideNumbers.on()) return "???";
         return switch (decimals.i()) {
             case 1 -> String.format("%.1f", v);
             case 2 -> String.format("%.2f", v);
@@ -69,37 +79,48 @@ public final class Coordinates extends HudModule {
         double[] val = {x, y, z};
         if (layout.i() == 1) {
             text(g, f, xyz(x, y, z), 5, ty, highlight());
-            ty += 10;
+            ty += lineGap.i();
         } else for (int i = 0; i < 3; i++) {
-            if (axisLabels.on()) text(g, f, axis[i], 5, ty, labelCol());
+            if (axisLabels.on()) text(g, f, axis[i], 5, ty, colourAxes.on() ? AXES[i] : labelCol());
             text(g, f, num(val[i]), axisLabels.on() ? 5 + Theme.width(f, "X  ") : 5, ty, highlight());
-            ty += 10;
+            ty += lineGap.i();
         }
         if (angles.on()) {
             float yaw = p || pl == null ? 37.5f : net.minecraft.util.Mth.wrapDegrees(pl.getYRot()), pitch = p || pl == null ? 4.2f : pl.getXRot();
             text(g, f, String.format("Yaw %.1f  Pitch %.1f", yaw, pitch), 5, ty, Theme.TEXT);
-            ty += 10;
+            ty += lineGap.i();
         }
-        if (other.on()) {
+        if (other.on() && !hideNumbers.on()) {
             boolean nether = !p && mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.NETHER;
             double k = nether ? 8 : 1 / 8.0;
             text(g, f, (nether ? "Overworld X " : "Nether X ") + (int) Math.floor(x * k) + " Z " + (int) Math.floor(z * k), 5, ty, labelCol());
-            ty += 10;
+            ty += lineGap.i();
         }
-        if (chunk.on()) {
+        if (chunk.on() && !hideNumbers.on()) {
             int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
             text(g, f, "Chunk " + (bx >> 4) + " " + (bz >> 4) + " (" + (bx & 15) + ", " + (bz & 15) + ")", 5, ty, labelCol());
-            ty += 10;
+            ty += lineGap.i();
         }
         if (facing.on()) {
-            text(g, f, p || pl == null ? "North (-Z)" : facing(pl.getYRot()), 5, ty, Theme.TEXT);
-            ty += 10;
+            text(g, f, face(p || pl == null ? 180f : pl.getYRot()), 5, ty, Theme.TEXT);
+            ty += lineGap.i();
         }
         if (biome.on()) {
             String b = "Plains";
             if (!p && pl != null && mc.level != null) b = biomeName(mc, pl.blockPosition());
             text(g, f, Theme.fit(f, b, w - 10), 5, ty, Theme.TEXT);
         }
+    }
+
+    private static final int[] AXES = {0xFFFF6B6B, 0xFF69DB7C, 0xFF74C0FC};
+
+    private String face(float yaw) {
+        String s = facing(yaw);
+        return switch (shortFacing.i()) {
+            case 1 -> s.substring(0, s.indexOf(' '));
+            case 2 -> s.substring(0, 1);
+            default -> s;
+        };
     }
 
     static String facing(float yaw) {

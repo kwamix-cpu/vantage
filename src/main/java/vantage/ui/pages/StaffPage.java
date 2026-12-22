@@ -25,6 +25,7 @@ import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
 import vantage.ui.Page;
 import vantage.ui.Theme;
+import vantage.ui.Widget;
 import vantage.ui.Widgets;
 
 import java.util.ArrayList;
@@ -141,7 +142,7 @@ public final class StaffPage extends Page {
 
     private void content(MenuScreen s, Layout l) {
         githubBar(s, l);
-        l.card("Edit", "saved to GitHub with Save to GitHub above");
+        l.card("Edit", null);
         l.add(new Widgets.Chips(CONTENT, () -> contentTab, i -> { contentTab = i; Widgets.TextBox.focused = null; s.requestRebuild(); }));
         l.end();
         switch (contentTab) {
@@ -162,16 +163,15 @@ public final class StaffPage extends Page {
     private void modMode(MenuScreen s, Layout l) {
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
-        a.card("Mod Mode", "seen by every Vantage player");
-        a.add(new Widgets.ActionRow("Mod Mode", "Shows a tag above your name to Vantage players.",
+        a.card("Mod Mode", null);
+        a.add(new Widgets.ActionRow("Mod Mode", "",
                 Prefs.Updates.MOD_MODE.on() ? "Turn off" : "Turn on", !Prefs.Updates.MOD_MODE.on(), () -> {
             ModMode.set(!Prefs.Updates.MOD_MODE.on());
             s.toast(Prefs.Updates.MOD_MODE.on() ? "Mod Mode on." : "Mod Mode off.");
             s.requestRebuild();
         }));
-        a.add(new Widgets.Note(() -> "Others see it at their next check-in (within about two minutes)."));
         if (owner() || Hub.can("vanish")) {
-            a.add(new Widgets.ActionRow("Vanish", "No logo, tier or Mod Mode tag for you, and you're left out of the online list and leaderboard.",
+            a.add(new Widgets.ActionRow("Vanish", "",
                     Prefs.Updates.VANISH.on() ? "Reappear" : "Vanish", !Prefs.Updates.VANISH.on(), () -> {
                 Prefs.Updates.VANISH.set(!Prefs.Updates.VANISH.on());
                 Settings.save();
@@ -183,16 +183,13 @@ public final class StaffPage extends Page {
         if (Hub.can("chat")) a.add(Widgets.option(Prefs.Updates.STAFF_CHAT));
         a.end();
 
-        b.card("Your account", "signed in automatically");
+        b.card("Your account", null);
         StaffTools.signInRows(s, b);
         b.add(new Widgets.Heading("What you can use", null));
         b.add(new Widgets.Note(() -> StaffTools.permSummary()));
         b.end();
 
-        b.card("Staff commands", "only staff can use or see these");
-        b.add(new Widgets.Note(() -> "/vantage modmode, vanish, sc <message>, msg <player> <message>, board, signin, "
-                + "report, bug, feedback, sharereplay, note, tag, show, forget, nick, link, replay, coach, update, hud. "
-                + "Players do all of this from the menu instead."));
+        b.card("Staff commands", null);
         b.end();
         l.join(a, b);
     }
@@ -202,19 +199,16 @@ public final class StaffPage extends Page {
     private void menuAndHud(MenuScreen s, Layout l) {
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
-        a.card("Edit the menu", "client.json");
-        a.add(new Widgets.ActionRow("Menu edit mode", "Rename any text in this menu, drag sidebar pages, cards and HUD tiles to new places, "
-                + "and hide them. Save for everyone sends it to every Vantage player.",
+        a.card("Edit the menu", null);
+        a.add(new Widgets.ActionRow("Menu edit mode", "",
                 vantage.ui.MenuEdits.editing() ? "Editing" : "Edit menu", true, () -> {
             if (!Prefs.Updates.MOD_MODE.on()) ModMode.set(true); // edit mode lives in Mod Mode
             vantage.ui.MenuEdits.start();
             s.toast("Editing the menu. Right-click any text to rename it, drag pages, cards and HUD tiles to move them.");
         }));
-        a.add(new Widgets.Note(() -> "Live now: " + vantage.ui.MenuEdits.summaryLive() + ". Turns Mod Mode on for you; needs your GitHub token to save. "
-                + "HUD words: Edit layout, then Edit text."));
         a.end();
 
-        b.card("Your HUD elements", "new for every player");
+        b.card("Your HUD elements", null);
         String[] slots = new String[vantage.ui.MenuEdits.SLOTS];
         for (int i = 0; i < slots.length; i++) slots[i] = (vantage.ui.MenuEdits.custom(i, 1).isBlank() ? "+" : "") + (i + 1);
         b.add(new Widgets.Chips(slots, () -> customSlot, i -> { customSlot = i; Widgets.TextBox.focused = null; s.requestRebuild(); }));
@@ -230,9 +224,6 @@ public final class StaffPage extends Page {
                 120, Theme.Icon.BULB));
         b.row(new Widgets.Button(() -> "Remove element " + (slot + 1), Theme.Icon.TRASH, false,
                 () -> !vantage.ui.MenuEdits.custom(slot, 1).isBlank(), () -> { vantage.ui.MenuEdits.clearCustom(slot); s.requestRebuild(); }));
-        b.add(new Widgets.Note(() -> "Each element is a new HUD element for every player, on by default, with its own size, colour, background "
-                + "and place they can change (and you can set those for everyone from its settings page). | starts a new line. Values: {"
-                + String.join("} {", vantage.hud.CustomText.VALUES) + "}. Typing starts editing; Save for everyone at the top sends it."));
         b.end();
         l.join(a, b);
     }
@@ -244,7 +235,7 @@ public final class StaffPage extends Page {
 
     /** The Mod Mode tag each staff member shows (roles.json "modmode"). Needs roles loaded. */
     private static void modModeTags(MenuScreen s, Layout b) {
-        b.card("Mod Mode tags", "roles.json");
+        b.card("Mod Mode tags", null);
         if (tagName.isEmpty()) tagName = Minecraft.getInstance().getUser().getName();
         b.add(new Widgets.TextBox("staff.tagName", "Staff member", () -> tagName, v -> tagName = v.trim(), 16, Theme.Icon.PEOPLE));
         b.add(new Widgets.TextBox("staff.tagText", "Tag text, like OWNER MODE", () -> tagText, v -> tagText = v, 24, Theme.Icon.PAGE));
@@ -265,7 +256,6 @@ public final class StaffPage extends Page {
                     if (roles.get("modmode") instanceof JsonObject m) { removeKey(m, tagName); rolesChanged = true; }
                     s.requestRebuild();
                 }));
-        b.add(new Widgets.Note(() -> "Press Save to GitHub above to send tag changes."));
         if (roles.get("modmode") instanceof JsonObject m) {
             for (var e : m.entrySet()) {
                 String name = e.getKey();
@@ -329,7 +319,7 @@ public final class StaffPage extends Page {
 
     /** Vantage players you can see right now: you, plus everyone the check-in server says runs Vantage. */
     private void players(MenuScreen s, Layout l) {
-        l.card("Vantage players here", "you and everyone checked in around you");
+        l.card("Vantage players here", null);
         Minecraft mc = Minecraft.getInstance();
         List<String[]> rows = new ArrayList<>(); // name, uuid
         if (mc.player != null) rows.add(new String[]{mc.player.getName().getString(), mc.player.getUUID().toString()});
@@ -380,7 +370,7 @@ public final class StaffPage extends Page {
 
     private void roles(MenuScreen s, Layout l) {
         if (needLoad(l, "Roles & badges")) return;
-        l.card("Roles & badges", "roles.json");
+        l.card("Roles & badges", null);
         l.add(new Widgets.TextBox("staff.addName", "Player name", () -> addName, v -> addName = v.trim(), 16, Theme.Icon.PEOPLE));
         l.add(new Widgets.Chips(ROLE_NAMES, () -> addRole, i -> { addRole = i; s.requestRebuild(); }));
         l.add(new Widgets.Button(() -> addName.isEmpty() ? "Type a name to add" : "Make " + addName + " " + ROLE_NAMES[addRole],
@@ -418,7 +408,7 @@ public final class StaffPage extends Page {
         JsonObject locks = client.get("locks") instanceof JsonObject o ? o : new JsonObject();
         if (editing != null) lockEditor(s, l, locks);
 
-        l.card("Find a setting", "then lock it or change its default");
+        l.card("Find a setting", null);
         l.add(new Widgets.TextBox("staff.lockQuery", "Search settings", () -> lockQuery, v -> { lockQuery = v; s.requestRebuild(); }, 32, Theme.Icon.SEARCH));
         for (Option<?> o : matches()) {
             boolean has = locks.has(o.id);
@@ -426,6 +416,20 @@ public final class StaffPage extends Page {
                     has ? "Edit" : "Lock", !has, () -> { edit(o, locks.get(o.id)); s.requestRebuild(); }));
         }
         if (lockQuery.isBlank()) l.add(new Widgets.Note(() -> "Type part of a setting's name, like watermark or crosshair."));
+        l.end();
+
+        l.card("Side menu pages", null);
+        List<Widget> pages = new ArrayList<>();
+        for (Page p : Pages.LOCKABLE) pages.add(lockButton(s, locks, "page:" + p.title(), p.title()));
+        l.grid(4, pages);
+        l.end();
+        l.card("HUD mods", null);
+        List<Widget> mods = new ArrayList<>();
+        for (ModsPage.Mod m : ModsPage.mods()) {
+            if (m.module != null && m.module instanceof vantage.hud.CustomText) continue;
+            mods.add(lockButton(s, locks, m.on != null ? m.on.id : "mod:" + m.name, m.name));
+        }
+        l.grid(4, mods);
         l.end();
 
         l.card("Locked for everyone", locks.size() + (locks.size() == 1 ? " setting" : " settings"));
@@ -487,16 +491,29 @@ public final class StaffPage extends Page {
         }
     }
 
+    /** One click locks a page or mod off for players (staff keep it), another unlocks it. Goes live with Save. */
+    private static Widget lockButton(MenuScreen s, JsonObject locks, String key, String name) {
+        boolean on = locks.has(key);
+        return new Widgets.Button(() -> (on ? "Locked: " : "") + name, Theme.Icon.SHIELD, on, () -> true, () -> {
+            if (on) locks.remove(key);
+            else {
+                JsonObject lk = new JsonObject();
+                lk.addProperty("value", false);
+                lk.addProperty("who", "players");
+                locks.add(key, lk);
+            }
+            putLocks(locks);
+            s.requestRebuild();
+        });
+    }
+
     private void lockEditor(MenuScreen s, Layout l, JsonObject locks) {
         Option<?> o = editing;
         l.card("Lock: " + o.label, o.id);
-        l.add(new Widgets.Note(() -> o.description));
-        l.add(new Widgets.Heading("Value", "what everyone gets"));
+        l.add(new Widgets.Heading("Value", null));
         valueEditor(s, l, o);
         l.add(new Widgets.Heading("How", null));
         l.add(new Widgets.Chips(new String[]{"Lock it", "Only change the default"}, () -> draftMode, i -> { draftMode = i; s.requestRebuild(); }));
-        l.add(new Widgets.Note(() -> draftMode == 0 ? "Players can't change it until you unlock it."
-                : "Players who never changed this setting get your value; anyone who picked their own keeps it."));
         l.add(new Widgets.Heading("Who", null));
         l.add(new Widgets.Chips(new String[]{"Everyone", "Players, not staff"}, () -> draftWho, i -> { draftWho = i; s.requestRebuild(); }));
         l.add(new Widgets.Chips(MC, () -> draftMc, i -> { draftMc = i; s.requestRebuild(); }));
@@ -504,7 +521,7 @@ public final class StaffPage extends Page {
         l.add(new Widgets.Heading("Ends", draftExpires < 0 ? "now ends in " + duration(Math.max(0, draftKeepUntil - System.currentTimeMillis())) : null));
         l.add(new Widgets.Chips(EXPIRES, () -> draftExpires, i -> { draftExpires = i; s.requestRebuild(); }));
         l.add(new Widgets.TextBox("staff.note", "Note players see on the locked setting (optional)", () -> draftNote, v -> draftNote = v, 80, Theme.Icon.PAGE));
-        l.add(new Widgets.Heading("Whitelist", "players who keep their own value"));
+        l.add(new Widgets.Heading("Whitelist", null));
         l.add(new Widgets.TextBox("staff.allow", "Names, separated by commas (empty: nobody)", () -> draftAllow, v -> draftAllow = v, 400, Theme.Icon.PEOPLE));
         l.row(new Widgets.Button(() -> locks.has(o.id) ? "Update lock" : "Lock for everyone", Theme.Icon.SHIELD, true, () -> draftValue != null, () -> {
                     long until = draftExpires < 0 ? draftKeepUntil : draftExpires == 0 ? 0 : System.currentTimeMillis() + EXPIRES_MS[draftExpires];
@@ -596,13 +613,13 @@ public final class StaffPage extends Page {
         if (needLoad(l, "News")) return;
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
-        a.card("Announcement", "client.json");
+        a.card("Announcement", null);
         String now = client.get("announcement") instanceof JsonObject an && an.has("text") ? an.get("text").getAsString() : null;
         a.add(new Widgets.Note(() -> now == null ? "No announcement right now." : "Now: " + now));
         a.add(new Widgets.TextBox("staff.announce", "Type a message, or paste one", () -> announce, v -> announce = v, 240, Theme.Icon.PAGE));
         a.add(new Widgets.Chips(new String[]{"Chat", "Chat + on screen"}, () -> newsStyle, i -> { newsStyle = i; s.requestRebuild(); }));
         a.add(new Widgets.Chips(MC, () -> newsMc, i -> { newsMc = i; s.requestRebuild(); }));
-        a.add(new Widgets.Heading("Stops showing after", "for players who haven't seen it yet"));
+        a.add(new Widgets.Heading("Stops showing after", null));
         a.add(new Widgets.Chips(EXPIRES, () -> newsExpires, i -> { newsExpires = i; s.requestRebuild(); }));
         a.row(new Widgets.Button("Paste", Theme.Icon.PAGE, false, () -> {
                     announce = Minecraft.getInstance().keyboardHandler.getClipboard().replace('\n', ' ').trim();
@@ -629,7 +646,7 @@ public final class StaffPage extends Page {
                 }));
         a.end();
 
-        b.card("Ask old versions to update", "client.json");
+        b.card("Ask old versions to update", null);
         String min = client.get("min_version") instanceof JsonElement e && e.isJsonPrimitive() ? e.getAsString() : null;
         b.add(new Widgets.Note(() -> min == null ? "Every version is fine right now."
                 : "Players on versions below " + min + " are told to update when they join a world, and their auto-update checks right away."));
@@ -680,7 +697,7 @@ public final class StaffPage extends Page {
         if (needLoad(l, "Tags & flair")) return;
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
-        a.card("Name tag badges", "a short tag next to the Vantage logo");
+        a.card("Name tag badges", null);
         a.add(new Widgets.TextBox("staff.ntName", "Player name", () -> ntName, v -> ntName = v.trim(), 16, Theme.Icon.PEOPLE));
         a.add(new Widgets.TextBox("staff.ntText", "Tag, like OG or GOAT (12 letters)", () -> ntText, v -> ntText = v, 12, Theme.Icon.PAGE));
         a.add(new Widgets.Chips(java.util.Arrays.copyOfRange(TAG_COLORS, 1, TAG_COLORS.length), () -> ntColor, i -> { ntColor = i; s.requestRebuild(); }));
@@ -706,7 +723,7 @@ public final class StaffPage extends Page {
         a.end();
         modModeTags(s, a);
 
-        b.card("Profile flair", "animated logo, name colour and banner");
+        b.card("Profile flair", null);
         if (flairName.isEmpty()) flairName = Minecraft.getInstance().getUser().getName();
         b.add(new Widgets.TextBox("staff.flairName", "Player name", () -> flairName, v -> flairName = v.trim(), 16, Theme.Icon.PEOPLE));
         b.add(new Widgets.Chips(new String[]{"Animated logo", "Still logo"}, () -> flairAnim ? 0 : 1, i -> { flairAnim = i == 0; s.requestRebuild(); }));
@@ -725,7 +742,6 @@ public final class StaffPage extends Page {
                     s.toast(flairName + " gets flair (not saved yet).");
                     s.requestRebuild();
                 }));
-        b.add(new Widgets.Note(() -> "Rainbow cycles the name colour. Everyone with Vantage sees the logo and name colour on nametags and the tab list."));
         if (roles.get("flair") instanceof JsonObject m) {
             for (var e : m.entrySet()) {
                 String name = e.getKey();
@@ -748,7 +764,7 @@ public final class StaffPage extends Page {
         String[] items = vantage.ui.Cosmetics.ITEMS;
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
-        a.card("Give a cosmetic", "exclusive menu themes and crosshair colours");
+        a.card("Give a cosmetic", null);
         String[] names = new String[items.length];
         for (int i = 0; i < items.length; i++) names[i] = cosmeticName(items[i]);
         if (cosItem >= items.length) cosItem = 0;
@@ -767,7 +783,6 @@ public final class StaffPage extends Page {
                     s.toast(cosName + " gets " + cosmeticName(items[cosItem]) + " (not saved yet).");
                     s.requestRebuild();
                 }));
-        a.add(new Widgets.Note(() -> "They pick it on the Appearance page (themes) or the Crosshair page (colours). You always have every cosmetic."));
         if (client.get("cosmetics") instanceof JsonObject m) {
             for (var e : m.entrySet()) {
                 String name = e.getKey();
@@ -776,11 +791,10 @@ public final class StaffPage extends Page {
         }
         a.end();
 
-        b.card("Giveaway", "unlock a cosmetic for everyone");
+        b.card("Giveaway", null);
         JsonObject g = client.get("giveaway") instanceof JsonObject x ? x : null;
         b.add(new Widgets.Note(() -> g == null ? "No giveaway running." : "Now: " + cosmeticNames(g.get("items")) + (g.has("until") ? ", ends in "
                 + duration(Math.max(0, g.get("until").getAsLong() - System.currentTimeMillis())) : ", no end")));
-        b.add(new Widgets.Note(() -> "Pick the cosmetic on the left, then how long everyone gets it: " + cosmeticName(items[cosItem]) + "."));
         b.add(new Widgets.Chips(GIVEAWAY, () -> cosGiveaway, i -> { cosGiveaway = i; s.requestRebuild(); }));
         b.row(new Widgets.Button(() -> "Unlock for everyone", Theme.Icon.PLAY, true, () -> true, () -> {
                     JsonObject ng = g != null ? g : new JsonObject();
@@ -822,7 +836,7 @@ public final class StaffPage extends Page {
 
     private void partners(MenuScreen s, Layout l) {
         if (needLoad(l, "Server partners")) return;
-        l.card("Server partners", "players see a partner tag in the server list and a note when they join");
+        l.card("Server partners", null);
         l.add(new Widgets.TextBox("staff.partnerIp", "Server address, like play.example.net", () -> partnerIp, v -> partnerIp = v.trim().toLowerCase(Locale.ROOT), 64, Theme.Icon.SIGNAL));
         l.add(new Widgets.TextBox("staff.partnerName", "Name to show (optional)", () -> partnerName, v -> partnerName = v, 32, Theme.Icon.PAGE));
         l.add(new Widgets.Button(() -> "Add partner", Theme.Icon.SHIELD, true, () -> partnerIp.contains("."), () -> {
@@ -839,7 +853,6 @@ public final class StaffPage extends Page {
                 l.add(new Widgets.ActionRow(ip, e.getValue().getAsString(), "Remove", false, () -> { m.remove(ip); clientChanged = true; s.requestRebuild(); }));
             }
         }
-        l.add(new Widgets.Note(() -> "Subdomains count too: example.net covers play.example.net."));
         l.end();
     }
 
@@ -852,9 +865,7 @@ public final class StaffPage extends Page {
         if (needLoad(l, "Betas & maintenance")) return;
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
-        a.card("Beta testers", "who can turn on Beta updates");
-        a.add(new Widgets.Note(() -> "The owner, managers, devs and Testers (roles) always can. Add anyone else here. Publish a beta as a pre-release on GitHub: "
-                + "only players with Beta updates on get it. Your own Beta updates switch is on the General page."));
+        a.card("Beta testers", null);
         a.add(new Widgets.TextBox("staff.betaName", "Player name", () -> betaName, v -> betaName = v.trim(), 16, Theme.Icon.PEOPLE));
         a.add(new Widgets.Button(() -> "Let them in", Theme.Icon.SHIELD, true, () -> !betaName.isEmpty(), () -> {
             JsonArray arr = client.get("betas") instanceof JsonArray x ? x : new JsonArray();
@@ -870,10 +881,9 @@ public final class StaffPage extends Page {
                 a.add(new Widgets.ActionRow(arr.get(i).getAsString(), "Beta tester", "Remove", false, () -> { arr.remove(k); clientChanged = true; s.requestRebuild(); }));
             }
         }
-        a.add(new Widgets.Note(() -> "To keep one feature to some players only, lock it on Locks and list them under Whitelist."));
         a.end();
 
-        b.card("Maintenance mode", "pauses online features for players");
+        b.card("Maintenance mode", null);
         String now = client.get("maintenance") instanceof JsonObject m ? (m.has("text") ? m.get("text").getAsString() : "on") : null;
         b.add(new Widgets.Note(() -> now == null ? "Off." : "On: " + now + ". Players' check-in, leaderboard and reports pause; staff keep everything."));
         b.add(new Widgets.TextBox("staff.maint", "Notice, like Back in 30 minutes!", () -> maintText, v -> maintText = v, 160, Theme.Icon.PAGE));
@@ -903,9 +913,8 @@ public final class StaffPage extends Page {
 
     private static void history(MenuScreen s, Layout l) {
         if (!GitHubFiles.hasToken()) return;
-        l.card("GitHub history", "roles.json and client.json");
+        l.card("GitHub history", null);
         if (hist == null) {
-            l.add(new Widgets.Note(() -> "Every change saved from this page (roles, tags, locks, news, cosmetics...) is a commit on GitHub. Load them to undo one."));
             l.add(new Widgets.Button(() -> working ? "Loading..." : "Load history", Theme.Icon.RESET, true, () -> !working, () -> {
                 working = true;
                 run(() -> {
@@ -946,7 +955,6 @@ public final class StaffPage extends Page {
             l.add(new Widgets.Button(() -> "Reload history", Theme.Icon.RESET, false, () -> !working, () -> { hist = null; s.requestRebuild(); }));
         }
         if (!histStatus.isEmpty()) l.add(new Widgets.Note(() -> histStatus));
-        l.add(new Widgets.Note(() -> "Undo puts the whole file back to how it was just before that change, so later changes to the same file go too."));
         l.end();
     }
 
@@ -956,16 +964,16 @@ public final class StaffPage extends Page {
         githubBar(s, l);
         Layout[] c = l.columns();
         Layout a = c[0], b = c[1];
-        a.card("Updates", "every player");
-        a.add(new Widgets.InfoRow("This client", "Players on auto-update get each release you publish when they next restart.",
+        a.card("Updates", null);
+        a.add(new Widgets.InfoRow("This client", "",
                 () -> vantage.Vantage.VERSION));
         a.add(new Widgets.ActionRow("Latest release", Updater.status(), "Check", false, () -> {
             Updater.checkNow();
             s.toast("Checking GitHub for the latest release...");
         }));
-        a.add(new Widgets.InfoRow("Live config", "client.json, fetched every 5 minutes by every Vantage client",
+        a.add(new Widgets.InfoRow("Live config", "",
                 () -> Remote.fetchedAt() == 0 ? "not fetched yet" : ((System.currentTimeMillis() - Remote.fetchedAt()) / 60000) + " min ago"));
-        a.add(new Widgets.ActionRow("Fetch live config now", "See saved changes on this client straight away", "Fetch", false, () -> {
+        a.add(new Widgets.ActionRow("Fetch live config now", "", "Fetch", false, () -> {
             Remote.refresh();
             s.toast("Fetching client.json...");
         }));
@@ -986,9 +994,8 @@ public final class StaffPage extends Page {
      * get it when they next restart. Pressing Release (twice, to confirm) is the owner saying "release".
      */
     private static void release(MenuScreen s, Layout l) {
-        l.card("Release", "publishes to every player");
+        l.card("Release", null);
         if (relMain == null) {
-            l.add(new Widgets.Note(() -> "Publish what's on main as a GitHub release, built for every Minecraft version. Players on auto-update get it when they restart."));
             l.add(new Widgets.Button(() -> working ? "Loading..." : "Load release info", Theme.Icon.RESET, true, () -> !working, () -> {
                 working = true;
                 relStatus = "";
@@ -1005,13 +1012,13 @@ public final class StaffPage extends Page {
             l.end();
             return;
         }
-        l.add(new Widgets.InfoRow("On main now", "The code that gets released: everything merged so far", () -> relMain));
+        l.add(new Widgets.InfoRow("On main now", "", () -> relMain));
         l.add(new Widgets.TextBox("staff.relVersion", "Version to release, like 1.3.7", () -> relVersion, v -> { relVersion = v.trim(); relConfirm = false; }, 24, Theme.Icon.PAGE));
         String latest = Updater.latest();
         if (latest != null && latest.replaceFirst("\\+.*$", "").equals(relVersion))
             l.add(new Widgets.Note(() -> relVersion + " is already released: releasing again only replaces its jars."));
         if (relVersion.contains("-")) l.add(new Widgets.Note(() -> "This is a beta version number. Players on auto-update will still get it."));
-        l.add(new Widgets.Heading("Release notes", "one change per line, no names or PR numbers"));
+        l.add(new Widgets.Heading("Release notes", null));
         l.add(new Widgets.TextBox("staff.relLine", "Add a line, like: Mod Mode tags can have their own colour", () -> relLine, v -> relLine = v, 160, Theme.Icon.PAGE));
         l.row(new Widgets.Button(() -> "Add line", Theme.Icon.PAGE, false, () -> !relLine.isBlank(), () -> {
                     relNotes.add(relLine.trim().replaceFirst("^[-*] *", ""));

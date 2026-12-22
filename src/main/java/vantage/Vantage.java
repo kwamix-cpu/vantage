@@ -77,7 +77,7 @@ public class Vantage implements ModInitializer {
         Prefs.Appearance.migrate();
         Store.load();
 
-        openKey = Binds.add("Open Vantage", "Opens this menu", 260); // Insert
+        openKey = Binds.add("Open Vantage", "Opens the HUD editor, with the Mods button to this menu", 344); // Right Shift
         crosshairKey = Binds.add("Toggle custom crosshair", "Turns Vantage's crosshair on or off", -1); // unbound until you pick a key
         recordKey = Binds.add("Start / stop recording", "Records the game to an MP4, or stops recording", 298); // F9
         // 1.3.13
@@ -146,6 +146,7 @@ public class Vantage implements ModInitializer {
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> FightTracker.markDisconnect());
+        ClientLifecycleEvents.CLIENT_STARTED.register(client -> Binds.started(openKey));
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             try {
                 if (ReplayRecorder.active != null) ReplayRecorder.active.stop();
@@ -174,6 +175,7 @@ public class Vantage implements ModInitializer {
 
         // A Vantage button on the title screen, so fights and replays work without a world
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            vantage.ui.GameScreens.opened(screen);
             if (screen instanceof TitleScreen) {
                 Button button = Button.builder(Component.literal("Vantage"), b -> Mc.setScreen(new MenuScreen())).bounds(4, 4, 64, 20).build();
                 Hooks.addButton(screen, button);
@@ -197,13 +199,24 @@ public class Vantage implements ModInitializer {
     }
 
     public static void requestMenu() {
-        if (vantage.remote.Hub.blockedAll()) {
-            var b = vantage.remote.Hub.ban();
-            say(Minecraft.getInstance(), "The Vantage team blocked you from Vantage" + (b != null && b.has("reason") && !b.get("reason").getAsString().isBlank() ? ": " + b.get("reason").getAsString() : "."));
-            return;
-        }
-        schedule(Pending.MENU);
+        if (!blocked()) schedule(Pending.MENU);
     }
+
+    /** The team blocked this player from Vantage: says so and returns true. */
+    private static boolean blocked() {
+        if (!vantage.remote.Hub.blockedAll()) return false;
+        var b = vantage.remote.Hub.ban();
+        say(Minecraft.getInstance(), "The Vantage team blocked you from Vantage" + (b != null && b.has("reason") && !b.get("reason").getAsString().isBlank() ? ": " + b.get("reason").getAsString() : "."));
+        return true;
+    }
+
+    /** What the Open Vantage key shows first: the HUD editor with its Mods button, unless you picked the menu. */
+    private static void openHome() { Mc.setScreen(Prefs.Appearance.OPENS.i() == 1 ? new MenuScreen() : new HudEditorScreen(null)); }
+
+    public static boolean openKeyHeld() { return Mc.keybindDown(openKey); }
+
+    /** Is this key (a GLFW code) the Open Vantage key? Pressing it again closes what it opened. */
+    public static boolean isOpenKey(int glfwKey) { return Binds.is(openKey, glfwKey); }
 
     public static void requestEditor() { schedule(Pending.EDITOR); }
 
@@ -298,7 +311,7 @@ public class Vantage implements ModInitializer {
         }
         while (openKey.consumeClick()) {
             if (Mc.screen() instanceof Replay3DScreen) continue;
-            if (Mc.screen() == null) Mc.setScreen(new MenuScreen());
+            if (Mc.screen() == null && !blocked()) openHome();
         }
     }
 

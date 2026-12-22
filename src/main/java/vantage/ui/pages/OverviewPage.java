@@ -78,9 +78,9 @@ public final class OverviewPage extends Page {
                 + (snap.best < 0 ? "" : " \u00b7 best " + vantage.coach.Profile.SKILLS[snap.best] + " " + vantage.coach.Profile.letter(snap.sc[snap.best])
                 + ", weakest " + vantage.coach.Profile.SKILLS[snap.weakest] + " " + vantage.coach.Profile.letter(snap.sc[snap.weakest])));
         b.add(new Widgets.ActionRow("Skill Tier", tierLine, "Open", false, () -> s.open(Pages.PROFILE)));
-        b.add(new Widgets.ActionRow("Edit HUD layout", "Move and resize everything on screen", "Edit", true,
+        b.add(new Widgets.ActionRow("Edit HUD layout", "", "Edit", true,
                 () -> Mc.setScreen(new HudEditorScreen(s))));
-        b.add(new Widgets.ActionRow("Replays", "Watch your fights back with your metrics and the coach's insights", "Open", false, () -> FightLogsPage.open(s, FightLogsPage.REPLAYS)));
+        b.add(new Widgets.ActionRow("Replays", "", "Open", false, () -> FightLogsPage.open(s, FightLogsPage.REPLAYS)));
         b.add(new Widgets.ActionRow("All fights", Store.fights().size() + " saved", "Open", false, () -> FightLogsPage.open(s, FightLogsPage.FIGHTS)));
         b.add(new Widgets.ActionRow("Opponents", Store.opponentCount() + " in your notebook", "Open", false, () -> FightLogsPage.open(s, FightLogsPage.OPPONENTS)));
         l.join(a, b);

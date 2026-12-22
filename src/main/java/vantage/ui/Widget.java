@@ -64,7 +64,7 @@ public abstract class Widget {
     public static void clickSound() {
         if (!Prefs.Appearance.SOUNDS.on()) return;
         try {
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), Prefs.Appearance.CLICK_PITCH.i() / 100f, 0.25f * Prefs.Appearance.CLICK_VOLUME.i() / 100f));
         } catch (Throwable ignored) {
         }
     }
