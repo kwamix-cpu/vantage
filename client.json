@@ -12,7 +12,9 @@
       "Show watermark": "This is MY UHH TRIGGERBOT (TRUST)",
       "Each of your recent swings on their hitbox as you saw it. Green hit, red miss.": "Each of your recent swings on their hitbox as you saw it. Green hit, red miss(it means you suck bitch).",
       "Reach display": "Reach",
-      "Show reach display": "Show reach"
+      "Show reach display": "Show reach",
+      "CPS counter": "CPS",
+      "Show cps counter": "Show cps"
     },
     "hud": {
       "Vantage": "Triggerbot"
