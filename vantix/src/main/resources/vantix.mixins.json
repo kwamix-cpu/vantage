@@ -65,6 +65,8 @@
     "ParticleTickMixin",
     "PiecesMixin",
     "PolytoneIdleMixin",
+    "PostChainAccessor",
+    "PostPassAccessor",
     "QuickSneakMixin",
     "RainMixin",
     "RainSplashMixin",
@@ -100,6 +102,7 @@
     "ToastIdleMixin",
     "ToastKindMixin",
     "VideoSettingsMixin",
+    "WideMixin",
     "WorldDrawMixin",
     "ZipAccessMixin",
     "ZipPackMixin"

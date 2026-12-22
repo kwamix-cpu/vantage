@@ -30,6 +30,7 @@ def fromVantage = tasks.register('fromVantage', Sync) {
 }
 sourceSets.main.java.srcDir(fromVantage)
 sourceSets.main.java.srcDir("versions/${mc}/src/main/java")
+sourceSets.main.resources.srcDir("versions/${mc}/src/main/resources")
 
 repositories {
     // Vantix's engine: its own mod inside the jar, made from Polydium's sources (see engine/README.md)

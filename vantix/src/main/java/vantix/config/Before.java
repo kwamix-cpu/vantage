@@ -73,6 +73,8 @@ final class Before {
             {"look.toastRecipes", EXTRA, "extra_settings", "recipe_toast"},
             {"look.toastSystem", EXTRA, "extra_settings", "system_toast"},
             {"look.toastTutorial", EXTRA, "extra_settings", "tutorial_toast"},
+            {"look.wide", EXTRA, "extra_settings", "panini_projection"},
+            {"look.wideStrength", EXTRA, "extra_settings", "panini_projection_strength"},
             {"look.quickSneak", EXTRA, "extra_settings", "instant_sneak"},
             {"look.noEffects", EXTRA, "extra_settings", "prevent_shaders"},
             {"look.steadyF3", EXTRA, "extra_settings", "steady_debug_hud"},

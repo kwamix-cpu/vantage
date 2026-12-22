@@ -132,6 +132,8 @@ public final class Looks {
         public static final BoolOption RECIPES = shown("toastRecipes", "Recipes", "Pop-ups for new recipes");
         public static final BoolOption SYSTEM = shown("toastSystem", "Game messages", "Pop-ups such as a failed resource pack");
         public static final BoolOption TUTORIAL = shown("toastTutorial", "Tutorial", "Pop-ups that teach you to play");
+        public static final BoolOption WIDE = off("wide", "Wide-angle view", "Bends the picture so a high field of view doesn't stretch the sides of the screen. Not while a shader pack is on");
+        public static final IntOption WIDE_STRENGTH = new IntOption("look.wideStrength", "Wide-angle strength", "How much it bends", 25, 0, 100, 5, v -> v == 0 ? "Off" : v + "%");
         public static final BoolOption QUICK_SNEAK = off("quickSneak", "Sneak at once", "The camera goes down and up at once when you sneak");
         public static final BoolOption NO_EFFECTS = off("noEffects", "No mob views", "Watching through a creeper, spider or enderman looks like it does for you");
         public static final BoolOption STEADY_F3 = shown("steadyF3", "Steady F3 screen", "The F3 text changes only as often as set below, so you can read it");
