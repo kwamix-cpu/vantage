@@ -87,8 +87,8 @@ public final class Prefs {
         public static final BoolOption SERVER_LIST = new BoolOption("app.serverList", "Vantage server list",
                 "Give the multiplayer screen the Vantage look", true);
         // 1.3.14-beta.7
-        public static final BoolOption MENUS = new BoolOption("app.vanillaMenus", "Vantage menus and settings",
-                "Give Minecraft's other menus and settings screens the Vantage look", true);
+        public static final BoolOption MENUS = new BoolOption("app.vanillaMenus", "Vantage menus",
+                "Give Minecraft's other menus the Vantage look. Options stays Minecraft's own", true);
         public static final BoolOption HUD_LOOK = new BoolOption("app.hudLook", "Vantage look on the game HUD",
                 "Hotbar, hearts, hunger, armour, XP bar, boss bar, chat, player list and tooltips in the Vantage look", false);
         public static final BoolOption INVENTORIES = new BoolOption("app.inventoryLook", "Vantage look on inventories",
