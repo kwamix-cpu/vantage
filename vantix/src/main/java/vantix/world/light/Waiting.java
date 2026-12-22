@@ -18,13 +18,16 @@ public final class Waiting {
     private final Long2ObjectOpenHashMap<LongArrayList> byPlace = new Long2ObjectOpenHashMap<>();
     private long lastPlace;
     private LongArrayList last;
-    private int count;
+    private int count, bright;
 
     private static List<List<LongArrayList>> fresh() { return List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>()); }
 
     public boolean isEmpty() { return count == 0; }
 
     public int size() { return count; }
+
+    /** How many of them are bright enough to reach a thousand blocks and more. */
+    int bright() { return bright; }
 
     /** @param entry the brightness in the lowest four bits, then the ways and marks as the game has them */
     public void add(long node, long entry) {
@@ -43,6 +46,7 @@ public final class Waiting {
         l.add(node);
         l.add(entry);
         count++;
+        if ((entry & 15) > 8) bright++;
     }
 
     List<List<LongArrayList>> take() {
@@ -52,6 +56,7 @@ public final class Waiting {
         byPlace.trim(64);
         last = null;
         count = 0;
+        bright = 0;
         return all;
     }
 }

@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** Light from blocks and light from the sky never touch each other, so a big change can be worked out by two cores. */
 public final class Together {
     /** Below this many blocks, waking another core up costs more than it saves. */
-    private static final int WORTH_IT = 24;
+    private static final int WORTH_IT = 6;
 
     /** How much one kind of light has to do. */
     public interface Side { int vantix$waiting(); }

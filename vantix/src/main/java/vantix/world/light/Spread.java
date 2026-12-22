@@ -38,6 +38,13 @@ public final class Spread {
     private static final int[] STEP = {-256, 256, -16, 16, -1, 1};
     private static final int[] DX = {0, 0, 0, 0, -1, 1}, DY = {-1, 1, 0, 0, 0, 0}, DZ = {0, 0, -1, 1, 0, 0};
 
+    /** For each block of a section, which of the 27 sections around it touch it, counted as in {@link #side}. */
+    private static final byte[] SIDES = new byte[4096];
+    /** The side of blocks that touch only their own section. */
+    private static final int MIDDLE = 13;
+
+    static { for (int at = 0; at < 4096; at++) SIDES[at] = (byte) (side(at & 15) * 9 + side(at >> 8) * 3 + side(at >> 4 & 15)); }
+
     /** One section that is open: its light, and its blocks. */
     private static final class Open {
         final long key;
@@ -57,21 +64,24 @@ public final class Spread {
 
         Open(long key, int time) { this.key = key; this.time = time; }
 
+        /** Whether the light can be written straight away, the sections around know, and the blocks have been looked at. */
+        boolean easy() { return ours && kinds != null && (told >> MIDDLE & 1) != 0 && light.data != null; }
+
         int level(int at) {
             byte[] d = light.data;
             return d == null ? light.defaultValue : d[at >> 1] >> ((at & 1) << 2) & 15;
         }
     }
 
-    /** Fewer blocks than this are done by one core. */
-    private static final int WORTH_IT = 200;
+    /** Fewer blocks than this are done by one core. Light sources go a long way each, while most of the sky's go one step. */
+    private static final int WORTH_IT = 200, SOURCES = 6;
 
     private final LightEngine<?, ?> engine;
     private final LayerLightSectionStorage<?> storage;
     private final SkyLightEngine sky;
     private final boolean debugWorld;
     public final Waiting up = new Waiting(), down = new Waiting();
-    private final Worker[] workers = new Worker[Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() - 1))];
+    private final Worker[] workers = new Worker[Math.min(4, Runtime.getRuntime().availableProcessors())];
     /** The worker that the game's own code is running for. It and all of {@link #storage} are guarded by the storage. */
     private Worker calling;
 
@@ -109,7 +119,7 @@ public final class Spread {
 
     private int run(Waiting from, boolean raise) {
         if (from.isEmpty()) return 0;
-        boolean many = from.size() >= WORTH_IT;
+        boolean many = from.size() >= WORTH_IT || sky == null && from.bright() >= SOURCES;
         for (Worker w : workers) w.count = 0;
         for (List<LongArrayList> group : from.take()) {
             // the last group may have left a section with another worker's copy of its light
@@ -154,10 +164,7 @@ public final class Spread {
     private static int at(int x, int y, int z) { return (y & 15) << 8 | (z & 15) << 4 | x & 15; }
 
     /** Whether all six neighbours are in the same section. */
-    private static boolean inside(int at) {
-        int x = at & 15, z = at >> 4 & 15, y = at >> 8;
-        return (x - 1 | 14 - x | z - 1 | 14 - z | y - 1 | 14 - y) >= 0;
-    }
+    private static boolean inside(int at) { return SIDES[at] == MIDDLE; }
 
     private static boolean edge(int x, int z) {
         x &= 15;
@@ -173,10 +180,13 @@ public final class Spread {
         private int count;
         private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         private final Bright next = new Bright();
+        private final byte[] air = new byte[4096];
         private final byte[] table = new byte[256];
         private final int[] numbers = new int[4096];
         /** Brighter blocks found while light went away, which it comes back from afterwards. */
         private final LongArrayList again = new LongArrayList();
+
+        Worker() { Arrays.fill(air, (byte) kind(AIR)); }
 
         void close() {
             Arrays.fill(open, null);
@@ -221,6 +231,7 @@ public final class Spread {
                     if (o.blocks.hasOnlyAir()) o.only = AIR;
                 }
             }
+            if (o.only == AIR) o.kinds = air;
             return o;
         }
 
@@ -274,7 +285,7 @@ public final class Spread {
             int i = at >> 1, shift = (at & 1) << 2;
             d[i] = (byte) (d[i] & ~(15 << shift) | level << shift);
             // the sections around it are told as well when it's at the edge
-            int side = inside(at) ? 13 : side(x & 15) * 9 + side(y & 15) * 3 + side(z & 15);
+            int side = SIDES[at];
             if ((o.told >> side & 1) == 0) {
                 o.told |= 1 << side;
                 synchronized (storage) {
@@ -295,10 +306,14 @@ public final class Spread {
         }
 
         private void increase(Open here, int x, int y, int z, int entry, int level) {
+            int from = at(x, y, z);
+            if (here.easy() && inside(from) && (entry & EMPTY) != 0) {
+                increaseInside(here, x, y, z, from, entry, level);
+                return;
+            }
             boolean plain = (entry & EMPTY) != 0;
             BlockState state = null;
             int below = sky != null && (y & 15) == 0 && edge(x, z) ? emptyBelow(x, y, z) : 0;
-            int from = at(x, y, z);
             boolean inside = inside(from);
             for (int w = 0; w < 6; w++) {
                 if ((entry >> 4 + w & 1) == 0) continue;
@@ -326,12 +341,56 @@ public final class Spread {
             }
         }
 
+        /** The same for the many blocks in the middle of a section, where nothing has to be looked up. */
+        private void increaseInside(Open here, int x, int y, int z, int from, int entry, int level) {
+            byte[] d = here.light.data, kinds = here.kinds;
+            for (int w = 0; w < 6; w++) {
+                if ((entry >> 4 + w & 1) == 0) continue;
+                int at = from + STEP[w], i = at >> 1, shift = (at & 1) << 2, both = d[i], old = both >> shift & 15;
+                if (level - 1 <= old) continue;
+                int kind = kinds[at], dim = level - (kind & 15);
+                if (dim <= old) continue;
+                boolean empty = (kind & SHAPED) == 0;
+                if (!empty && engine.shapeOccludes(AIR, state(here, x + DX[w], y + DY[w], z + DZ[w]), WAYS[w])) continue;
+                if (inside(at)) d[i] = (byte) (both & ~(15 << shift) | dim << shift);
+                else set(here, x + DX[w], y + DY[w], z + DZ[w], at, dim);
+                if (dim > 1) next.step(w, ALL_WAYS & ~(1 << 4 + (w ^ 1)) | (empty ? EMPTY : 0) | dim);
+            }
+        }
+
+        private void decreaseInside(Open here, int x, int y, int z, int from, int entry) {
+            byte[] d = here.light.data, kinds = here.kinds;
+            int level = entry & 15;
+            for (int w = 0; w < 6; w++) {
+                if ((entry >> 4 + w & 1) == 0) continue;
+                int at = from + STEP[w], i = at >> 1, shift = (at & 1) << 2, both = d[i], old = both >> shift & 15;
+                if (old == 0) continue;
+                int back = 1 << 4 + (w ^ 1);
+                if (old >= level) {
+                    again(x + DX[w], y + DY[w], z + DZ[w], back | old);
+                    continue;
+                }
+                if (inside(at)) d[i] = (byte) (both & ~(15 << shift));
+                else set(here, x + DX[w], y + DY[w], z + DZ[w], at, 0);
+                int glow = 0;
+                if (sky == null && (kinds[at] & GLOWS) != 0 && on(here.key)) {
+                    glow = state(here, x + DX[w], y + DY[w], z + DZ[w]).getLightEmission();
+                    if (glow > 0) again(x + DX[w], y + DY[w], z + DZ[w], ALL_WAYS | EMITS | ((kinds[at] & SHAPED) == 0 ? EMPTY : 0) | glow);
+                }
+                if (glow < old) next.step(w, ALL_WAYS & ~back | old);
+            }
+        }
+
         private void decrease(int x, int y, int z, int entry) {
             int level = entry & 15;
             Open here = open(x >> 4, y >> 4, z >> 4);
             if (here.light == null) return;
-            int below = sky != null && (y & 15) == 0 && edge(x, z) ? emptyBelow(x, y, z) : 0;
             int from = at(x, y, z);
+            if (here.easy() && inside(from)) {
+                decreaseInside(here, x, y, z, from, entry);
+                return;
+            }
+            int below = sky != null && (y & 15) == 0 && edge(x, z) ? emptyBelow(x, y, z) : 0;
             boolean inside = inside(from);
             for (int w = 0; w < 6; w++) {
                 if ((entry >> 4 + w & 1) == 0) continue;
