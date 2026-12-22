@@ -1,8 +1,2 @@
 # Mods in Vantix's jar for Minecraft 26.3: Modrinth project, version id, SHA-1 of the file, version
-c2me-fabric uJXIGMNg de15fbe4ca4357271d07771f0d31507702d0ce27 0.4.2-alpha.0.126+26.3
-scalablelux Rk0njkTn b8e4e39123d40cb68cf1184aa14c0661da7c98a5 0.3.0-alpha.0.7+26.3
 sodium WpLMZKBh 861d8a780378d6b4ee7aa0ec4b15a41ae8ef9d72 mc26.3-0.9.4-fabric
-zconfig tsgt79sG 91dab4f25559cf79d493177fbe0a50c4083a27cb 1.0.0+26.x
-zfastnoise spz6mS8r 6952f99e597dfc670bd35fde4d3e85dc1638bbfa 1.1.3+26.3
-zfastsurface dsajJ1G9 611d82c8441379b1ee90ec51d49efc3ba1a701c8 1.0.1+26.3
-zmaterial-rule-compiler leHh7bGQ 2af112d25dd1b23d109b1d20df0244194a7b2a19 1.1.4+26.3

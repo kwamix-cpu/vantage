@@ -28,7 +28,7 @@ public final class GameSettings {
 
     public static List<Row> rows() {
         return List.of(
-                number("Render distance", o().renderDistance(), new int[]{2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 24, 28, 32}, v -> v + " chunks"),
+                number("Render distance", o().renderDistance(), new int[]{2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 48, 64, 80, 96}, v -> v + " chunks"),
                 number("Simulation distance", o().simulationDistance(), new int[]{5, 6, 7, 8, 10, 12, 16, 20, 24, 32}, v -> v + " chunks"),
                 new Row("Entity distance", () -> Math.round(o().entityDistanceScaling().get() * 100) + "%", d ->
                         put(o().entityDistanceScaling(), Math.max(0.5, Math.min(5.0, Math.round(o().entityDistanceScaling().get() * 4 + d) / 4.0)))),
