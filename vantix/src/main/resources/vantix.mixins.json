@@ -25,6 +25,7 @@
     "FlatFogMixin",
     "FlatFogTerrainMixin",
     "FlatItemsMixin",
+    "FogEndMixin",
     "FogMixin",
     "FogReachMixin",
     "FontLoadMixin",
