@@ -67,7 +67,7 @@ final class PerformancePage extends Page {
         a.add(Widgets.option(Prefs.Performance.FIGHT_BOOST));
         a.end();
 
-        if (vantage.perf.Ephemera.loaded()) {
+        if (vantage.perf.Ephemera.hasSettings()) {
             b.card("Ephemera");
             b.add(new Widgets.ActionRow("Engine settings", "", "Open", false, () -> {
                 var settings = vantage.perf.Ephemera.settings(s);
@@ -111,6 +111,12 @@ final class PerformancePage extends Page {
         options(b, Prefs.Performance.HUD_BATCH, Prefs.Performance.TEXT_CACHE, Prefs.Tweaks.ROLE_BADGES, Prefs.Tweaks.TAB_BADGES,
                 Prefs.Appearance.BLUR, Prefs.Appearance.ANIMATIONS);
         b.end();
+        if (vantage.perf.Polydium.ours()) {
+            b.card("Polydium");
+            for (var o : vantage.perf.Polydium.SWITCHES)
+                b.add(new Widgets.CycleRow(o.name(), () -> vantage.perf.Polydium.on(o) ? "On" : "Off", i -> vantage.perf.Polydium.flip(o)));
+            b.end();
+        }
         b.card("Instant sounds");
         options(b, Prefs.Tweaks.INSTANT_MACE, Prefs.Tweaks.INSTANT_ANCHOR);
         b.end();

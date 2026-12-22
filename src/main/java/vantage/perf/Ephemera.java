@@ -7,7 +7,10 @@ import net.minecraft.client.gui.screens.Screen;
 public final class Ephemera {
     private Ephemera() {}
 
-    public static boolean loaded() { return FabricLoader.getInstance().isModLoaded("ephemera"); }
+    /** Next to Polydium most of what its settings change is off, so there is nothing to open. */
+    public static boolean hasSettings() {
+        return FabricLoader.getInstance().isModLoaded("ephemera") && !FabricLoader.getInstance().isModLoaded("polydium");
+    }
 
     /** Ephemera's settings over {@code parent}, or null when they can't open. */
     public static Screen settings(Screen parent) {

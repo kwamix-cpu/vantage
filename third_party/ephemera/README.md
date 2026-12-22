@@ -15,7 +15,8 @@ Vantage ships Ephemera 1.12.1 by Kalib, an engine that speeds up drawing, loadin
 - Its visual effects (smooth fog, dynamic lights, chunk fade and so on) start off. Players can turn them on in Video
   Settings.
 - It leaves hiding what's behind walls to Vantage, which hides more, so it isn't worked out twice.
-- Next to Polydium it changes nothing, because both change the same code and the game crashes otherwise.
+- Next to Polydium 1.4.48 on 26.2 it leaves out the parts in `tools/polydium-clashes.txt`, which crash the game or make it
+  slower together. Next to any other Polydium it changes nothing.
 
 Ephemera needs Fabric Loader 0.20.0. On an older one, Vantage starts without it.
 

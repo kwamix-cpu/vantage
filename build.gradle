@@ -63,6 +63,14 @@ repositories {
         content { includeGroup('com.ephemera') }
     }
 }
+repositories {
+    maven {
+        name = 'Polydium'
+        url = file('third_party/polydium/maven')
+        metadataSources { artifact() }
+        content { includeModule('org.polyfrost', 'polydium') }
+    }
+}
 // The other mods Vantage carries, unchanged: every jar in third_party/mods/<Minecraft version> (see third_party/mods/README.md)
 repositories {
     ivy {
@@ -78,6 +86,9 @@ def bundled = fileTree("third_party/mods/${mc}") { include '*.jar' }.files.colle
 def hasEphemera = file("third_party/ephemera/maven/com/ephemera/ephemera/1.12.1+${mc}").isDirectory()
 def withEphemera = hasEphemera && project.findProperty('ephemera') != 'false'
 if (withEphemera) bundled << "com.ephemera:ephemera:1.12.1+${mc}"
+// -Ppolydium=true adds Polydium, changed to run without OneConfig (see third_party/polydium/README.md)
+def withPolydium = project.findProperty('polydium') == 'true'
+if (withPolydium) bundled << "org.polyfrost:polydium:1.4.48+${mc}"
 def ias = "ru.vidtu.ias:IAS:9.0.9-SNAPSHOT+${mc}-fabric"
 def animatium = "org.visuals.legacy:animatium:4.4.1+${mc}-fabric"
 // The Kotlin runtime Animatium needs. Newer ones refuse Fabric Loaders that Vantage still runs on
@@ -127,7 +138,8 @@ java {
 }
 
 jar {
-    if (hasEphemera && !withEphemera) archiveClassifier = 'no-ephemera'
+    if (withPolydium) archiveClassifier = withEphemera ? 'combined' : 'polydium'
+    else if (hasEphemera && !withEphemera) archiveClassifier = 'no-ephemera'
     // Mod Menu's API is compiled against stand-ins in src/main; the real one comes from Mod Menu itself
     exclude('com/terraformersmc/**')
     from('LICENSE') { rename { "LICENSE_${project.archives_base_name}" } }
@@ -135,6 +147,7 @@ jar {
     from('third_party/ias') { include('LICENSE', 'GPL'); rename { "${it}_IAS" } }
     from('third_party/animatium') { include('LICENSE'); rename { "${it}_animatium" } }
     if (withEphemera) from('third_party/ephemera') { include('LICENSE'); rename { "${it}_ephemera" } }
+    if (withPolydium) from('third_party/polydium') { include('LICENSE.md'); rename { 'LICENSE_polydium.md' } }
     from('third_party/mods') { include('GPL-3.0', 'LGPL-3.0', 'NOTICES.md'); rename { "${it}_bundled" } }
 }
 
