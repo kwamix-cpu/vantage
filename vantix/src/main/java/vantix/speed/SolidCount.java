@@ -1,10 +1,15 @@
 package vantix.speed;
 
-/** How many entities in a 16x16x16 part of the world can be bumped into. */
+import java.util.List;
+
+/** How many entities of a few kinds are in a 16x16x16 part of the world. */
 public interface SolidCount {
-    int vantix$solids();
+    /** Those that can be bumped into, dropped items, and those that hold items. */
+    int SOLID = 0, ITEMS = 1, HOLDERS = 2, KINDS = 3;
+
+    int vantix$count(int kind);
 
     void vantix$countIn(int[] all);
 
-    java.util.List<?> vantix$all();
+    List<?> vantix$all();
 }

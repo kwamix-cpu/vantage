@@ -26,7 +26,7 @@ import java.util.List;
 @Mixin(EntitySectionStorage.class)
 abstract class EntityStorageMixin<T extends EntityAccess> implements SolidEntities {
     @Shadow @Final private Long2ObjectMap<EntitySection<T>> sections;
-    @Unique private final int[] vantix$all = new int[1];
+    @Unique private final int[] vantix$all = new int[SolidCount.KINDS];
 
     @Inject(method = "createSection", at = @At("RETURN"))
     private void vantix$count(long key, CallbackInfoReturnable<EntitySection<T>> ci) { ((SolidCount) ci.getReturnValue()).vantix$countIn(vantix$all); }
@@ -54,8 +54,8 @@ abstract class EntityStorageMixin<T extends EntityAccess> implements SolidEntiti
     }
 
     @Override
-    public boolean vantix$solidNear(AABB box) {
-        if (vantix$all[0] == 0) return false;
+    public boolean vantix$near(AABB box, int kind) {
+        if (vantix$all[kind] == 0) return false;
         int x0 = SectionPos.posToSectionCoord(box.minX - 2.0), x1 = SectionPos.posToSectionCoord(box.maxX + 2.0);
         int y0 = SectionPos.posToSectionCoord(box.minY - 4.0), y1 = SectionPos.posToSectionCoord(box.maxY);
         int z0 = SectionPos.posToSectionCoord(box.minZ - 2.0), z1 = SectionPos.posToSectionCoord(box.maxZ + 2.0);
@@ -64,7 +64,7 @@ abstract class EntityStorageMixin<T extends EntityAccess> implements SolidEntiti
             for (int z = z0; z <= z1; z++) {
                 for (int y = y0; y <= y1; y++) {
                     EntitySection<T> s = sections.get(SectionPos.asLong(x, y, z));
-                    if (s != null && ((SolidCount) s).vantix$solids() > 0) return true;
+                    if (s != null && ((SolidCount) s).vantix$count(kind) > 0) return true;
                 }
             }
         }

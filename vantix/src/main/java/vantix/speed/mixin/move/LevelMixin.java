@@ -17,6 +17,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import vantix.speed.Cells;
 import vantix.speed.Moves;
 import vantix.speed.Overrides;
+import vantix.speed.Nearby;
+import vantix.speed.SolidCount;
 import vantix.speed.SolidEntities;
 
 import java.util.ArrayList;
@@ -25,7 +27,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Mixin(Level.class)
-abstract class LevelMixin implements LevelAccessor {
+abstract class LevelMixin implements LevelAccessor, Nearby {
     @Shadow protected abstract Collection<EnderDragonPart> dragonParts();
 
     @Shadow protected abstract LevelEntityGetter<Entity> getEntities();
@@ -34,7 +36,7 @@ abstract class LevelMixin implements LevelAccessor {
     @Override
     public List<VoxelShape> getEntityCollisions(@Nullable Entity who, AABB area) {
         if (area.getSize() < 1.0E-7) return List.of();
-        if ((who == null || !Overrides.picky(who)) && getEntities() instanceof SolidEntities s && !s.vantix$solidNear(area)) return List.of();
+        if ((who == null || !Overrides.picky(who)) && getEntities() instanceof SolidEntities s && !s.vantix$near(area, SolidCount.SOLID)) return List.of();
         return LevelAccessor.super.getEntityCollisions(who, area);
     }
 
@@ -52,4 +54,6 @@ abstract class LevelMixin implements LevelAccessor {
         }
         return game.call(who, box);
     }
+
+    @Override public boolean vantix$any(AABB box, int kind) { return !(getEntities() instanceof SolidEntities s) || s.vantix$near(box, kind); }
 }

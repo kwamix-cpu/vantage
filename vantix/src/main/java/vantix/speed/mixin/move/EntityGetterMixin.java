@@ -16,7 +16,7 @@ import java.util.List;
 abstract class EntityGetterMixin<T extends EntityAccess> implements SolidEntities {
     @Shadow @Final private EntitySectionStorage<T> sectionStorage;
 
-    @Override public boolean vantix$solidNear(AABB box) { return ((SolidEntities) sectionStorage).vantix$solidNear(box); }
+    @Override public boolean vantix$near(AABB box, int kind) { return ((SolidEntities) sectionStorage).vantix$near(box, kind); }
 
     @Override public boolean vantix$pushable(Entity who, AABB box, List<Entity> to) { return ((SolidEntities) sectionStorage).vantix$pushable(who, box, to); }
 }

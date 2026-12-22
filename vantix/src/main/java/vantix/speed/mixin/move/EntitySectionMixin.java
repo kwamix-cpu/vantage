@@ -5,6 +5,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.util.ClassInstanceMultiMap;
 import net.minecraft.util.Continuation;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.entity.EntityAccess;
 import net.minecraft.world.level.entity.EntitySection;
 import net.minecraft.world.level.entity.EntityTypeTest;
@@ -26,31 +28,37 @@ import java.util.List;
 @Mixin(EntitySection.class)
 abstract class EntitySectionMixin<T extends EntityAccess> implements SolidCount {
     @Shadow @Final private ClassInstanceMultiMap<T> storage;
-    @Unique private int vantix$solid;
+    @Unique private final int[] vantix$counts = new int[KINDS];
     /** How many there are in the whole world, in a place all its parts share. */
-    @Unique private int[] vantix$all = new int[1];
+    @Unique private int[] vantix$world = new int[KINDS];
 
-    @Override public int vantix$solids() { return vantix$solid; }
+    @Override public int vantix$count(int kind) { return vantix$counts[kind]; }
 
-    @Override public void vantix$countIn(int[] all) {
-        all[0] += vantix$solid;
-        vantix$all = all;
+    @Override
+    public void vantix$countIn(int[] all) {
+        for (int k = 0; k < KINDS; k++) all[k] += vantix$counts[k];
+        vantix$world = all;
+    }
+
+    @Unique
+    private void vantix$add(int kind, int n) {
+        vantix$counts[kind] += n;
+        vantix$world[kind] += n;
+    }
+
+    @Unique
+    private void vantix$add(T entity, int n) {
+        if (Overrides.solid(entity)) vantix$add(SOLID, n);
+        if (entity instanceof ItemEntity) vantix$add(ITEMS, n);
+        if (entity instanceof Container) vantix$add(HOLDERS, n);
     }
 
     @Inject(method = "add", at = @At("HEAD"))
-    private void vantix$added(T entity, CallbackInfo ci) {
-        if (Overrides.solid(entity)) {
-            vantix$solid++;
-            vantix$all[0]++;
-        }
-    }
+    private void vantix$added(T entity, CallbackInfo ci) { vantix$add(entity, 1); }
 
     @Inject(method = "remove", at = @At("RETURN"))
     private void vantix$removed(T entity, CallbackInfoReturnable<Boolean> ci) {
-        if (ci.getReturnValueZ() && Overrides.solid(entity)) {
-            vantix$solid--;
-            vantix$all[0]--;
-        }
+        if (ci.getReturnValueZ()) vantix$add(entity, -1);
     }
 
     @WrapMethod(method = "getEntities(Lnet/minecraft/world/phys/AABB;Lnet/minecraft/util/AbortableIterationConsumer;)Lnet/minecraft/util/Continuation;")

@@ -5,6 +5,13 @@
   "plugin": "vantix.speed.SpeedPlugin",
   "compatibilityLevel": "JAVA_${java_version}",
   "mixins": [
+    "blast.ExplosionMixin",
+    "blast.RaysMixin",
+    "blocks.FlowMixin",
+    "blocks.HopperMixin",
+    "blocks.SignalsMixin",
+    "blocks.StampMixin",
+    "blocks.WireMixin",
     "brain.BehaviorMixin",
     "brain.BrainMixin",
     "brain.GateBehaviorMixin",
