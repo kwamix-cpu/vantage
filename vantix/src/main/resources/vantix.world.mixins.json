@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "vantix.mixin.world",
+  "plugin": "vantix.world.WorldParts",
+  "compatibilityLevel": "JAVA_${java_version}",
+  "mixins": [
+    "BlendMixin",
+    "DispatcherMixin",
+    "ImprovedNoiseMixin",
+    "OnePlacerMixin",
+    "PaletteMixin",
+    "PerlinNoiseMixin",
+    "PlaceMixin",
+    "StateProviderMixin",
+    "StepMixin",
+    "StructureMixin",
+    "TurnsMixin",
+    "WorkersMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

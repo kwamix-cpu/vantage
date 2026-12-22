@@ -17,7 +17,7 @@
     "client": ["vantix.Vantix"],
     "modmenu": ["vantix.compat.modmenu.ModMenuIntegration"]
   },
-  "mixins": ["vantix.mixins.json"],
+  "mixins": ["vantix.mixins.json", "vantix.world.mixins.json"],
   "depends": {
     "fabricloader": ">=${loader_min}",
     "minecraft": "~${minecraft_version}",

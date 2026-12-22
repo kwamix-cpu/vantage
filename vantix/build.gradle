@@ -95,13 +95,19 @@ processResources {
                  loader_min: project.loader_min, fabric_min: project.fabric_min, java_version: project.java_version]
     inputs.properties props
     filteringCharset 'UTF-8'
-    filesMatching(['fabric.mod.json', 'vantix.mixins.json']) { expand props }
+    filesMatching(['fabric.mod.json', 'vantix.mixins.json', 'vantix.world.mixins.json']) { expand props }
     // a mixin that only some versions need: 26.3's own borderless fullscreen, for one, can be changed while it runs
     def mixins = ["src/main/java", "versions/${mc}/src/main/java"].collect { file("${it}/vantix/mixin") }
     filesMatching('vantix.mixins.json') {
         filter { line ->
             def name = line =~ /^ {4}"(\w+)",$/
             name && !mixins.any { new File(it, name[0][1] + '.java').exists() } ? null : line
+        }
+    }
+    filesMatching('vantix.world.mixins.json') {
+        filter { line ->
+            def name = line =~ /^ {4}"(\w+)",?$/
+            name && !mixins.any { new File(it, 'world/' + name[0][1] + '.java').exists() } ? null : line
         }
     }
 }
