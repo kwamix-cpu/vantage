@@ -108,6 +108,12 @@ It is released under the MIT License, Copyright (c) 2026 Kalib (`LICENSE_ephemer
 changes are in `third_party/ephemera` of https://github.com/kwamix-cpu/vantage, and the original is at
 https://github.com/kalibsolomon-pixel/Ephemera.
 
+## Polydium
+
+Vantage's `-combined` and `-polydium` jars for Minecraft 26.2 carry Polydium 1.4.48 by Polyfrost as a separate mod, changed to
+run without OneConfig. It is under the PolyForm Shield License 1.0.0 (`LICENSE_polydium.md` in the jar), and Vantage carries it
+with the owner's permission. Vantage's changes are in `third_party/polydium`.
+
 ## Other bundled mods
 
 The jars for Minecraft 26.2 and 26.3 also carry other people's mods, unchanged. Who made each one, its licence and its
