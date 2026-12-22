@@ -92,6 +92,13 @@ public final class Widgets {
         return w;
     }
 
+    /** A switch that also runs something when it's flipped, like showing the settings that go with it. */
+    public static Widget option(BoolOption o, Runnable changed) {
+        Widget w = option(o);
+        if (w instanceof BoolRow r) r.changed = changed;
+        return w;
+    }
+
     /** Like {@link #option}, but it says what it does when you point at it (the Connection settings do). */
     public static Widget described(Option<?> o) {
         Widget w = option(o);
@@ -196,6 +203,7 @@ public final class Widgets {
 
     static final class BoolRow extends LabelRow {
         final BoolOption o;
+        Runnable changed;
         float anim;
 
         BoolRow(BoolOption o) {
@@ -214,9 +222,12 @@ public final class Widgets {
 
         @Override public boolean click(Ctx c, int button) {
             if (button != 0) return false;
-            if (handleReset(c)) return true;
-            o.toggle();
-            clickSound();
+            boolean was = o.on();
+            if (!handleReset(c)) {
+                o.toggle();
+                clickSound();
+            }
+            if (changed != null && o.on() != was) changed.run();
             return true;
         }
     }

@@ -172,6 +172,7 @@ public class Vantage implements ModInitializer {
 
         // After the world is drawn and before menus: grab the frame for MP4 recording
         Hooks.afterWorld(ReplayRecorder::onWorldRendered);
+        Hooks.afterWorld(vantage.perf.Walls::frameDone);
 
         // A Vantage button on the title screen, so fights and replays work without a world
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {

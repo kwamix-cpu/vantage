@@ -16,6 +16,8 @@ inside Vantage's jar, under `META-INF/jars/`.
   mod to install. The config file (`config/animatium3.json`) keeps its format.
 - It accepts every Fabric Loader that Vantage does (checked with 0.17.3 on 1.21.11 and 0.19.3 on 26.2 and 26.3).
   Fabric Language Kotlin stays at 1.13.13 for the same reason: 1.14 needs Loader 0.19.5.
+- Its settings screen and its group in Minecraft's Controls are called Old Animations, the name Vantage's menu uses.
+  The mod itself keeps its name and authors.
 - One import in the 1.21.11 sources that named a class of a newer Minecraft.
 - Mod Menu's update check is off, because this copy updates with Vantage.
 

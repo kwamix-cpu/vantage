@@ -33,7 +33,7 @@ titles, chat and scoreboard messages. It's saved automatically, and you can corr
 
 | Page | What it's for |
 |---|---|
-| **HUD** | Turn HUD elements on or off and open each one's settings, plus Crosshair, Nametags, Animatium, Time & Weather, Hitboxes, Chat and Damage tint |
+| **HUD** | Turn HUD elements on or off and open each one's settings, plus Crosshair, Nametags, Old Animations, Time & Weather, Hitboxes, Chat and Damage tint |
 | **Coach** | Live gamesense coaching for the gamemode and kit you're playing |
 | **Overview** | Your fights at a glance: record, accuracy, reach, best combo and jump resets for this session and all time |
 | **Skill Tier** | Your skill grades per kit, an overall PvP tier, and how they're moving |
@@ -71,8 +71,8 @@ Cards on the **HUD** page. Only what you see changes; the server sees nothing di
 * **Crosshair:** a custom crosshair that changes colour on a player in reach and when your next hit would crit.
 * **Toggle Sprint:** toggle sprint and sneak with their own keys. They're kept after a restart, and sneak turns off when
   you start flying.
-* **Animatium:** 1.7 and 1.8 animations and visuals, with presets and well over a hundred settings. It's the mod Animatium
-  4.4.1, included in Vantage's jar.
+* **Old Animations:** 1.7 and 1.8 animations and visuals, with presets and well over a hundred settings. Done by the mod
+  Animatium 4.4.1, included in Vantage's jar.
 * **Time & Weather:** pick the time of day (or follow your real clock), and clear, rain or thunder with a strength slider.
 * **Damage tint:** the colour and strength of the flash players and mobs get when they're hurt.
 * **Nametags:** size, background, health and ping, your own nametag in third person, Vantage badges and tiers, and a nick hider.
@@ -82,12 +82,14 @@ Cards on the **HUD** page. Only what you see changes; the server sees nothing di
 
 ## Performance
 
-**Settings > Performance** has one-click presets (Quality, Balanced, Most FPS) and everything they change:
+**Settings > Performance** starts simple: **Boost my FPS** does it all in one click (and can be undone), or pick Quality,
+Balanced or Most FPS. Players are always drawn, whatever you pick.
 
-* **Frame rate:** limits for when you're in a menu, tabbed out or away, and the game's own video settings.
-* **World:** skip drawing entities, block entities, item frames, dropped items, leaves and particles you can't see or that
-  are far away. **Fight boost** cuts distances further while you fight.
-* **HUD:** how often HUD elements refresh.
+* **Hide what's behind walls:** mobs, objects, chests, signs, heads and banners you can't see aren't drawn.
+* **Boost when FPS drops:** while you're under the FPS you want, far things stop drawing a step at a time.
+* **Fight boost:** draw distances are halved while you fight.
+* **Minecraft's settings:** the video settings that cost the most FPS, on the same page.
+* **All settings:** how far each kind of thing draws, FPS limits for menus, the background and idling, and the HUD.
 * **Connection:** keeps vanilla's network setting on, and shows which of your hits the server registered.
 
 ## Accounts
@@ -158,7 +160,7 @@ these, and most can be switched off under **Settings > General**:
 
 ## Files
 
-Everything is stored in `config/vantage/` (Animatium's settings are in `config/animatium3.json`):
+Everything is stored in `config/vantage/` (the Old Animations settings are in `config/animatium3.json`):
 `settings.json` (options and HUD layout), `profiles/`, `backups/`, `notebook.json` (fights and opponents), `arenas/` (recorded blocks),
 `pages/`, `videos/`.
 
@@ -197,7 +199,7 @@ version and publishes them together on one release (`.github/workflows/release.y
 | `vantage.session` | Gameplay recordings |
 | `vantage.coach` | Live coaching, gamemode and kit detection, Skill Tier |
 | `vantage.crosshair` | The custom crosshair |
-| `vantage.tweaks` | Toggle sprint and sneak, time, weather, damage tint, nametags, hitbox colours, chat stacking, opening Animatium |
+| `vantage.tweaks` | Toggle sprint and sneak, time, weather, damage tint, nametags, hitbox colours, chat stacking, opening Old Animations |
 | `vantage.hud` | HUD elements and the HUD editor |
 | `vantage.replay` | Block recording (`WorldTape`, `Arena`), 3D replay and its overlay, MP4 |
 | `vantage.ui` | Menu screen, widgets, theme, the look of the game menu and server list; `ui.pages` has one class per sidebar page |

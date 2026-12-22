@@ -2,12 +2,14 @@ package vantage.ui.pages;
 
 import vantage.combat.BetterHitReg;
 import vantage.combat.HitReg;
+import vantage.config.BoolOption;
 import vantage.config.Option;
 import vantage.config.Prefs;
 import vantage.data.FightRecord;
 import vantage.data.Store;
 import vantage.perf.GameSettings;
 import vantage.perf.Performance;
+import vantage.perf.Walls;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
 import vantage.ui.Page;
@@ -15,13 +17,12 @@ import vantage.ui.Theme;
 import vantage.ui.Widgets;
 
 /**
- * Performance: one part at a time (1.3.14), picked at the top. Overview has the presets and the game's own settings,
- * then when to slow down, what far-off things to skip, the HUD, and your connection with how your hits registered.
+ * Performance (made simpler in 1.3.14): what most people need on one page, every setting on a second, and your
+ * connection with how your hits registered on a third.
  */
 final class PerformancePage extends Page {
-    private static final String[] PARTS = {"Overview", "Frame rate", "World", "HUD", "Connection"};
+    private static final String[] PARTS = {"Main", "All settings", "Connection"};
     private static int part;
-    private static String result;
 
     @Override public String title() { return "Performance"; }
 
@@ -34,70 +35,82 @@ final class PerformancePage extends Page {
             if (i != part && !searching) continue;
             Layout[] c = l.columns();
             switch (i) {
-                case 0 -> overview(s, c[0], c[1]);
-                case 1 -> frames(c[0], c[1]);
-                case 2 -> world(c[0], c[1]);
-                case 3 -> hud(c[0], c[1]);
+                case 0 -> main(s, c[0], c[1]);
+                case 1 -> all(s, c[0], c[1]);
                 default -> connection(s, c[0], c[1]);
             }
             l.join(c);
         }
     }
 
-    private static void overview(MenuScreen s, Layout a, Layout b) {
-        a.card("Preset");
+    private static void main(MenuScreen s, Layout a, Layout b) {
+        a.card("Quick setup");
+        boolean undo = Performance.canUndo();
+        a.add(new Widgets.ActionRow(undo ? "FPS boosted" : "Boost my FPS", "", undo ? "Undo" : "Boost", !undo, () -> {
+            if (undo) {
+                Performance.undoBoost();
+                s.toast("Everything is back to how it was.");
+            } else {
+                s.toast(Performance.boost());
+            }
+            s.requestRebuild();
+        }));
         a.add(new Widgets.Chips(Performance.PRESETS, Performance::presetNow, i -> { Performance.preset(i); s.requestRebuild(); }));
         a.add(new Widgets.InfoRow("FPS", "", () -> String.valueOf(vantage.compat.Mc.fps()), () -> Theme.accentSoft()));
         a.add(new Widgets.InfoRow("Right now", "", Performance::state));
+        a.end();
+
+        a.card("Boosts");
+        a.add(Walls.handledElsewhere() ? new Widgets.InfoRow(Prefs.Performance.WALL_CULL.label, "", () -> "Done by EntityCulling")
+                : Widgets.option(Prefs.Performance.WALL_CULL));
+        with(s, a, Prefs.Performance.AUTO_BOOST, Prefs.Performance.AUTO_TARGET);
         a.add(Widgets.option(Prefs.Performance.FIGHT_BOOST));
         a.end();
 
-        b.card("Game settings");
-        b.add(new Widgets.ActionRow("Set the game up for FPS", "", "Apply", true,
-                () -> { result = Performance.applyPreset(); s.toast(result); s.requestRebuild(); }));
+        b.card("Minecraft's settings");
+        for (GameSettings.Row r : GameSettings.frameRows()) b.add(new Widgets.CycleRow(r.name(), r.value(), r.step()));
         for (GameSettings.Row r : GameSettings.rows()) b.add(new Widgets.CycleRow(r.name(), r.value(), r.step()));
         b.end();
     }
 
-    private static void frames(Layout a, Layout b) {
-        a.card("While you play");
-        for (GameSettings.Row r : GameSettings.frameRows()) a.add(new Widgets.CycleRow(r.name(), r.value(), r.step()));
-        options(a, Prefs.Performance.MENU_FPS, Prefs.Performance.MENU_LIMIT);
-        a.end();
-        b.card("Away from the game");
-        options(b, Prefs.Performance.BACKGROUND_FPS, Prefs.Performance.BACKGROUND_LIMIT, Prefs.Performance.MINIMIZED_PAUSE,
-                Prefs.Performance.IDLE_FPS, Prefs.Performance.IDLE_MINUTES, Prefs.Performance.IDLE_LIMIT, Prefs.Performance.CLEAN_ON_TABOUT);
-        b.end();
-    }
-
-    private static void world(Layout a, Layout b) {
+    private static void all(MenuScreen s, Layout a, Layout b) {
         a.card("Mobs and objects");
-        options(a, Prefs.Performance.ENTITY_CULL, Prefs.Performance.ENTITY_DISTANCE, Prefs.Performance.KEEP_STANDS,
-                Prefs.Performance.ITEM_CULL, Prefs.Performance.ITEM_DISTANCE,
-                Prefs.Performance.FRAME_CULL, Prefs.Performance.FRAME_DISTANCE);
+        with(s, a, Prefs.Performance.ENTITY_CULL, Prefs.Performance.ENTITY_DISTANCE);
+        with(s, a, Prefs.Performance.ITEM_CULL, Prefs.Performance.ITEM_DISTANCE);
+        with(s, a, Prefs.Performance.FRAME_CULL, Prefs.Performance.FRAME_DISTANCE);
+        with(s, a, Prefs.Performance.NAMETAG_CULL, Prefs.Performance.NAMETAG_DISTANCE);
+        options(a, Prefs.Performance.KEEP_STANDS, Prefs.Performance.NAMETAG_REUSE);
         a.end();
-        a.card("Nametags");
-        options(a, Prefs.Performance.NAMETAG_CULL, Prefs.Performance.NAMETAG_DISTANCE, Prefs.Performance.NAMETAG_REUSE);
+        a.card("Blocks");
+        with(s, a, Prefs.Performance.BLOCK_ENTITY_CULL, Prefs.Performance.BLOCK_ENTITY_DISTANCE);
+        with(s, a, Prefs.Performance.SIGN_TEXT_CULL, Prefs.Performance.SIGN_TEXT_DISTANCE);
+        options(a, Prefs.Performance.LEAF_CULL);
         a.end();
-        b.card("Particles");
-        options(b, Prefs.Performance.PARTICLE_CULL, Prefs.Performance.PARTICLE_DISTANCE, Prefs.Performance.PARTICLE_LIMIT);
-        b.end();
-        b.card("Blocks");
-        options(b, Prefs.Performance.BLOCK_ENTITY_CULL, Prefs.Performance.BLOCK_ENTITY_DISTANCE,
-                Prefs.Performance.SIGN_TEXT_CULL, Prefs.Performance.SIGN_TEXT_DISTANCE, Prefs.Performance.LEAF_CULL);
-        b.end();
-    }
+        a.card("Particles");
+        with(s, a, Prefs.Performance.PARTICLE_CULL, Prefs.Performance.PARTICLE_DISTANCE);
+        options(a, Prefs.Performance.PARTICLE_LIMIT);
+        a.end();
 
-    private static void hud(Layout a, Layout b) {
-        a.card("Vantage HUD");
-        options(a, Prefs.Performance.HUD_PICTURE, Prefs.Performance.HUD_REFRESH, Prefs.Performance.HUD_BATCH, Prefs.Performance.TEXT_CACHE);
-        a.end();
-        b.card("Extras");
-        options(b, Prefs.Tweaks.ROLE_BADGES, Prefs.Tweaks.TAB_BADGES, Prefs.Appearance.BLUR, Prefs.Appearance.ANIMATIONS);
+        b.card("Lower FPS when you don't need it");
+        with(s, b, Prefs.Performance.MENU_FPS, Prefs.Performance.MENU_LIMIT);
+        with(s, b, Prefs.Performance.BACKGROUND_FPS, Prefs.Performance.BACKGROUND_LIMIT);
+        with(s, b, Prefs.Performance.IDLE_FPS, Prefs.Performance.IDLE_MINUTES, Prefs.Performance.IDLE_LIMIT);
+        options(b, Prefs.Performance.MINIMIZED_PAUSE, Prefs.Performance.CLEAN_ON_TABOUT);
+        b.end();
+        b.card("Vantage HUD");
+        with(s, b, Prefs.Performance.HUD_PICTURE, Prefs.Performance.HUD_REFRESH);
+        options(b, Prefs.Performance.HUD_BATCH, Prefs.Performance.TEXT_CACHE, Prefs.Tweaks.ROLE_BADGES, Prefs.Tweaks.TAB_BADGES,
+                Prefs.Appearance.BLUR, Prefs.Appearance.ANIMATIONS);
         b.end();
         b.card("Instant sounds");
         options(b, Prefs.Tweaks.INSTANT_MACE, Prefs.Tweaks.INSTANT_ANCHOR);
         b.end();
+    }
+
+    /** A switch, and the settings that go with it only while it's on. */
+    private static void with(MenuScreen s, Layout l, BoolOption on, Option<?>... more) {
+        l.add(Widgets.option(on, s::requestRebuild));
+        if (on.on() || searching) options(l, more);
     }
 
     /** The one part of the menu that explains itself: KwamiX kept its descriptions when the others went (1.3.14). */
