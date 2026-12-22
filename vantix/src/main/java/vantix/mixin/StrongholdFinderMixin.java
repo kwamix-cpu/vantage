@@ -30,4 +30,9 @@ abstract class StrongholdFinderMixin implements Strongholds.Finder {
     public void vantix$find(ConcentricRingsStructurePlacement placement) {
         if (ringPositions.get(placement) instanceof Strongholds.Places places) places.start();
     }
+
+    @Override
+    public void vantix$findAll() {
+        for (CompletableFuture<List<ChunkPos>> places : ringPositions.values()) if (places instanceof Strongholds.Places p) p.start();
+    }
 }

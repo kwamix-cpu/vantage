@@ -12,7 +12,8 @@ import vantix.memory.ChunkUser;
 import java.util.concurrent.atomic.AtomicReferenceFieldUpdater;
 
 /** The check that no two threads change a piece of chunk at once takes one field here, not five objects. */
-@Mixin(PalettedContainer.class)
+// after the mods that take the check out, which can only be added to by a later one
+@Mixin(value = PalettedContainer.class, priority = 1200)
 public abstract class ChunkLockMixin implements ChunkUser {
     @Unique private static final AtomicReferenceFieldUpdater<PalettedContainer, Thread> vantix$USER = AtomicReferenceFieldUpdater.newUpdater(PalettedContainer.class, Thread.class, "vantix$user");
     @Unique private static final ThreadingDetector vantix$UNUSED = new ThreadingDetector("PalettedContainer");

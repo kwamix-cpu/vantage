@@ -10,17 +10,22 @@ import java.util.function.Supplier;
 /**
  * Where the strongholds are. The game works that out every time a world opens, by looking for the right biome around all
  * 128 of them, and holds up the first chunks it makes until that's done. The nearest one can't be closer than a certain
- * distance though, so here it's only worked out once somebody gets near that distance or asks for a stronghold.
+ * distance though, so here that starts once somebody gets near that distance or asks for a stronghold, and otherwise in
+ * the background when the world has been open for a while.
  */
 public final class Strongholds {
     private Strongholds() {}
 
     /** How much earlier than needed the search starts, in chunks: farther than anyone sees or flies while it runs. */
     private static final int AHEAD = 48;
+    /** Ticks after which a world is open and its first chunks are there. */
+    public static final int SETTLED = 400;
 
     public interface Finder {
         /** Starts looking for the strongholds, without waiting for them. */
         void vantix$find(ConcentricRingsStructurePlacement placement);
+
+        void vantix$findAll();
     }
 
     /**

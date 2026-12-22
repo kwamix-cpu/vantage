@@ -43,6 +43,7 @@
     "StateShapeMixin",
     "StrongholdFinderMixin",
     "StrongholdRingsMixin",
+    "StrongholdStartMixin",
     "TelemetryMixin",
     "TemplateManagerMixin",
     "TemplateMixin",
