@@ -1,6 +1,10 @@
 package vantix.speed.mixin.move;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,6 +33,11 @@ abstract class StateNotesMixin implements StateNotes {
             n = KNOWN;
             if (s.hasLargeCollisionShape() || s.is(Blocks.MOVING_PISTON)) n |= REACHING;
             if (s.getFluidState().isEmpty() && !Overrides.reacts(s.getBlock())) n |= QUIET;
+            if (!Overrides.shaped(s.getBlock())) {
+                VoxelShape shape = s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+                if (shape == Shapes.block()) n |= FULL;
+                else if (shape.isEmpty()) n |= OPEN;
+            }
             vantix$noted = (byte) n;
         }
         return n;

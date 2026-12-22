@@ -120,9 +120,16 @@ public final class Cells {
                 continue;
             }
             BlockState state = s.getBlockState(x & 15, y & 15, z & 15);
-            if (state.isAir()) continue;
+            int notes = StateNotes.of(state);
+            if ((notes & StateNotes.OPEN) != 0) continue;
             int edge = (x == rx0 || x == rx1 ? 1 : 0) + (y == ry0 || y == ry1 ? 1 : 0) + (z == rz0 || z == rz1 ? 1 : 0);
             if (edge != 0 && (edge == 3 || (edge == 1 ? !state.hasLargeCollisionShape() : !state.is(Blocks.MOVING_PISTON)))) continue;
+            if ((notes & StateNotes.FULL) != 0) {
+                if (!box.intersects(x, y, z, x + 1.0, y + 1.0, z + 1.0)) continue;
+                at.set(x, y, z);
+                shape = Shapes.block();
+                return true;
+            }
             VoxelShape here = who.getCollisionShape(state, level, at.set(x, y, z));
             if (here == Shapes.block() ? box.intersects(x, y, z, x + 1.0, y + 1.0, z + 1.0) : !here.isEmpty() && Touch.touches(here, x, y, z, box)) {
                 shape = here;

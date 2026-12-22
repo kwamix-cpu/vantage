@@ -5,4 +5,5 @@ public final class Names {
     private Names() {}
 
     public static final String CAN_BE_COLLIDED_WITH = "canBeCollidedWith", CAN_COLLIDE_WITH = "canCollideWith";
+    public static final String GET_COLLISION_SHAPE = "getCollisionShape";
 }

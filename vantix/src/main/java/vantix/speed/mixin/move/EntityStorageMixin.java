@@ -6,7 +6,9 @@ import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.world.level.entity.EntityAccess;
 import net.minecraft.world.level.entity.EntitySection;
 import net.minecraft.world.level.entity.EntitySectionStorage;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.scores.Team;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,6 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import vantix.speed.SolidCount;
 import vantix.speed.SolidEntities;
+
+import java.util.List;
 
 /** Goes straight to the few parts of the world around a box, instead of looking through a sorted list of all of them. */
 @Mixin(EntitySectionStorage.class)
@@ -65,5 +69,34 @@ abstract class EntityStorageMixin<T extends EntityAccess> implements SolidEntiti
             }
         }
         return false;
+    }
+
+    @Override
+    public boolean vantix$pushable(Entity who, AABB box, List<Entity> to) {
+        int x0 = SectionPos.posToSectionCoord(box.minX - 2.0), x1 = SectionPos.posToSectionCoord(box.maxX + 2.0);
+        int y0 = SectionPos.posToSectionCoord(box.minY - 4.0), y1 = SectionPos.posToSectionCoord(box.maxY);
+        int z0 = SectionPos.posToSectionCoord(box.minZ - 2.0), z1 = SectionPos.posToSectionCoord(box.maxZ + 2.0);
+        // not where the game's order isn't simply low to high
+        if (x1 - x0 > 4 || z1 - z0 > 4 || y1 - y0 > 4 || z0 < 0 && z1 >= 0 || y0 < 0 && y1 >= 0) return false;
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                for (int y = y0; y <= y1; y++) {
+                    EntitySection<T> s = sections.get(SectionPos.asLong(x, y, z));
+                    if (s == null || !s.getStatus().isAccessible()) continue;
+                    List<?> all = ((SolidCount) s).vantix$all();
+                    for (int i = 0, n = all.size(); i < n; i++) {
+                        Entity e = (Entity) all.get(i);
+                        if (e == who || !e.getBoundingBox().intersects(box) || e.isSpectator() || !e.isPushable()) continue;
+                        Team team = e.getTeam();
+                        if (team != null) {
+                            Team.CollisionRule rule = team.getCollisionRule();
+                            if (rule == Team.CollisionRule.NEVER || rule == Team.CollisionRule.PUSH_OTHER_TEAMS) continue;
+                        }
+                        to.add(e);
+                    }
+                }
+            }
+        }
+        return true;
     }
 }

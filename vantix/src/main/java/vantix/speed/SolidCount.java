@@ -5,4 +5,6 @@ public interface SolidCount {
     int vantix$solids();
 
     void vantix$countIn(int[] all);
+
+    java.util.List<?> vantix$all();
 }

@@ -6,7 +6,12 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import vantix.compat.Names;
 
 import java.lang.reflect.Method;
@@ -33,6 +38,23 @@ public final class Overrides {
     private static final ClassValue<Boolean> PICKY = new ClassValue<>() {
         @Override protected Boolean computeValue(Class<?> c) { return has(c, Entity.class, Names.CAN_COLLIDE_WITH, Entity.class); }
     };
+
+    private static final Class<?>[] SHAPE = {BlockState.class, BlockGetter.class, BlockPos.class, CollisionContext.class};
+    private static final ClassValue<Boolean> SHAPED = new ClassValue<>() {
+        @Override protected Boolean computeValue(Class<?> c) { return has(c, BlockBehaviour.class, Names.GET_COLLISION_SHAPE, SHAPE); }
+    };
+    private static final Class<?>[] SLOT = {EquipmentSlot.class};
+    private static final String WORN_NAME = Arrays.stream(LivingEntity.class.getDeclaredMethods())
+            .filter(m -> m.getReturnType() == ItemStack.class && Arrays.equals(m.getParameterTypes(), SLOT)).map(Method::getName).findFirst().orElse(null);
+    private static final ClassValue<Boolean> DRESSED = new ClassValue<>() {
+        @Override protected Boolean computeValue(Class<?> c) { return WORN_NAME == null || has(c, LivingEntity.class, WORN_NAME, SLOT); }
+    };
+
+    /** Whether what this block collides with may depend on who asks. */
+    public static boolean shaped(Block b) { return b.hasDynamicShape() || SHAPED.get(b.getClass()); }
+
+    /** Whether this mob keeps what it wears in its own way. */
+    public static boolean dressed(LivingEntity e) { return DRESSED.get(e.getClass()); }
 
     /** Whether something happens to an entity in this block. */
     public static boolean reacts(Block b) { return REACTS.get(b.getClass()); }

@@ -1,5 +1,6 @@
 package vantix.speed.mixin.move;
 
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.entity.EntityAccess;
 import net.minecraft.world.level.entity.EntitySectionStorage;
 import net.minecraft.world.level.entity.LevelEntityGetterAdapter;
@@ -9,9 +10,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import vantix.speed.SolidEntities;
 
+import java.util.List;
+
 @Mixin(LevelEntityGetterAdapter.class)
 abstract class EntityGetterMixin<T extends EntityAccess> implements SolidEntities {
     @Shadow @Final private EntitySectionStorage<T> sectionStorage;
 
     @Override public boolean vantix$solidNear(AABB box) { return ((SolidEntities) sectionStorage).vantix$solidNear(box); }
+
+    @Override public boolean vantix$pushable(Entity who, AABB box, List<Entity> to) { return ((SolidEntities) sectionStorage).vantix$pushable(who, box, to); }
 }
