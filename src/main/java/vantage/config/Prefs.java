@@ -492,6 +492,12 @@ public final class Prefs {
         public static final IntOption IDLE_LIMIT = new IntOption("perf.idleLimit", "Idle FPS",
                 "The frame rate while you're idle", 30, 5, 60, 5, v -> v + " FPS");
         // 1.3.14
+        public static final BoolOption WALL_CULL = new BoolOption("perf.wallCull", "Hide what's behind walls",
+                "Don't draw mobs, objects, chests, signs, heads and banners you can't see because a wall is in the way. Players always show", true);
+        public static final BoolOption AUTO_BOOST = new BoolOption("perf.autoBoost", "Boost when FPS drops",
+                "While your FPS is under the target, stop drawing far mobs, objects and particles a step at a time. Players always show", true);
+        public static final IntOption AUTO_TARGET = new IntOption("perf.autoTarget", "Keep me above",
+                "The FPS to stay above", 60, 30, 240, 10, v -> v + " FPS");
         public static final BoolOption MENU_FPS = new BoolOption("perf.menuFps", "Lower FPS in menus",
                 "Cap the frame rate while a menu is open (never during a fight)", false);
         public static final IntOption MENU_LIMIT = new IntOption("perf.menuLimit", "Menu FPS",

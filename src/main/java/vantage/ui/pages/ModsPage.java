@@ -70,7 +70,7 @@ public final class ModsPage extends Page {
                 NametagsPage::new));
         m.add(game("Performance", "FPS boost and the Optimizer, in Settings", Theme.Icon.BOLT, null,
                 () -> Pages.SETTINGS.at(SettingsPage.PERFORMANCE)));
-        m.add(game("Animatium", "1.7 and 1.8 animations", Theme.Icon.RESET, null, AnimatiumPage::new));
+        m.add(game("Old Animations", "1.7 and 1.8 animations", Theme.Icon.RESET, null, OldAnimationsPage::new));
         m.add(game("Time & Weather", "The time and weather only you see", Theme.Icon.SUN, Prefs.Tweaks.TIME,
                 () -> new OptionsPage("Time & Weather", Theme.Icon.SUN, null, Prefs.Tweaks.TIME, Prefs.Tweaks.TIME_OF_DAY,
                         Prefs.Tweaks.REAL_TIME, Prefs.Tweaks.TIME_SPEED, Prefs.Tweaks.WEATHER, Prefs.Tweaks.WEATHER_STRENGTH)));

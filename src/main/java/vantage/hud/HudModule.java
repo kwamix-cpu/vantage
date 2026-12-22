@@ -194,9 +194,20 @@ public abstract class HudModule {
     }
 
     /** The unscaled size with the padding around it. */
-    public final int outerWidth(Font f) { return width(f) + padding.i() * 2; }
+    public final int outerWidth(Font f) {
+        if (!Hud.drawing) return width(f) + padding.i() * 2;
+        if (widthPass != Hud.pass) { outerW = width(f) + padding.i() * 2; widthPass = Hud.pass; }
+        return outerW;
+    }
 
-    public final int outerHeight(Font f) { return height(f) + padding.i() * 2; }
+    public final int outerHeight(Font f) {
+        if (!Hud.drawing) return height(f) + padding.i() * 2;
+        if (heightPass != Hud.pass) { outerH = height(f) + padding.i() * 2; heightPass = Hud.pass; }
+        return outerH;
+    }
+
+    /** The size for this drawing of the HUD (see Hud.pass): it's asked for two or three times each. */
+    private int outerW, outerH, widthPass = -1, heightPass = -1;
 
     /** Draws it with its padding and its own corners, at (0, 0) in unscaled space. */
     public final void paint(Gfx g, Font f, boolean preview) {

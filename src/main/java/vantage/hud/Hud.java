@@ -109,17 +109,41 @@ public final class Hud {
         int hz = Prefs.Performance.HUD_PICTURE.on() ? Prefs.Performance.hudRefreshHz() : 0;
         long now = System.nanoTime(), maxAge = hz <= 0 ? 0 : 1_000_000_000L / hz;
         // after a hitch (a resource reload swaps fonts and textures), nothing from before it is reused
-        boolean hitch = now - lastFrame > 100_000_000L;
+        long frame = now - lastFrame;
+        boolean hitch = frame > 100_000_000L;
         lastFrame = now;
         // 1.3.6-beta.23: the whole HUD as one picture, drawn again at the refresh rate and reused in between
-        if (maxAge > 0 && vantage.compat.HudLayer.frame(g, maxAge, hitch, gg -> drawModules(gg, font, sw, sh))) return;
+        // 1.3.14: when frames come slower than the refresh rate every one would be drawn twice (the picture, then the screen): skip the picture
+        if (!hitch) frameTime += (frame - frameTime) / 16;
+        slow = maxAge > 0 && frameTime > (slow ? maxAge * 7 / 10 : maxAge * 9 / 10);
+        if (maxAge > 0 && !slow && vantage.compat.HudLayer.frame(g, maxAge, hitch, gg -> drawModules(gg, font, sw, sh))) return;
         drawModules(g, font, sw, sh);
     }
 
+    /** How long frames take, evened out, and whether that's slower than the HUD refreshes. */
+    private static long frameTime = 8_000_000L;
+    private static boolean slow;
+
+    /** Goes up each time the HUD is drawn: elements work out their size once per drawing. */
+    static int pass;
+
     private static void drawModules(Gfx g, Font font, int sw, int sh) {
+        pass++;
+        try {
+            drawAll(g, font, sw, sh);
+        } finally {
+            pass++; // sizes asked for outside a drawing are never reused
+            drawing = false;
+        }
+    }
+
+    static boolean drawing;
+
+    private static void drawAll(Gfx g, Font font, int sw, int sh) {
+        drawing = true;
         stack(font, sw, sh, false);
         for (HudModule m : MODULES) {
-            if (!m.enabled.on() || !m.listed() || !m.active() || !m.visibleNow()) continue;
+            if (!m.enabled.on() || !m.listed() || !m.visibleNow() || !m.active()) continue;
             if (m == PANEL && !Prefs.Combat.hud()) continue;
             m.render(g, font, sw, sh, false);
         }
@@ -140,7 +164,7 @@ public final class Hud {
             if (i >= 0 && m == WATERMARK) continue;
             m.stackY = Integer.MIN_VALUE;
             if (!m.enabled.on() || !m.autoPlaced() || !m.listed()) continue;
-            if (!editor && (!m.active() || !m.visibleNow() || (m == PANEL && !Prefs.Combat.hud()))) continue;
+            if (!editor && (!m.visibleNow() || !m.active() || (m == PANEL && !Prefs.Combat.hud()))) continue;
             int a = m.anchor.i(), h = Math.max(1, Math.round(m.outerHeight(f) * m.scaleF()));
             if (a < 3) { m.stackY = run[a]; run[a] += h + STACK_GAP; }
             else { m.stackY = run[a]; run[a] -= h + STACK_GAP; }

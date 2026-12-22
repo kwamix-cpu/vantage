@@ -60,4 +60,6 @@ data['custom']['modmenu']['update_checker'] = False
 mod.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding='utf-8')
 lang = OUT / 'resources/assets/animatium/lang/en_us.json'
 text = lang.read_text(encoding='utf-8')
+for key, value in {'animatium.title': 'Old Animations', 'key.category.animatium.common': 'Old Animations'}.items():
+    text = re.sub(f'("{re.escape(key)}": ")[^"]*', lambda m: m[1] + value, text)
 lang.write_text(text.replace('${name}', props['mod.name']).replace('${description}', props['mod.description']), encoding='utf-8')

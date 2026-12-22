@@ -2,6 +2,7 @@ package vantage.perf;
 
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -47,6 +48,43 @@ public final class Performance {
         return d * d;
     }
 
+    // ------------------------------------------------------------------ auto boost (1.3.14)
+    // while your FPS is under the target, far things stop drawing a step at a time, and come back when it recovers
+
+    /** How far things still draw at each step; the first is off. */
+    private static final int[] AUTO_BLOCKS = {0, 48, 32, 20};
+    private static int autoStep, autoTicks, lowFor, highFor;
+    /** Seconds of good FPS before drawing further again. Doubles each time that turned out too early, so it never flickers. */
+    private static int patience = 10, sinceBack = 999;
+
+    private static void tickAuto(Minecraft mc) {
+        if (!Prefs.Performance.AUTO_BOOST.on() || mc.level == null) { autoStep = lowFor = highFor = 0; patience = 10; return; }
+        // a second at a time, and only while the game runs at its own speed
+        if (++autoTicks < 20) return;
+        autoTicks = 0;
+        if (vantage.compat.Mc.screen() != null || !mc.isWindowActive() || idle()) { lowFor = highFor = 0; return; }
+        // a limit you set below the target isn't low FPS, and VSync hovers just under its number
+        double target = Math.min(Prefs.Performance.AUTO_TARGET.i(), mc.options.framerateLimit().get()) * 0.92;
+        boolean low = vantage.compat.Mc.fps() < target;
+        lowFor = low ? lowFor + 1 : 0;
+        highFor = low ? 0 : highFor + 1;
+        sinceBack++;
+        if (lowFor >= 2 && autoStep < AUTO_BLOCKS.length - 1) {
+            if (sinceBack < 10) patience = Math.min(160, patience * 2);
+            autoStep++;
+            lowFor = 0;
+        } else if (highFor >= patience && autoStep > 0) {
+            autoStep--;
+            highFor = sinceBack = 0;
+        }
+    }
+
+    /** The distance squared for a kind of thing: yours when its switch is on, auto boost's when that's shorter. */
+    private static double limit(boolean on, int blocks) {
+        double own = on ? sq(blocks) : Double.MAX_VALUE;
+        return autoStep == 0 ? own : Math.min(own, sq(AUTO_BLOCKS[autoStep]));
+    }
+
     // ------------------------------------------------------------------ idle and tab-out
 
     private static long lastInput = System.currentTimeMillis();
@@ -71,6 +109,8 @@ public final class Performance {
     public static void tick(Minecraft mc) {
         tickLeaves();
         madeThisTick = 0;
+        Walls.tick(mc);
+        tickAuto(mc);
         long now = System.currentTimeMillis();
         boolean input = false;
         try {
@@ -108,26 +148,29 @@ public final class Performance {
         if (idle()) return "Idle: " + Prefs.Performance.IDLE_LIMIT.i() + " FPS until you move";
         if (mc != null && !mc.isWindowActive() && Prefs.Performance.BACKGROUND_FPS.on()) return "Background: " + Prefs.Performance.BACKGROUND_LIMIT.i() + " FPS";
         if (mc != null && inMenu(mc)) return "In a menu: " + Prefs.Performance.MENU_LIMIT.i() + " FPS";
+        if (autoStep > 0) return "Low FPS: drawing " + AUTO_BLOCKS[autoStep] + " blocks far";
         if (Prefs.Performance.FIGHT_BOOST.on() && vantage.combat.FightTracker.active()) return "Fighting: shorter distances";
         return "Playing: your normal frame rate";
     }
 
-    /** False to skip drawing this entity: a mob or object past the distance you picked. */
+    /** False to skip drawing this entity: a mob or object past the distance you picked, or behind a wall. */
     public static boolean shouldRender(Entity e, double camX, double camY, double camZ) {
+        if (e == null || e instanceof Player || e instanceof Projectile) return true;
+        return !tooFar(e, camX, camY, camZ) && !Walls.hides(e);
+    }
+
+    private static boolean tooFar(Entity e, double camX, double camY, double camZ) {
         boolean all = Prefs.Performance.ENTITY_CULL.on(), items = Prefs.Performance.ITEM_CULL.on();
-        if (!all && !items || e == null) return true;
-        if (e instanceof Player || e instanceof Projectile) return true;
-        boolean drop = e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb;
-        if (!all && !drop) return true;
-        if (Prefs.Performance.KEEP_STANDS.on() && e instanceof net.minecraft.world.entity.decoration.ArmorStand) return true;
-        double limit = all ? sq(Prefs.Performance.ENTITY_DISTANCE.i()) : Double.MAX_VALUE;
-        if (drop && items) limit = Math.min(limit, sq(Prefs.Performance.ITEM_DISTANCE.i()));
-        if (e.distanceToSqr(camX, camY, camZ) <= limit) return true;
-        Minecraft mc = Minecraft.getInstance();
-        if (e == mc.getCameraEntity()) return true;
+        if (!all && !items && autoStep == 0) return false;
+        double limit = limit(all, Prefs.Performance.ENTITY_DISTANCE.i());
+        if (items && (e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb))
+            limit = Math.min(limit, sq(Prefs.Performance.ITEM_DISTANCE.i()));
+        if (e.distanceToSqr(camX, camY, camZ) <= limit) return false;
+        // servers use armour stands and text displays for floating text
+        if (Prefs.Performance.KEEP_STANDS.on() && (e instanceof net.minecraft.world.entity.decoration.ArmorStand || e instanceof net.minecraft.world.entity.Display.TextDisplay)) return false;
+        if (e == Minecraft.getInstance().getCameraEntity()) return false;
         // a server's nametag riding a player, or anything you ride
-        Entity root = e.getRootVehicle();
-        return root instanceof Player;
+        return !(e.getRootVehicle() instanceof Player);
     }
 
     /** New particles since the last tick, for the limit. */
@@ -138,11 +181,11 @@ public final class Performance {
         Minecraft mc = Minecraft.getInstance();
         int most = Prefs.Performance.PARTICLE_LIMIT.i();
         if (most > 0 && ++madeThisTick > most) return false;
-        if (!Prefs.Performance.PARTICLE_CULL.on()) return true;
+        if (!Prefs.Performance.PARTICLE_CULL.on() && autoStep == 0) return true;
         Entity cam = mc.getCameraEntity();
         if (cam == null) return true;
         double dx = x - cam.getX(), dy = y - cam.getEyeY(), dz = z - cam.getZ();
-        return dx * dx + dy * dy + dz * dz <= sq(Prefs.Performance.PARTICLE_DISTANCE.i());
+        return dx * dx + dy * dy + dz * dz <= limit(Prefs.Performance.PARTICLE_CULL.on(), Prefs.Performance.PARTICLE_DISTANCE.i());
     }
 
     /** False to hide a nametag past the distance you picked; distanceSq is what the game passes. */
@@ -158,14 +201,16 @@ public final class Performance {
      * their beam is meant to be seen from far away.
      */
     public static boolean blockEntityInRange(net.minecraft.world.level.block.entity.BlockEntity be) {
-        if (!Prefs.Performance.BLOCK_ENTITY_CULL.on() || be == null) return true;
+        if (be == null) return true;
+        if (Walls.hides(be)) return false;
+        if (!Prefs.Performance.BLOCK_ENTITY_CULL.on() && autoStep == 0) return true;
         if (be instanceof net.minecraft.world.level.block.entity.BeaconBlockEntity) return true;
         Minecraft mc = Minecraft.getInstance();
         Entity cam = mc.getCameraEntity();
         if (cam == null) return true;
         var pos = be.getBlockPos();
         double dx = pos.getX() + 0.5 - cam.getX(), dy = pos.getY() + 0.5 - cam.getEyeY(), dz = pos.getZ() + 0.5 - cam.getZ();
-        return dx * dx + dy * dy + dz * dz <= sq(Prefs.Performance.BLOCK_ENTITY_DISTANCE.i());
+        return dx * dx + dy * dy + dz * dz <= limit(Prefs.Performance.BLOCK_ENTITY_CULL.on(), Prefs.Performance.BLOCK_ENTITY_DISTANCE.i());
     }
 
     // ------------------------------------------------------------------ culling (1.3.6-beta.22)
@@ -248,6 +293,7 @@ public final class Performance {
 
     /** What each preset sets: the option, then its value in Quality, Balanced and Most FPS. */
     private static final Object[][] PRESET = {
+            {Prefs.Performance.WALL_CULL, true, true, true}, {Prefs.Performance.AUTO_BOOST, false, true, true},
             {Prefs.Performance.ENTITY_CULL, false, true, true}, {Prefs.Performance.ENTITY_DISTANCE, 128, 64, 32},
             {Prefs.Performance.ITEM_CULL, false, true, true}, {Prefs.Performance.ITEM_DISTANCE, 64, 32, 16},
             {Prefs.Performance.PARTICLE_CULL, false, true, true}, {Prefs.Performance.PARTICLE_DISTANCE, 64, 32, 16},
@@ -281,34 +327,52 @@ public final class Performance {
         return -1;
     }
 
-    /** One click: the game's own settings that cost the most frames, turned down. Returns what changed. */
-    public static String applyPreset() {
-        Minecraft mc = Minecraft.getInstance();
-        var o = mc.options;
-        StringBuilder done = new StringBuilder();
+    /** Puts everything back to before Boost my FPS, or null when there's nothing to undo. Kept until you quit the game. */
+    private static Runnable undo;
+
+    public static boolean canUndo() { return undo != null; }
+
+    /** One click: the Most FPS preset, and the game's own settings that cost the most frames turned down. */
+    public static String boost() {
+        var o = Minecraft.getInstance().options;
+        java.util.List<Runnable> back = new java.util.ArrayList<>();
+        for (Object[] r : PRESET) keep(back, (vantage.config.Option<?>) r[0]);
+        preset(2);
+        java.util.List<String> done = new java.util.ArrayList<>();
+        turnDown(back, done, o.cloudStatus(), CloudStatus.OFF, "clouds off");
+        turnDown(back, done, o.entityShadows(), false, "entity shadows off");
+        turnDown(back, done, o.biomeBlendRadius(), 0, "biome blend off");
+        if (o.particles().get() == ParticleStatus.ALL) turnDown(back, done, o.particles(), ParticleStatus.DECREASED, "fewer particles");
+        if (o.entityDistanceScaling().get() > 0.75) turnDown(back, done, o.entityDistanceScaling(), 0.75, "entity distance 75%");
+        if (o.renderDistance().get() > 8) turnDown(back, done, o.renderDistance(), 8, "render distance 8");
+        o.save();
+        undo = () -> back.forEach(Runnable::run);
+        return done.isEmpty() ? "Boosted: Most FPS preset." : "Boosted: Most FPS preset, " + String.join(", ", done) + ".";
+    }
+
+    public static void undoBoost() {
+        Runnable u = undo;
+        undo = null;
+        if (u == null) return;
+        u.run();
+        vantage.config.Settings.save();
+        Minecraft.getInstance().options.save();
+    }
+
+    private static <T> void keep(java.util.List<Runnable> back, vantage.config.Option<T> o) {
+        T was = o.own();
+        back.add(() -> o.set(was));
+    }
+
+    private static <T> void turnDown(java.util.List<Runnable> back, java.util.List<String> done, net.minecraft.client.OptionInstance<T> o, T to, String text) {
+        T was = o.get();
+        if (was.equals(to)) return;
         try {
-            if (o.cloudStatus().get() != CloudStatus.OFF) { o.cloudStatus().set(CloudStatus.OFF); done.append("clouds off, "); }
-        } catch (Throwable ignored) {}
-        try {
-            if (o.entityShadows().get()) { o.entityShadows().set(false); done.append("entity shadows off, "); }
-        } catch (Throwable ignored) {}
-        try {
-            if (o.biomeBlendRadius().get() > 0) { o.biomeBlendRadius().set(0); done.append("biome blend off, "); }
-        } catch (Throwable ignored) {}
-        try {
-            if (o.particles().get() == net.minecraft.server.level.ParticleStatus.ALL) {
-                o.particles().set(net.minecraft.server.level.ParticleStatus.DECREASED);
-                done.append("fewer particles, ");
-            }
-        } catch (Throwable ignored) {}
-        try {
-            if (o.entityDistanceScaling().get() > 0.75) { o.entityDistanceScaling().set(0.75); done.append("entity distance 75%, "); }
-        } catch (Throwable ignored) {}
-        try {
-            o.save();
-        } catch (Throwable ignored) {}
-        Prefs.Performance.BACKGROUND_FPS.set(true);
-        if (done.length() == 0) return "Already set for FPS";
-        return "Done: " + done.substring(0, done.length() - 2);
+            o.set(to);
+        } catch (Throwable t) {
+            return;
+        }
+        back.add(() -> o.set(was));
+        done.add(text);
     }
 }
