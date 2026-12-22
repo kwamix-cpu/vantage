@@ -7,6 +7,7 @@ import re
 
 HOME = ('26.4', {'fabric', 'sodium', 'iris'})
 MARK = re.compile(r'//\?[^\n]*|/\*\?.*?\*/|(?m:^[ \t]*#\?[^\n]*)')
+SWAPS = re.compile(r"[ \t]*//~ if (.*?) '(.*?)' -> '(.*?)' \{[ \t]*\n(.*?)[ \t]*//~\}[ \t]*\n", re.S)
 SWAP = re.compile(r"[ \t]*//~ if (.*?) '(.*?)' -> '(.*?)'[ \t]*\n([^\n]*)")
 
 
@@ -100,8 +101,8 @@ def resolve(text, target):
 
 
 def swaps(text, target):
-    """The "//~ if >=26.3 'a' -> 'b'" comments, which change the line below them."""
+    """The "//~ if >=26.3 'a' -> 'b'" comments, which change the line below them, or with a "{" all up to "//~}"."""
     def change(m):
         a, b = (m[2], m[3]) if holds(m[1], target) else (m[3], m[2])
         return m[4].replace(a, b)
-    return SWAP.sub(change, text)
+    return SWAP.sub(change, SWAPS.sub(change, text))
