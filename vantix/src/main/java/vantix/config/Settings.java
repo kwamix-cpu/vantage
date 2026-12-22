@@ -47,6 +47,13 @@ public final class Settings {
         return null;
     }
 
+    /** One that's made after the settings were read, such as for something from another mod. */
+    static void late(Option<?> o) {
+        JsonElement v = loaded.get(o.id);
+        if (v != null) o.fromJson(v);
+        else Before.use(Map.of(o.id, o), loaded);
+    }
+
     public static void load() {
         Prefs.init();
         JsonObject saved = read(file());

@@ -20,7 +20,6 @@ its own licence, and Vantix's licence doesn't apply to them. The source for each
 | ScalableLux | Spottedleaf, ishland | LGPL-3.0-only | https://github.com/RelativityMC/ScalableLux | 0.3.0-alpha.0.7+26.3 | 0.2.1+fabric.2b08348 | 0.1.6+fabric.c25518a |
 | ServerCore | Wesley1808 | MIT | https://github.com/Wesley1808/ServerCore | 1.5.21+26.3 | 1.5.19+26.2 | 1.5.15+1.21.11 |
 | Sodium | JellySquid (jellysquid3) | PolyForm-Shield-1.0.0 | https://github.com/CaffeineMC/sodium | mc26.3-0.9.4-fabric | mc26.2-0.9.4-fabric | mc1.21.11-0.8.15-fabric |
-| Sodium Extra | FlashyReese | LGPL-3.0-only | https://github.com/FlashyReese/sodium-extra-fabric | mc26.3-0.9.7+fabric | mc26.2-0.9.6+fabric | mc1.21.11-0.9.6+fabric |
 | TT20 | JX_Snack, Lemonnik | PolyForm-Shield-1.0.0 | https://github.com/snackbag/tt20 | 0.9.3 | 0.9.3 | 0.9.3 |
 | Very Many Players | ishland | MIT | https://github.com/RelativityMC/VMP-fabric | 0.2.0+beta.7.239+26.3 | 0.2.0+beta.7.237+26.2 | 0.2.0+beta.7.228+1.21.11 |
 | ZConfig | ZenXArch | MPL-2.0 | https://codeberg.org/ZenXArch/FastNoise | 1.0.0+26.x | 1.0.0+26.x | 1.0.0+1.21.x |

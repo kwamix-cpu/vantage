@@ -6,7 +6,11 @@ import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import vantix.compat.Mc;
+import vantix.config.Looks;
 import vantix.config.Prefs;
+import vantix.look.Fogs;
+import vantix.look.Shown;
 
 /**
  * FPS boosts (1.3.5-beta.19): a lower frame rate while the game is minimized, in the background or idle, and not drawing mobs,
@@ -163,6 +167,7 @@ public final class Performance {
     /** False to skip drawing this entity: a mob or object past the distance you picked, or behind a wall. */
     public static boolean shouldRender(Entity e, double camX, double camY, double camZ) {
         if (e == null || e instanceof Player || e instanceof Projectile) return true;
+        if (!Shown.entity(e)) return false;
         return !tooFar(e, camX, camY, camZ) && !farText(e, camX, camY, camZ) && !Walls.hides(e);
     }
 
@@ -224,6 +229,7 @@ public final class Performance {
 
     /** False to hide a nametag past the distance you picked; distanceSq is what the game passes. */
     public static boolean nametagInRange(Entity e, double distanceSq) {
+        if (e instanceof Player && !Looks.Things.PLAYER_NAMES.on()) return false;
         if (!Prefs.Performance.NAMETAG_CULL.on()) return true;
         double d = Prefs.Performance.NAMETAG_DISTANCE.i();
         if (!(e instanceof Player)) return distanceSq <= sq((int) d);
@@ -237,7 +243,7 @@ public final class Performance {
      */
     public static boolean blockEntityInRange(net.minecraft.world.level.block.entity.BlockEntity be) {
         if (be == null) return true;
-        if (Walls.hides(be)) return false;
+        if (!Shown.blockEntity(be) || Walls.hides(be)) return false;
         if (!Prefs.Performance.BLOCK_ENTITY_CULL.on() && autoStep == 0 && !fighting()) return true;
         if (be instanceof net.minecraft.world.level.block.entity.BeaconBlockEntity) return true;
         Minecraft mc = Minecraft.getInstance();
@@ -271,12 +277,36 @@ public final class Performance {
     static void tickChunkSettings() {
         int m = Prefs.Performance.LEAF_CULL.i();
         leafMode = m;
-        int now = vantix.world.BlockLight.settings() * 3 + m;
+        int now = (vantix.world.BlockLight.settings() * 3 + m) * 2 + (Looks.Sky.BIOME_COLORS.on() ? 1 : 0);
+        tickLooks();
         if (builtWith == -1) builtWith = now;
         if (now != changedTo) { changedTo = now; waited = 0; }
         if (now == builtWith || ++waited < 5) return;
         builtWith = now;
         try { vantix.compat.Mc.reloadChunks(); } catch (Throwable ignored) {}
+    }
+
+    private static Boolean flatFog, adaptive;
+
+    /** Settings that something has to be made again for. */
+    private static void tickLooks() {
+        Minecraft mc = Minecraft.getInstance();
+        boolean flat = Fogs.flat(), late = Looks.Screen.ADAPTIVE.on();
+        // only once the menu is closed: it takes a moment, and you may be stepping past it
+        if (flatFog == null) flatFog = flat;
+        else if (flat != flatFog && Mc.screen() == null) {
+            flatFog = flat;
+            mc.reloadResourcePacks();
+        }
+        if (adaptive == null) adaptive = late;
+        else if (late != adaptive) {
+            adaptive = late;
+            var vsync = mc.options.enableVsync();
+            if (vsync.get()) {
+                vsync.set(false);
+                vsync.set(true);
+            }
+        }
     }
 
     /** True to skip drawing a leaf face pressed against another leaf block. */

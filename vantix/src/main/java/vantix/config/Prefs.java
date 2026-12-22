@@ -9,6 +9,7 @@ public final class Prefs {
         Performance.BACKGROUND_FPS.get();
         Video.TEXT_SHADOW.get();
         World.BLOCK_SHADOWS.get();
+        Looks.init();
         Appearance.ACCENT.get();
     }
 
