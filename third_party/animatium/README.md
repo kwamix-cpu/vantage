@@ -14,6 +14,8 @@ inside Vantage's jar, under `META-INF/jars/`.
 
 - The settings screen: Animatium normally needs YetAnotherConfigLib. `tools/settings/` replaces it, so there is no extra
   mod to install. The config file (`config/animatium3.json`) keeps its format.
+- It accepts every Fabric Loader that Vantage does (checked with 0.17.3 on 1.21.11 and 0.19.3 on 26.2 and 26.3).
+  Fabric Language Kotlin stays at 1.13.13 for the same reason: 1.14 needs Loader 0.19.5.
 - One import in the 1.21.11 sources that named a class of a newer Minecraft.
 - Mod Menu's update check is off, because this copy updates with Vantage.
 

@@ -3,10 +3,11 @@
 What it changes:
 - Animatium's own settings library (YetAnotherConfigLib) is swapped for the small stand-in in settings/, so players
   don't need another mod. Only the import lines change, and the config file stays the same.
+- The oldest Fabric Loader it accepts is the one Vantage does.
 - One import in the 1.21.11 sources that names a class of a newer Minecraft.
 - What Animatium's own build tools fill in: the version, fabric.mod.json's fields and its entry points.
 
-Usage: prepare.py <unpacked sources for that version> <output folder> <Minecraft version>
+Usage: prepare.py <unpacked sources for that version> <output folder> <Minecraft version> <oldest Fabric Loader>
 """
 import json
 import pathlib
@@ -14,7 +15,7 @@ import re
 import shutil
 import sys
 
-SRC, OUT, MC = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
+SRC, OUT, MC, LOADER = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3], sys.argv[4]
 HERE = pathlib.Path(__file__).resolve().parent
 PACKAGE = 'org.visuals.legacy.animatium.settings'
 
@@ -46,7 +47,7 @@ for path in (HERE / 'settings').glob('*.java'):
 
 mod = OUT / 'resources/fabric.mod.json'
 text = mod.read_text(encoding='utf-8')
-fields = {'fabric_loader_version': props['deps.fabric_loader_version'], 'minecraft_version_range': MC}
+fields = {'fabric_loader_version': LOADER, 'minecraft_version_range': MC}
 text = re.sub(r'\$\{(\w+)}', lambda m: fields.get(m[1]) or props['mod.' + m[1]], text)
 data = json.loads(text)
 del data['depends']['yet_another_config_lib_v3']

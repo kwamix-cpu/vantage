@@ -55,8 +55,8 @@ repositories {
 }
 def ias = "ru.vidtu.ias:IAS:9.0.9-SNAPSHOT+${mc}-fabric"
 def animatium = "org.visuals.legacy:animatium:4.4.1+${mc}-fabric"
-// The Kotlin runtime Animatium needs
-def kotlinRuntime = 'net.fabricmc:fabric-language-kotlin:1.14.1+kotlin.2.4.20'
+// The Kotlin runtime Animatium needs. Newer ones refuse Fabric Loaders that Vantage still runs on
+def kotlinRuntime = 'net.fabricmc:fabric-language-kotlin:1.13.13+kotlin.2.4.10'
 
 dependencies {
     include ias

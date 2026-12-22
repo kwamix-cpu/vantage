@@ -1,5 +1,5 @@
 // Builds Animatium 4.4.1 for one Minecraft version from what prepare.py made.
-// -Pvantage=<Vantage repo> gives the versions, -Pmc=<version>, -Psrc=<output of prepare.py>, -Pkotlin=<fabric-language-kotlin>.
+// -Pvantage=<Vantage repo> gives the versions, -Pmc=<version>, -Psrc=<output of prepare.py>.
 buildscript {
     def vp = new Properties()
     file("${project.property('vantage')}/versions/${project.property('mc')}/gradle.properties").withInputStream { vp.load(it) }
@@ -49,7 +49,7 @@ dependencies {
         include lib
     }
     // Vantage's own build puts this one in its jar, next to Animatium
-    implementation "net.fabricmc:fabric-language-kotlin:${project.property('kotlin')}"
+    implementation 'net.fabricmc:fabric-language-kotlin:1.13.13+kotlin.2.4.10'
     annotationProcessor 'com.github.bawnorton.mixinsquared:mixinsquared-fabric:0.2.0'
     compileOnly 'org.jspecify:jspecify:1.0.1'
     compileOnly 'org.jetbrains:annotations:26.1.0'
