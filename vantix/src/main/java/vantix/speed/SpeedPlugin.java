@@ -15,6 +15,9 @@ import java.util.Set;
 public final class SpeedPlugin implements IMixinConfigPlugin {
     private static final Set<String> OFF = Set.of(System.getProperty("vantix.speed.off", "").split(","));
 
+    /** It changes nothing of the game, and the particles need it too (vantix.particle.Clear), whatever else is there. */
+    private static final String ALWAYS = "move.StateNotesMixin";
+
     private String base = "";
 
     /** The mod that does the same, by part. */
@@ -32,6 +35,7 @@ public final class SpeedPlugin implements IMixinConfigPlugin {
 
     @Override public boolean shouldApplyMixin(String target, String mixin) {
         String name = mixin.substring(base.length());
+        if (name.equals(ALWAYS)) return true;
         int dot = name.indexOf('.');
         String part = dot < 0 ? "" : name.substring(0, dot);
         return !OFF.contains(part) && !OFF.contains(name) && !FabricLoader.getInstance().isModLoaded(other(part));
