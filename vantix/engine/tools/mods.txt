@@ -1,16 +1,7 @@
 # The optional mods Vantix is compiled against: Minecraft version, name, Modrinth project, version id, SHA-1
 26.3 sodium AANobbMI g6ju16VJ 1e6aec741b4134258ba1d7d458bae96a2e8e187e
 26.3 iris YL57xq9U fvZhQOqk 49a06bbc38247351712248fcca0609e3e408a7aa
-26.3 skyboxify DWuwk8aA LSewIGOo b24b18f87c6301aef4812f6d0e769b2d7c7bbd1f
-26.3 xaerominimap 1bokaNcj MfxfgXaO 9b44e5718f9258ed32283a391e19a1d46464188a
-26.3 xaeroworldmap NcUtCpym VM8lNSSM 1282302b6c92050cfab7c1db45cf3d92d9a331c5
 26.2 sodium AANobbMI xJZxADzI 62a70961a5b3e06938e06ab5f2dc4c5a51cf3323
 26.2 iris YL57xq9U gxZWWnKH bd0b24731a94b8fe164531e6345718d30ab08ed2
-26.2 skyboxify DWuwk8aA XPGqw2i5 920db8c64dfa4ed85c823b0cd2ef52722f64ae22
-26.2 xaerominimap 1bokaNcj VlMbRW2O 97fb08e926a341c9c546879c25b1e1f32215dfc9
-26.2 xaeroworldmap NcUtCpym W8qSt5Gs 259b747c39c61df1ad96f6c4caefa9934cb6aaa5
 1.21.11 sodium AANobbMI YDluZZCl 16491ddd2d516aef2d1c59a018630883911e3ff4
 1.21.11 iris YL57xq9U ka9PDlsN acfbe6d065b6c35d85c14da04d35e073363f3acf
-1.21.11 skyboxify DWuwk8aA kANba6Nw 0698e6e99130f7078f4a6b416badbe6281c635e0
-1.21.11 xaerominimap 1bokaNcj VNYP3B0c eabdde26b6ac762bbf6283f5b5e07fd1504acc94
-1.21.11 xaeroworldmap NcUtCpym ksfmc45B 2d872b1bda7ba6549802305182a439c51dae1dab

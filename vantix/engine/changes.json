@@ -335,5 +335,148 @@
     "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
     "from": "    private static final String ETF_SUBMIT_DATA = ",
     "to": "    private static void poolCancellableCallbacks("
+  },
+  {
+    "why": "Parts for mods that KwamiX wants none for",
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "    private static boolean xaeroCompatible(",
+    "to": "    @Override\n    public boolean shouldApplyMixin("
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "        if (mixinClassName.contains(\".perf.xaero.\"))",
+    "to": "        if (mixinClassName."
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "        if (mixinClassName.endsWith(\".MixinDynamicLightOptimisticRead\") && !Mods.loaded(\"lambdynlights\"))\n            return false;\n\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "        if (mixinClassName.endsWith(\".MixinLightSourceSetRemove\") && !Mods.loaded(\"lambdynlights\"))\n            return false;\n\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "        if (mixinClassName.endsWith(\".MixinLightEntryPosition\") && !Mods.loaded(\"lambdynlights\"))\n            return false;\n\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "        if (mixinClassName.contains(\".perf.tiertagger.\") && !Mods.loaded(\"tiertagger\") && !Mods.loaded(\"tier-tagger\"))\n            return false;\n\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "        if (mixinClassName.contains(\".perf.shieldstatus.\") && !Mods.loaded(\"shieldstatus\"))\n            return false;\n\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "        if (mixinClassName.contains(\".compat.flashback.\") && !Mods.loaded(\"flashback\"))\n            return false;\n\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "        if (mixinClassName.endsWith(\".MixinFlashbackEmptyScissor\") && !Mods.loadedBefore(\"flashback\", \"0.43.7\"))\n            return false;\n\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "        if (mixinClassName.endsWith(\".MixinReplayEntityTickets\") && !Mods.loaded(\"flashback\"))\n            return false;\n\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "        if (mixinClassName.contains(\".MixinBobbySkyFog\") && !Mods.loaded(\"bobby\"))\n            return false;\n\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "        if (mixinClassName.contains(\".compat.bobby.\") && !Mods.loaded(\"bobby\"))\n            return false;\n\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "        if (mixinClassName.endsWith(\".MixinBobbyLightTaintStarlight\") && !Mods.loaded(\"scalablelux\") && !Mods.loaded(\"starlight\"))\n            return false;\n\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "        if ((mixinClassName.endsWith(\".MixinParticleLightBatch\") || mixinClassName.endsWith(\".MixinParticleLightDrain\") || mixinClassName.endsWith(\".ParticleLightSourceInvoker\") || mixinClassName.endsWith(\".ParticleLevelAccessor\"))\n            && !(Mods.loaded(\"lambdynlights\") && Mods.loaded(\"particle_core\")))\n            return false;\n\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": " && !Mods.loaded(\"overflowanimations\")",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": ", \"overflowanimations$fastGrass\"",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "            Map.entry(\"ParticleLightBatch\", new String[]{\"ParticleLightDrain\", \"ParticleLightSourceInvoker\", \"ParticleLevelAccessor\"}),\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "            Map.entry(\"BobbySkyFog\", new String[]{\"BobbySkyFogUpdate\"}),\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "        if (mixinClassName.endsWith(\".MixinLightSourceSetRemove\")) {",
+    "to": "        if (mixinClassName.endsWith(\".MixinParticleTickOverlap\")) {"
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "    private static void setRemoveLightSource(",
+    "to": "    private static void precheckCallbacks("
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "mixinClassName.endsWith(\".MixinParticleLightDrain\") || ",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": " && Mods.loaded(\"lambdynlights\") && isDisabled(\"org.polyfrost.polydium.mixin.client.perf.lambdynlights.MixinParticleLightBatch\")",
+    "new": " && Mods.loaded(\"lambdynlights\")"
+  },
+  {
+    "why": "Its lights are changed by particles, which then have to stay on one thread",
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "contains(\".MixinParticleExtractDefer\")) && Mods.loaded(\"smart_particles\")",
+    "new": "contains(\".MixinParticleExtractDefer\")) && (Mods.loaded(\"smart_particles\") || Mods.loaded(\"lambdynlights\"))"
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/client/perf/particle_core/MixinParticleTickOverlap.java",
+    "old": "        ParticleLightBatch.drain();\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/client/perf/particle_core/MixinParticleTickOverlap.java",
+    "old": "import org.polyfrost.polydium.client.perf.ParticleLightBatch;\n",
+    "new": ""
+  },
+  {
+    "why": "Vantix has its own late sky, and nothing asks for these",
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "    private static volatile ClassNode skyboxifyRenderer;",
+    "to": "    private static final String SODIUM_08_PACKAGE = "
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "    public static boolean skyboxifyFarSky() {",
+    "to": "    private static boolean contains(String[] fragments, String name) {"
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "        if (mixinClassName.endsWith(\".skyboxify.MixinSkyFeatureRenderer\")) {",
+    "to": "        if (mixinClassName.endsWith(\".MixinModelPartCallbackPool\")) {"
   }
 ]
