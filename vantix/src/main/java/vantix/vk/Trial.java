@@ -16,6 +16,8 @@ public final class Trial {
     private boolean on = true;
     private int step = -1, frames, rest = SOON / 5, pause = SOON;
     private long last;
+    /** The one that's looking. Two at once would get in each other's way. */
+    private static volatile Trial busy;
 
     public boolean on() { return on; }
 
@@ -25,6 +27,9 @@ public final class Trial {
         last = now;
         if (step < 0) {
             if (++frames < rest) return;
+            Trial other = busy;
+            if (other != null && other != this && now - other.last < 1_000_000_000L) return;
+            busy = this;
             step = 0;
             frames = 0;
             return;
@@ -42,6 +47,7 @@ public final class Trial {
             return;
         }
         step = -1;
+        if (busy == this) busy = null;
         boolean change = middle[1] < (middle[0] + middle[2]) / 2 * BETTER;
         if (change) on = !on;
         pause = change ? SOON : Math.min(pause * 2, MOST);
@@ -52,6 +58,7 @@ public final class Trial {
     public void again() {
         if (step == 1) on = !on;
         step = -1;
+        if (busy == this) busy = null;
         frames = 0;
         rest = pause = SOON / 5;
     }

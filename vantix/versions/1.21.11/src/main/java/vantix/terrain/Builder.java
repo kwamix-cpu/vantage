@@ -97,7 +97,7 @@ public final class Builder {
         SectionCompiler.Results out = new SectionCompiler.Results();
         sight.start();
         if (!around.start(region, section)) {
-            out.visibilitySet = sight.end();
+            out.visibilitySet = sight.end((ax, ay, az) -> false);
             return out;
         }
         boolean plain = Switch.plain;
@@ -195,11 +195,15 @@ public final class Builder {
             }
             if (!moving.isEmpty()) ((Region.Kept) (Object) out).vantix$moving(moving.toArray(new Moving[0]));
             if (!plain) ((Region.Kept) (Object) out).vantix$groups(groups);
+            Walls walls = sight.end((ax, ay, az) -> (around.facts(Around.at(ax, ay, az)) & Facts.SOLID) != 0);
+            // the fluids are in with the rest by now
+            for (Pile p : piles) for (long q = p.start(), end = q + p.used; q < end; q += STRIDE)
+                walls.corner(MemoryUtil.memGetFloat(q) - px, MemoryUtil.memGetFloat(q + 4) - py, MemoryUtil.memGetFloat(q + 8) - pz);
+            out.visibilitySet = walls;
         } finally {
             around.end();
             finder = null;
         }
-        out.visibilitySet = sight.end();
         return out;
     }
 

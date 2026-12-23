@@ -1,6 +1,5 @@
 package vantix.terrain;
 
-import net.minecraft.client.renderer.chunk.VisibilitySet;
 import net.minecraft.core.Direction;
 
 import java.util.Arrays;
@@ -25,13 +24,25 @@ final class Sight {
         solid++;
     }
 
-    VisibilitySet end() {
-        VisibilitySet out = new VisibilitySet();
+    Walls end(Walls.Solid blocks) {
+        Walls out = new Walls();
+        if (solid >= 64) out.find(cells(), blocks);
         if (solid < 256) out.setAll(true);
         else if (solid == 4096) out.setAll(false);
         else for (int row = 0; row < 256; row++) {
             int y = row >> 4, z = row & 15, edge = y == 0 || y == 15 || z == 0 || z == 15 ? 0xFFFF : 0x8001, open;
             while ((open = ~rows[row] & edge) != 0) out.add(from(row << 4 | Integer.numberOfTrailingZeros(open)));
+        }
+        return out;
+    }
+
+    /** The cells of 4 blocks each way that are full. */
+    private long cells() {
+        long out = 0;
+        for (int cell = 0; cell < 16; cell++) {
+            int first = (cell >> 2) << 6 | (cell & 3) << 2, all = 0xFFFF;
+            for (int y = 0; y < 4 && all != 0; y++) for (int z = 0; z < 4; z++) all &= rows[first + (y << 4) + z];
+            for (int x = 0; x < 4; x++) if ((all >> x * 4 & 15) == 15) out |= 1L << (cell << 2 | x);
         }
         return out;
     }

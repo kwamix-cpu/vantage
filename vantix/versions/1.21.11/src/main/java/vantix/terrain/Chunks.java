@@ -117,7 +117,8 @@ public final class Chunks {
         boolean walls = walls(camera), moved = whole || VIEW.set(sight);
         float end = fogEnd, far = farEnd;
         int how = (hollow ? 1 : 0) | (fogged ? 2 : 0) | (walls ? 4 : 0);
-        if (moved || !settled || how != this.how || end != this.end || far != this.far || atlas.getWidth(0) != wide || atlas.getHeight(0) != high || !view.equals(this.view) || !held.same(sections) || !sorted()) {
+        boolean news = Behind.frame(camera, walls);
+        if (news || moved || !settled || how != this.how || end != this.end || far != this.far || atlas.getWidth(0) != wide || atlas.getHeight(0) != high || !view.equals(this.view) || !held.same(sections) || !sorted()) {
             this.how = how;
             this.end = end;
             this.far = far;
@@ -153,12 +154,13 @@ public final class Chunks {
         clear.start(camera);
         LOOK.search(Minecraft.getInstance().levelRenderer.viewArea, camera, view, walls, at -> inSight(at, camera));
         Seen.changed(Minecraft.getInstance().levelRenderer.viewArea, sections, LOOK);
+        Behind.ask(sections, LOOK, camera);
         for (int i = 0, n = sections.size(); i < n; i++) {
             Region.Kept kept = held.ours(i);
             if (kept == null) continue;
             var section = sections.get(i);
             SectionMesh mesh = held.mesh(i);
-            if (LOOK.sees(section) && inSight(section.getRenderOrigin(), camera)) {
+            if (LOOK.sees(section) && !Behind.hides(kept) && inSight(section.getRenderOrigin(), camera)) {
                 var water = mesh.getBuffers(ChunkSectionLayer.TRANSLUCENT);
                 clear.add(i, section.getRenderOrigin(), water != null && water.getIndexBuffer() != null);
             }

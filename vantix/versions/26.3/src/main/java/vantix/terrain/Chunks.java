@@ -37,13 +37,18 @@ public final class Chunks {
         CLEAR.start(seen.pos);
         whole = seen.isFrustumCaptured;
         if (!whole) VIEW.set(seen.cullFrustum);
-        LOOK.search(Minecraft.getInstance().levelRenderer.viewArea(), seen.pos, seen.viewRotationMatrix, seen.smartCull && !seen.isFrustumCaptured, at -> inSight(at, seen));
+        boolean walls = seen.smartCull && !whole;
+        Behind.frame(seen.pos, walls);
+        LOOK.search(Minecraft.getInstance().levelRenderer.viewArea(), seen.pos, seen.viewRotationMatrix, walls, at -> inSight(at, seen));
         Seen.changed(Minecraft.getInstance().levelRenderer.viewArea(), all, LOOK);
+        Behind.ask(all, LOOK, seen.pos);
         for (int i = 0, n = all.size(); i < n; i++) {
             var section = all.get(i);
             SectionMesh mesh = section.getSectionMesh();
             if (!mesh.hasRenderableLayers() || !LOOK.sees(section) || !inSight(section.getRenderOrigin(), seen)) continue;
-            if (mesh instanceof Region.Kept kept && kept.vantix$moving() != null) for (Moving m : kept.vantix$moving()) m.vantix$seen();
+            Region.Kept kept = mesh instanceof Region.Kept k ? k : null;
+            if (kept != null && Behind.hides(kept)) continue;
+            if (kept != null && kept.vantix$moving() != null) for (Moving m : kept.vantix$moving()) m.vantix$seen();
             // nearest first for the others too, so that less gets drawn that's then covered
             var water = mesh.getSectionDraw(ChunkSectionLayer.TRANSLUCENT);
             CLEAR.add(i, section.getRenderOrigin(), water != null && water.hasCustomIndexBuffer());
