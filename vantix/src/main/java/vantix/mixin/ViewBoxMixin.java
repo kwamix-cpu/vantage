@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import vantix.compat.Mc;
 import vantix.draw.Between;
 
 /** Whether a mob is in view is decided where it's drawn, without a new box for each mob in each frame. */
@@ -29,7 +30,7 @@ public abstract class ViewBoxMixin {
         return holder;
     }
 
-    @ModifyExpressionValue(method = "shouldRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;getBoundingBoxForCulling", ordinal = 1))
+    @ModifyExpressionValue(method = "shouldRender", at = @At(value = "INVOKE", target = Mc.BOX_CALL, ordinal = 1))
     private AABB vantix$holderDrawn(AABB box, @Share("holder") LocalRef<Entity> kept) {
         return Between.at(kept.get(), box);
     }

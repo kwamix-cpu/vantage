@@ -11,6 +11,9 @@ public final class Mc {
     /** Whether the game itself moves a mob's box to where it's drawn before asking if it's in view. */
     public static final boolean BOXES_FOLLOW = false;
 
+    /** The call that asks for a mob's box, written out in full because the finished 1.21.11 jar has other names. */
+    public static final String BOX_CALL = "Lnet/minecraft/client/renderer/entity/EntityRenderer;getBoundingBoxForCulling(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/phys/AABB;";
+
     private Mc() {}
 
     public static net.minecraft.resources.Identifier id(String path) { return net.minecraft.resources.Identifier.fromNamespaceAndPath("vantix", path); }
