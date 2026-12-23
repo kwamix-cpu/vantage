@@ -105,6 +105,8 @@ for change in json.loads((HERE / 'changes.json').read_text('utf-8')):
 PERF = 'org/polyfrost/polydium/'
 gone, settings = set(), set()
 for part in json.loads((HERE / 'replaced.json').read_text('utf-8')):
+    if MC not in part.get('versions', [MC]):
+        continue
     if not list(HERE.parent.glob(f"**/src/main/java/vantix/{part['ours']}.java")):
         raise SystemExit(f"Vantix has no {part['ours']}")
     found = False
@@ -116,7 +118,7 @@ for part in json.loads((HERE / 'replaced.json').read_text('utf-8')):
                 found = True
     if not found:
         raise SystemExit(f"nothing left out for {part['ours']}")
-    gone |= {'client.perf.' + name for name in part['mixins']} | {'perf.' + name for name in part['mixins']}
+    gone |= {prefix + 'perf.' + name.replace('/', '.') for name in part['mixins'] for prefix in ('client.', '')}
     gone |= {prefix + 'fix.' + name for name in part.get('fixes', []) for prefix in ('client.', '')}
     settings |= set(part['settings'])
 toggles = OUT / 'java' / PERF / 'client/PolydiumToggles.java'

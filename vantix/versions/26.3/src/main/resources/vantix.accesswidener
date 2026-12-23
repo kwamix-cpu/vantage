@@ -98,3 +98,5 @@ accessible field net/minecraft/client/particle/QuadParticleGroup particleTypeRen
 accessible field net/minecraft/client/particle/ParticleGroup particles Ljava/util/Queue;
 accessible field net/minecraft/client/particle/ParticleGroup engine Lnet/minecraft/client/particle/ParticleEngine;
 accessible field com/mojang/blaze3d/vertex/CompactVectorArray contents [F
+accessible field com/mojang/blaze3d/systems/RenderSystem currentPipelineCache Lcom/mojang/blaze3d/pipeline/PipelineCache;
+accessible field com/mojang/blaze3d/pipeline/PipelineCache cache Ljava/util/Map;

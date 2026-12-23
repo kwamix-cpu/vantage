@@ -77,5 +77,21 @@
     "file": "java/org/polyfrost/polydium/client/VulkanPrompt.java",
     "old": "                this.layout.addChild(ImageWidget.texture(width, height, IMAGE, width, height));\n",
     "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/vulkan/VulkanRenderPass.java",
+    "versions": [
+      "1.21.11"
+    ],
+    "old": "import org.polyfrost.polydium.client.perf.ImmediateDrawRing;\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/vulkan/VulkanRenderPass.java",
+    "versions": [
+      "1.21.11"
+    ],
+    "old": "ImmediateDrawRing.holds(vertexBuffer) ? ImmediateDrawRing.vertexOffset() : 0L",
+    "new": "0L"
   }
 ]

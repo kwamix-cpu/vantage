@@ -118,3 +118,5 @@ accessible field net/minecraft/client/renderer/item/ItemStackRenderState$LayerRe
 accessible class net/minecraft/client/renderer/rendertype/OutputTarget
 accessible field net/minecraft/client/renderer/rendertype/RenderSetup outputTarget Lnet/minecraft/client/renderer/rendertype/OutputTarget;
 accessible field net/minecraft/client/renderer/rendertype/RenderSetup pipeline Lcom/mojang/blaze3d/pipeline/RenderPipeline;
+accessible field com/mojang/blaze3d/opengl/GlDevice pipelineCache Ljava/util/Map;
+accessible class net/minecraft/client/renderer/ShaderManager$CompilationCache
