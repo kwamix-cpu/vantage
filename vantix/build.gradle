@@ -75,7 +75,7 @@ dependencies {
     include "vantix:engine:${project.vantix_engine_version}+${mc}"
     // for less input delay: the places the engine calls, and Vulkan itself, which 1.21.11 only has through the engine
     compileOnly "vantix:engine:${project.vantix_engine_version}+${mc}"
-    if (obfuscated) compileOnly('org.lwjgl:lwjgl-vulkan:3.3.3') { transitive = false }
+    if (obfuscated) ['vulkan', 'vma', 'shaderc'].each { compileOnly("org.lwjgl:lwjgl-${it}:3.3.3") { transitive = false } }
     others.each { otherMods it }
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     if (obfuscated) {

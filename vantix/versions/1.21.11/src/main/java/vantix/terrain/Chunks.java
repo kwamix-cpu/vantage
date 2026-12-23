@@ -71,8 +71,6 @@ public final class Chunks {
         }
     }
 
-    /** Whether the engine is there, which can draw with Vulkan on this version. */
-    private static final boolean VULKAN = vantix.perf.Engine.there();
     private static final int TRANSLUCENT = ChunkSectionLayer.TRANSLUCENT.ordinal();
     private static final ChunkSectionLayer[] LAYERS = Side.LAYERS;
 
@@ -327,7 +325,7 @@ public final class Chunks {
 
     private void all(RenderPass pass, Call c, IndexType kind, boolean back) {
         int n = c.count;
-        Many many = n == 1 ? null : pass instanceof Many m ? m : VULKAN ? Many.vulkan(pass) : null;
+        Many many = n > 1 && pass instanceof Many m ? m : null;
         if (many == null) {
             for (int i = 0; i < n; i++) {
                 int j = back ? n - 1 - i : i;
@@ -345,7 +343,7 @@ public final class Chunks {
         }
         numbers.clear();
         firsts.clear();
-        if (many == pass) for (int i = 0; i < n; i++) {
+        if (!many.vantix$threes()) for (int i = 0; i < n; i++) {
             int j = back ? n - 1 - i : i;
             firsts.put(i, (long) c.first[j] * kind.bytes);
             numbers.put(i, c.many[j]);
