@@ -101,6 +101,31 @@ for change in json.loads((HERE / 'changes.json').read_text('utf-8')):
         raise SystemExit(f"{change['file']} has no {change['old']!r}")
     path.write_text(text.replace(change['old'], change['new']), 'utf-8')
 
+# Parts of Polydium that Vantix has its own version of, which leave the engine
+PERF = 'org/polyfrost/polydium/'
+gone, settings = set(), set()
+for part in json.loads((HERE / 'replaced.json').read_text('utf-8')):
+    if not list(HERE.parent.glob(f"**/src/main/java/vantix/{part['ours']}.java")):
+        raise SystemExit(f"Vantix has no {part['ours']}")
+    found = False
+    for folder, names in (('mixin/client/perf/', part['mixins']), ('client/perf/', part['classes'])):
+        for name in names:
+            path = OUT / 'java' / PERF / folder / f'{name}.java'
+            if path.exists():
+                path.unlink()
+                found = True
+    if not found:
+        raise SystemExit(f"nothing left out for {part['ours']}")
+    gone |= {'client.perf.' + name for name in part['mixins']} | {'perf.' + name for name in part['mixins']}
+    settings |= set(part['settings'])
+toggles = OUT / 'java' / PERF / 'client/PolydiumToggles.java'
+text = toggles.read_text('utf-8')
+for name in settings:
+    text, n = re.subn(rf'(?:@Switch\([^\n]*\)\s*)?public static boolean {name} = \w+;', '', text)
+    if n != 1:
+        raise SystemExit(f'no setting {name}')
+toggles.write_text(text, 'utf-8')
+
 toml = (SRC / 'stonecutter.properties.toml').read_text('utf-8')
 section = re.search(rf'\["{re.escape(".".join(MC.split(".")) )}"\](.*?)(?:\n\[|\Z)', toml, re.S)[1]
 sodium = re.search(r'mod\.sodium_min = "(.*?)"', section)[1]
@@ -125,7 +150,11 @@ icon.write_bytes((pathlib.Path(__file__).parents[2] / 'src/main/resources/assets
 mod.write_text(json.dumps(data, indent=2) + '\n', 'utf-8')
 for path in (OUT / 'resources').glob('mixins.*.json'):
     text = re.sub(r'(?m)^\s*//.*\n', '', path.read_text('utf-8')).replace('${id}', 'polydium')
-    path.write_text(json.dumps(json.loads(re.sub(r',(\s*[\]}])', r'\1', text)), indent=2) + '\n', 'utf-8')
+    listed = json.loads(re.sub(r',(\s*[\]}])', r'\1', text))
+    for side in ('mixins', 'client', 'server'):
+        if side in listed:
+            listed[side] = [name for name in listed[side] if name not in gone]
+    path.write_text(json.dumps(listed, indent=2) + '\n', 'utf-8')
 left = [p for p in OUT.rglob('*') if p.suffix in ('.java', '.json', '.accesswidener') and re.search(r'//\?|/\*\?|(?m:^#\?)', p.read_text('utf-8'))]
 if left:
     raise SystemExit(f'version comments left in {left}')

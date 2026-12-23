@@ -3,6 +3,8 @@ package vantix.mixin;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BrushableBlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -14,7 +16,9 @@ import vantix.perf.Performance;
 public abstract class BlockEntityCullMixin {
     @Inject(method = "tryExtractRenderState", at = @At("HEAD"), cancellable = true, require = 0)
     private void vantix$cull(CallbackInfoReturnable<Object> cir, @Local(argsOnly = true) BlockEntity be) {
-        if (vantix.still.Still.covers(be) || !Performance.blockEntityInRange(be)) cir.setReturnValue(null);
+        // suspicious sand and gravel show their find only once it's brushed
+        if (be instanceof BrushableBlockEntity && be.getBlockState().getOptionalValue(BlockStateProperties.DUSTED).orElse(1) == 0) cir.setReturnValue(null);
+        else if (vantix.still.Still.covers(be) || !Performance.blockEntityInRange(be)) cir.setReturnValue(null);
     }
 
     @Inject(method = "tryExtractRenderState", at = @At("RETURN"), require = 0)

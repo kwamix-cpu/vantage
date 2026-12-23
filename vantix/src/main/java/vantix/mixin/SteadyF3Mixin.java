@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import vantix.config.Looks;
+import vantix.hud.KeptEntry;
 
 import java.util.Collection;
 import java.util.List;
@@ -38,7 +39,9 @@ public abstract class SteadyF3Mixin {
     }
 
     @ModifyExpressionValue(method = {"extractRenderState", "render"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/debug/DebugScreenEntries;getEntry(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/gui/components/debug/DebugScreenEntry;"))
-    private @Nullable DebugScreenEntry vantix$skip(@Nullable DebugScreenEntry entry) { return vantix$again ? null : entry; }
+    private @Nullable DebugScreenEntry vantix$skip(@Nullable DebugScreenEntry entry) {
+        return vantix$again || entry == null ? null : Looks.Screen.STEADY_F3.on() ? entry : KeptEntry.of(entry);
+    }
 
     @Inject(method = {"extractLines", "renderLines"}, at = @At("HEAD"))
     private void vantix$lines(CallbackInfo ci, @Local(argsOnly = true) List<String> lines, @Local(argsOnly = true) boolean left) {
