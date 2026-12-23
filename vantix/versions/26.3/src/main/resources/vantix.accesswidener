@@ -48,3 +48,4 @@ mutable field net/minecraft/world/phys/AABB minZ D
 mutable field net/minecraft/world/phys/AABB maxX D
 mutable field net/minecraft/world/phys/AABB maxY D
 mutable field net/minecraft/world/phys/AABB maxZ D
+accessible field net/minecraft/client/renderer/gizmos/DrawableGizmoPrimitives isEmpty Z
