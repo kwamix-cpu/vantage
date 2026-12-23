@@ -212,6 +212,11 @@ public final class Performance {
     private static int madeThisTick;
     private static int ticks;
 
+    /** Whether this is the thread that draws. */
+    public static boolean onMain() { return com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread(); }
+
+    public static final boolean SCALABLELUX = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("scalablelux");
+
     /** Goes up by one each client tick. */
     public static int ticks() { return ticks; }
 

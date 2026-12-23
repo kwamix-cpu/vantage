@@ -12,7 +12,7 @@ public final class Pages {
     public static final Page SCREEN = new VideoPage(VideoPage.Kind.GENERAL);
 
     private static final List<Page> MAIN = List.of(new BoostPage(), SCREEN, new VideoPage(VideoPage.Kind.QUALITY), new VideoPage(VideoPage.Kind.DETAILS),
-            new VideoPage(VideoPage.Kind.PERFORMANCE), new CullingPage(), new EnginePage());
+            new VideoPage(VideoPage.Kind.PERFORMANCE), new CullingPage(), new AdvancedPage());
 
     private Pages() {}
 

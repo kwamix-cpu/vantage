@@ -113,3 +113,9 @@ accessible field com/mojang/renderpearl/backend/vulkan/VulkanCommandEncoder subm
 accessible field com/mojang/renderpearl/backend/vulkan/VulkanQueue$Submission stages Lit/unimi/dsi/fastutil/objects/ReferenceArrayList;
 accessible class com/mojang/renderpearl/backend/vulkan/VulkanQueue$Submission$SubmitStage
 accessible field com/mojang/renderpearl/frontend/FrontendGpuSurface backend Lcom/mojang/renderpearl/backend/api/GpuSurfaceBackend;
+accessible class net/minecraft/world/level/levelgen/densityfunction/SamplerContext$CacheCell
+accessible field net/minecraft/world/level/levelgen/densityfunction/SamplerContext cacheCells [Lnet/minecraft/world/level/levelgen/densityfunction/SamplerContext$CacheCell;
+accessible field net/minecraft/world/level/levelgen/densityfunction/SamplerContext$CacheCell buffer Lnet/minecraft/world/level/levelgen/densityfunction/ScopedDensityBuffer;
+accessible field net/minecraft/world/level/levelgen/densityfunction/SamplerContext$CacheCell volume Lnet/minecraft/world/level/levelgen/densityfunction/DensityVolume;
+accessible field net/minecraft/client/renderer/rendertype/RenderType state Lnet/minecraft/client/renderer/rendertype/RenderSetup;
+accessible field net/minecraft/client/renderer/rendertype/RenderSetup oitPipelineSet Lnet/minecraft/client/renderer/oit/OitPipelineSet;
