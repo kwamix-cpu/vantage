@@ -21,6 +21,7 @@ import org.lwjgl.vulkan.VkSemaphoreSubmitInfo;
 import org.lwjgl.vulkan.VkSubmitInfo;
 import org.lwjgl.vulkan.VkSubmitInfo2;
 import vantix.input.Latency;
+import vantix.vk.Show;
 import vantix.vk.Waits;
 
 import java.nio.LongBuffer;
@@ -60,6 +61,8 @@ final class Work {
         long number, pool, fence, shown;
         VkCommandBuffer first, main;
         boolean firstUsed;
+        /** The card has it. Until then its fence is only for the thread that gives it. */
+        volatile boolean sent;
         final List<Runnable> after = new ArrayList<>();
         final List<Piece> used = new ArrayList<>();
         int filled;
@@ -154,6 +157,16 @@ final class Work {
         }
         if (read) barrier(l.main, VK10.VK_PIPELINE_STAGE_TRANSFER_BIT, VK10.VK_ACCESS_TRANSFER_WRITE_BIT, VK10.VK_PIPELINE_STAGE_HOST_BIT, VK10.VK_ACCESS_HOST_READ_BIT);
         Answer.check(VK10.vkEndCommandBuffer(l.main), "Writing commands");
+        given.add(l);
+        if (Show.away()) Show.give(() -> submit(l, waitFor, stage, signal));
+        else {
+            Show.settle();
+            submit(l, waitFor, stage, signal);
+        }
+        begin();
+    }
+
+    private void submit(Load l, long waitFor, int stage, long signal) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             int answer;
             if (card.sync2) {
@@ -175,8 +188,7 @@ final class Work {
             }
             Answer.check(answer, "Giving the graphics card work");
         }
-        given.add(l);
-        begin();
+        l.sent = true;
     }
 
     /** The frame is over. When the card is behind this waits, so that what's seen isn't older than it has to be. */
@@ -188,7 +200,7 @@ final class Work {
 
     /** Looks what's done. */
     void look() {
-        for (Load l; (l = given.peek()) != null && VK10.vkGetFenceStatus(card.device, l.fence) == VK10.VK_SUCCESS; ) finished(given.poll());
+        for (Load l; (l = given.peek()) != null && l.sent && VK10.vkGetFenceStatus(card.device, l.fence) == VK10.VK_SUCCESS; ) finished(given.poll());
     }
 
     /** Waits for a load that was given to the card. False when the time is up. */
@@ -201,6 +213,7 @@ final class Work {
         try {
             while (number > done) {
                 Load l = given.peek();
+                if (!l.sent) Show.settle();
                 int answer = VK10.vkWaitForFences(card.device, l.fence, true, time);
                 if (answer == VK10.VK_TIMEOUT) return false;
                 Answer.check(answer, "Waiting for the graphics card");
@@ -217,7 +230,7 @@ final class Work {
         Answer.check(VK10.vkResetFences(card.device, l.fence), "A fence");
         Answer.check(VK10.vkResetCommandPool(card.device, l.pool, 0), "Memory for commands");
         l.sets.reset();
-        l.firstUsed = false;
+        l.firstUsed = l.sent = false;
         for (Piece p : l.used) {
             if (p.size == PIECE && pieces.size() < 8) pieces.add(p);
             else drop(p);
@@ -279,6 +292,7 @@ final class Work {
 
     /** Waits until the card has nothing left to do. */
     void idle() {
+        Show.settle();
         VK10.vkDeviceWaitIdle(card.device);
         while (!given.isEmpty()) finished(given.poll());
     }

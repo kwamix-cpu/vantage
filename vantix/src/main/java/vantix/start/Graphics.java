@@ -25,7 +25,7 @@ import java.util.Properties;
  * Chooses between Vulkan and OpenGL for those who haven't: Vulkan with a graphics card of its own or an Apple chip,
  * else OpenGL. What the player picks always wins. When a start with Vulkan goes wrong it's back to OpenGL.
  * The loader makes one of this before anything else, because the mixins of Iris already look at the choice.
- * Minecraft 26 and up only, older versions have no Vulkan of their own.
+ * Before Minecraft 26 the game has no Vulkan of its own, so there it's this that remembers the option too.
  */
 public final class Graphics implements LanguageAdapter {
     static final Logger LOG = LoggerFactory.getLogger("Vantix");
@@ -171,6 +171,16 @@ public final class Graphics implements LanguageAdapter {
 
     /** The options a modpack brings for the first start. The mods that put them in place don't when there are some already. */
     private static List<String> pack() throws IOException {
+        for (Path p : packs()) {
+            Path file = FabricLoader.getInstance().getConfigDir().resolve(p).resolve("options.txt");
+            // that mod puts the keys in place by itself
+            if (Files.exists(file)) return Files.readAllLines(file).stream().filter(l -> !p.equals(Path.of("defaultoptions")) || !l.startsWith("key_")).toList();
+        }
+        return List.of();
+    }
+
+    /** Where in the config folder it has them, depending on the mod. */
+    private static List<Path> packs() {
         FabricLoader loader = FabricLoader.getInstance();
         List<Path> from = new ArrayList<>();
         if (loader.isModLoaded("yosbr")) from.add(Path.of("yosbr"));
@@ -179,12 +189,7 @@ public final class Graphics implements LanguageAdapter {
             from.add(Path.of("defaultoptions", "extra"));
             from.add(Path.of("defaultoptions"));
         }
-        for (Path p : from) {
-            Path file = loader.getConfigDir().resolve(p).resolve("options.txt");
-            // that mod puts the keys in place by itself
-            if (Files.exists(file)) return Files.readAllLines(file).stream().filter(l -> !p.equals(Path.of("defaultoptions")) || !l.startsWith("key_")).toList();
-        }
-        return List.of();
+        return from;
     }
 
     /** Whether Vulkan is likely to be faster here. Null when that isn't known yet. */
@@ -207,6 +212,81 @@ public final class Graphics implements LanguageAdapter {
     static void cards(boolean dedicated) {
         put("card", dedicated ? "dedicated" : "other");
         put("cardSeen", Long.toString(System.currentTimeMillis()));
+    }
+
+    // versions of the game without the option
+
+    /** What the option is set to there. */
+    private static final String API = "api";
+    private static @Nullable Boolean ours;
+
+    /** What the option is set to: default, opengl or vulkan. */
+    public static String api() { return is(API) ? get(API) : "default"; }
+
+    /** The player changed it. */
+    public static void api(String to) {
+        put(API, to);
+        saved(to);
+    }
+
+    /** Whether this start is with a Vulkan that isn't the game's. It's found out when first asked and stays that way. */
+    public static synchronized boolean ours() {
+        if (ours != null) return ours;
+        String told = System.getProperty("vantix.vulkan");
+        if (told != null) return ours = !HERE && !told.equals("false");
+        ours = false;
+        if (HERE || Fits.not() != null) return false;
+        try {
+            Cards.look();
+            chooseOurs();
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("Couldn't choose between Vulkan and OpenGL", e);
+        }
+        saw(api());
+        return ours = api().equals("vulkan") && !without;
+    }
+
+    /** Whether that's Vantix's own, and not the engine's, which is still there for some mods. */
+    public static boolean own() { return ours() && !Fits.engine(); }
+
+    /** Vulkan didn't get to work, or not on the right card: what the option is from now on. */
+    public static void insteadOfVulkan(String to) {
+        put(API, to);
+        saw(to);
+    }
+
+    /** Why there's no Vulkan with the mods that are here, or null. */
+    public static @Nullable String not() { return Fits.not(); }
+
+    private static void chooseOurs() throws IOException {
+        Path options = game("options.txt");
+        boolean exists = Files.exists(options);
+        if (!is(API)) put(API, former());
+        if (is("starting")) {
+            String report = exists ? report(options) : null;
+            if (report != null && report.contains("insufficient memory for the Java Runtime")) clean();
+            else if (giveUp()) put(API, "default");
+        }
+        boolean better = get(CHOICE).equals(PLAIN) && api().equals("opengl") && Boolean.TRUE.equals(able());
+        if (!better && (!api().equals("default") || !get(CHOICE).isEmpty())) return;
+        Boolean able = able();
+        if (able == null || able && Iris.lost()) return;
+        put(API, able ? "vulkan" : "opengl");
+        put(CHOICE, able ? FRESH : PLAIN);
+        changed = exists && able;
+    }
+
+    /** What was set up to beta 17, or what a modpack brings. */
+    private static String former() throws IOException {
+        List<Path> from = new ArrayList<>(List.of(game("")));
+        for (Path p : packs()) from.add(FabricLoader.getInstance().getConfigDir().resolve(p));
+        for (Path p : from) {
+            Path file = p.resolve("polydium").resolve("graphics-api");
+            if (!Files.exists(file)) continue;
+            String api = Files.readString(file).strip();
+            if (List.of("vulkan", "opengl").contains(api)) return api;
+        }
+        return "default";
     }
 
     // starts that went wrong

@@ -37,4 +37,13 @@ public final class Mc {
 
     /** Whether a mouse button is held right now, by its number in the key settings. */
     public static boolean held(int button) { return org.lwjgl.glfw.GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().handle(), button) == 1; }
+
+    /** Whether the loading screen is up. */
+    public static boolean loading() { return Minecraft.getInstance().getOverlay() != null; }
+
+    /** Says something in the corner of the screen. */
+    public static void tell(String title, String text) {
+        net.minecraft.client.gui.components.toasts.SystemToast.add(Minecraft.getInstance().getToastManager(), new net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId(10_000),
+                net.minecraft.network.chat.Component.literal(title), net.minecraft.network.chat.Component.literal(text));
+    }
 }

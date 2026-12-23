@@ -14,6 +14,7 @@ import org.lwjgl.vulkan.VkSurfaceFormatKHR;
 import org.lwjgl.vulkan.VkSwapchainCreateInfoKHR;
 import vantix.input.Latency;
 import vantix.input.VulkanSetup;
+import vantix.vk.Show;
 
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
@@ -33,7 +34,7 @@ final class Screen {
     private int width, height;
     /** How big the game thought the window was then, which isn't always the same. */
     private long asked;
-    private boolean old = true;
+    private volatile boolean old = true;
     /** The picture that's drawn to in this frame, or -1, and if the card was told to wait for it. */
     private int picture = -1;
     private boolean told;
@@ -85,25 +86,41 @@ final class Screen {
     void flip(Commands commands) {
         commands.give();
         if (picture >= 0) {
+            long after = drawn[picture], onto = chain;
             int which = picture;
             picture = -1;
             told = false;
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                VkPresentInfoKHR info = VkPresentInfoKHR.calloc(stack).sType$Default().pWaitSemaphores(stack.longs(drawn[which])).swapchainCount(1).pSwapchains(stack.longs(chain)).pImageIndices(stack.ints(which));
-                Latency.presenting(card.queue, info, stack);
-                int answer = KHRSwapchain.vkQueuePresentKHR(card.queue, info);
-                Latency.presented(stack);
-                if (lost(answer)) old = true;
-                else Answer.check(answer, "Showing the picture");
+            if (Show.away()) {
+                long number = Latency.show();
+                Show.send(() -> {
+                    Latency.take(number);
+                    put(after, onto, which);
+                });
+            } else {
+                Show.settle();
+                put(after, onto, which);
             }
         }
         work.frame();
+        Show.frame();
+    }
+
+    private void put(long after, long onto, int which) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkPresentInfoKHR info = VkPresentInfoKHR.calloc(stack).sType$Default().pWaitSemaphores(stack.longs(after)).swapchainCount(1).pSwapchains(stack.longs(onto)).pImageIndices(stack.ints(which));
+            Latency.presenting(card.queue, info, stack);
+            int answer = KHRSwapchain.vkQueuePresentKHR(card.queue, info);
+            Latency.presented(stack);
+            if (lost(answer)) old = true;
+            else Answer.check(answer, "Showing the picture");
+        }
     }
 
     private static boolean lost(int answer) { return answer == KHRSwapchain.VK_ERROR_OUT_OF_DATE_KHR || answer == KHRSurface.VK_ERROR_SURFACE_LOST_KHR; }
 
     /** Gets the next picture of the window. There's none while it's minimized. */
     private boolean next() {
+        Show.settle();
         var is = Minecraft.getInstance().getWindow();
         if (size(is.getWidth(), is.getHeight()) != asked) old = true;
         for (int i = 0; i < 3; i++) {
@@ -142,6 +159,10 @@ final class Screen {
             if (chain != 0) work.idle();
             VkSurfaceFormatKHR format = format(stack);
             int mode = mode(stack), count = Math.max(can.minImageCount() + 1, 3);
+            boolean free = mode != KHRSurface.VK_PRESENT_MODE_FIFO_KHR;
+            Show.limit(free);
+            // one more to draw to means less waiting for one
+            if (free) count++;
             if (can.maxImageCount() > 0) count = Math.min(count, can.maxImageCount());
             VkSwapchainCreateInfoKHR info = VkSwapchainCreateInfoKHR.calloc(stack).sType$Default().surface(surface).minImageCount(count).imageFormat(format.format()).imageColorSpace(format.colorSpace())
                     .imageArrayLayers(1).imageUsage(VK10.VK_IMAGE_USAGE_TRANSFER_DST_BIT).imageSharingMode(VK10.VK_SHARING_MODE_EXCLUSIVE).preTransform(can.currentTransform())
@@ -208,6 +229,8 @@ final class Screen {
     }
 
     void close() {
+        Show.settle();
+        Show.limit(false);
         drop(chain);
         KHRSurface.vkDestroySurfaceKHR(card.instance, surface, null);
     }

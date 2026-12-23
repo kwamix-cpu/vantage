@@ -5,8 +5,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.toasts.SystemToast;
-import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.PointerBuffer;
@@ -19,6 +17,7 @@ import org.lwjgl.vulkan.VkAllocationFunction;
 import org.lwjgl.vulkan.VkAllocationFunctionI;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 import vantix.Vantix;
+import vantix.compat.Mc;
 
 import java.util.AbstractSet;
 import java.util.ArrayList;
@@ -131,7 +130,8 @@ public final class NoGl {
         try {
             List<StackWalker.StackFrame> frames = STACK.walk(all -> all.dropWhile(f -> !f.getClassName().startsWith("org.lwjgl.opengl.")).limit(16).toList());
             for (var f : frames) {
-                if (f.getClassName().startsWith("org.lwjgl.")) continue;
+                // the game's own way to OpenGL can be used by mods as well
+                if (f.getClassName().startsWith("org.lwjgl.") || f.getClassName().startsWith("com.mojang.blaze3d.opengl.")) continue;
                 String what = frames.get(0).getMethodName();
                 if (what.startsWith("ngl")) what = what.substring(1);
                 if (!noted.add(what + f.getClassName())) return;
@@ -165,9 +165,8 @@ public final class NoGl {
     }
 
     private static void tick(Minecraft mc) {
-        if (tell.isEmpty() || mc.gui.overlay() != null) return;
-        for (String who : tell)
-            SystemToast.add(mc.gui.toastManager(), new SystemToast.SystemToastId(10_000), Component.literal(who + " needs OpenGL"), Component.literal("Something of it may be missing with Vulkan."));
+        if (tell.isEmpty() || Mc.loading()) return;
+        for (String who : tell) Mc.tell(who + " needs OpenGL", "Something of it may be missing with Vulkan.");
         tell.clear();
     }
 }

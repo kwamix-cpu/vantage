@@ -14,14 +14,24 @@ import java.nio.ByteBuffer;
 public final class Cards implements PreLaunchEntrypoint {
     @Override public void onPreLaunch() {
         if (!Graphics.HERE) return;
+        boolean known = Graphics.able() != null;
+        look();
+        if (known || Graphics.able() == null) return;
+        try {
+            Graphics.choose();
+        } catch (IOException | RuntimeException e) {
+            Graphics.LOG.warn("Couldn't choose between Vulkan and OpenGL, the game does", e);
+        }
+    }
+
+    static void look() {
         if (System.getProperty("os.name", "").startsWith("Windows")) both();
         if (Graphics.able() != null) return;
         try {
             boolean dedicated = false;
             for (var card : new SystemInfo().getHardware().getGraphicsCards()) dedicated |= Dedicated.is(card.getVendor() + " " + card.getName());
             Graphics.cards(dedicated);
-            Graphics.choose();
-        } catch (IOException | RuntimeException | LinkageError e) {
+        } catch (RuntimeException | LinkageError e) {
             Graphics.LOG.warn("Couldn't find out which graphics cards there are", e);
         }
     }

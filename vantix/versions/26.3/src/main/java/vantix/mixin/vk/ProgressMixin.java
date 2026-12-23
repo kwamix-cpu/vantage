@@ -42,7 +42,7 @@ public abstract class ProgressMixin {
 
     @WrapOperation(method = "submit", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/backend/vulkan/VulkanQueue$Submission;close()V"))
     private void vantix$send(VulkanQueue.Submission commands, Operation<Void> send) {
-        if (Show.away()) Show.send(commands);
+        if (Show.away()) Show.give(commands::close);
         else send.call(commands);
         vantix$asked = 0L;
     }

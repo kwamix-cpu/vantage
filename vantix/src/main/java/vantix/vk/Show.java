@@ -1,6 +1,5 @@
 package vantix.vk;
 
-import com.mojang.blaze3d.vulkan.VulkanQueue;
 import net.fabricmc.loader.api.FabricLoader;
 import org.lwjgl.system.Platform;
 import vantix.input.Latency;
@@ -46,11 +45,12 @@ public final class Show {
 
     public static void frame() { if (CAN && free) TRIAL.frame(System.nanoTime()); }
 
-    public static void send(VulkanQueue.Submission commands) {
+    /** For what gives the graphics card work. */
+    public static void give(Runnable work) {
         long picture = Latency.give();
         send(() -> {
             Latency.take(picture);
-            commands.close();
+            work.run();
         });
     }
 

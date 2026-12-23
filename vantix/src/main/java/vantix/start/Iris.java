@@ -12,8 +12,8 @@ final class Iris {
     private Iris() {}
 
     private static final boolean THERE = FabricLoader.getInstance().isModLoaded("iris");
-    /** From 26.3 on Iris can use Vulkan too. On 26.2 another mod can bring that. */
-    static final boolean VULKAN = THERE && (FabricLoader.getInstance().isModLoaded("polydium-iris-vulkan")
+    /** From 26.3 on Iris can use Vulkan too. On 26.2 another mod can bring that, and before there's no way. */
+    static final boolean VULKAN = THERE && Graphics.HERE && (FabricLoader.getInstance().isModLoaded("polydium-iris-vulkan")
             || !FabricLoader.getInstance().getRawGameVersion().startsWith("26.2"));
 
     private static Properties read() {

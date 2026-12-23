@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 import vantix.vk.KeptPipelines;
+import vantix.vk.NoGl;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -75,15 +76,36 @@ public final class Gpu implements GpuDevice {
         }
     }
 
+    /** Tries it out and closes it again. Says why when it doesn't work. */
+    public static @Nullable String fits() {
+        String not = open();
+        shut();
+        return not;
+    }
+
+    /** It's OpenGL after all, and there's no window yet. */
+    public static void shut() {
+        if (opened != null) opened.close();
+        opened = null;
+    }
+
+    /** Whether the card that was opened is the graphics part of a processor. */
+    public static boolean slower() { return opened != null && opened.integrated; }
+
+    public static String name() { return opened == null ? "OpenGL" : opened.name; }
+
     /** Whether the window about to be made is for Vulkan. */
     public static boolean chosen() { return opened != null; }
 
-    public static GpuDevice start(long window, ShaderSource shaders) { return now = new Gpu(opened, window, shaders); }
+    public static GpuDevice start(long window, ShaderSource shaders) {
+        Card card = opened;
+        now = new Gpu(card, window, shaders);
+        NoGl.start(card.vendor, card.name, card.driver, card.maxTexture);
+        return now;
+    }
 
     /** The one that's used, or null with OpenGL. */
     public static @Nullable Gpu now() { return now; }
-
-    public boolean slower() { return card.integrated; }
 
     public void vsync(boolean on) { screen.vsync(on); }
 
