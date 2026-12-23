@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import vantix.Vantix;
+import vantix.draw.Carry;
 
 /** When a mod fails in the middle of a frame and the game carries on, the half drawn frame would make every later one fail too. It's cleared first here. */
 @Mixin(FeatureRenderDispatcher.class)
@@ -49,6 +50,7 @@ public abstract class FrameLeftMixin {
             ByteBufferBuilder.Result half = corners.stagingBuffer.build();
             if (half != null) half.close();
         }
+        Carry.finishAll();
         corners.endDraw();
         corners.stagingBuffer.discard();
         preparedFrame.context = null;

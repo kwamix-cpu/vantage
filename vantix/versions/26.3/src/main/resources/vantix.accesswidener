@@ -100,3 +100,16 @@ accessible field net/minecraft/client/particle/ParticleGroup engine Lnet/minecra
 accessible field com/mojang/blaze3d/vertex/CompactVectorArray contents [F
 accessible field com/mojang/blaze3d/systems/RenderSystem currentPipelineCache Lcom/mojang/blaze3d/pipeline/PipelineCache;
 accessible field com/mojang/blaze3d/pipeline/PipelineCache cache Ljava/util/Map;
+accessible field net/minecraft/client/renderer/StagedVertexBuffer$Draw vertexOffset I
+accessible field net/minecraft/client/renderer/StagedVertexBuffer$Draw indexOffset I
+accessible field net/minecraft/client/renderer/StagedVertexBuffer$Draw vertexBufferSize I
+accessible field net/minecraft/client/renderer/StagedVertexBuffer$Draw vertexBufferSlices Ljava/util/List;
+accessible field net/minecraft/client/renderer/StagedVertexBuffer$Draw quadSorting Lcom/mojang/blaze3d/vertex/VertexSorting;
+accessible method net/minecraft/client/renderer/StagedVertexBuffer$Draw indexType ()Lcom/mojang/renderpearl/api/pipeline/IndexType;
+accessible method net/minecraft/client/renderer/StagedVertexBuffer$Draw freeVertexData ()V
+accessible field com/mojang/renderpearl/backend/opengl/GlBuffer canPersistentMap Z
+accessible field com/mojang/renderpearl/backend/opengl/GlBuffer$Direct dsa Lcom/mojang/renderpearl/backend/opengl/DirectStateAccess;
+accessible field com/mojang/renderpearl/backend/vulkan/VulkanCommandEncoder submissionBuilder Lcom/mojang/renderpearl/backend/vulkan/VulkanQueue$Submission;
+accessible field com/mojang/renderpearl/backend/vulkan/VulkanQueue$Submission stages Lit/unimi/dsi/fastutil/objects/ReferenceArrayList;
+accessible class com/mojang/renderpearl/backend/vulkan/VulkanQueue$Submission$SubmitStage
+accessible field com/mojang/renderpearl/frontend/FrontendGpuSurface backend Lcom/mojang/renderpearl/backend/api/GpuSurfaceBackend;
