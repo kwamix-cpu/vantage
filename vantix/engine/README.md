@@ -1,10 +1,10 @@
 # Vantix's engine
 
-The part of Vantix that is still made from another mod. It is its own mod (`vantix_engine`) inside Vantix's jar, for
+Vantix's drawing engine. It's its own mod (`vantix_engine`) inside Vantix's jar, for
 Minecraft 26.3, 26.2 and 1.21.11, and its settings are on Vantix's Advanced page.
 
-It is made from Polydium 1.4.48 by Polyfrost. The FPS mods in `vantix/mods` run next to it unchanged, and Vantix is set up to work with all of them at once. Ephemera 1.12.1 by
-Kalib was tried inside it in December 2026 and left out, because the game ran slower with it.
+Vantix's own code is in `vantix/src`. The engine is built from Polydium 1.4.48 by Polyfrost, with the changes below.
+Ephemera 1.12.1 by Kalib was tried inside it in December 2026 and left out, because the game ran slower with it.
 
 - `Polydium-1.4.48-source.zip`: Polyfrost's sources. Licence: PolyForm Shield 1.0.0 (`LICENSE-Polydium.md`). It doesn't
   allow use in a product that competes with Polyfrost's, so Vantix carries it with the owner's permission, given to

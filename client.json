@@ -68,7 +68,8 @@
   },
   "betas": [
     "NovaX23_",
-    "KwamiX"
+    "KwamiX",
+    "2uis"
   ],
   "locks": {
     "hud.hitreg.enabled": {
