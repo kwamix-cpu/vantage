@@ -112,10 +112,13 @@ data |= {
     'description': 'The engine inside Vantix.', 'icon': 'assets/vantix/icon.png',
     'authors': ['KwamiX'], 'license': 'PolyForm-Shield-1.0.0',
     'depends': {'minecraft': MC, 'fabric-api': '*', 'fabricloader': '>=' + LOADER, 'java': '>=21'},
-    'recommends': {'sodium': '>=' + sodium},
     'breaks': {'gpu_booster': '*', 'ichor': '*', 'lunarclient': '*', 'sodium': '<' + sodium}}
+data.pop('recommends', None)  # Polydium's own is a placeholder its build fills in
 if iris:
     data['breaks']['iris'] = '<' + iris[1]
+for key in ('depends', 'recommends', 'suggests', 'breaks', 'conflicts'):
+    if not isinstance(data.get(key, {}), dict):
+        raise SystemExit(f'{key} in fabric.mod.json is not a list of mods')
 icon = OUT / 'resources/assets/vantix/icon.png'
 icon.parent.mkdir(parents=True, exist_ok=True)
 icon.write_bytes((pathlib.Path(__file__).parents[2] / 'src/main/resources/assets/vantix/icon.png').read_bytes())

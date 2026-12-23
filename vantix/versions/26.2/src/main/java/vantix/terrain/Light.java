@@ -4,6 +4,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.block.state.BlockState;
+import vantix.world.BlockLight;
 
 /** Lights the corners of a face the way the game does, from the blocks in {@link Around}. */
 final class Light {
@@ -17,10 +18,40 @@ final class Light {
     final int[] color = new int[4], light = new int[4];
     private final float[] shades = new float[4];
     private final int[] lights = new int[4];
+    /** What it was with the light beside the block, while that in front of it is worked out. */
+    private final int[] wasColor = new int[4];
+    private final int[] wasLight = new int[4];
+    private final float[] beside = new float[4];
 
+    /**
+     * A face inside a block is lit by what's beside the block itself, so path next to a wall gets a shadow. How much of
+     * that counts, and how much of what's in front of the block, is a setting.
+     */
     void smooth(Around w, int at, BlockState state, Side f, CardinalLighting sides) {
-        int step = Around.STEP[f.face];
         boolean out = f.edge || f.flat && state.isCollisionShapeFullBlock(w.region, w.pos(at));
+        smooth(w, at, f, out, sides);
+        if (out) return;
+        boolean path = BlockLight.needsState() && BlockLight.path(state);
+        if (path && BlockLight.exactPaths()) return;
+        boolean all = true;
+        int axis = f.face < 2 ? 1 : f.face < 4 ? 2 : 0;
+        for (int i = 0; i < 4; i++) {
+            float v = Math.clamp(f.at[i * 3 + axis], 0, 1);
+            all &= (beside[i] = BlockLight.beside((f.face & 1) == 1 ? 1 - v : v, path)) >= 1;
+        }
+        if (all) return;
+        System.arraycopy(color, 0, wasColor, 0, 4);
+        System.arraycopy(light, 0, wasLight, 0, 4);
+        smooth(w, at, f, true, sides);
+        for (int i = 0; i < 4; i++) {
+            float k = beside[i];
+            color[i] = gray(Math.round((color[i] & 0xFF) * (1 - k) + (wasColor[i] & 0xFF) * k));
+            light[i] = LightCoordsUtil.smoothWeightedBlend(light[i], wasLight[i], 0, 0, 1 - k, k, 0, 0);
+        }
+    }
+
+    private void smooth(Around w, int at, Side f, boolean out, CardinalLighting sides) {
+        int step = Around.STEP[f.face];
         int base = out ? at + step : at;
         int[] next = NEXT[f.face];
         int a0 = base + Around.STEP[next[0]], a1 = base + Around.STEP[next[1]], a2 = base + Around.STEP[next[2]], a3 = base + Around.STEP[next[3]];

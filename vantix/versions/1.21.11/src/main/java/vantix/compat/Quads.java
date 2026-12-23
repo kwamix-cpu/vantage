@@ -56,11 +56,14 @@ public final class Quads {
     /** The face's texture if it is an animated one. */
     public static @Nullable Object movingSprite(Object quad) {
         TextureAtlasSprite s = ((BakedQuad) quad).sprite();
-        return SODIUM && s != null && SpriteUtil.INSTANCE.hasAnimation(s) ? s : null;
+        return s != null && (SODIUM ? SpriteUtil.INSTANCE.hasAnimation(s) : s.contents().isAnimated()) ? s : null;
     }
 
     /** Animated textures only move while something that shows them says so. */
-    public static void keepMoving(Object sprite) { SpriteUtil.INSTANCE.markSpriteActive((TextureAtlasSprite) sprite); }
+    public static void keepMoving(Object sprite) {
+        if (SODIUM) SpriteUtil.INSTANCE.markSpriteActive((TextureAtlasSprite) sprite);
+        else ((vantix.draw.Moving) ((TextureAtlasSprite) sprite).contents()).vantix$seen();
+    }
 
     /** Whether it can be handed many corners at once. */
     public static boolean takes(VertexConsumer to) { return Corners.takes(to); }

@@ -10,6 +10,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.lighting.LayerLightEventListener;
+import net.minecraft.world.level.lighting.LightEngine;
+import org.jspecify.annotations.Nullable;
 import vantix.mixin.RegionAccessor;
 import vantix.mixin.SectionCopyAccessor;
 
@@ -59,10 +62,15 @@ final class Around {
         var skies = region.getLightEngine().getLayerListener(LightLayer.SKY);
         for (int z = 0, i = 0; z < 3; z++) for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++, i++) {
             SectionPos p = middle.offset(x - 1, y - 1, z - 1);
-            block[i] = blocks.getDataLayerData(p);
-            sky[i] = skies.getDataLayerData(p);
+            block[i] = lit(blocks, p);
+            sky[i] = lit(skies, p);
         }
         return true;
+    }
+
+    /** What's finished of the light, as the game may be writing the rest right now. */
+    private static @Nullable DataLayer lit(LayerLightEventListener lights, SectionPos p) {
+        return lights instanceof LightEngine<?, ?> e ? e.storage.getDataLayer(p.asLong(), true) : lights.getDataLayerData(p);
     }
 
     /** Takes all of the middle section out at once. False when it's nothing but air. */

@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import vantix.compat.GameWindow;
+import vantix.compat.Resolutions;
 
 import java.util.Set;
 
@@ -34,7 +35,7 @@ public final class Fullscreen {
     }
 
     public static VideoOptions.Setting setting() {
-        return new VideoOptions.Own("Fullscreen", "Borderless fills the screen and lets other windows go over the game, so switching to them is instant. "
+        return new VideoOptions.Choice("Fullscreen", "Borderless fills the screen and lets other windows go over the game, so switching to them is instant. "
                 + "Exclusive gives the game the screen to itself. F11 uses the one you picked last", Fullscreen::text, by -> set(Math.floorMod(now() + by, NAMES.length)));
     }
 
@@ -43,7 +44,10 @@ public final class Fullscreen {
         return now == 2 && GameWindow.needsRestart() ? "After a restart" : NAMES[now];
     }
 
-    /** The resolution only counts for exclusive fullscreen. */
+    /** The resolution only counts for exclusive fullscreen, or when another mod does it. */
+    static boolean resolutionCounts() { return Resolutions.count() > 0 && (HANDLED_ELSEWHERE || now() != 1); }
+
+    /** The same for a setting of Sodium's. */
     static boolean pointless(Component name) {
         return !HANDLED_ELSEWHERE && now() == 1 && name.getContents() instanceof TranslatableContents t && t.getKey().equals("options.fullscreen.resolution");
     }
@@ -58,7 +62,7 @@ public final class Fullscreen {
     /** Whether the game pauses when you go to another window, which it otherwise only lets you change with F3 + P. */
     public static VideoOptions.Setting pause() {
         var o = Minecraft.getInstance().options;
-        return new VideoOptions.Own("Pause when you leave", "Open the game menu when you switch to another window",
+        return new VideoOptions.Choice("Pause when you leave", "Open the game menu when you switch to another window",
                 () -> o.pauseOnLostFocus ? "On" : "Off", by -> { o.pauseOnLostFocus = !o.pauseOnLostFocus; o.save(); });
     }
 }

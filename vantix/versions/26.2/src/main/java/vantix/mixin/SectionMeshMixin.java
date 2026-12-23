@@ -38,4 +38,16 @@ public abstract class SectionMeshMixin implements Region.Kept {
     @Override public GpuBuffer[] vantix$buffers() { return vantix$buffers; }
 
     @Override public int[] vantix$starts() { return vantix$starts; }
+
+    @Unique private GpuBuffer vantix$order;
+    @Unique private long vantix$orderAt;
+
+    @Override public GpuBuffer vantix$order() { return vantix$order; }
+
+    @Override public long vantix$orderAt() { return vantix$orderAt; }
+
+    @Override public void vantix$order(GpuBuffer order, long at) {
+        vantix$order = order;
+        vantix$orderAt = at;
+    }
 }
