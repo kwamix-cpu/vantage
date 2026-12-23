@@ -58,5 +58,18 @@
   {"ours": "mixin/BareStandMixin", "mixins": ["MixinBareArmorStand"], "classes": [], "settings": []},
   {"ours": "text/Unifont", "mixins": ["MixinUnifontCache"], "classes": ["UnifontCache"], "settings": []},
   {"ours": "mixin/LanguageAheadMixin", "mixins": ["MixinPreparedLanguage", "MixinPreparedLanguageReload"], "classes": ["PreparedLanguage"], "settings": []},
-  {"ours": "terrain/Builder", "mixins": ["MixinEnclosedFluid"], "classes": ["EnclosedFluid"], "settings": []}
+  {"ours": "terrain/Builder", "mixins": ["MixinEnclosedFluid"], "classes": [], "settings": []},
+  {"ours": "mixin/BlockDistanceMixin", "mixins": ["MixinBlockEntityRenderDistance", "MixinBlockEntityRenderDistanceCenter"], "classes": ["BlockEntityCenter"], "settings": []},
+  {"ours": "mixin/BufferGrowMixin", "mixins": ["MixinBufferGrowth"], "classes": ["BufferGrowth"], "settings": []},
+  {"ours": "draw/RenderStack", "mixins": ["MixinRenderThreadStack", "MixinRenderThreadStackCapture"], "classes": ["RenderThreadStack"], "settings": []},
+  {"ours": "mixin/SoundWaitMixin", "mixins": ["MixinSoundChannelSpin"], "classes": [], "settings": []},
+  {"ours": "mixin/TextureTurnMixin", "mixins": ["MixinTextureTickDefer"], "classes": ["TextureTickDefer"], "settings": []},
+  {"ours": "perf/StartBeside", "mixins": ["MixinMainStartupBackground"], "classes": ["StartupBackground"], "settings": []},
+  {"ours": "mixin/InventoryReadyMixin", "mixins": ["MixinInventoryClassPreload"], "classes": ["InventoryClassPreload"], "settings": []},
+  {"ours": "mixin/VectorsMixin", "mixins": ["MixinModelVectorInterner"], "classes": ["VectorInterner"], "settings": []},
+  {"ours": "mixin/MipCoverMixin", "mixins": ["MixinMipmapCoverage"], "classes": [], "settings": []},
+  {"ours": "mixin/GuiTexturesMixin", "mixins": ["MixinGuiTextureSetupReuse"], "classes": [], "settings": []},
+  {"ours": "mixin/PackLookMixin", "mixins": ["MixinLinkFsExists", "MixinLinkFsExistsPath"], "classes": [], "settings": []},
+  {"ours": "mixin/GradientMixin", "mixins": ["MixinGradientRandomRoll", "XoroshiroPositionalFactoryAccessor"], "classes": [], "settings": []},
+  {"ours": "mixin/ZipPackMixin", "mixins": ["MixinZipPackIndex"], "classes": ["ZipPackIndex"], "settings": []}
 ]

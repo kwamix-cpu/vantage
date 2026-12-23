@@ -61,3 +61,6 @@ mutable field net/minecraft/world/phys/AABB maxX D
 mutable field net/minecraft/world/phys/AABB maxY D
 mutable field net/minecraft/world/phys/AABB maxZ D
 accessible field net/minecraft/client/renderer/gizmos/DrawableGizmoPrimitives isEmpty Z
+accessible class net/minecraft/world/level/levelgen/XoroshiroRandomSource$XoroshiroPositionalRandomFactory
+accessible field net/minecraft/world/level/levelgen/XoroshiroRandomSource$XoroshiroPositionalRandomFactory seedLo J
+accessible field net/minecraft/world/level/levelgen/XoroshiroRandomSource$XoroshiroPositionalRandomFactory seedHi J
