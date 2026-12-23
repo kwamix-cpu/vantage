@@ -152,6 +152,7 @@ public final class Chunks {
         drawn = 0;
         clear.start(camera);
         LOOK.search(Minecraft.getInstance().levelRenderer.viewArea, camera, view, walls, at -> inSight(at, camera));
+        Seen.changed(Minecraft.getInstance().levelRenderer.viewArea, sections, LOOK);
         for (int i = 0, n = sections.size(); i < n; i++) {
             Region.Kept kept = held.ours(i);
             if (kept == null) continue;

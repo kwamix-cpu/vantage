@@ -215,6 +215,9 @@ public final class Performance {
     /** Goes up by one each client tick. */
     public static int ticks() { return ticks; }
 
+    /** Whether particles behind walls are left out. */
+    public static boolean hidesParticles() { return Prefs.Performance.WALL_CULL.on(); }
+
     /** False to drop a particle spawned past the distance you picked. */
     public static boolean keepParticle(double x, double y, double z) {
         Minecraft mc = Minecraft.getInstance();

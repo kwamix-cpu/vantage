@@ -76,6 +76,7 @@
     "ParticleCullMixin",
     "ParticleKindMixin",
     "ParticleLightMixin",
+    "ParticleSeenMixin",
     "ParticleTickMixin",
     "PiecesMixin",
     "PolytoneIdleMixin",
