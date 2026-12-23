@@ -114,5 +114,22 @@
   {"ours": "mixin/MouseKeysMixin", "mixins": [], "fixes": ["MixinContainerMouseKeys"], "classes": [], "settings": []},
   {"ours": "mixin/TabPageMixin", "mixins": [], "fixes": ["MixinCreativeTabPageClamp"], "classes": [], "settings": []},
   {"ours": "mixin/SteadyScrambleMixin", "mixins": [], "fixes": ["MixinFontObfuscatedShaking"], "classes": [], "settings": []},
-  {"ours": "mixin/HeldButtonsMixin", "mixins": [], "fixes": ["MixinMouseButtonResync", "KeyMappingAccessor"], "classes": ["../fix/MouseButtonResync"], "settings": []}
+  {"ours": "mixin/HeldButtonsMixin", "mixins": [], "fixes": ["MixinMouseButtonResync", "KeyMappingAccessor"], "classes": ["../fix/MouseButtonResync"], "settings": []},
+  {"ours": "text/Laid", "mixins": ["MixinPreparedTextCache", "MixinPreparedTextCacheManager"], "classes": ["PreparedTextCache"], "settings": []},
+  {"ours": "mixin/FontOptionsMixin", "mixins": ["MixinFontProviderInvalidate"], "classes": [], "settings": []},
+  {"ours": "mixin/SpaceMixin", "mixins": ["MixinFontTextureNodeFreeSpace", "MixinDynamicAtlasTreeFreeSpace"], "classes": [], "settings": []},
+  {"ours": "hud/MovingItems", "mixins": ["MixinGuiItemBake", "MixinGuiItemBakeAtlas", "MixinGuiItemBakeModel", "MixinGuiItemBakeSlot", "MixinGuiItemBakeSpecialModel", "MixinGuiItemBakeState", "MixinGuiItemBakeTick", "MixinGuiItemAtlasReuse", "GuiAtlasPositionAccessor"], "classes": ["GuiItemBake"], "settings": ["guiItemBake"]},
+  {"ours": "draw/Shine", "mixins": ["MixinGuiItemGlint", "MixinGuiItemGlintFoil", "MixinGuiItemGlintLayer", "GuiItemGlintPipelinesAccessor"], "classes": ["GuiItemGlint"], "settings": ["guiItemGlint"]},
+  {"ours": "mixin/ItemLayersMixin", "mixins": ["MixinItemLayersOnDemand"], "classes": ["UntouchedItemLayer"], "settings": []},
+  {"ours": "mixin/GuiMemoryMixin", "mixins": ["MixinGuiSharedVertexMap"], "classes": ["MappedSliceView"], "settings": []},
+  {"ours": "mixin/SolidItemMixin", "mixins": ["MixinOpaqueItemCutout", "MixinOpaqueItemCutoutModel", "ItemTintLayerAccessor"], "classes": [], "settings": ["opaqueItemCutout"]},
+  {"ours": "mixin/SolidCrumbsMixin", "mixins": ["MixinOpaqueSpriteParticle"], "classes": ["OpaqueParticles"], "settings": []},
+  {"ours": "mixin/SoftMixin", "mixins": ["MixinSpriteContentsTransparency"], "classes": ["SpriteTransparency"], "settings": []},
+  {"ours": "mixin/SameColourMixin", "mixins": ["MixinTransformSharedDefaults"], "classes": [], "settings": []},
+  {"ours": "mixin/ThinLinesMixin", "mixins": ["MixinDebugLineFastPath", "GizmoLineAccessor", "DrawableGizmoPrimitivesAccessor"], "classes": ["DebugLineClip"], "settings": []},
+  {"ours": "draw/FarCorners", "mixins": ["MixinSortCentroidPool", "MixinSortCentroidScope", "MixinTranslucentSortCentroids", "MixinSortSharedOrder"], "classes": ["SortCentroidScope"], "settings": []},
+  {"ours": "particle/Shares", "mixins": ["MixinQuadParticleParallelExtract"], "classes": [], "settings": ["particleParallelExtract"]},
+  {"ours": "mixin/LaidMixin", "mixins": ["MixinTextDisplaySplitter"], "classes": [], "settings": []},
+  {"ours": "draw/Glow", "mixins": ["MixinOutlineScissorDraw", "MixinOutlineScissorFrame", "MixinOutlineScissorGameRenderer", "MixinOutlineScissorGroup", "MixinOutlineScissorLevelRenderer", "MixinOutlineScissorPostChain", "MixinOutlineScissorPostPass", "MixinOutlineScissorPreparedType", "MixinOutlineScissorRenderTarget", "MixinOutlineScissorRenderType", "OutlineScissorDispatcherAccessor", "OutlineScissorGroupAccessor", "OutlineScissorRendererAccessor"], "classes": ["OutlineScissor"], "settings": ["outlineScissor"]},
+  {"ours": "draw/LateSky", "mixins": ["MixinDeferredSky", "MixinSkyFarPlane", "MixinShaderSourcePatch", "voxy/MixinVoxyShaderLoader", "cirrus/MixinCirrusSkyRenderer", "cirrus/MixinCirrusVertexBuffer", "atmospherics/MixinAtmosphericsSkyPipeline", "atmospherics/MixinAtmosphericsAfterSky", "atmospherics/MixinAtmosphericsSkyDome", "atmospherics/MixinAtmosphericsComets", "atmospherics/MixinAtmosphericsSkyLayers", "atmospherics/MixinAtmosphericsStars", "atmospherics/MixinAtmosphericsCelestial", "nuit/MixinNuitSkyDisc", "skyboxify/MixinSkyFeatureRenderer", "nuit/MixinNuitRenderBackend", "overflow/MixinAbstractRenderer", "overflow/MixinLegacySkyRenderer", "dh/MixinDhBlazeMetaRenderer", "dh/MixinDhGlMetaRenderer", "dh/MixinDhGlShader"], "classes": ["SkyFarPlane", "DhLodDepth"], "settings": ["deferredSky", "skyMainPass"]}
 ]

@@ -3,6 +3,7 @@ package vantix.terrain;
 import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection;
 import net.minecraft.core.SectionPos;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.List;
@@ -23,9 +24,9 @@ public final class Seen {
     private static int[] marks = new int[0];
     private static int round;
     private static boolean ready;
-    /** The section asked about last, and whether it can be seen. */
-    private static long last;
-    private static boolean lastSeen, asked;
+    /** The section asked about last, and whether it can be seen. Several threads may ask, so both are kept as one. */
+    private record Last(long key, boolean seen) {}
+    private static @Nullable Last last;
 
     static { vantix.memory.Leaving.remember(Seen::forget); }
 
@@ -34,11 +35,15 @@ public final class Seen {
         area = in;
         list = sections;
         look = found;
-        ready = asked = false;
+        ready = false;
+        last = null;
     }
 
     /** Forgets the world, so that nothing of it is kept. */
     public static void forget() { changed(null, null, null); }
+
+    /** Called before other threads ask. */
+    public static void prepare() { if (area != null && Switch.on && !ready) mark(); }
 
     /** Whether something small at this place may be seen. */
     public static boolean at(double x, double y, double z) {
@@ -55,13 +60,14 @@ public final class Seen {
 
     private static boolean section(int x, int y, int z) {
         long key = SectionPos.asLong(x, y, z);
-        if (asked && key == last) return lastSeen;
+        Last was = last;
+        if (was != null && key == was.key) return was.seen;
         if (!ready) mark();
         RenderSection s = area.getRenderSection(key);
-        asked = true;
-        last = key;
         // where there's no section there's nothing to be behind of either
-        return lastSeen = s == null || s.index < marks.length && marks[s.index] == round;
+        boolean seen = s == null || s.index < marks.length && marks[s.index] == round;
+        last = new Last(key, seen);
+        return seen;
     }
 
     private static void mark() {

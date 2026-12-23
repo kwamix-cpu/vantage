@@ -12,4 +12,8 @@ import vantix.draw.TextureTimes;
 public abstract class TextureTimesMixin {
     @Inject(method = {"register(Lnet/minecraft/resources/Identifier;Lnet/minecraft/client/renderer/texture/AbstractTexture;)V", "release", "close"}, at = {@At("HEAD"), @At("RETURN")})
     private void vantix$changed(CallbackInfo ci) { TextureTimes.changes++; }
+
+    /** See {@link vantix.hud.MovingItems}. */
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void vantix$step(CallbackInfo ci) { vantix.hud.MovingItems.steps++; }
 }
