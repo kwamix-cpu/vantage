@@ -43,9 +43,9 @@ public final class Chunks {
             SectionMesh mesh = section.getSectionMesh();
             if (!mesh.hasRenderableLayers() || !LOOK.sees(section) || !inSight(section.getRenderOrigin(), seen)) continue;
             if (mesh instanceof Region.Kept kept && kept.vantix$moving() != null) for (Moving m : kept.vantix$moving()) m.vantix$seen();
+            // nearest first for the others too, so that less gets drawn that's then covered
             var water = mesh.getSectionDraw(ChunkSectionLayer.TRANSLUCENT);
-            if (water != null) CLEAR.add(i, section.getRenderOrigin(), water.hasCustomIndexBuffer());
-            else SEEN.add(section);
+            CLEAR.add(i, section.getRenderOrigin(), water != null && water.hasCustomIndexBuffer());
         }
         for (int i = 0, n = CLEAR.sort(); i < n; i++) SEEN.add(all.get(CLEAR.get(i)));
         drawn = SEEN.size();

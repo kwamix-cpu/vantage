@@ -7,10 +7,10 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Arrays;
 
 /**
- * Puts the sections with glass or water in order, nearest first, so that as many as possible can be drawn in one go.
+ * Puts the sections in order, nearest first: less then gets drawn that's covered later, and glass and water need it.
  * On a line from the camera each section is more steps away than the one before, and so is each region. So regions can
  * be kept together, and sections that are as many steps away can go in any order: there those with the same kind of
- * order for their sides are put next to each other.
+ * order for the sides of their glass and water are put next to each other, to be drawn in one go.
  */
 public final class Nearest {
     private long[] keys = new long[256];

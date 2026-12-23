@@ -158,15 +158,13 @@ public final class Chunks {
             var section = sections.get(i);
             SectionMesh mesh = held.mesh(i);
             if (LOOK.sees(section) && inSight(section.getRenderOrigin(), camera)) {
-                add(section, mesh, kept, camera, now, 0, TRANSLUCENT);
-                add(section, mesh, kept, camera, now, TRANSLUCENT + 1, LAYERS.length);
                 var water = mesh.getBuffers(ChunkSectionLayer.TRANSLUCENT);
-                if (water != null) clear.add(i, section.getRenderOrigin(), water.getIndexBuffer() != null);
+                clear.add(i, section.getRenderOrigin(), water != null && water.getIndexBuffer() != null);
             }
         }
         for (int i = 0, n = clear.sort(); i < n; i++) {
             int at = clear.get(i);
-            add(sections.get(at), held.mesh(at), held.ours(at), camera, now, TRANSLUCENT, TRANSLUCENT + 1);
+            add(sections.get(at), held.mesh(at), held.ours(at), camera, now);
         }
     }
 
@@ -199,10 +197,10 @@ public final class Chunks {
         return whole || VIEW.sees(at);
     }
 
-    private void add(SectionRenderDispatcher.RenderSection section, SectionMesh mesh, Region.Kept kept, Vec3 camera, long now, int fromLayer, int toLayer) {
+    private void add(SectionRenderDispatcher.RenderSection section, SectionMesh mesh, Region.Kept kept, Vec3 camera, long now) {
         BlockPos at = section.getRenderOrigin();
-        if (fromLayer == 0) drawn++;
-        if (fromLayer == 0 && kept.vantix$moving() != null) {
+        drawn++;
+        if (kept.vantix$moving() != null) {
             moving.add(kept.vantix$moving());
             for (Moving m : kept.vantix$moving()) m.vantix$seen();
         }
@@ -213,7 +211,7 @@ public final class Chunks {
         boolean alone = shown < 1 || groups == null;
         if (shown < 1) settled = false;
         int place = -1;
-        for (int l = fromLayer; l < toLayer; l++) {
+        for (int l = 0; l < LAYERS.length; l++) {
             SectionBuffers draw = mesh.getBuffers(LAYERS[l]);
             if (draw == null) continue;
             Shelf.Place there = kept.vantix$corners()[l], way = kept.vantix$orders()[l];

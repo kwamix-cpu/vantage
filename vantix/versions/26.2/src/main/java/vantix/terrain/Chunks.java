@@ -157,14 +157,13 @@ public final class Chunks {
                 var section = sections.get(i);
                 SectionMesh mesh = held.mesh(i);
                 if (LOOK.sees(section) && inSight(section.getRenderOrigin(), seen)) {
-                    add(section, mesh, kept, from, camera, now, 0, TRANSLUCENT);
                     var water = mesh.getSectionDraw(ChunkSectionLayer.TRANSLUCENT);
-                    if (water != null) clear.add(i, section.getRenderOrigin(), water.hasCustomIndexBuffer());
+                    clear.add(i, section.getRenderOrigin(), water != null && water.hasCustomIndexBuffer());
                 }
             }
             for (int i = 0, n = clear.sort(); i < n; i++) {
                 int at = clear.get(i);
-                add(sections.get(at), held.mesh(at), held.ours(at), from, camera, now, TRANSLUCENT, LAYERS.length);
+                add(sections.get(at), held.mesh(at), held.ours(at), from, camera, now);
             }
         } finally {
             from.unlock();
@@ -193,10 +192,10 @@ public final class Chunks {
         return whole || VIEW.sees(at);
     }
 
-    private void add(SectionRenderDispatcher.RenderSection section, SectionMesh mesh, Region.Kept kept, SectionRenderDispatcher from, Vec3 camera, long now, int fromLayer, int toLayer) {
+    private void add(SectionRenderDispatcher.RenderSection section, SectionMesh mesh, Region.Kept kept, SectionRenderDispatcher from, Vec3 camera, long now) {
         BlockPos at = section.getRenderOrigin();
-        if (fromLayer == 0) drawn++;
-        if (fromLayer == 0 && kept.vantix$moving() != null) {
+        drawn++;
+        if (kept.vantix$moving() != null) {
             moving.add(kept.vantix$moving());
             for (Moving m : kept.vantix$moving()) m.vantix$seen();
         }
@@ -207,7 +206,7 @@ public final class Chunks {
         boolean alone = shown < 1 || groups == null;
         if (shown < 1) settled = false;
         int place = -1;
-        for (int l = fromLayer; l < toLayer; l++) {
+        for (int l = 0; l < LAYERS.length; l++) {
             SectionMesh.SectionDraw draw = mesh.getSectionDraw(LAYERS[l]);
             if (draw == null) continue;
             GpuBuffer corners = kept.vantix$buffers()[l], order = null;
