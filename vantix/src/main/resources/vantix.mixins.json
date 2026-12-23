@@ -365,6 +365,7 @@
     "vk.PassingBufferMixin",
     "vk.ProgressMixin",
     "vk.QueueMixin",
+    "vk.RecordableMixin",
     "vk.SamePipelineMixin",
     "vk.SentMixin",
     "vk.ShaderModMixin",

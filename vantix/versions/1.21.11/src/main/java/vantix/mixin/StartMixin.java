@@ -27,9 +27,6 @@ public abstract class StartMixin {
         Ask.prepare();
     }
 
-    @Inject(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Options;applyGraphicsPreset(Lnet/minecraft/client/GraphicsPreset;)V"))
-    private void vantix$started(CallbackInfo ci) { Ask.started(); }
-
     @Inject(method = "onGameLoadFinished", at = @At("TAIL"))
     private void vantix$loaded(CallbackInfo ci) { Ask.loaded(); }
 

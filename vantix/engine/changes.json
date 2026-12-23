@@ -79,22 +79,6 @@
     "new": ""
   },
   {
-    "file": "java/org/polyfrost/polydium/vulkan/VulkanRenderPass.java",
-    "versions": [
-      "1.21.11"
-    ],
-    "old": "import org.polyfrost.polydium.client.perf.ImmediateDrawRing;\n",
-    "new": ""
-  },
-  {
-    "file": "java/org/polyfrost/polydium/vulkan/VulkanRenderPass.java",
-    "versions": [
-      "1.21.11"
-    ],
-    "old": "ImmediateDrawRing.holds(vertexBuffer) ? ImmediateDrawRing.vertexOffset() : 0L",
-    "new": "0L"
-  },
-  {
     "why": "Vantix chooses between Vulkan and OpenGL",
     "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
     "versions": [
@@ -203,47 +187,6 @@
     "new": "        if (standsDown(mixinClassName))\n            return false;\n\n        if (mixinClassName.contains(\".MixinEntityState\") && !Mods.loaded(\"entity_texture_features\"))\n            return false;\n"
   },
   {
-    "why": "Vantix chooses between Vulkan and OpenGL, and has its own Vulkan unless a mod is there that only the engine's knows",
-    "versions": [
-      "1.21.11"
-    ],
-    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
-    "old": "\"vulkan\".equals(EarlyVulkan.graphicsApi())",
-    "new": "handed()"
-  },
-  {
-    "versions": [
-      "1.21.11"
-    ],
-    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
-    "old": "|| EarlyVulkan.vulkanAtStartup();",
-    "new": "|| handed();"
-  },
-  {
-    "versions": [
-      "1.21.11"
-    ],
-    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
-    "old": "    private static boolean vulkanBackend() {",
-    "new": "    private static Boolean handed;\n\n    private static boolean handed() {\n        if (handed == null)\n            handed = FabricLoader.getInstance().getEntrypoints(\"vantix:engine-vulkan\", java.util.function.BooleanSupplier.class).stream().anyMatch(java.util.function.BooleanSupplier::getAsBoolean);\n        return handed;\n    }\n\n    private static boolean vulkanBackend() {"
-  },
-  {
-    "versions": [
-      "1.21.11"
-    ],
-    "file": "java/org/polyfrost/polydium/vulkan/IrisVulkan.java",
-    "old": "            GraphicsApi.OPTION.set(GraphicsApi.OPENGL);\n",
-    "new": "            FabricLoader.getInstance().getEntrypoints(\"vantix:opengl\", Runnable.class).forEach(Runnable::run);\n"
-  },
-  {
-    "versions": [
-      "1.21.11"
-    ],
-    "file": "java/org/polyfrost/polydium/vulkan/IrisVulkan.java",
-    "old": "    public static void selectGraphicsApi(GraphicsApi value) {\n        Minecraft mc = Minecraft.getInstance();\n        if (IrisVulkanGate.applied || VulkanActive.active || IrisVulkanGate.PORT || value != GraphicsApi.VULKAN || !FabricLoader.getInstance().isModLoaded(\"iris\")) {\n            GraphicsApi.OPTION.set(value);\n            return;\n        }\n        Screen s = mc.screen;\n        mc.setScreen(new ConfirmScreen(yes -> {\n            if (yes) {\n                GraphicsApi.OPTION.set(value);\n                mc.setScreen(s);\n            } else {\n                s.onClose();\n                mc.setScreen(VideoSettingsScreen.createScreen(mc.screen));\n            }\n        }, Component.literal(\"Iris\"), Component.literal(\"Setting the backend to Vulkan will remove your ability to use shaders.\\nWould you like to proceed?\")));\n    }\n",
-    "new": ""
-  },
-  {
     "versions": [
       "1.21.11"
     ],
@@ -251,5 +194,134 @@
     "file": "java/org/polyfrost/polydium/mixin/client/perf/sodium/MixinGlIndirectLegacyDraw.java",
     "old": "batch.size == 0 || !SodiumGlIndirect",
     "new": "batch.size == 0 || (Object) commandList == drawCommandList || !SodiumGlIndirect"
+  },
+  {
+    "why": "Vulkan on this version is Vantix's own",
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "import org.polyfrost.polydium.vulkan.IrisVulkanGate;\n",
+    "new": ""
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "    private static boolean sodiumVulkanWarned;",
+    "to": "    public static boolean skyboxifyFarSky() {"
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "    private static final String SODIUM_VULKAN_PACKAGE",
+    "to": "    private static final String[] DISABLED"
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "            Map.entry(\"VulkanBackendList\", new String[]{\"vulkanmod\", \"modernui\", \"longview\", \"photonics\", \"physicsmod\"}),\n",
+    "new": ""
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "        if (mixinClassName.contains(\"VulkanBackendList\") && !vulkanBackend())",
+    "to": "        // ETF 7.2.7 pools"
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "        // Vulkan fences are a submit index and cost nothing",
+    "to": "        if ((mixinClassName.endsWith(\"MixinIrisUppercasePaths\")"
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "        if (mixinClassName.endsWith(\"MixinVulkanBackendListImGui\") && !Mods",
+    "to": "        if (mixinClassName.endsWith(\".MixinSodiumVisibleChunkCount\"))"
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "        if (vulkanBackend() && !standsDown(\"VulkanBackendList\") && Mods.loaded(\"iris\"))\n            IrisVulkanGate.apply();\n",
+    "new": ""
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "        if (mixinClassName.endsWith(\"MixinVulkanBackendListAsyncParticles\")) {",
+    "to": "    // We compile against the unprefixed names"
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "    // We compile against the unprefixed names",
+    "new": "    }\n\n    // We compile against the unprefixed names"
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "    private static final String OWO_VULKAN",
+    "to": "    private static final String CALLBACK_INFO ="
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/client/PolydiumClient.java",
+    "old": "        \n        org.polyfrost.polydium.vulkan.IrisVulkan.init();\n",
+    "new": ""
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/compat/IrisMixinTweaks.java",
+    "old": "import org.polyfrost.polydium.vulkan.IrisVulkanGate;\n",
+    "new": ""
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/compat/IrisMixinTweaks.java",
+    "from": "        // the gate strips Iris's mixins",
+    "to": "        return annotationNode;"
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/client/perf/vulkan/MixinDynamicGpuDataPersistentWrite.java",
+    "from": "        if (slice.buffer() instanceof VulkanGpuBuffer.Direct buffer",
+    "to": "        if (slice.buffer() instanceof GlBuffer buffer"
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/client/perf/vulkan/MixinDynamicGpuDataPersistentWrite.java",
+    "old": "import org.polyfrost.polydium.vulkan.VulkanGpuBuffer;\n",
+    "new": ""
   }
 ]

@@ -69,14 +69,23 @@ def others = file("mods/${mc}.txt").readLines().findAll { it && !it.startsWith('
     "maven.modrinth:${slug}:${id}".toString()
 }
 
-configurations { otherMods { transitive = false } }
+configurations {
+    otherMods { transitive = false }
+    molten { transitive = false }
+}
 
 dependencies {
     include "vantix:engine:${project.vantix_engine_version}+${mc}"
-    // for less input delay: the places the engine calls, and Vulkan itself, which 1.21.11 only has through the engine
     compileOnly "vantix:engine:${project.vantix_engine_version}+${mc}"
-    if (obfuscated) ['vulkan', 'vma', 'shaderc'].each { compileOnly("org.lwjgl:lwjgl-${it}:3.3.3") { transitive = false } }
+    // Vulkan, which newer versions of the game bring themselves
+    if (obfuscated) for (part in ['vulkan', 'vma', 'shaderc']) {
+        implementation("org.lwjgl:lwjgl-${part}:3.3.3") { transitive = false }
+        include("org.lwjgl:lwjgl-${part}:3.3.3") { transitive = false }
+        if (part != 'vulkan') for (os in ['windows', 'windows-arm64', 'linux', 'macos', 'macos-arm64']) include("org.lwjgl:lwjgl-${part}:3.3.3:natives-${os}") { transitive = false }
+    }
     others.each { otherMods it }
+    // macOS has no Vulkan of its own. This one is newer than the rest, as the older ones miss a lot
+    if (obfuscated) ['macos', 'macos-arm64'].each { molten "org.lwjgl:lwjgl-vulkan:3.4.1:natives-${it}" }
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     if (obfuscated) {
         mappings loom.officialMojangMappings()
@@ -156,5 +165,6 @@ jar {
     exclude('com/terraformersmc/**')
     from(rootProject.file('LICENSE')) { rename { 'LICENSE_vantix' } }
     from('THIRD_PARTY_NOTICES.md')
+    from({ configurations.molten.files.collect { zipTree(it) } }) { include('macos/**', 'META-INF/macos/**') }
     from('engine') { include('LICENSE*'); rename { "${it}_engine" } }
 }

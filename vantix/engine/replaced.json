@@ -177,5 +177,13 @@
   {"ours": "pack/OldShaders", "versions": ["26.3"], "files": ["mixin/client/MixinLegacyCoreShaderFallback", "client/LegacyCoreShaders"]},
   {"ours": "mixin/EventCopyMixin", "versions": ["26.3"], "files": ["mixin/client/MixinSdlEventCopy"]},
   {"ours": "mixin/CutAreaMixin", "versions": ["26.2"], "files": ["mixin/client/perf/MixinScissorRenderAreaY"]},
-  {"why": "It measures the engine for whoever works on it", "versions": ["26.2", "26.3"], "files": ["client/perf/gpuprofile/*", "mixin/client/perf/gpuprofile/*"]}
+  {"why": "It measures the engine for whoever works on it", "files": ["client/perf/gpuprofile/*", "mixin/client/perf/gpuprofile/*"]},
+  {
+    "ours": "vk/NoGl",
+    "versions": ["1.21.11"],
+    "files": ["vulkan/*", "vulkan/*/*", "api/PolydiumVulkanHooks", "mixin/late/*", "mixin/client/perf/vulkan/backport/*", "mixin/client/perf/sodium/vulkan/*", "mixin/client/perf/vulkan/MixinGlfwContextlessWindowInput",
+      "mixin/client/perf/vulkan/MixinGpuSurfaceDiscard", "mixin/client/perf/vulkan/MixinIrisUppercasePaths", "mixin/client/perf/iris/MixinIrisVulkanRawCommands", "mixin/client/perf/dh/MixinDhIrisMultiBackend",
+      "client/VulkanAvailability", "client/perf/Vulkan*", "client/perf/SpirvCache", "client/perf/PresentThread", "client/perf/VmaPolicy", "client/perf/BackgroundDestroyer", "client/perf/RawGl"]
+  },
+  {"ours": "input/Recordable", "files": ["compat/CwbBorderlessPresent", "mixin/client/compat/cwb/MixinCwbSodiumBorderlessOption", "mixin/client/compat/cwb/MixinCwbVulkanBorderless*"], "settings": ["captureFriendlyBorderless"]}
 ]
