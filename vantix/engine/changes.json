@@ -93,5 +93,23 @@
     ],
     "old": "ImmediateDrawRing.holds(vertexBuffer) ? ImmediateDrawRing.vertexOffset() : 0L",
     "new": "0L"
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/perf/gpuprofile/PoolStamps.java",
+    "versions": [
+      "26.2",
+      "26.3"
+    ],
+    "old": "import org.polyfrost.polydium.client.perf.VulkanSync;\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/perf/gpuprofile/PoolStamps.java",
+    "versions": [
+      "26.2",
+      "26.3"
+    ],
+    "old": "VulkanSync.writeTimestamp(buffer, ALL_COMMANDS,",
+    "new": "VK12.vkCmdWriteTimestamp(buffer, VK12.VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,"
   }
 ]
