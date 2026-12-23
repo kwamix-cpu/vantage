@@ -108,7 +108,7 @@ for part in json.loads((HERE / 'replaced.json').read_text('utf-8')):
     if not list(HERE.parent.glob(f"**/src/main/java/vantix/{part['ours']}.java")):
         raise SystemExit(f"Vantix has no {part['ours']}")
     found = False
-    for folder, names in (('mixin/client/perf/', part['mixins']), ('client/perf/', part['classes'])):
+    for folder, names in (('mixin/client/perf/', part['mixins']), ('client/perf/', part['classes']), ('mixin/client/fix/', part.get('fixes', []))):
         for name in names:
             path = OUT / 'java' / PERF / folder / f'{name}.java'
             if path.exists():
@@ -117,6 +117,7 @@ for part in json.loads((HERE / 'replaced.json').read_text('utf-8')):
     if not found:
         raise SystemExit(f"nothing left out for {part['ours']}")
     gone |= {'client.perf.' + name for name in part['mixins']} | {'perf.' + name for name in part['mixins']}
+    gone |= {prefix + 'fix.' + name for name in part.get('fixes', []) for prefix in ('client.', '')}
     settings |= set(part['settings'])
 toggles = OUT / 'java' / PERF / 'client/PolydiumToggles.java'
 text = toggles.read_text('utf-8')

@@ -8,6 +8,9 @@ public final class Mc {
     /** The part of a blended biome colour that says how see-through it is. */
     public static final int BLEND_ALPHA = 0xFF000000;
 
+    /** Whether the game itself moves a mob's box to where it's drawn before asking if it's in view. */
+    public static final boolean BOXES_FOLLOW = false;
+
     private Mc() {}
 
     public static net.minecraft.resources.Identifier id(String path) { return net.minecraft.resources.Identifier.fromNamespaceAndPath("vantix", path); }

@@ -39,3 +39,12 @@ accessible field net/minecraft/client/renderer/culling/Frustum matrix Lorg/joml/
 accessible field net/minecraft/client/renderer/culling/Frustum camX D
 accessible field net/minecraft/client/renderer/culling/Frustum camY D
 accessible field net/minecraft/client/renderer/culling/Frustum camZ D
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimationState animationInfo Lnet/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture;
+accessible class net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture interpolateFrames Z
+mutable field net/minecraft/world/phys/AABB minX D
+mutable field net/minecraft/world/phys/AABB minY D
+mutable field net/minecraft/world/phys/AABB minZ D
+mutable field net/minecraft/world/phys/AABB maxX D
+mutable field net/minecraft/world/phys/AABB maxY D
+mutable field net/minecraft/world/phys/AABB maxZ D

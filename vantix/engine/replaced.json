@@ -29,5 +29,15 @@
   {"ours": "draw/Ground", "mixins": ["MixinEntityShadowBlockCache"], "classes": ["EntityShadowBlockCache"], "settings": []},
   {"ours": "draw/Lit", "mixins": ["MixinBlockEntityLightCache", "MixinBlockEntityLightCacheChunks", "MixinBlockEntityLightCacheCombiner", "MixinBlockEntityLightCacheHolder", "MixinBlockEntityLightCacheLevel"], "classes": ["BlockEntityLight"], "settings": []},
   {"ours": "mixin/WorldValueMixin", "mixins": ["MixinEnvironmentAttributeMemo"], "classes": [], "settings": []},
-  {"ours": "mixin/PlainItemMixin", "mixins": ["MixinEnchantmentEmptyIteration"], "classes": [], "settings": []}
+  {"ours": "mixin/PlainItemMixin", "mixins": ["MixinEnchantmentEmptyIteration"], "classes": [], "settings": []},
+  {"ours": "draw/Between", "mixins": ["MixinEntityCullLerp", "MixinEntityCullPartialTick", "MixinDisplayCullLerp", "MixinHitboxCullPartialTick", "MixinEntityCullBoxMemo", "MixinEntityCullBoxReuse", "AABBAccessor"], "classes": ["EntityCullLerp", "CullBoxMemo"], "settings": []},
+  {"ours": "mixin/InViewMixin", "mixins": ["MixinFrustumBoxTest"], "classes": [], "settings": []},
+  {"ours": "mixin/NoOutlinesMixin", "mixins": ["MixinEntityOutlineGate"], "classes": [], "settings": []},
+  {"ours": "mixin/WakeOnceMixin", "mixins": ["MixinTaskWakeCoalesce"], "classes": [], "settings": []},
+  {"ours": "mixin/SpriteTurnMixin", "mixins": ["MixinAnimatedSpriteOrder", "MixinAnimatedSpriteOrderState", "MixinAnimatedSpriteOrderTexture"], "classes": ["AnimatedSpriteOrder"], "settings": ["animatedSpriteOrder"]},
+  {"ours": "hud/QuietLoad", "mixins": ["MixinHideReloadOverlay", "MixinHideReloadOverlayGui", "MixinHideReloadOverlayKeybinds", "MixinHideReloadOverlayKeyboard", "MixinHideReloadOverlayMouse"], "classes": ["HiddenReloadOverlay"], "settings": ["hideReloadOverlay"]},
+  {"ours": "mixin/BorderEdgeMixin", "mixins": ["MixinWorldBorderInset"], "classes": [], "settings": []},
+  {"ours": "mixin/PistonShapeMixin", "mixins": [], "fixes": ["MixinMovingPistonFullBlock"], "classes": [], "settings": []},
+  {"ours": "mixin/ToggleMouseMixin", "mixins": [], "fixes": ["MixinMouseToggleRestore"], "classes": [], "settings": []},
+  {"ours": "mixin/RiderPlaceMixin", "mixins": [], "fixes": ["MixinVehicleRiderTeleport"], "classes": [], "settings": []}
 ]
