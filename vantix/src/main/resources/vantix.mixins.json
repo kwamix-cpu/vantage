@@ -120,6 +120,7 @@
     "TextShadowMixin",
     "TextTypeInvoker",
     "TextureBindingAccessor",
+    "TintsMixin",
     "TitleFadeMixin",
     "ToastIdleMixin",
     "ToastKindMixin",

@@ -5,6 +5,9 @@ import net.minecraft.client.gui.screens.Screen;
 
 /** Game calls whose names differ between Minecraft versions. */
 public final class Mc {
+    /** The part of a blended biome colour that says how see-through it is. */
+    public static final int BLEND_ALPHA = 0xFF000000;
+
     private Mc() {}
 
     public static net.minecraft.resources.Identifier id(String path) { return net.minecraft.resources.Identifier.fromNamespaceAndPath("vantix", path); }
