@@ -34,4 +34,7 @@ public final class Mc {
         Minecraft mc = Minecraft.getInstance();
         if (mc.gui.overlay() == loading) mc.gui.setOverlay(null);
     }
+
+    /** Whether a mouse button is held right now, by its number in the key settings. */
+    public static boolean held(int button) { return (org.lwjgl.sdl.SDLMouse.SDL_GetMouseState(null, null) & 1 << button - 1) != 0; }
 }

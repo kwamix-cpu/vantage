@@ -22,7 +22,7 @@ public final class GameSettings {
     /** Max frame rate and VSync. */
     public static List<Row> frameRows() {
         return List.of(
-                number("Max frame rate", o().framerateLimit(), new int[]{30, 60, 90, 120, 144, 160, 180, 200, 240, 260}, v -> v >= 260 ? "Unlimited" : v + " FPS"),
+                number("Max frame rate", o().framerateLimit(), new int[]{30, 60, 90, 120, 144, 160, 180, 200, 240, 360, 500, FrameTop.NONE}, v -> v >= FrameTop.NONE ? "Unlimited" : v + " FPS"),
                 toggle("VSync", o().enableVsync()));
     }
 

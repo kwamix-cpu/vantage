@@ -61,3 +61,20 @@ accessible field net/minecraft/client/renderer/item/ItemStackRenderState$LayerRe
 accessible field net/minecraft/client/Minecraft profileFuture Ljava/util/concurrent/CompletableFuture;
 mutable field net/minecraft/client/renderer/entity/state/BlockDisplayEntityRenderState blockModel Lnet/minecraft/client/renderer/block/BlockModelRenderState;
 mutable field net/minecraft/client/renderer/entity/state/ItemFrameRenderState frameModel Lnet/minecraft/client/renderer/block/BlockModelRenderState;
+accessible field net/minecraft/client/renderer/texture/SpriteContents width I
+mutable field net/minecraft/client/renderer/texture/SpriteContents width I
+accessible field net/minecraft/client/renderer/texture/SpriteContents height I
+mutable field net/minecraft/client/renderer/texture/SpriteContents height I
+accessible field net/minecraft/client/renderer/texture/SpriteContents originalImage Lcom/mojang/blaze3d/platform/NativeImage;
+mutable field net/minecraft/client/renderer/texture/SpriteContents originalImage Lcom/mojang/blaze3d/platform/NativeImage;
+accessible field net/minecraft/world/entity/Leashable$LeashData delayedLeashHolderId I
+accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame context Lnet/minecraft/client/renderer/feature/FeatureFrameContext;
+accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame submitNodeStorage Lnet/minecraft/client/renderer/SubmitNodeStorage;
+accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame allSubmits Ljava/util/List;
+accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame groupsByPhase Ljava/util/Map;
+accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame groupsByFeature Ljava/util/Map;
+accessible field net/minecraft/client/renderer/StagedVertexBuffer lastVertexBuilder Lcom/mojang/blaze3d/vertex/BufferBuilder;
+accessible field net/minecraft/client/renderer/StagedVertexBuffer lastBuildingDraw Lnet/minecraft/client/renderer/StagedVertexBuffer$Draw;
+accessible field net/minecraft/client/renderer/StagedVertexBuffer stagingBuffer Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;
+accessible field net/minecraft/client/gui/GuiGraphicsExtractor guiRenderState Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
+accessible class net/minecraft/client/renderer/rendertype/RenderSetup$TextureBinding
