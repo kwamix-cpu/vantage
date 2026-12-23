@@ -1,6 +1,6 @@
 // Builds Vantix for one Minecraft version from what prepare.py made.
 // -Pvantage=<Vantage repo> gives the versions, -Pmc=<version>, -Psrc=<output of prepare.py>, -Pmods=<folder with the
-// optional mods it works with (Sodium, Iris, Skyboxify, Xaero's maps), which are only compiled against>, -Pvantix=<version>.
+// optional mods it works with (Sodium, Iris), which are only compiled against>, -Pvantix=<version>.
 buildscript {
     def vp = new Properties()
     file("${project.property('vantage')}/versions/${project.property('mc')}/gradle.properties").withInputStream { vp.load(it) }

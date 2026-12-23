@@ -5,7 +5,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * The part of Vantix that is still made from Polydium (vantix/engine). It's its own mod inside Vantix's jar, so its settings
@@ -35,10 +34,6 @@ public final class Engine {
         }
     }
 
-    /** Settings that only do something with another mod, and that mod. */
-    private static final Map<String, String> NEEDS = Map.of("xaeroMinimapHudCache", "xaerominimap", "xaeroRadarIconCache", "xaerominimap",
-            "xaeroWorldMapRegionThrottle", "xaeroworldmap", "dynamicLightOptimisticRead", "lambdynlights");
-
     private static List<Switch> switches;
 
     private Engine() {}
@@ -52,8 +47,7 @@ public final class Engine {
         if (there()) {
             try {
                 for (Field f : Class.forName(CLIENT + "PolydiumToggles").getFields()) {
-                    String needs = NEEDS.get(f.getName());
-                    if (f.getType() != boolean.class || needs != null && !FabricLoader.getInstance().isModLoaded(needs)) continue;
+                    if (f.getType() != boolean.class) continue;
                     // a setting without a title does nothing on this Minecraft version
                     for (var a : f.getAnnotations())
                         if (a.annotationType().getName().equals(CLIENT + "Switch")) out.add(new Switch((String) a.annotationType().getMethod("title").invoke(a), f));

@@ -1,7 +1,7 @@
 """Makes Vantix's sources for one Minecraft version from Polydium's, with Vantage's changes in ../src and ../changes.
 
 Usage: prepare.py <unpacked Polydium sources> <output folder> <Minecraft version> <Vantix version> <oldest Fabric Loader> [names...]
-names: which optional mods the build has at hand (sodium, iris, skyboxify, xaerominimap, xaeroworldmap)
+names: which optional mods the build has at hand (sodium, iris)
 """
 import json
 import pathlib
