@@ -172,7 +172,7 @@ public final class Builder {
                 int bytes = 0;
                 int[] ends = new int[GROUPS];
                 for (int g = 0; g < GROUPS; g++) {
-                    bytes += piles[l * GROUPS + g].used;
+                    bytes += piles[l * GROUPS + Facing.ORDER[g]].used;
                     ends[g] = bytes / (STRIDE * 4);
                 }
                 if (bytes == 0) continue;
@@ -180,7 +180,7 @@ public final class Builder {
                 BufferBuilder all = new BufferBuilder(memory.buffer(layer), PrimitiveTopology.QUADS, layer.vertexFormat());
                 long to = ((Corners) all).vantix$room(bytes / STRIDE);
                 for (int g = 0; g < GROUPS; g++) {
-                    Pile p = piles[l * GROUPS + g];
+                    Pile p = piles[l * GROUPS + Facing.ORDER[g]];
                     if (p.used > 0) MemoryUtil.memCopy(p.start(), to, p.used);
                     to += p.used;
                 }

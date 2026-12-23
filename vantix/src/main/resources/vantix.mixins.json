@@ -93,6 +93,7 @@
     "SectionCompilerMixin",
     "SectionCopyAccessor",
     "SectionMeshMixin",
+    "SectionOrderMixin",
     "SectionSortMixin",
     "ServerListMixin",
     "ServerPingMixin",

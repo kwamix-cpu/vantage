@@ -21,8 +21,8 @@ import java.util.function.Predicate;
  */
 public final class Look {
     private static final Direction[] ALL = Direction.values();
-    /** After how many sections it's taken to be out in the open, and for how many frames that's then believed. */
-    private static final int MOST = 400, REST = 10;
+    /** After how many sections it's taken to be out in the open, and for how many frames that's then believed, at most. */
+    private static final int MOST = 400, REST = 64;
     private static final float[] WHOLE = {-Float.MAX_VALUE, -Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
     /** The search each section was last found in, or minus that when it was found to be off the screen. */
     private int[] found = new int[0];
@@ -31,7 +31,7 @@ public final class Look {
     /** The axes each was entered along. */
     private byte[] ways = new byte[0];
     private RenderSection[] todo = new RenderSection[0];
-    private int search, rest;
+    private int search, rest, nap = 4;
     private boolean all = true;
     private float rx, ry, rz, ux, uy, uz, fx, fy, fz;
     private float left, bottom, right, top;
@@ -59,7 +59,7 @@ public final class Look {
         while (from < to) {
             if (from == MOST) {
                 all = true;
-                rest = REST;
+                rest = nap = Math.min(REST, nap * 2);
                 break;
             }
             RenderSection at = todo[from++];
@@ -96,6 +96,7 @@ public final class Look {
                 parts[p + 3] = top;
             }
         }
+        if (!all) nap = 4;
         Arrays.fill(todo, 0, to, null);
     }
 

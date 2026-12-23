@@ -28,5 +28,12 @@ public final class Region {
         GpuBuffer[] vantix$buffers();
 
         int[] vantix$starts();
+
+        /** The order of the sides of glass and water, and where that is in its buffer. Null until it's asked for again. */
+        default GpuBuffer vantix$order() { return null; }
+
+        default long vantix$orderAt() { return 0; }
+
+        default void vantix$order(GpuBuffer order, long at) {}
     }
 }

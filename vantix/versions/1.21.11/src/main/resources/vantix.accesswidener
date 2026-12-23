@@ -58,3 +58,7 @@ accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen d
 accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen preferenceOptions (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
 accessible method net/minecraft/client/renderer/ViewArea getRenderSection (J)Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;
 accessible field net/minecraft/client/renderer/LevelRenderer viewArea Lnet/minecraft/client/renderer/ViewArea;
+accessible field net/minecraft/client/renderer/culling/Frustum matrix Lorg/joml/Matrix4f;
+accessible field net/minecraft/client/renderer/culling/Frustum camX D
+accessible field net/minecraft/client/renderer/culling/Frustum camY D
+accessible field net/minecraft/client/renderer/culling/Frustum camZ D

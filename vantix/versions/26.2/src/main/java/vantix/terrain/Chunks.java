@@ -29,7 +29,6 @@ import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -90,10 +89,50 @@ public final class Chunks {
     /** How many sections were drawn last, for tests and the debug screen. */
     public static int drawn;
     private static final Look LOOK = new Look();
+    private static final View VIEW = new View();
+    /** Whether everything is taken to be on the screen. */
+    private static boolean whole;
+    private final Held held = new Held();
+    private final List<Moving[]> moving = new ArrayList<>();
+    /** Whether all of the list is as it'll stay, with nothing still fading in or on its way to the graphics card. */
+    private boolean settled;
+    private int how;
+    private float end, far;
+    /** Counts up whenever the order of the sides of some section was made again. It's somewhere else then. */
+    public static int sorted;
+    private int sortedThen;
+    private final Nearest clear = new Nearest(Integer.numberOfTrailingZeros(Region.MASK + 1) - 4);
 
     public Chunks() { for (int i = 0; i < LAYERS.length; i++) calls.add(new ArrayList<>()); }
 
     public ChunkSectionsToRender prepare(List<SectionRenderDispatcher.RenderSection> sections, SectionRenderDispatcher from, TextureManager textures, Matrix4fc view, CameraRenderState seen) {
+        GpuTextureView atlas = textures.getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+        Vec3 camera = seen.pos;
+        hollow = hollow(camera.y);
+        fogged = FogRenderer.fogEnabled && !Fogs.flat();
+        whole = seen.isFrustumCaptured;
+        boolean walls = seen.smartCull && !whole, moved = whole || VIEW.set(seen.cullFrustum);
+        float end = seen.fogData.environmentalEnd, far = seen.fogData.renderDistanceEnd;
+        int how = (hollow ? 1 : 0) | (fogged ? 2 : 0) | (walls ? 4 : 0);
+        if (moved || !settled || how != this.how || end != this.end || far != this.far || atlas.getWidth(0) != wide || atlas.getHeight(0) != high || !view.equals(this.view) || !held.same(sections) || sortedThen != sorted) {
+            this.how = how;
+            this.end = end;
+            this.far = far;
+            this.view = new Matrix4f(view);
+            wide = atlas.getWidth(0);
+            high = atlas.getHeight(0);
+            list(sections, from, view, camera, walls, seen);
+        } else for (Moving[] some : moving) for (Moving m : some) m.vantix$seen();
+        uniforms = RenderSystem.getDynamicUniforms().writeChunkSections(places.toArray(new DynamicUniforms.ChunkSectionInfo[0]));
+        var none = new EnumMap<ChunkSectionLayer, Int2ObjectOpenHashMap<List<RenderPass.Draw<GpuBufferSlice[]>>>>(ChunkSectionLayer.class);
+        for (ChunkSectionLayer layer : LAYERS) none.put(layer, new Int2ObjectOpenHashMap<>());
+        ChunkSectionsToRender out = new ChunkSectionsToRender(atlas, none, most, uniforms);
+        ((Carrier) (Object) out).vantix$chunks(this);
+        return out;
+    }
+
+    /** Makes the list of what to draw. It's kept for as long as nothing about it changes. */
+    private void list(List<SectionRenderDispatcher.RenderSection> sections, SectionRenderDispatcher from, Matrix4fc view, Vec3 camera, boolean walls, CameraRenderState seen) {
         for (List<Call> l : calls) {
             for (Call c : l) c.corners = c.order = null;
             spare.addAll(l);
@@ -102,32 +141,34 @@ public final class Chunks {
         java.util.Arrays.fill(last, null);
         places.clear();
         most = 0;
-        this.view = new Matrix4f(view);
-        GpuTextureView atlas = textures.getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
-        wide = atlas.getWidth(0);
-        high = atlas.getHeight(0);
-        Vec3 camera = seen.pos;
-        hollow = hollow(camera.y);
-        fogged = FogRenderer.fogEnabled && !Fogs.flat();
+        moving.clear();
+        sortedThen = sorted;
+        settled = true;
+        held.keep(sections);
         long now = Util.getMillis();
         drawn = 0;
-        LOOK.search(Minecraft.getInstance().levelRenderer.viewArea(), camera, view, seen.smartCull && !seen.isFrustumCaptured, at -> inSight(at, seen));
+        clear.start(camera);
+        LOOK.search(Minecraft.getInstance().levelRenderer.viewArea(), camera, view, walls, at -> inSight(at, seen));
         from.lock();
         try {
             for (int i = 0, n = sections.size(); i < n; i++) {
+                Region.Kept kept = held.ours(i);
+                if (kept == null) continue;
                 var section = sections.get(i);
-                SectionMesh mesh = section.getSectionMesh();
-                if (mesh instanceof Region.Kept kept && mesh.hasRenderableLayers() && LOOK.sees(section) && inSight(section.getRenderOrigin(), seen)) add(section, mesh, kept, from, camera, now);
+                SectionMesh mesh = held.mesh(i);
+                if (LOOK.sees(section) && inSight(section.getRenderOrigin(), seen)) {
+                    add(section, mesh, kept, from, camera, now, 0, TRANSLUCENT);
+                    var water = mesh.getSectionDraw(ChunkSectionLayer.TRANSLUCENT);
+                    if (water != null) clear.add(i, section.getRenderOrigin(), water.hasCustomIndexBuffer());
+                }
+            }
+            for (int i = 0, n = clear.sort(); i < n; i++) {
+                int at = clear.get(i);
+                add(sections.get(at), held.mesh(at), held.ours(at), from, camera, now, TRANSLUCENT, LAYERS.length);
             }
         } finally {
             from.unlock();
         }
-        uniforms = RenderSystem.getDynamicUniforms().writeChunkSections(places.toArray(new DynamicUniforms.ChunkSectionInfo[0]));
-        var none = new EnumMap<ChunkSectionLayer, Int2ObjectOpenHashMap<List<RenderPass.Draw<GpuBufferSlice[]>>>>(ChunkSectionLayer.class);
-        for (ChunkSectionLayer layer : LAYERS) none.put(layer, new Int2ObjectOpenHashMap<>());
-        ChunkSectionsToRender out = new ChunkSectionsToRender(atlas, none, most, uniforms);
-        ((Carrier) (Object) out).vantix$chunks(this);
-        return out;
     }
 
     /** Whether the sky has its dark lower half, which would show where something that's all fog is left out. */
@@ -149,35 +190,44 @@ public final class Chunks {
         double dx = Math.max(0, Math.max(x - 1, -x - 17)), dy = Math.max(0, Math.max(y - 1, -y - 17)), dz = Math.max(0, Math.max(z - 1, -z - 17));
         double flat = dx * dx + dz * dz, end = seen.fogData.environmentalEnd, far = seen.fogData.renderDistanceEnd;
         if (fogged && (flat + dy * dy > end * end || !hollow && Math.max(flat, dy * dy) > far * far)) return false;
-        return seen.isFrustumCaptured || seen.cullFrustum.isVisible(new AABB(at.getX() - 1, at.getY() - 1, at.getZ() - 1, at.getX() + 17, at.getY() + 17, at.getZ() + 17));
+        return whole || VIEW.sees(at);
     }
 
-    private void add(SectionRenderDispatcher.RenderSection section, SectionMesh mesh, Region.Kept kept, SectionRenderDispatcher from, Vec3 camera, long now) {
+    private void add(SectionRenderDispatcher.RenderSection section, SectionMesh mesh, Region.Kept kept, SectionRenderDispatcher from, Vec3 camera, long now, int fromLayer, int toLayer) {
         BlockPos at = section.getRenderOrigin();
-        drawn++;
-        if (kept.vantix$moving() != null) for (Moving m : kept.vantix$moving()) m.vantix$seen();
+        if (fromLayer == 0) drawn++;
+        if (fromLayer == 0 && kept.vantix$moving() != null) {
+            moving.add(kept.vantix$moving());
+            for (Moving m : kept.vantix$moving()) m.vantix$seen();
+        }
         int[][] groups = kept.vantix$groups();
         int mask = groups == null ? -1 : ~Region.MASK, x = at.getX() & mask, y = at.getY() & mask, z = at.getZ() & mask;
         float shown = section.getVisibility(now);
         // still fading in, or built by the game: on its own
         boolean alone = shown < 1 || groups == null;
+        if (shown < 1) settled = false;
         int place = -1;
-        for (int l = 0; l < LAYERS.length; l++) {
+        for (int l = fromLayer; l < toLayer; l++) {
             SectionMesh.SectionDraw draw = mesh.getSectionDraw(LAYERS[l]);
             if (draw == null) continue;
             GpuBuffer corners = kept.vantix$buffers()[l], order = null;
             IndexType kind = null;
             int first = 0;
-            if (corners == null || draw.hasCustomIndexBuffer()) {
+            boolean own = draw.hasCustomIndexBuffer();
+            if (corners == null || own && kept.vantix$order() == null) {
                 var slice = from.getRenderSectionSlice(mesh, LAYERS[l]);
-                if (slice == null || draw.hasCustomIndexBuffer() && slice.indexBuffer() == null) continue;
+                if (slice == null || own && slice.indexBuffer() == null) {
+                    settled = false;
+                    continue;
+                }
                 kept.vantix$buffers()[l] = corners = slice.vertexBuffer();
                 kept.vantix$starts()[l] = (int) (slice.vertexBufferOffset() / Pile.STRIDE);
-                if (draw.hasCustomIndexBuffer()) {
-                    order = slice.indexBuffer();
-                    kind = draw.indexType();
-                    first = (int) (slice.indexBufferOffset() / kind.bytes);
-                }
+                if (own) kept.vantix$order(slice.indexBuffer(), slice.indexBufferOffset());
+            }
+            if (own) {
+                order = kept.vantix$order();
+                kind = draw.indexType();
+                first = (int) (kept.vantix$orderAt() / kind.bytes);
             }
             Call c = alone ? null : find(l, x, y, z, corners, order, kind);
             if (c == null) {
@@ -200,7 +250,10 @@ public final class Chunks {
             int start = kept.vantix$starts()[l];
             if (order != null) c.add(first, draw.indexCount(), start);
             else if (groups == null) quads(c, start, 0, draw.indexCount() / 6);
-            else facing(c, start, groups[l], at, camera);
+            else {
+                Call to = c;
+                Facing.pieces(groups[l], camera.x - at.getX(), camera.y - at.getY(), camera.z - at.getZ(), (a, b) -> quads(to, start, a, b));
+            }
         }
     }
 
@@ -224,18 +277,6 @@ public final class Chunks {
             if (c.x == x && c.y == y && c.z == z && c.corners == corners && c.order == order && c.kind == kind && places.get(c.place).visibility() == 1) return last[l] = c;
         }
         return null;
-    }
-
-    /** The groups are what may face anywhere, then down, up, north, south, west and east. Models may stick out a block. */
-    private void facing(Call c, int start, int[] ends, BlockPos at, Vec3 camera) {
-        double x = camera.x - at.getX(), y = camera.y - at.getY(), z = camera.z - at.getZ();
-        int seen = 1 | (y < 17 ? 2 : 0) | (y > -1 ? 4 : 0) | (z < 17 ? 8 : 0) | (z > -1 ? 16 : 0) | (x < 17 ? 32 : 0) | (x > -1 ? 64 : 0);
-        int from = 0;
-        for (int g = 0, begin = 0; g <= 7; begin = g < 7 ? ends[g] : 0, g++) {
-            if (g < 7 && (seen >> g & 1) != 0) continue;
-            if (begin > from) quads(c, start, from, begin);
-            if (g < 7) from = ends[g];
-        }
     }
 
     private void quads(Call c, int start, int from, int to) {
@@ -263,13 +304,15 @@ public final class Chunks {
                 if (all.isEmpty()) continue;
                 pass.setPipeline(wires ? RenderPipelines.WIREFRAME : layer.pipeline());
                 boolean back = layer == ChunkSectionLayer.TRANSLUCENT;
+                Call set = null;
                 for (int i = 0, n = all.size(); i < n; i++) {
                     Call c = all.get(back ? n - 1 - i : i);
                     if (c.count == 0) continue;
-                    pass.setUniform("ChunkSection", uniforms[c.place]);
-                    pass.setVertexBuffer(0, c.corners.slice());
+                    if (set == null || set.place != c.place) pass.setUniform("ChunkSection", uniforms[c.place]);
+                    if (set == null || set.corners != c.corners) pass.setVertexBuffer(0, c.corners.slice());
                     IndexType k = c.order == null ? kind : c.kind;
-                    pass.setIndexBuffer(c.order == null ? order : c.order, k);
+                    if (set == null || set.order != c.order || set.kind != c.kind) pass.setIndexBuffer(c.order == null ? order : c.order, k);
+                    set = c;
                     all(pass, c, k, back, device);
                 }
             }

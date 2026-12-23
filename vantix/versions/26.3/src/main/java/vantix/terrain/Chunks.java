@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.phys.AABB;
 import vantix.draw.Moving;
 import vantix.look.Fogs;
 
@@ -24,6 +23,10 @@ public final class Chunks {
     /** How many sections were drawn last, for tests. */
     public static int drawn;
     private static final Look LOOK = new Look();
+    private static final View VIEW = new View();
+    /** Whether everything is taken to be on the screen. */
+    private static boolean whole;
+    private static final Nearest CLEAR = new Nearest(9);
     private static final ObjectArrayList<SectionRenderDispatcher.RenderSection> SEEN = new ObjectArrayList<>();
 
     /** Those with something in them that are on the screen. */
@@ -31,14 +34,20 @@ public final class Chunks {
         SEEN.clear();
         hollow = hollow(seen.pos.y);
         fogged = FogRenderer.fogEnabled && !Fogs.flat();
+        CLEAR.start(seen.pos);
+        whole = seen.isFrustumCaptured;
+        if (!whole) VIEW.set(seen.cullFrustum);
         LOOK.search(Minecraft.getInstance().levelRenderer.viewArea(), seen.pos, seen.viewRotationMatrix, seen.smartCull && !seen.isFrustumCaptured, at -> inSight(at, seen));
         for (int i = 0, n = all.size(); i < n; i++) {
             var section = all.get(i);
             SectionMesh mesh = section.getSectionMesh();
             if (!mesh.hasRenderableLayers() || !LOOK.sees(section) || !inSight(section.getRenderOrigin(), seen)) continue;
             if (mesh instanceof Region.Kept kept && kept.vantix$moving() != null) for (Moving m : kept.vantix$moving()) m.vantix$seen();
-            SEEN.add(section);
+            var water = mesh.getSectionDraw(ChunkSectionLayer.TRANSLUCENT);
+            if (water != null) CLEAR.add(i, section.getRenderOrigin(), water.hasCustomIndexBuffer());
+            else SEEN.add(section);
         }
+        for (int i = 0, n = CLEAR.sort(); i < n; i++) SEEN.add(all.get(CLEAR.get(i)));
         drawn = SEEN.size();
         return SEEN;
     }
@@ -62,26 +71,20 @@ public final class Chunks {
         double dx = Math.max(0, Math.max(x - 1, -x - 17)), dy = Math.max(0, Math.max(y - 1, -y - 17)), dz = Math.max(0, Math.max(z - 1, -z - 17));
         double flat = dx * dx + dz * dz, end = seen.fogData.environmentalEnd, far = seen.fogData.renderDistanceEnd;
         if (fogged && (flat + dy * dy > end * end || !hollow && Math.max(flat, dy * dy) > far * far)) return false;
-        return seen.isFrustumCaptured || seen.cullFrustum.isVisible(new AABB(at.getX() - 1, at.getY() - 1, at.getZ() - 1, at.getX() + 17, at.getY() + 17, at.getZ() + 17));
+        return whole || VIEW.sees(at);
     }
 
     /**
-     * Adds the parts of a section that can be seen from the camera in place of all of it. The groups are what may face
-     * anywhere, then down, up, north, south, west and east. False when that isn't known.
+     * Adds the parts of a section that can be seen from the camera in place of all of it. False when those
+     * aren't known.
      */
     public static boolean facing(List<Object> to, IndexedDraw all, SectionRenderDispatcher.RenderSection section, SectionMesh mesh, ChunkSectionLayer layer, CameraRenderState seen) {
         int[][] groups = mesh instanceof Region.Kept kept ? kept.vantix$groups() : null;
         int[] ends = groups == null ? null : groups[layer.ordinal()];
         if (ends == null || mesh.getSectionDraw(layer).hasCustomIndexBuffer()) return false;
         BlockPos at = section.getRenderOrigin();
-        double x = seen.pos.x - at.getX(), y = seen.pos.y - at.getY(), z = seen.pos.z - at.getZ();
-        int show = 1 | (y < 17 ? 2 : 0) | (y > -1 ? 4 : 0) | (z < 17 ? 8 : 0) | (z > -1 ? 16 : 0) | (x < 17 ? 32 : 0) | (x > -1 ? 64 : 0);
-        int from = 0;
-        for (int g = 0, begin = 0; g <= 7; begin = g < 7 ? ends[g] : 0, g++) {
-            if (g < 7 && (show >> g & 1) != 0) continue;
-            if (begin > from) to.add(new IndexedDraw((begin - from) * 6, all.instanceCount(), all.firstIndex(), all.baseVertex() + from * 4, all.baseInstance()));
-            if (g < 7) from = ends[g];
-        }
+        Facing.pieces(ends, seen.pos.x - at.getX(), seen.pos.y - at.getY(), seen.pos.z - at.getZ(), (from, end) ->
+                to.add(new IndexedDraw((end - from) * 6, all.instanceCount(), all.firstIndex(), all.baseVertex() + from * 4, all.baseInstance())));
         return true;
     }
 }
