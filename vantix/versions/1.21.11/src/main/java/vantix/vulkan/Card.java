@@ -40,6 +40,7 @@ import org.lwjgl.vulkan.VkPhysicalDeviceTimelineSemaphoreFeatures;
 import org.lwjgl.vulkan.VkQueue;
 import org.lwjgl.vulkan.VkQueueFamilyProperties;
 import vantix.Vantix;
+import vantix.input.Recordable;
 import vantix.input.VulkanSetup;
 
 import java.nio.IntBuffer;
@@ -93,17 +94,19 @@ final class Card implements AutoCloseable {
             if (needed == null) throw new Unable("the window system can't show pictures of Vulkan");
             IntBuffer n = stack.callocInt(1);
             Answer.check(VK10.vkEnumerateInstanceExtensionProperties((String) null, n, null), "What Vulkan can do");
-            boolean mac = false;
+            Set<String> can = new HashSet<>();
             VkExtensionProperties.Buffer all = VkExtensionProperties.calloc(n.get(0));
             try {
                 VK10.vkEnumerateInstanceExtensionProperties((String) null, n, all);
-                for (int i = 0; i < n.get(0); i++) mac |= all.get(i).extensionNameString().equals(KHRPortabilityEnumeration.VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+                for (int i = 0; i < n.get(0); i++) can.add(all.get(i).extensionNameString());
             } finally {
                 all.free();
             }
-            mac &= Platform.get() == Platform.MACOSX;
-            PointerBuffer names = stack.mallocPointer(needed.remaining() + 1);
+            boolean mac = Platform.get() == Platform.MACOSX && can.contains(KHRPortabilityEnumeration.VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+            String recordable = Recordable.needs(can);
+            PointerBuffer names = stack.mallocPointer(needed.remaining() + 2);
             names.put(needed);
+            if (recordable != null) names.put(stack.ASCII(recordable));
             if (mac) names.put(stack.ASCII(KHRPortabilityEnumeration.VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME));
             names.flip();
             VkApplicationInfo about = VkApplicationInfo.calloc(stack).sType$Default()

@@ -21,6 +21,7 @@ import org.lwjgl.vulkan.VkPhysicalDeviceFeatures2;
 import org.lwjgl.vulkan.VkPhysicalDevicePresentIdFeaturesKHR;
 import org.lwjgl.vulkan.VkPhysicalDevicePresentWaitFeaturesKHR;
 import org.lwjgl.vulkan.VkSwapchainCreateInfoKHR;
+import vantix.config.Prefs;
 
 /** Switches on what the graphics card has for less delay, while the game sets Vulkan up. */
 public final class VulkanSetup {
@@ -37,10 +38,9 @@ public final class VulkanSetup {
         PointerBuffer asked = info.ppEnabledExtensionNames();
         names = asked == null ? 0 : asked.address();
         count = info.enabledExtensionCount();
-        // another mod for the same thing would tell the driver about each frame a second time
-        if (!Pointer.BITS64 || FabricLoader.getInstance().isModLoaded("reflex") || FabricLoader.getInstance().isModLoaded("polyreflex")) return;
-
         Set<String> can = extensions(card);
+        // another mod for the same thing would tell the driver about each frame a second time
+        if (!Pointer.BITS64 || FabricLoader.getInstance().isModLoaded("reflex") || FabricLoader.getInstance().isModLoaded("polyreflex")) can.retainAll(Set.of(Recordable.NAME));
         VkPhysicalDevicePresentIdFeaturesKHR ids = VkPhysicalDevicePresentIdFeaturesKHR.calloc(stack).sType(KHRPresentId.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR);
         VkPhysicalDevicePresentWaitFeaturesKHR waits = VkPhysicalDevicePresentWaitFeaturesKHR.calloc(stack).sType(KHRPresentWait.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR);
         long antiLag = Vk.struct(stack, AmdPacer.FEATURES, 24);
@@ -63,6 +63,7 @@ public final class VulkanSetup {
         } else if (can.contains(PastFrames.EXTENSION)) {
             use.add(PastFrames.EXTENSION);
         }
+        if (Recordable.asked && can.contains(Recordable.NAME)) use.add(Recordable.NAME);
 
         Set<String> on = new HashSet<>();
         for (int i = 0; i < count; i++) on.add(MemoryUtil.memUTF8(asked.get(asked.position() + i)));
@@ -93,7 +94,11 @@ public final class VulkanSetup {
 
     public static void beforeSwapchain(VkSwapchainCreateInfoKHR info, MemoryStack stack) {
         if (added.contains(NvidiaPacer.EXTENSION)) NvidiaPacer.prepare(info.address(), stack);
+        if (recordable() && Prefs.Video.RECORDABLE.on()) Recordable.say(info, stack);
     }
+
+    /** Whether the driver can be told to leave a borderless window one. */
+    public static boolean recordable() { return added.contains(Recordable.NAME); }
 
     private static long made;
 

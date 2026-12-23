@@ -6,6 +6,7 @@ import net.minecraft.client.gui.screens.debug.DebugOptionsScreen;
 import vantix.compat.Mc;
 import vantix.config.Looks;
 import vantix.config.Prefs;
+import vantix.input.VulkanSetup;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -88,6 +89,7 @@ public final class VideoOptions {
     /** The ones that are Vantix's own, under the title of the section they're in. */
     private static void own(Map<Place, List<Setting>> out) {
         saved(out, Part.GENERAL, "Screen", Looks.Screen.ADAPTIVE);
+        if (VulkanSetup.recordable()) saved(out, Part.GENERAL, "Screen", Prefs.Video.RECORDABLE);
         if (MAC) saved(out, Part.GENERAL, "Screen", Looks.Screen.MAC_HALF);
         saved(out, Part.GENERAL, "On screen", Looks.Screen.FPS, Looks.Screen.FPS_MORE, Looks.Screen.COORDS, Looks.Screen.CORNER, Looks.Screen.TEXT,
                 Looks.Screen.WIDE, Looks.Screen.WIDE_STRENGTH, Looks.Screen.QUICK_SNEAK, Looks.Screen.NO_EFFECTS, Looks.Screen.STEADY_F3, Looks.Screen.F3_TICKS, Looks.Screen.QUIET_LOAD);

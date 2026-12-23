@@ -2,7 +2,6 @@ package vantix.start;
 
 import net.fabricmc.loader.api.FabricLoader;
 import org.jspecify.annotations.Nullable;
-import vantix.perf.Engine;
 
 import java.util.List;
 
@@ -21,9 +20,6 @@ final class Fits {
         if (there("sodium") && !version("sodium").startsWith("0.8.")) return "this version of Sodium needs OpenGL";
         return null;
     }
-
-    /** Whether it's the engine's. Only to compare ours with. */
-    static boolean engine() { return Engine.there() && "engine".equals(System.getProperty("vantix.vulkan")); }
 
     private static boolean there(String id) { return FabricLoader.getInstance().isModLoaded(id); }
 

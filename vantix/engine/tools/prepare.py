@@ -62,12 +62,12 @@ def make(text):
 def left_out(path):
     """Files this version has no use for, as in Polydium's own build."""
     mixin = 'org/polyfrost/polydium/mixin/'
-    out = []
+    out = ['assets/polydium/shaders/core/imgui.', 'assets/polydium/shaders/include/sodium/', 'assets/polydium/shaders/sodium/',
+           'assets/polydium/textures/gui/graphics_api_', 'assets/polydium/textures/gui/vulkan_prompt']
     if not BACKPORT:
         if path.startswith('org/polyfrost/polydium/vulkan/'):
             return not (MC == '26.2' and path.endswith('/IrisVulkanGate.java'))
-        out += [mixin + 'client/perf/vulkan/backport/', mixin + 'client/perf/sodium/vulkan/', mixin + 'late/',
-                'mixins.polydium.late.json', 'assets/polydium/shaders/core/imgui.', 'assets/polydium/shaders/include/sodium/', 'assets/polydium/shaders/sodium/']
+        out += [mixin + 'client/perf/vulkan/backport/', mixin + 'client/perf/sodium/vulkan/', mixin + 'late/', 'mixins.polydium.late.json']
     if 'sodium' not in NAMES:
         out += [mixin + 'client/perf/sodium/', mixin + 'client/perf/sodiumextra/']
     if 'iris' not in NAMES:
@@ -97,6 +97,13 @@ for change in json.loads((HERE / 'changes.json').read_text('utf-8')):
     if not path.exists() and change.get('optional'):
         continue
     text = path.read_text('utf-8')
+    if 'to' in change:  # everything from "from" up to "to", which stays
+        start = text.find(change['from'])
+        end = text.find(change['to'], start + 1)
+        if start < 0 or end < 0:
+            raise SystemExit(f"{change['file']} has no {change['from' if start < 0 else 'to']!r}")
+        path.write_text(text[:start] + text[end:], 'utf-8')
+        continue
     if change['old'] not in text:
         raise SystemExit(f"{change['file']} has no {change['old']!r}")
     path.write_text(text.replace(change['old'], change['new']), 'utf-8')

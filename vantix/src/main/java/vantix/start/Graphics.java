@@ -246,9 +246,6 @@ public final class Graphics implements LanguageAdapter {
         return ours = api().equals("vulkan") && !without;
     }
 
-    /** Whether that's Vantix's own, and not the engine's, which is still there for some mods. */
-    public static boolean own() { return ours() && !Fits.engine(); }
-
     /** Vulkan didn't get to work, or not on the right card: what the option is from now on. */
     public static void insteadOfVulkan(String to) {
         put(API, to);

@@ -57,18 +57,6 @@ dependencies {
     annotationProcessor 'io.github.llamalad7:mixinextras-common:0.5.4'
     compileOnly 'org.jspecify:jspecify:1.0.1'
     compileOnly 'org.jetbrains:annotations:26.1.0'
-    if (mc == '1.21.11') {  // what the Vulkan renderer needs, which this Minecraft doesn't have yet
-        def lwjgl = '3.3.3'
-        for (part in ['vulkan', 'vma', 'shaderc', 'spvc']) {
-            implementation "org.lwjgl:lwjgl-${part}:${lwjgl}"
-            include "org.lwjgl:lwjgl-${part}:${lwjgl}"
-            if (part != 'vulkan') for (os in ['windows', 'windows-arm64', 'linux', 'macos', 'macos-arm64']) include "org.lwjgl:lwjgl-${part}:${lwjgl}:natives-${os}"
-        }
-    }
-}
-if (mc == '1.21.11') {  // macOS has no Vulkan of its own
-    def molten = configurations.detachedConfiguration(*['macos', 'macos-arm64'].collect { dependencies.create("org.lwjgl:lwjgl-vulkan:3.4.1:natives-${it}") })
-    tasks.named('jar') { from({ molten.files.findAll { it.name.contains('natives') }.collect { zipTree(it) } }) { include('macos/**', 'META-INF/macos/**') } }
 }
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'

@@ -142,6 +142,8 @@ public final class Prefs {
         public static final ChoiceOption TEXT_SHADOW = new ChoiceOption("app.textShadow", "Text shadow", "The shadow under the game's text", 0, "Normal", "Soft", "Off");
         /** The kind of fullscreen on Minecraft 1.21.11; newer ones save it in the game's own options. */
         public static final BoolOption BORDERLESS = new BoolOption("video.borderless", "Borderless fullscreen", "", false);
+        public static final BoolOption RECORDABLE = new BoolOption("video.recordable", "Borderless you can record",
+                "Turn this on if Discord or another recorder shows a frozen picture in borderless fullscreen. It costs FPS on some graphics cards, and is used from the next F11 on", false);
     }
 
     /** How the menu looks: the same settings as Vantage's own menu, and Vantage's values while it's installed ({@link Settings#look}). */

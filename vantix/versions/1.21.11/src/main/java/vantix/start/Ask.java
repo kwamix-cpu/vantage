@@ -12,7 +12,6 @@ import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
-import org.polyfrost.polydium.vulkan.VulkanActive;
 import vantix.vulkan.Gpu;
 
 import java.util.List;
@@ -79,14 +78,6 @@ public final class Ask {
     }
 
     public static boolean vulkan() { return "Vulkan".equalsIgnoreCase(RenderSystem.getDevice().getBackendName()); }
-
-    /** The engine's Vulkan chooses the card by itself, so that's only known when it's there. */
-    public static void started() {
-        if (!Graphics.ours() || Graphics.own()) return;
-        boolean vulkan = vulkan();
-        String to = Graphics.started(vulkan, vulkan && VulkanActive.integrated, RenderSystem.getDevice().getRenderer());
-        if (to != null) instead(to);
-    }
 
     public static void loaded() {
         boolean vulkan = vulkan();

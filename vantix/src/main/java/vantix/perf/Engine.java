@@ -37,7 +37,7 @@ public final class Engine {
 
     /** Settings that only do something with another mod, and that mod. */
     private static final Map<String, String> NEEDS = Map.of("xaeroMinimapHudCache", "xaerominimap", "xaeroRadarIconCache", "xaerominimap",
-            "xaeroWorldMapRegionThrottle", "xaeroworldmap", "dynamicLightOptimisticRead", "lambdynlights", "captureFriendlyBorderless", "cwb");
+            "xaeroWorldMapRegionThrottle", "xaeroworldmap", "dynamicLightOptimisticRead", "lambdynlights");
 
     private static List<Switch> switches;
 

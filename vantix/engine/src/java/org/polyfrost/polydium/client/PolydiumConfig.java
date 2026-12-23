@@ -5,7 +5,6 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.fabricmc.loader.api.FabricLoader;
-import org.polyfrost.polydium.compat.CwbBorderlessPresent;
 import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Field;
@@ -54,6 +53,5 @@ public final class PolydiumConfig {
         } catch (Exception e) {
             LoggerFactory.getLogger("Polydium").warn("Couldn't save {}", file(), e);
         }
-        CwbBorderlessPresent.invalidateSurface();
     }
 }
