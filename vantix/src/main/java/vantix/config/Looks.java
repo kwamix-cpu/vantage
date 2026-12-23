@@ -141,6 +141,7 @@ public final class Looks {
         public static final BoolOption STEADY_F3 = shown("steadyF3", "Steady F3 screen", "The F3 text changes only as often as set below, so you can read it");
         public static final IntOption F3_TICKS = new IntOption("look.f3Ticks", "F3 changes every", "How many ticks between changes of the F3 text; 20 is a second", 1, 1, 20, 1, v -> v + (v == 1 ? " tick" : " ticks"));
         public static final BoolOption ADAPTIVE = off("adaptiveSync", "Adaptive VSync", "While VSync is on, a frame that's late shows at once in place of waiting for the next one");
+        public static final BoolOption QUIET_LOAD = shown("quietLoad", "Play while packs load", "Changing resource packs shows a thin bar on top, and you can go on playing. Off brings back the full loading screen");
         public static final BoolOption MAC_HALF = off("macHalf", "Half resolution on Mac", "Draw at half the size of a Retina screen for a lot more FPS. Needs a restart");
     }
 }

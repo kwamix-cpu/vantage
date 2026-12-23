@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import vantix.draw.Moving;
 import vantix.terrain.Region;
 import vantix.terrain.Shelf;
+import vantix.terrain.Walls;
 
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,7 @@ import java.util.Map;
 public abstract class SectionMeshMixin implements Region.Kept {
     @Unique private int[][] vantix$groups;
     @Unique private Moving[] vantix$moving;
+    @Unique private Walls vantix$walls;
     @Unique private final Shelf.Place[] vantix$corners = new Shelf.Place[ChunkSectionLayer.values().length], vantix$orders = new Shelf.Place[ChunkSectionLayer.values().length];
     @Shadow @Final private Map<ChunkSectionLayer, SectionBuffers> buffers;
 
@@ -34,11 +36,14 @@ public abstract class SectionMeshMixin implements Region.Kept {
         var made = (Region.Kept) (Object) results;
         vantix$groups = made.vantix$groups();
         vantix$moving = made.vantix$moving();
+        vantix$walls = results.visibilitySet instanceof Walls walls ? walls : null;
     }
 
     @Override public int[][] vantix$groups() { return vantix$groups; }
 
     @Override public void vantix$groups(int[][] groups) { vantix$groups = groups; }
+
+    @Override public Walls vantix$walls() { return vantix$walls; }
 
     @Override public Moving[] vantix$moving() { return vantix$moving; }
 

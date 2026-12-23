@@ -77,5 +77,179 @@
     "file": "java/org/polyfrost/polydium/client/VulkanPrompt.java",
     "old": "                this.layout.addChild(ImageWidget.texture(width, height, IMAGE, width, height));\n",
     "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/vulkan/VulkanRenderPass.java",
+    "versions": [
+      "1.21.11"
+    ],
+    "old": "import org.polyfrost.polydium.client.perf.ImmediateDrawRing;\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/vulkan/VulkanRenderPass.java",
+    "versions": [
+      "1.21.11"
+    ],
+    "old": "ImmediateDrawRing.holds(vertexBuffer) ? ImmediateDrawRing.vertexOffset() : 0L",
+    "new": "0L"
+  },
+  {
+    "why": "Vantix chooses between Vulkan and OpenGL",
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "versions": [
+      "1.21.11",
+      "26.2",
+      "26.3"
+    ],
+    "old": "import org.polyfrost.polydium.early.EarlyVulkan;\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "versions": [
+      "1.21.11",
+      "26.2",
+      "26.3"
+    ],
+    "old": "import org.polyfrost.polydium.early.EarlyVulkanPreLaunch;\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "versions": [
+      "1.21.11",
+      "26.2",
+      "26.3"
+    ],
+    "old": "        new EarlyVulkanPreLaunch().beforeMixinSelection();\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "versions": [
+      "26.2",
+      "26.3"
+    ],
+    "old": " || EarlyVulkan.vulkanAtStartup()",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "versions": [
+      "1.21.11",
+      "26.2",
+      "26.3"
+    ],
+    "old": "                     \"org.polyfrost.polydium.early.EarlyVulkan\",\n                     \"org.polyfrost.polydium.early.EarlyVulkanPreLaunch\",\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/PolydiumClient.java",
+    "versions": [
+      "1.21.11",
+      "26.2",
+      "26.3"
+    ],
+    "old": "            VulkanPrompt.tick(mc);\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/PolydiumClient.java",
+    "versions": [
+      "1.21.11",
+      "26.2",
+      "26.3"
+    ],
+    "old": "import org.polyfrost.polydium.client.perf.gpuprofile.GpuProfileCommand;\nimport org.polyfrost.polydium.client.perf.gpuprofile.GpuProfileFlag;\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/PolydiumClient.java",
+    "versions": [
+      "1.21.11",
+      "26.2",
+      "26.3"
+    ],
+    "old": "        if (GpuProfileFlag.ENABLED) GpuProfileCommand.register();\n",
+    "new": ""
+  },
+  {
+    "why": "The choice is in the options, where Vantix reads it",
+    "file": "java/org/polyfrost/polydium/client/perf/IrisVulkanProtection.java",
+    "versions": [
+      "26.3"
+    ],
+    "old": "import org.polyfrost.polydium.early.EarlyVulkan;\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/perf/IrisVulkanProtection.java",
+    "versions": [
+      "26.3"
+    ],
+    "old": "                EarlyVulkan.playerPickedGraphicsApi();\n                EarlyVulkan.setGraphicsApi(\"opengl\");\n",
+    "new": ""
+  },
+  {
+    "why": "Vantix does this itself unless Entity Texture Features is there",
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "versions": [
+      "1.21.11",
+      "26.2",
+      "26.3"
+    ],
+    "old": "        if (standsDown(mixinClassName))\n            return false;\n",
+    "new": "        if (standsDown(mixinClassName))\n            return false;\n\n        if (mixinClassName.contains(\".MixinEntityState\") && !Mods.loaded(\"entity_texture_features\"))\n            return false;\n"
+  },
+  {
+    "why": "Vantix chooses between Vulkan and OpenGL, and has its own Vulkan unless a mod is there that only the engine's knows",
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "\"vulkan\".equals(EarlyVulkan.graphicsApi())",
+    "new": "handed()"
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "|| EarlyVulkan.vulkanAtStartup();",
+    "new": "|| handed();"
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "    private static boolean vulkanBackend() {",
+    "new": "    private static Boolean handed;\n\n    private static boolean handed() {\n        if (handed == null)\n            handed = FabricLoader.getInstance().getEntrypoints(\"vantix:engine-vulkan\", java.util.function.BooleanSupplier.class).stream().anyMatch(java.util.function.BooleanSupplier::getAsBoolean);\n        return handed;\n    }\n\n    private static boolean vulkanBackend() {"
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/vulkan/IrisVulkan.java",
+    "old": "            GraphicsApi.OPTION.set(GraphicsApi.OPENGL);\n",
+    "new": "            FabricLoader.getInstance().getEntrypoints(\"vantix:opengl\", Runnable.class).forEach(Runnable::run);\n"
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/vulkan/IrisVulkan.java",
+    "old": "    public static void selectGraphicsApi(GraphicsApi value) {\n        Minecraft mc = Minecraft.getInstance();\n        if (IrisVulkanGate.applied || VulkanActive.active || IrisVulkanGate.PORT || value != GraphicsApi.VULKAN || !FabricLoader.getInstance().isModLoaded(\"iris\")) {\n            GraphicsApi.OPTION.set(value);\n            return;\n        }\n        Screen s = mc.screen;\n        mc.setScreen(new ConfirmScreen(yes -> {\n            if (yes) {\n                GraphicsApi.OPTION.set(value);\n                mc.setScreen(s);\n            } else {\n                s.onClose();\n                mc.setScreen(VideoSettingsScreen.createScreen(mc.screen));\n            }\n        }, Component.literal(\"Iris\"), Component.literal(\"Setting the backend to Vulkan will remove your ability to use shaders.\\nWould you like to proceed?\")));\n    }\n",
+    "new": ""
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "why": "Our own Vulkan draws Sodium's world itself, and there's no OpenGL then",
+    "file": "java/org/polyfrost/polydium/mixin/client/perf/sodium/MixinGlIndirectLegacyDraw.java",
+    "old": "batch.size == 0 || !SodiumGlIndirect",
+    "new": "batch.size == 0 || (Object) commandList == drawCommandList || !SodiumGlIndirect"
   }
 ]

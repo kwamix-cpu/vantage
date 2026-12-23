@@ -12,11 +12,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import vantix.draw.Moving;
 import vantix.terrain.Region;
+import vantix.terrain.Walls;
 
 @Mixin(CompiledSectionMesh.class)
 public abstract class SectionMeshMixin implements Region.Kept {
     @Unique private int[][] vantix$groups;
     @Unique private Moving[] vantix$moving;
+    @Unique private Walls vantix$walls;
     @Unique private final GpuBuffer[] vantix$buffers = new GpuBuffer[ChunkSectionLayer.values().length];
     @Unique private final int[] vantix$starts = new int[ChunkSectionLayer.values().length];
 
@@ -25,11 +27,14 @@ public abstract class SectionMeshMixin implements Region.Kept {
         var made = (Region.Kept) (Object) results;
         vantix$groups = made.vantix$groups();
         vantix$moving = made.vantix$moving();
+        vantix$walls = results.visibilitySet instanceof Walls walls ? walls : null;
     }
 
     @Override public int[][] vantix$groups() { return vantix$groups; }
 
     @Override public void vantix$groups(int[][] groups) { vantix$groups = groups; }
+
+    @Override public Walls vantix$walls() { return vantix$walls; }
 
     @Override public Moving[] vantix$moving() { return vantix$moving; }
 

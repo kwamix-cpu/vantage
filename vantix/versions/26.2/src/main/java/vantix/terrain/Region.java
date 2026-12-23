@@ -24,6 +24,9 @@ public final class Region {
 
         void vantix$moving(Moving[] moving);
 
+        /** What it hides, and where in it something is drawn. Null when the game built it. */
+        default Walls vantix$walls() { return null; }
+
         /** Which buffer it's in and from which corner on, once it's there. */
         GpuBuffer[] vantix$buffers();
 

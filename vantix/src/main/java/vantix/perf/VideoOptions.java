@@ -90,7 +90,7 @@ public final class VideoOptions {
         saved(out, Part.GENERAL, "Screen", Looks.Screen.ADAPTIVE);
         if (MAC) saved(out, Part.GENERAL, "Screen", Looks.Screen.MAC_HALF);
         saved(out, Part.GENERAL, "On screen", Looks.Screen.FPS, Looks.Screen.FPS_MORE, Looks.Screen.COORDS, Looks.Screen.CORNER, Looks.Screen.TEXT,
-                Looks.Screen.WIDE, Looks.Screen.WIDE_STRENGTH, Looks.Screen.QUICK_SNEAK, Looks.Screen.NO_EFFECTS, Looks.Screen.STEADY_F3, Looks.Screen.F3_TICKS);
+                Looks.Screen.WIDE, Looks.Screen.WIDE_STRENGTH, Looks.Screen.QUICK_SNEAK, Looks.Screen.NO_EFFECTS, Looks.Screen.STEADY_F3, Looks.Screen.F3_TICKS, Looks.Screen.QUIET_LOAD);
         add(out, new Place(Part.GENERAL, "On screen"), new Link("Lines of the F3 screen", s -> Mc.setScreen(new DebugOptionsScreen())));
         saved(out, Part.GENERAL, "Pop-ups", Looks.Screen.TOASTS, Looks.Screen.ADVANCEMENTS, Looks.Screen.RECIPES, Looks.Screen.SYSTEM, Looks.Screen.TUTORIAL);
         saved(out, Part.QUALITY, "Connected textures", Prefs.World.CONNECTED, Prefs.World.OWN_TILES, Prefs.World.PANES, Prefs.World.GLOWING);

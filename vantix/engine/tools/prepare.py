@@ -105,19 +105,31 @@ for change in json.loads((HERE / 'changes.json').read_text('utf-8')):
 PERF = 'org/polyfrost/polydium/'
 gone, settings = set(), set()
 for part in json.loads((HERE / 'replaced.json').read_text('utf-8')):
-    if not list(HERE.parent.glob(f"**/src/main/java/vantix/{part['ours']}.java")):
+    if MC not in part.get('versions', [MC]):
+        continue
+    # without "ours" it says in "why" that nobody needs it
+    if 'ours' in part and not list(HERE.parent.glob(f"**/src/main/java/vantix/{part['ours']}.java")):
         raise SystemExit(f"Vantix has no {part['ours']}")
     found = False
-    for folder, names in (('mixin/client/perf/', part['mixins']), ('client/perf/', part['classes'])):
+    for name in part.get('files', []):
+        for path in (OUT / 'java' / PERF).glob(name + '.java'):
+            path.unlink()
+            found = True
+            inside = path.relative_to(OUT / 'java' / PERF).with_suffix('').as_posix()
+            if inside.startswith('mixin/'):
+                gone.add(inside[len('mixin/'):].replace('/', '.'))
+                gone.add(inside[len('mixin/client/'):].replace('/', '.'))
+    for folder, names in (('mixin/client/perf/', part.get('mixins', [])), ('client/perf/', part.get('classes', [])), ('mixin/client/fix/', part.get('fixes', []))):
         for name in names:
             path = OUT / 'java' / PERF / folder / f'{name}.java'
             if path.exists():
                 path.unlink()
                 found = True
     if not found:
-        raise SystemExit(f"nothing left out for {part['ours']}")
-    gone |= {'client.perf.' + name for name in part['mixins']} | {'perf.' + name for name in part['mixins']}
-    settings |= set(part['settings'])
+        raise SystemExit(f"nothing left out for {part.get('ours', part.get('why'))}")
+    gone |= {prefix + 'perf.' + name.replace('/', '.') for name in part.get('mixins', []) for prefix in ('client.', '')}
+    gone |= {prefix + 'fix.' + name for name in part.get('fixes', []) for prefix in ('client.', '')}
+    settings |= set(part.get('settings', []))
 toggles = OUT / 'java' / PERF / 'client/PolydiumToggles.java'
 text = toggles.read_text('utf-8')
 for name in settings:
@@ -125,6 +137,25 @@ for name in settings:
     if n != 1:
         raise SystemExit(f'no setting {name}')
 toggles.write_text(text, 'utf-8')
+
+# What's empty for this version, and what nothing uses anymore. Names are looked for in all files, as some are only used by name.
+sources = {p: p.read_text('utf-8') for p in (OUT / 'java' / PERF).rglob('*.java')}
+others = '\n'.join(p.read_text('utf-8') for p in (OUT / 'resources').rglob('*') if p.suffix in ('.json', '.accesswidener'))
+for path, text in list(sources.items()):
+    if not re.search(r'\b(class|interface|enum|record)\s+\w', text):
+        path.unlink()
+        del sources[path]
+while True:
+    words = {}
+    for path, text in sources.items():
+        for word in set(re.findall(r'\w+', text)):
+            words.setdefault(word, set()).add(path)
+    unused = [p for p in sources if 'mixin' not in p.relative_to(OUT / 'java' / PERF).parts and words[p.stem] == {p} and not re.search(rf'\b{p.stem}\b', others)]
+    if not unused:
+        break
+    for path in unused:
+        path.unlink()
+        del sources[path]
 
 toml = (SRC / 'stonecutter.properties.toml').read_text('utf-8')
 section = re.search(rf'\["{re.escape(".".join(MC.split(".")) )}"\](.*?)(?:\n\[|\Z)', toml, re.S)[1]
@@ -147,6 +178,9 @@ for key in ('depends', 'recommends', 'suggests', 'breaks', 'conflicts'):
 icon = OUT / 'resources/assets/vantix/icon.png'
 icon.parent.mkdir(parents=True, exist_ok=True)
 icon.write_bytes((pathlib.Path(__file__).parents[2] / 'src/main/resources/assets/vantix/icon.png').read_bytes())
+there = lambda name: (OUT / 'java' / (name.split('$')[0].replace('.', '/') + '.java')).exists()
+data['entrypoints'] = {k: v for k, names in data.get('entrypoints', {}).items() if (v := [n for n in names if there(n if isinstance(n, str) else n['value'])])}
+data['languageAdapters'] = {k: n for k, n in data.get('languageAdapters', {}).items() if there(n)}
 mod.write_text(json.dumps(data, indent=2) + '\n', 'utf-8')
 for path in (OUT / 'resources').glob('mixins.*.json'):
     text = re.sub(r'(?m)^\s*//.*\n', '', path.read_text('utf-8')).replace('${id}', 'polydium')

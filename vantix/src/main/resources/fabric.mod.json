@@ -13,9 +13,15 @@
   "license": "LicenseRef-All-Rights-Reserved",
   "icon": "assets/vantix/icon.png",
   "environment": "client",
+  "languageAdapters": {
+    "vantix-start": "vantix.start.Graphics"
+  },
   "entrypoints": {
+    "preLaunch": ["vantix.start.Cards"],
     "client": ["vantix.Vantix"],
     "polydium-vulkan": ["vantix.input.EngineLatency"],
+    "vantix:engine-vulkan": ["vantix.start.Handed"],
+    "vantix:opengl": ["vantix.start.ToOpenGl"],
     "modmenu": ["vantix.compat.modmenu.ModMenuIntegration"]
   },
   "accessWidener": "vantix.accesswidener",

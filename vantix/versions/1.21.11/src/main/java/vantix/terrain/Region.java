@@ -23,6 +23,9 @@ public final class Region {
 
         void vantix$moving(Moving[] moving);
 
+        /** What it hides, and where in it something is drawn. Null when the game built it. */
+        default Walls vantix$walls() { return null; }
+
         /** Where the corners of each layer are, and the order to draw them in if it isn't the usual one. */
         Shelf.Place[] vantix$corners();
 

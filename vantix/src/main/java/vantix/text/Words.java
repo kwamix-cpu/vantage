@@ -73,6 +73,7 @@ public final class Words {
     public static void forget() {
         if (!RenderSystem.isOnRenderThread()) return;
         clear();
+        Laid.forget();
     }
 
     private static void clear() {

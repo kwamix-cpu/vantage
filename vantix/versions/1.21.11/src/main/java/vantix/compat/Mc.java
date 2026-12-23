@@ -8,6 +8,12 @@ public final class Mc {
     /** The part of a blended biome colour that says how see-through it is. */
     public static final int BLEND_ALPHA = 0;
 
+    /** Whether the game itself moves a mob's box to where it's drawn before asking if it's in view. */
+    public static final boolean BOXES_FOLLOW = false;
+
+    /** The call that asks for a mob's box, written out in full because the finished 1.21.11 jar has other names. */
+    public static final String BOX_CALL = "Lnet/minecraft/client/renderer/entity/EntityRenderer;getBoundingBoxForCulling(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/phys/AABB;";
+
     private Mc() {}
 
     public static net.minecraft.resources.Identifier id(String path) { return net.minecraft.resources.Identifier.fromNamespaceAndPath("vantix", path); }
@@ -27,5 +33,17 @@ public final class Mc {
     public static void endLoading(net.minecraft.client.gui.screens.Overlay loading) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getOverlay() == loading) mc.setOverlay(null);
+    }
+
+    /** Whether a mouse button is held right now, by its number in the key settings. */
+    public static boolean held(int button) { return org.lwjgl.glfw.GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().handle(), button) == 1; }
+
+    /** Whether the loading screen is up. */
+    public static boolean loading() { return Minecraft.getInstance().getOverlay() != null; }
+
+    /** Says something in the corner of the screen. */
+    public static void tell(String title, String text) {
+        net.minecraft.client.gui.components.toasts.SystemToast.add(Minecraft.getInstance().getToastManager(), new net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId(10_000),
+                net.minecraft.network.chat.Component.literal(title), net.minecraft.network.chat.Component.literal(text));
     }
 }

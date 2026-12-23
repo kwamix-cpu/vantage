@@ -44,6 +44,7 @@ final class Vk {
 
     /** A semaphore that counts up, or 0. */
     static long counter(VkDevice device) {
+        if (device.getCapabilities().vkWaitSemaphores == 0) return 0;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkSemaphoreTypeCreateInfo type = VkSemaphoreTypeCreateInfo.calloc(stack).sType$Default().semaphoreType(VK12.VK_SEMAPHORE_TYPE_TIMELINE);
             LongBuffer out = stack.callocLong(1);

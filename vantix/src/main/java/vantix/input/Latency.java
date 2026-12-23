@@ -99,6 +99,27 @@ public final class Latency {
         presenter = Thread.currentThread();
     }
 
+    /** The number of the picture that goes to {@link vantix.vk.Show}'s thread, or a part of it. */
+    public static long give() {
+        if (!numbered) number();
+        numbered = true;
+        return frame;
+    }
+
+    /** That thread also puts it on the screen. */
+    public static long show() {
+        long picture = give();
+        numbered = false;
+        presented = true;
+        return picture;
+    }
+
+    /** On that thread, before it does something for the picture. */
+    public static void take(long picture) {
+        onThread = picture;
+        presenter = Thread.currentThread();
+    }
+
     /** The loading screen draws many frames without a look at the mouse, and each needs its own number. */
     private static void number() {
         if (frame <= sent) frame = sent + 1;

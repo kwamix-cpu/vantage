@@ -51,3 +51,89 @@ accessible field net/minecraft/client/renderer/culling/Frustum matrix Lorg/joml/
 accessible field net/minecraft/client/renderer/culling/Frustum camX D
 accessible field net/minecraft/client/renderer/culling/Frustum camY D
 accessible field net/minecraft/client/renderer/culling/Frustum camZ D
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimationState animationInfo Lnet/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture;
+accessible class net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture interpolateFrames Z
+mutable field net/minecraft/world/phys/AABB minX D
+mutable field net/minecraft/world/phys/AABB minY D
+mutable field net/minecraft/world/phys/AABB minZ D
+mutable field net/minecraft/world/phys/AABB maxX D
+mutable field net/minecraft/world/phys/AABB maxY D
+mutable field net/minecraft/world/phys/AABB maxZ D
+accessible field net/minecraft/client/renderer/gizmos/DrawableGizmoPrimitives isEmpty Z
+accessible class net/minecraft/world/level/levelgen/XoroshiroRandomSource$XoroshiroPositionalRandomFactory
+accessible field net/minecraft/world/level/levelgen/XoroshiroRandomSource$XoroshiroPositionalRandomFactory seedLo J
+accessible field net/minecraft/world/level/levelgen/XoroshiroRandomSource$XoroshiroPositionalRandomFactory seedHi J
+accessible field net/minecraft/client/renderer/texture/SpriteContents byMipLevel [Lcom/mojang/blaze3d/platform/NativeImage;
+mutable field net/minecraft/client/renderer/texture/SpriteContents byMipLevel [Lcom/mojang/blaze3d/platform/NativeImage;
+accessible method net/minecraft/network/syncher/SynchedEntityData getItem (Lnet/minecraft/network/syncher/EntityDataAccessor;)Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState extents Ljava/util/function/Supplier;
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState itemTransform Lnet/minecraft/client/resources/model/cuboid/ItemTransform;
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState localTransform Lorg/joml/Matrix4f;
+accessible field net/minecraft/client/Minecraft profileFuture Ljava/util/concurrent/CompletableFuture;
+mutable field net/minecraft/client/renderer/entity/state/BlockDisplayEntityRenderState blockModel Lnet/minecraft/client/renderer/block/BlockModelRenderState;
+mutable field net/minecraft/client/renderer/entity/state/ItemFrameRenderState frameModel Lnet/minecraft/client/renderer/block/BlockModelRenderState;
+accessible field com/mojang/blaze3d/platform/Window exclusiveFullscreen Z
+accessible field net/minecraft/client/renderer/texture/SpriteContents width I
+mutable field net/minecraft/client/renderer/texture/SpriteContents width I
+accessible field net/minecraft/client/renderer/texture/SpriteContents height I
+mutable field net/minecraft/client/renderer/texture/SpriteContents height I
+accessible field net/minecraft/client/renderer/texture/SpriteContents originalImage Lcom/mojang/blaze3d/platform/NativeImage;
+mutable field net/minecraft/client/renderer/texture/SpriteContents originalImage Lcom/mojang/blaze3d/platform/NativeImage;
+accessible field net/minecraft/world/entity/Leashable$LeashData delayedLeashHolderId I
+accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame context Lnet/minecraft/client/renderer/feature/FeatureFrameContext;
+accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame submitNodeStorage Lnet/minecraft/client/renderer/SubmitNodeStorage;
+accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame allSubmits Ljava/util/List;
+accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame groupsByPhase Ljava/util/Map;
+accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame groupsByFeature Ljava/util/Map;
+accessible field net/minecraft/client/renderer/StagedVertexBuffer lastVertexBuilder Lcom/mojang/blaze3d/vertex/BufferBuilder;
+accessible field net/minecraft/client/renderer/StagedVertexBuffer lastBuildingDraw Lnet/minecraft/client/renderer/StagedVertexBuffer$Draw;
+accessible field net/minecraft/client/renderer/StagedVertexBuffer stagingBuffer Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;
+accessible field net/minecraft/client/gui/GuiGraphicsExtractor guiRenderState Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
+accessible class net/minecraft/client/renderer/rendertype/RenderSetup$TextureBinding
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState activeLayerCount I
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState layers [Lnet/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState;
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState foilType Lnet/minecraft/client/renderer/item/ItemStackRenderState$FoilType;
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState usesBlockLight Z
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState specialRenderer Lnet/minecraft/client/renderer/special/SpecialModelRenderer;
+accessible field net/minecraft/client/renderer/RenderPipelines GUI_TEXTURED_SNIPPET Lcom/mojang/blaze3d/pipeline/RenderPipeline$Snippet;
+accessible class net/minecraft/client/gui/font/FontTexture$Node
+accessible class net/minecraft/client/gui/font/FontManager$CachedFontProvider
+accessible class net/minecraft/client/renderer/state/level/QuadParticleRenderState$Storage
+accessible method net/minecraft/client/renderer/state/level/QuadParticleRenderState$Storage <init> ()V
+accessible method net/minecraft/client/renderer/state/level/QuadParticleRenderState$Storage grow ()V
+accessible field net/minecraft/client/renderer/state/level/QuadParticleRenderState particles Ljava/util/Map;
+accessible field net/minecraft/client/renderer/state/level/QuadParticleRenderState particleCount I
+accessible field net/minecraft/client/renderer/state/level/QuadParticleRenderState$Storage capacity I
+accessible field net/minecraft/client/renderer/state/level/QuadParticleRenderState$Storage floatValues [F
+accessible field net/minecraft/client/renderer/state/level/QuadParticleRenderState$Storage intValues [I
+accessible field net/minecraft/client/renderer/state/level/QuadParticleRenderState$Storage currentParticleIndex I
+accessible field net/minecraft/client/particle/QuadParticleGroup particleTypeRenderState Lnet/minecraft/client/renderer/state/level/QuadParticleRenderState;
+accessible field net/minecraft/client/particle/ParticleGroup particles Ljava/util/Queue;
+accessible field net/minecraft/client/particle/ParticleGroup engine Lnet/minecraft/client/particle/ParticleEngine;
+accessible field com/mojang/blaze3d/vertex/CompactVectorArray contents [F
+accessible field com/mojang/blaze3d/systems/GpuDevice backend Lcom/mojang/blaze3d/systems/GpuDeviceBackend;
+accessible field com/mojang/blaze3d/opengl/GlDevice pipelineCache Ljava/util/Map;
+accessible field com/mojang/blaze3d/vulkan/VulkanDevice pipelineCache Ljava/util/Map;
+accessible class net/minecraft/client/renderer/ShaderManager$CompilationCache
+accessible class com/mojang/blaze3d/opengl/GlCommandEncoder
+accessible class com/mojang/blaze3d/opengl/GlRenderPass
+accessible field com/mojang/blaze3d/opengl/GlRenderPass dirtyUniforms Ljava/util/Set;
+accessible field com/mojang/blaze3d/opengl/GlRenderPass uniforms Ljava/util/HashMap;
+accessible class com/mojang/blaze3d/opengl/GlStateManager$BooleanState
+accessible field com/mojang/blaze3d/opengl/GlStateManager$BooleanState enabled Z
+accessible class com/mojang/blaze3d/opengl/GlStateManager$BlendState
+accessible field com/mojang/blaze3d/opengl/GlStateManager BLEND [Lcom/mojang/blaze3d/opengl/GlStateManager$BlendState;
+accessible class com/mojang/blaze3d/vulkan/VulkanRenderPass$TextureViewAndSampler
+accessible field net/minecraft/client/renderer/StagedVertexBuffer$Draw vertexOffset I
+accessible field net/minecraft/client/renderer/StagedVertexBuffer$Draw indexOffset I
+accessible field net/minecraft/client/renderer/StagedVertexBuffer$Draw vertexBufferSize I
+accessible field net/minecraft/client/renderer/StagedVertexBuffer$Draw vertexBufferSlices Ljava/util/List;
+accessible field net/minecraft/client/renderer/StagedVertexBuffer$Draw quadSorting Lcom/mojang/blaze3d/vertex/VertexSorting;
+accessible method net/minecraft/client/renderer/StagedVertexBuffer$Draw indexType ()Lcom/mojang/blaze3d/IndexType;
+accessible method net/minecraft/client/renderer/StagedVertexBuffer$Draw freeVertexData ()V
+accessible field com/mojang/blaze3d/opengl/GlBuffer canPersistentMap Z
+accessible field com/mojang/blaze3d/opengl/GlBuffer$Direct dsa Lcom/mojang/blaze3d/opengl/DirectStateAccess;
+accessible field com/mojang/blaze3d/vulkan/VulkanCommandEncoder submissionBuilder Lcom/mojang/blaze3d/vulkan/VulkanQueue$Submission;
+accessible field com/mojang/blaze3d/vulkan/VulkanQueue$Submission stages Lit/unimi/dsi/fastutil/objects/ReferenceArrayList;
+accessible class com/mojang/blaze3d/vulkan/VulkanQueue$Submission$SubmitStage
