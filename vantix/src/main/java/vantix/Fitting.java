@@ -18,7 +18,10 @@ public final class Fitting implements IMixinConfigPlugin {
     private final boolean sodium = FabricLoader.getInstance().isModLoaded("sodium");
 
     @Override public boolean shouldApplyMixin(String target, String mixin) {
-        return !(sodium ? INSTEAD : INTO_SODIUM).contains(mixin.substring(mixin.lastIndexOf('.') + 1));
+        String name = mixin.substring(mixin.lastIndexOf('.') + 1);
+        // Entity Texture Features keeps things about a mob in what's used again then. The engine has a way for both
+        if (name.equals("EntityStateMixin") && FabricLoader.getInstance().isModLoaded("entity_texture_features")) return false;
+        return !(sodium ? INSTEAD : INTO_SODIUM).contains(name);
     }
 
     @Override public void onLoad(String mixinPackage) {}

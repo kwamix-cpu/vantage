@@ -95,21 +95,104 @@
     "new": "0L"
   },
   {
-    "file": "java/org/polyfrost/polydium/client/perf/gpuprofile/PoolStamps.java",
+    "why": "Vantix chooses between Vulkan and OpenGL",
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
     "versions": [
       "26.2",
       "26.3"
     ],
-    "old": "import org.polyfrost.polydium.client.perf.VulkanSync;\n",
+    "old": "import org.polyfrost.polydium.early.EarlyVulkan;\n",
     "new": ""
   },
   {
-    "file": "java/org/polyfrost/polydium/client/perf/gpuprofile/PoolStamps.java",
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
     "versions": [
       "26.2",
       "26.3"
     ],
-    "old": "VulkanSync.writeTimestamp(buffer, ALL_COMMANDS,",
-    "new": "VK12.vkCmdWriteTimestamp(buffer, VK12.VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,"
+    "old": "import org.polyfrost.polydium.early.EarlyVulkanPreLaunch;\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "versions": [
+      "26.2",
+      "26.3"
+    ],
+    "old": "        new EarlyVulkanPreLaunch().beforeMixinSelection();\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "versions": [
+      "26.2",
+      "26.3"
+    ],
+    "old": " || EarlyVulkan.vulkanAtStartup()",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "versions": [
+      "26.2",
+      "26.3"
+    ],
+    "old": "                     \"org.polyfrost.polydium.early.EarlyVulkan\",\n                     \"org.polyfrost.polydium.early.EarlyVulkanPreLaunch\",\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/PolydiumClient.java",
+    "versions": [
+      "26.2",
+      "26.3"
+    ],
+    "old": "            VulkanPrompt.tick(mc);\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/PolydiumClient.java",
+    "versions": [
+      "26.2",
+      "26.3"
+    ],
+    "old": "import org.polyfrost.polydium.client.perf.gpuprofile.GpuProfileCommand;\nimport org.polyfrost.polydium.client.perf.gpuprofile.GpuProfileFlag;\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/PolydiumClient.java",
+    "versions": [
+      "26.2",
+      "26.3"
+    ],
+    "old": "        if (GpuProfileFlag.ENABLED) GpuProfileCommand.register();\n",
+    "new": ""
+  },
+  {
+    "why": "The choice is in the options, where Vantix reads it",
+    "file": "java/org/polyfrost/polydium/client/perf/IrisVulkanProtection.java",
+    "versions": [
+      "26.3"
+    ],
+    "old": "import org.polyfrost.polydium.early.EarlyVulkan;\n",
+    "new": ""
+  },
+  {
+    "file": "java/org/polyfrost/polydium/client/perf/IrisVulkanProtection.java",
+    "versions": [
+      "26.3"
+    ],
+    "old": "                EarlyVulkan.playerPickedGraphicsApi();\n                EarlyVulkan.setGraphicsApi(\"opengl\");\n",
+    "new": ""
+  },
+  {
+    "why": "Vantix does this itself unless Entity Texture Features is there",
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "versions": [
+      "1.21.11",
+      "26.2",
+      "26.3"
+    ],
+    "old": "        if (standsDown(mixinClassName))\n            return false;\n",
+    "new": "        if (standsDown(mixinClassName))\n            return false;\n\n        if (mixinClassName.contains(\".MixinEntityState\") && !Mods.loaded(\"entity_texture_features\"))\n            return false;\n"
   }
 ]

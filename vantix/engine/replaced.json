@@ -165,5 +165,16 @@
   {"ours": "mixin/vk/ProgressMixin", "versions": ["26.2", "26.3"], "mixins": ["vulkan/MixinVulkanSemaphoreCounterRead", "vulkan/MixinStagedRecyclePoll", "vulkan/MixinVulkanFencePollAccessor", "MixinGlRecycleSubmitIndex"], "classes": ["RecyclePolling"], "settings": []},
   {"ours": "mixin/vk/LateCopyMixin", "versions": ["26.2", "26.3"], "mixins": ["vulkan/MixinVulkanLazyTransient", "vulkan/MixinVulkanLazyTransientEncoderAccessor", "vulkan/MixinVulkanLazyTransientStageAccessor", "vulkan/MixinVulkanLazyTransientSubmission"], "classes": ["VulkanFrontSubmission"], "settings": []},
   {"ours": "mixin/vk/BlocksMixin", "versions": ["26.2"], "mixins": ["vulkan/MixinTransientBlockRecycle", "vulkan/MixinTransientHeapPlacement"], "classes": ["TransientHeapPlacement"], "settings": []},
-  {"ours": "mixin/vk/StartsMixin", "versions": ["26.2"], "mixins": ["vulkan/MixinVulkanInitCommandBuffer", "vulkan/MixinVulkanInitCommandBufferDevice", "vulkan/MixinVulkanInitCommandBufferSubmission"], "classes": ["VulkanInitCommandBuffer"], "settings": []}
+  {"ours": "mixin/vk/StartsMixin", "versions": ["26.2"], "mixins": ["vulkan/MixinVulkanInitCommandBuffer", "vulkan/MixinVulkanInitCommandBufferDevice", "vulkan/MixinVulkanInitCommandBufferSubmission"], "classes": ["VulkanInitCommandBuffer"], "settings": []},
+  {"ours": "start/Graphics", "versions": ["26.2", "26.3"], "files": ["mixin/client/MixinVulkanStartupProbe", "mixin/client/MixinAlertScreen", "mixin/client/perf/vulkan/MixinAutoVulkan", "mixin/client/perf/vulkan/MixinKeepVulkanOptions", "mixin/client/perf/vulkan/MixinGraphicsApiTooltip", "mixin/client/perf/iris/MixinShaderPackScreenVulkan", "early/EarlyVulkan", "early/EarlyVulkanPreLaunch", "client/VulkanAvailability", "client/VulkanPrompt"]},
+  {"ours": "vk/NoGl", "versions": ["26.2", "26.3"], "files": ["client/perf/RawGl", "mixin/client/perf/vulkan/MixinVulkanRawGl"]},
+  {"ours": "mixin/vk/NoWindowMixin", "versions": ["26.2"], "files": ["mixin/client/perf/vulkan/MixinGlfwContextlessWindowInput"]},
+  {"ours": "mixin/CommandHintsMixin", "files": ["mixin/client/MixinCommandSuggestionsRenderThread"]},
+  {"ours": "pack/Lines", "versions": ["26.2", "26.3"], "files": ["mixin/client/MixinGlslLineContinuations", "mixin/client/MixinGlslIncludeLineContinuations", "client/GlslLines"]},
+  {"ours": "vk/Words", "versions": ["26.2", "26.3"], "files": ["mixin/client/MixinGlslReservedWords", "client/ReservedWordRetry"]},
+  {"ours": "mixin/vk/GivenMixin", "versions": ["26.2"], "files": ["mixin/client/MixinVulkanBuiltInUniform*"]},
+  {"ours": "pack/OldShaders", "versions": ["26.3"], "files": ["mixin/client/MixinLegacyCoreShaderFallback", "client/LegacyCoreShaders"]},
+  {"ours": "mixin/EventCopyMixin", "versions": ["26.3"], "files": ["mixin/client/MixinSdlEventCopy"]},
+  {"ours": "mixin/CutAreaMixin", "versions": ["26.2"], "files": ["mixin/client/perf/MixinScissorRenderAreaY"]},
+  {"why": "It measures the engine for whoever works on it", "versions": ["26.2", "26.3"], "files": ["client/perf/gpuprofile/*", "mixin/client/perf/gpuprofile/*"]}
 ]

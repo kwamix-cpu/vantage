@@ -13,7 +13,11 @@
   "license": "LicenseRef-All-Rights-Reserved",
   "icon": "assets/vantix/icon.png",
   "environment": "client",
+  "languageAdapters": {
+    "vantix-start": "vantix.start.Graphics"
+  },
   "entrypoints": {
+    "preLaunch": ["vantix.start.Cards"],
     "client": ["vantix.Vantix"],
     "polydium-vulkan": ["vantix.input.EngineLatency"],
     "modmenu": ["vantix.compat.modmenu.ModMenuIntegration"]
