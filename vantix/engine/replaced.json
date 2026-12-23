@@ -191,5 +191,20 @@
   {"why": "Nothing uses them", "versions": ["26.2", "26.3"], "files": ["mixin/client/perf/**/GlBufferAccessor", "mixin/client/perf/**/GlBufferDirectAccessor", "mixin/client/perf/**/DirectStateAccessInvoker"]},
   {"why": "Nothing uses it", "versions": ["26.3"], "files": ["mixin/client/perf/**/SkyRendererAccessor"]},
   {"why": "Entity Texture Features reuses these itself since 7.2.7", "mixins": ["MixinEtfSubmitDataPool"], "classes": ["EtfSubmitDataPool"]},
-  {"why": "KwamiX wants no parts for Shield Status, TierTagger, Flashback, Bobby, Skyboxify, LambDynamicLights, 3D Skin Layers and maps or waypoints in Vantix. Those mods still run beside it as they come", "files": ["mixin/client/compat/bobby/*", "mixin/client/compat/flashback/*", "mixin/client/perf/MixinBobby*", "compat/Bobby*", "mixin/client/perf/flashback/*", "mixin/client/perf/lambdynlights/*", "mixin/client/perf/shieldstatus/*", "mixin/client/perf/skinlayers/*", "mixin/client/perf/skyboxify/*", "mixin/client/perf/sodium/MixinSkinLayersBatchWrite", "mixin/client/perf/tiertagger/*", "mixin/client/perf/wwaypoints/*", "mixin/client/perf/xaero/*", "client/perf/ParticleLightBatch"], "settings": ["xaeroMinimapHudCache", "xaeroRadarIconCache", "xaeroWorldMapRegionThrottle", "dynamicLightOptimisticRead"]}
+  {"why": "KwamiX wants no parts for Shield Status, TierTagger, Flashback, Bobby, Skyboxify, LambDynamicLights, 3D Skin Layers and maps or waypoints in Vantix. Those mods still run beside it as they come", "files": ["mixin/client/compat/bobby/*", "mixin/client/compat/flashback/*", "mixin/client/perf/MixinBobby*", "compat/Bobby*", "mixin/client/perf/flashback/*", "mixin/client/perf/lambdynlights/*", "mixin/client/perf/shieldstatus/*", "mixin/client/perf/skinlayers/*", "mixin/client/perf/skyboxify/*", "mixin/client/perf/sodium/MixinSkinLayersBatchWrite", "mixin/client/perf/tiertagger/*", "mixin/client/perf/wwaypoints/*", "mixin/client/perf/xaero/*", "client/perf/ParticleLightBatch"], "settings": ["xaeroMinimapHudCache", "xaeroRadarIconCache", "xaeroWorldMapRegionThrottle", "dynamicLightOptimisticRead"]},
+  {"ours": "draw/States", "mixins": ["MixinEntityStateHolder", "MixinEntityStateReuse", "MixinEntityStateReusePass"], "classes": ["EntityStateReuse", "EtfStateReuse"]},
+  {"ours": "perf/Call", "mixins": ["MixinModelPartCallbackPool"], "classes": ["CallbackInfoPool"]},
+  {"ours": "mixin/SparkRestMixin", "mixins": ["MixinSparkBackgroundProfiler"]},
+  {"ours": "mixin/FerriteTurnsMixin", "mixins": ["MixinFerriteCoreCacheLock"]},
+  {"ours": "mixin/NoOrderMixin", "versions": ["26.3"], "mixins": ["MixinOitlessRenderTypeFallback", "MixinParticleOitFallback", "RenderSetupOitAccessor", "RenderTypeSetupAccessor"]},
+  {"ours": "mixin/NvidiaShareMixin", "versions": ["26.3"], "mixins": ["opengl/MixinGlNvidiaBufferStorage"], "settings": ["glNvidiaBufferStorage"]},
+  {"ours": "mixin/GlOverX11Mixin", "versions": ["26.3"], "mixins": ["MixinGlSdlContextApi"]},
+  {"ours": "world/Notes", "versions": ["26.3"], "mixins": ["MixinDensityPoolContexts", "MixinSamplerContextCacheRelease", "c2me/MixinC2meSamplePoolKeep"], "classes": ["DensityPoolContexts"]},
+  {"why": "Nothing makes such a list anymore", "versions": ["26.3"], "mixins": ["MixinPreparedTextureBinding"]},
+  {"ours": "mixin/FaceKnownMixin", "versions": ["1.21.11"], "mixins": ["MixinFaceCullCacheFix"]},
+  {"ours": "mixin/ParticleRoomMixin", "versions": ["1.21.11"], "mixins": ["MixinParticleReservoirCap"]},
+  {"ours": "mixin/SameValueMixin", "versions": ["1.21.11"], "mixins": ["vulkan/MixinFrontendRenderPassUniforms"]},
+  {"ours": "mixin/SmallWriteMixin", "versions": ["1.21.11"], "mixins": ["vulkan/MixinDynamicGpuDataPersistentWrite", "vulkan/MixinMappableRingBufferPersistentMap", "GlBufferAccessor", "DirectStateAccessInvoker"], "classes": ["PersistentUniformView", "PersistentRingBuffer"]},
+  {"why": "Nothing asks for it", "versions": ["1.21.11"], "mixins": ["MixinShaderConfigsIncludesDigest", "RenderTypeInvoker"], "classes": ["ShaderIncludesDigest"]},
+  {"why": "Nothing asks for them", "mixins": ["QuadParticleRenderStateAccessor"]}
 ]

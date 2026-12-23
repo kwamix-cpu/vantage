@@ -14,6 +14,9 @@ public final class Mc {
     /** The call that asks for a mob's box, written out in full because the finished 1.21.11 jar has other names. */
     public static final String BOX_CALL = "Lnet/minecraft/client/renderer/entity/EntityRenderer;getBoundingBoxForCulling(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/phys/AABB;";
 
+    /** Whether this version of the game shares no memory with NVIDIA cards by itself. */
+    public static final boolean NVIDIA_CHOICE = false;
+
     private Mc() {}
 
     public static net.minecraft.resources.Identifier id(String path) { return net.minecraft.resources.Identifier.fromNamespaceAndPath("vantix", path); }

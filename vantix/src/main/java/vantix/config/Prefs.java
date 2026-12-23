@@ -65,6 +65,8 @@ public final class Prefs {
                 "In your own worlds: mobs more than 48 blocks from every player that aren't up to anything move only every fourth tick", false);
         public static final BoolOption SHADER_SHADOWS = new BoolOption("perf.shaderShadows", "Faster shader shadows",
                 "With a shader pack, leave out what can't be seen in a shadow: sign text, banner patterns, maps and the enchanted shine", true);
+        public static final BoolOption NVIDIA_SHARE = new BoolOption("perf.nvidiaShare", "Share memory with NVIDIA cards",
+                "With OpenGL, for more FPS. The game stopped doing this since some NVIDIA cards stutter with it, so turn it off again if yours does. From the next start on", false);
         public static final BoolOption AUTO_BOOST = new BoolOption("perf.autoBoost", "Boost when FPS drops",
                 "While your FPS is under the target, stop drawing far mobs, objects and particles a step at a time. Players always show", true);
         public static final IntOption AUTO_TARGET = new IntOption("perf.autoTarget", "Keep me above",

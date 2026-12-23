@@ -45,6 +45,7 @@ final class BoostPage extends Page {
         a.add(Widgets.option(Prefs.Performance.KEEP_TEXT));
         a.add(Widgets.option(Prefs.Performance.MAP_SHEET));
         if (vantix.still.Shaders.there()) a.add(Widgets.option(Prefs.Performance.SHADER_SHADOWS));
+        if (Mc.NVIDIA_CHOICE) a.add(Widgets.option(Prefs.Performance.NVIDIA_SHARE));
         a.add(Widgets.option(Prefs.Performance.KEEP_HUD));
         a.add(Widgets.option(Prefs.Performance.HUD_RATE));
         a.add(Widgets.option(Prefs.Performance.LOW_DELAY));

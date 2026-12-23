@@ -478,5 +478,48 @@
     "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
     "from": "        if (mixinClassName.endsWith(\".skyboxify.MixinSkyFeatureRenderer\")) {",
     "to": "        if (mixinClassName.endsWith(\".MixinModelPartCallbackPool\")) {"
+  },
+  {
+    "why": "Vantix has its own of these",
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "        if (mixinClassName.endsWith(\".MixinModelPartCallbackPool\")) {",
+    "to": "        if (mixinClassName.endsWith(\".MixinGammaOptionGate\")) {"
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "    private static void poolCancellableCallbacks(",
+    "to": "    private static void fixBitMaskEqualsOne("
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "    private static void fixBitMaskEqualsOne(",
+    "to": "    private static void cacheThisLambdas("
+  },
+  {
+    "why": "What's left of the engine's Vulkan, which has no mixins anymore",
+    "versions": [
+      "26.2",
+      "26.3"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "        if (mixinClassName.endsWith(\".MixinFaceCullCacheFix\")) {",
+    "to": "\n    }\n\n    // We compile against the unprefixed names"
+  },
+  {
+    "versions": [
+      "26.2",
+      "26.3"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "    private static final String OWO_VULKAN = ",
+    "to": "    private static final String CALLBACK_INFO = "
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "        if (mixinClassName.endsWith(\".MixinFaceCullCacheFix\")) {",
+    "to": "\n    }\n\n    // We compile against the unprefixed names"
   }
 ]
