@@ -159,23 +159,6 @@
     "new": ""
   },
   {
-    "why": "The choice is in the options, where Vantix reads it",
-    "file": "java/org/polyfrost/polydium/client/perf/IrisVulkanProtection.java",
-    "versions": [
-      "26.3"
-    ],
-    "old": "import org.polyfrost.polydium.early.EarlyVulkan;\n",
-    "new": ""
-  },
-  {
-    "file": "java/org/polyfrost/polydium/client/perf/IrisVulkanProtection.java",
-    "versions": [
-      "26.3"
-    ],
-    "old": "                EarlyVulkan.playerPickedGraphicsApi();\n                EarlyVulkan.setGraphicsApi(\"opengl\");\n",
-    "new": ""
-  },
-  {
     "why": "Vantix does this itself unless Entity Texture Features is there",
     "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
     "versions": [
@@ -198,7 +181,8 @@
   {
     "why": "Vulkan on this version is Vantix's own",
     "versions": [
-      "1.21.11"
+      "1.21.11",
+      "26.2"
     ],
     "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
     "old": "import org.polyfrost.polydium.vulkan.IrisVulkanGate;\n",
@@ -296,22 +280,6 @@
     "versions": [
       "1.21.11"
     ],
-    "file": "java/org/polyfrost/polydium/compat/IrisMixinTweaks.java",
-    "old": "import org.polyfrost.polydium.vulkan.IrisVulkanGate;\n",
-    "new": ""
-  },
-  {
-    "versions": [
-      "1.21.11"
-    ],
-    "file": "java/org/polyfrost/polydium/compat/IrisMixinTweaks.java",
-    "from": "        // the gate strips Iris's mixins",
-    "to": "        return annotationNode;"
-  },
-  {
-    "versions": [
-      "1.21.11"
-    ],
     "file": "java/org/polyfrost/polydium/mixin/client/perf/vulkan/MixinDynamicGpuDataPersistentWrite.java",
     "from": "        if (slice.buffer() instanceof VulkanGpuBuffer.Direct buffer",
     "to": "        if (slice.buffer() instanceof GlBuffer buffer"
@@ -323,5 +291,49 @@
     "file": "java/org/polyfrost/polydium/mixin/client/perf/vulkan/MixinDynamicGpuDataPersistentWrite.java",
     "old": "import org.polyfrost.polydium.vulkan.VulkanGpuBuffer;\n",
     "new": ""
+  },
+  {
+    "why": "The Iris parts are gone",
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "        if ((mixinClassName.endsWith(\"MixinIrisUppercasePaths\")",
+    "to": "        if (mixinClassName.endsWith(\"MixinBlocksParallelCache\") && Mods.loaded(\"modernfix\")"
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "            Map.entry(\"IrisShadowOutlineDrop\", new String[]{\"BufferSourceAccessor\", \"OutlineBufferSourceAccessor\"}),\n",
+    "new": ""
+  },
+  {
+    "why": "Vantix already picked before Iris looks",
+    "versions": [
+      "26.2"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "old": "        if (Mods.loaded(\"iris\"))\n            syncIrisBackend();\n",
+    "new": ""
+  },
+  {
+    "versions": [
+      "26.2"
+    ],
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "    private static void syncIrisBackend() {",
+    "to": "    @Override\n    public String getRefMapperConfig()"
+  },
+  {
+    "why": "Entity Texture Features reuses these itself since 7.2.7",
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "        // ETF 7.2.7 pools ETFSubmitData itself",
+    "to": "        if (mixinClassName.contains(\".perf.etf.\")"
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "        if (mixinClassName.endsWith(\".MixinEtfSubmitDataPool\")) {",
+    "to": "        if (mixinClassName.endsWith(\".MixinGammaOptionGate\")) {"
+  },
+  {
+    "file": "java/org/polyfrost/polydium/mixin/PolydiumMixinPlugin.java",
+    "from": "    private static final String ETF_SUBMIT_DATA = ",
+    "to": "    private static void poolCancellableCallbacks("
   }
 ]
