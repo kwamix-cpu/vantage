@@ -38,6 +38,7 @@ public final class Chunks {
         whole = seen.isFrustumCaptured;
         if (!whole) VIEW.set(seen.cullFrustum);
         LOOK.search(Minecraft.getInstance().levelRenderer.viewArea(), seen.pos, seen.viewRotationMatrix, seen.smartCull && !seen.isFrustumCaptured, at -> inSight(at, seen));
+        Seen.changed(Minecraft.getInstance().levelRenderer.viewArea(), all, LOOK);
         for (int i = 0, n = all.size(); i < n; i++) {
             var section = all.get(i);
             SectionMesh mesh = section.getSectionMesh();

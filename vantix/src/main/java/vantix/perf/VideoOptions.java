@@ -95,10 +95,13 @@ public final class VideoOptions {
         saved(out, Part.GENERAL, "Pop-ups", Looks.Screen.TOASTS, Looks.Screen.ADVANCEMENTS, Looks.Screen.RECIPES, Looks.Screen.SYSTEM, Looks.Screen.TUTORIAL);
         saved(out, Part.QUALITY, "Connected textures", Prefs.World.CONNECTED, Prefs.World.OWN_TILES, Prefs.World.PANES, Prefs.World.GLOWING);
         saved(out, Part.QUALITY, "Lighting", Prefs.World.BLOCK_SHADOWS, Prefs.World.PATHS_ONLY, Prefs.World.EXACT_PATHS);
+        // Sodium draws the world with shaders of its own, which this can't reach
+        if (!SODIUM) saved(out, Part.QUALITY, "Lighting", Looks.Things.HELD_LIGHT);
         saved(out, Part.DETAILS, "Animations", Looks.Moving.ALL, Looks.Moving.WATER, Looks.Moving.LAVA, Looks.Moving.FIRE, Looks.Moving.PORTAL, Looks.Moving.SCULK, Looks.Moving.BLOCKS);
         saved(out, Part.DETAILS, "Sky and weather", Looks.Sky.SKY, Looks.Sky.SUN, Looks.Sky.MOON, Looks.Sky.STARS, Looks.Sky.WEATHER, Looks.Sky.BIOME_COLORS,
                 Looks.Sky.SKY_COLORS, Looks.Sky.CLOUD_HEIGHT_ON, Looks.Sky.CLOUD_HEIGHT);
         saved(out, Part.DETAILS, "Fog", Looks.Fog.ALL.options().toArray(vantix.config.Option<?>[]::new));
+        if (!SODIUM) saved(out, Part.DETAILS, "Fog", Looks.Fog.SMOOTH);
         saved(out, Part.DETAILS, "Fog", Looks.Fog.BY_PLACE);
         if (Looks.Fog.BY_PLACE.on()) Looks.Fog.PLACES.values().forEach(f -> saved(out, Part.DETAILS, "Fog for each dimension", f.options().toArray(vantix.config.Option<?>[]::new)));
         saved(out, Part.DETAILS, "Fog that hides things", Looks.Fog.BLINDING_ON);

@@ -34,7 +34,7 @@ public final class Prefs {
                 "The frame rate while you're idle", 30, 5, 60, 5, v -> v + " FPS");
         // 1.3.14
         public static final BoolOption WALL_CULL = new BoolOption("perf.wallCull", "Hide what's behind walls",
-                "Don't draw mobs, objects, chests, signs, heads and banners you can't see because a wall is in the way. Players always show", true);
+                "Don't draw mobs, objects, chests, signs, heads, banners and particles you can't see because a wall is in the way. Players always show", true);
         // 1.3.14-beta.9
         public static final BoolOption STILL = new BoolOption("perf.still", "Keep still blocks drawn",
                 "Chests, signs, beds, shulker boxes, pots, bells and heads that don't move are drawn once and reused", true);

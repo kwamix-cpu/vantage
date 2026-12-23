@@ -94,4 +94,28 @@ public final class Fogs {
         return source.replaceAll("fog_(?:spherical|cylindrical)_distance\\(\\w+\\)", "gl_Position.w")
                 .replace("getFragDistance(position)", "vec2(-(u_ModelViewMatrix * vec4(position, 1.0)).z)");
     }
+
+    /** Whether shaders are to be changed for smooth fog. Sodium's own can't be, and its world would stand out. */
+    public static boolean smooth() { return Looks.Fog.SMOOTH.on() && !SODIUM; }
+
+    private static final boolean SODIUM = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium");
+
+    /** A shader whose fog grows slowly at both ends. It starts and is full where it was, so nothing more or less is seen. */
+    public static String smooth(String source) {
+        if (source == null) return null;
+        var main = java.util.regex.Pattern.compile("(?m)^\\s*void\\s+main\\s*\\(").matcher(source);
+        if (!main.find() || !source.substring(main.start()).contains("apply_fog(")) return source;
+        return source.substring(0, main.start()) + """
+                float vantix_ramp(float far, float start, float end) {
+                    if (far <= start) return 0.0;
+                    if (far >= end) return 1.0;
+                    float t = (far - start) / (end - start);
+                    return t * t * (3.0 - 2.0 * t);
+                }
+                vec4 vantix_fog(vec4 color, float around, float across, float start, float end, float farStart, float farEnd, vec4 fog) {
+                    return vec4(mix(color.rgb, fog.rgb, max(vantix_ramp(around, start, end), vantix_ramp(across, farStart, farEnd)) * fog.a), color.a);
+                }
+                #define apply_fog vantix_fog
+                """ + source.substring(main.start());
+    }
 }
