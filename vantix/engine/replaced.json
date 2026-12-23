@@ -20,5 +20,14 @@
   {"ours": "text/Widths", "mixins": ["MixinTextWidthCache", "MixinTextWidthCacheManager"], "classes": ["TextWidthCache"], "settings": []},
   {"ours": "mixin/MenuGlyphMixin", "mixins": ["MixinGuiGlyphMatrixReuse"], "classes": [], "settings": []},
   {"ours": "mixin/BlockEntityCullMixin", "mixins": ["MixinBrushableBlockSkip"], "classes": [], "settings": []},
-  {"ours": "text/Words", "mixins": ["MixinNameTagWidthCache"], "classes": [], "settings": []}
+  {"ours": "text/Words", "mixins": ["MixinNameTagWidthCache"], "classes": [], "settings": []},
+  {"ours": "particle/Clear", "mixins": ["MixinParticleAirCollision", "MixinParticleCollisionReach", "MixinParticleCollisionReachChunk", "MixinParticleCollisionReachSection", "MixinParticleCollisionReachViewRadius"], "classes": ["ParticleAirCollision"], "settings": []},
+  {"ours": "mixin/ParticleTickMixin", "mixins": ["MixinParticleTickCycle"], "classes": [], "settings": []},
+  {"ours": "mixin/ParticleLightMixin", "mixins": ["MixinParticleLightCache"], "classes": [], "settings": []},
+  {"ours": "mixin/RendererMapMixin", "mixins": ["MixinEntityRendererCache", "MixinBlockEntityRendererCache", "MixinEntityRendererCacheHolder"], "classes": ["EntityRendererCacheHolder"], "settings": []},
+  {"ours": "mixin/BareHeadMixin", "mixins": ["MixinEquipmentCullingHead", "MixinLivingEntityCullingHead", "MixinLivingRendererCullingHead"], "classes": ["CullingHead"], "settings": []},
+  {"ours": "draw/Ground", "mixins": ["MixinEntityShadowBlockCache"], "classes": ["EntityShadowBlockCache"], "settings": []},
+  {"ours": "draw/Lit", "mixins": ["MixinBlockEntityLightCache", "MixinBlockEntityLightCacheChunks", "MixinBlockEntityLightCacheCombiner", "MixinBlockEntityLightCacheHolder", "MixinBlockEntityLightCacheLevel"], "classes": ["BlockEntityLight"], "settings": []},
+  {"ours": "mixin/WorldValueMixin", "mixins": ["MixinEnvironmentAttributeMemo"], "classes": [], "settings": []},
+  {"ours": "mixin/PlainItemMixin", "mixins": ["MixinEnchantmentEmptyIteration"], "classes": [], "settings": []}
 ]

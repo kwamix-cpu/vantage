@@ -142,6 +142,7 @@ public final class Still {
 
     /** A block, its light or its data changed somewhere in this section. */
     public static void changed(int x, int y, int z) {
+        vantix.draw.Lit.Changes.add();
         if (SECTIONS.isEmpty()) return;
         Section s = SECTIONS.get(SectionPos.asLong(x, y, z));
         if (s == null) return;
@@ -151,6 +152,7 @@ public final class Still {
 
     /** The same for a block, and for the sections it touches: the other half of a chest can be in the next one. */
     public static void changedAt(BlockPos p) {
+        vantix.draw.Lit.Changes.add();
         if (SECTIONS.isEmpty()) return;
         for (int x = p.getX() - 1 >> 4; x <= p.getX() + 1 >> 4; x++)
             for (int y = p.getY() - 1 >> 4; y <= p.getY() + 1 >> 4; y++)
