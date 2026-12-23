@@ -118,6 +118,7 @@ public final class Looks {
         public static final BoolOption BOOKS = shown("books", "Enchanting table books", "Draw the book over enchanting tables");
         public static final BoolOption FRAME_NAMES = shown("frameNames", "Names of framed items", "Show the name of a renamed item in the frame you look at");
         public static final BoolOption PLAYER_NAMES = shown("playerNames", "Names of players", "Show the names over players");
+        public static final BoolOption HELD_LIGHT = off("heldLight", "Light from what you hold", "Torches, lanterns, lava buckets and other bright things light up what's around you while you hold them. Only you see it, and mobs don't care");
         public static final BoolOption LIGHT = shown("light", "Light changes", "Work out light again when blocks change. Off is faster near machines that flash, but new and broken light sources look wrong until you come back");
     }
 
