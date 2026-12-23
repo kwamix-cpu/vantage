@@ -242,5 +242,14 @@
     "file": "java/org/polyfrost/polydium/vulkan/IrisVulkan.java",
     "old": "    public static void selectGraphicsApi(GraphicsApi value) {\n        Minecraft mc = Minecraft.getInstance();\n        if (IrisVulkanGate.applied || VulkanActive.active || IrisVulkanGate.PORT || value != GraphicsApi.VULKAN || !FabricLoader.getInstance().isModLoaded(\"iris\")) {\n            GraphicsApi.OPTION.set(value);\n            return;\n        }\n        Screen s = mc.screen;\n        mc.setScreen(new ConfirmScreen(yes -> {\n            if (yes) {\n                GraphicsApi.OPTION.set(value);\n                mc.setScreen(s);\n            } else {\n                s.onClose();\n                mc.setScreen(VideoSettingsScreen.createScreen(mc.screen));\n            }\n        }, Component.literal(\"Iris\"), Component.literal(\"Setting the backend to Vulkan will remove your ability to use shaders.\\nWould you like to proceed?\")));\n    }\n",
     "new": ""
+  },
+  {
+    "versions": [
+      "1.21.11"
+    ],
+    "why": "Our own Vulkan draws Sodium's world itself, and there's no OpenGL then",
+    "file": "java/org/polyfrost/polydium/mixin/client/perf/sodium/MixinGlIndirectLegacyDraw.java",
+    "old": "batch.size == 0 || !SodiumGlIndirect",
+    "new": "batch.size == 0 || (Object) commandList == drawCommandList || !SodiumGlIndirect"
   }
 ]

@@ -22,6 +22,7 @@ import vantix.vk.NoGl;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,7 @@ public final class Gpu implements GpuDevice {
     final Targets targets;
     final Screen screen;
     private final Commands commands;
+    private final Numbers numbers;
     private final KeptPipelines kept = new KeptPipelines();
     private final ShaderSource shaders;
     private final Map<Pipe.Source, String> read = new ConcurrentHashMap<>();
@@ -62,6 +64,7 @@ public final class Gpu implements GpuDevice {
         targets = new Targets(card, work);
         screen = new Screen(card, work, window, surface);
         commands = new Commands(this, work, targets);
+        numbers = new Numbers(card, work, card.uniformStep);
     }
 
     // starting
@@ -192,6 +195,27 @@ public final class Gpu implements GpuDevice {
 
     Pipe pipe(RenderPipeline about) { return ready(about, null).join(); }
 
+    /** One with shaders the game doesn't know, which are asked for again after all were thrown away. */
+    Pipe pipe(RenderPipeline about, ShaderSource own) {
+        CompletableFuture<Pipe> is = pipes.get(about);
+        if (is == null) pipes.put(about, is = CompletableFuture.completedFuture(new Pipe(card, targets, kept, about, own, new HashMap<>())));
+        return is.join();
+    }
+
+    /** It isn't used any more. */
+    void drop(RenderPipeline about) {
+        CompletableFuture<Pipe> is = pipes.remove(about);
+        if (is == null) return;
+        work.after(is.join()::close);
+        commands.draws.forget();
+    }
+
+    Commands commands() { return commands; }
+
+    Draws draws() { return commands.draws; }
+
+    Numbers numbers() { return numbers; }
+
     private CompletableFuture<Pipe> ready(RenderPipeline about, @Nullable ShaderSource from) {
         CompletableFuture<Pipe> is = pipes.get(about);
         if (is == null) pipes.put(about, is = CompletableFuture.completedFuture(new Pipe(card, targets, kept, about, from == null ? shaders : from, read)));
@@ -247,6 +271,7 @@ public final class Gpu implements GpuDevice {
         commands.stop();
         work.idle();
         clearPipelineCache();
+        numbers.close();
         if (nothing != null) nothing.close();
         if (blank != null) {
             blank.of.close();

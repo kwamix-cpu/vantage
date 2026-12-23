@@ -23,7 +23,7 @@ final class Fits {
     }
 
     /** With these it's the engine's for now, which has a way for each of them. */
-    private static final List<String> ENGINE = List.of("sodium", "iris", "owo", "flashback", "axiom", "moulberrystweaks", "distanthorizons", "journeymap", "essential", "essential-container",
+    private static final List<String> ENGINE = List.of("iris", "owo", "flashback", "axiom", "moulberrystweaks", "distanthorizons", "journeymap", "essential", "essential-container",
             "universalcraft", "shine", "asyncparticles", "fancymenu", "xaerominimap", "xaeroworldmap", "xaeroplus", "cubes-without-borders", "voxy", "notenoughcrashes", "slipstream", "reflex");
 
     static boolean engine() {

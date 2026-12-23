@@ -10,6 +10,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL32C;
 import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.system.FunctionProvider;
 import org.lwjgl.system.MemoryUtil;
@@ -68,10 +69,15 @@ public final class NoGl {
             }), number = function((what, to, c, d) -> {
                 called(number((int) what, to));
                 return 0;
+            }), fence = function((a, b, c, d) -> {
+                // whoever waits with these wants the card not to be far behind, and it never is
+                called(true);
+                return GL32C.GL_ALREADY_SIGNALED;
             });
             FunctionProvider all = name -> switch (MemoryUtil.memASCII(MemoryUtil.memAddress(name))) {
                 case "glGetString" -> text;
                 case "glGetIntegerv" -> number;
+                case "glFenceSync", "glClientWaitSync", "glDeleteSync" -> fence;
                 default -> nothing;
             };
             var make = GLCapabilities.class.getDeclaredConstructor(FunctionProvider.class, Set.class, boolean.class, IntFunction.class);

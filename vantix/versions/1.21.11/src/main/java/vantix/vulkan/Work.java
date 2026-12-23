@@ -36,7 +36,8 @@ import java.util.List;
  */
 final class Work {
     /** How many frames may wait for the card. */
-    private static final int AHEAD = 2;
+    static final int AHEAD = 2;
+    int ahead = AHEAD;
     private static final int PIECE = 4 << 20;
     /** This much data for one load is enough, the card may as well start. */
     static final long PLENTY = 64 << 20;
@@ -195,7 +196,7 @@ final class Work {
     void frame() {
         frames.add(now - 1);
         look();
-        while (frames.size() > AHEAD) until(frames.poll(), Long.MAX_VALUE);
+        while (frames.size() > ahead) until(frames.poll(), Long.MAX_VALUE);
     }
 
     /** Looks what's done. */
