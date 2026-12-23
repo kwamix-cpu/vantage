@@ -14,5 +14,8 @@ import vantix.speed.Worn;
 @Mixin(LivingEntityRenderer.class)
 public abstract class BareHeadMixin {
     @WrapOperation(method = "getBoundingBoxForCulling", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getItemBySlot(Lnet/minecraft/world/entity/EquipmentSlot;)Lnet/minecraft/world/item/ItemStack;"))
-    private ItemStack vantix$head(LivingEntity mob, EquipmentSlot slot, Operation<ItemStack> look) { return ((Worn) mob).vantix$nothing() ? ItemStack.EMPTY : look.call(mob, slot); }
+    private ItemStack vantix$head(LivingEntity mob, EquipmentSlot slot, Operation<ItemStack> look) {
+        // with Lithium there, the part that knows it is left out
+        return mob instanceof Worn worn && worn.vantix$nothing() ? ItemStack.EMPTY : look.call(mob, slot);
+    }
 }
