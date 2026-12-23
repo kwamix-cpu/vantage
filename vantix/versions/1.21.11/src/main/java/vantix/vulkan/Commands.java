@@ -22,6 +22,7 @@ import org.lwjgl.vulkan.VkClearDepthStencilValue;
 import org.lwjgl.vulkan.VkClearRect;
 import org.lwjgl.vulkan.VkClearValue;
 import org.lwjgl.vulkan.VkCommandBuffer;
+import org.lwjgl.vulkan.VkImageBlit;
 import org.lwjgl.vulkan.VkImageCopy;
 import org.lwjgl.vulkan.VkImageMemoryBarrier;
 import org.lwjgl.vulkan.VkImageSubresourceRange;
@@ -79,6 +80,12 @@ final class Commands implements CommandEncoder {
         drawable(to.texture());
         if (far != null) drawable(far.texture());
         View c = (View) to, d = (View) far;
+        gpu.gl.passing();
+        return draw(c, fill, d, fillFar);
+    }
+
+    /** Starts to draw to these. */
+    Pass draw(View c, OptionalInt fill, @Nullable View d, OptionalDouble fillFar) {
         if (c != color || d != depth) {
             stop();
             color = c;
@@ -105,6 +112,9 @@ final class Commands implements CommandEncoder {
     }
 
     private void outside() { if (pass != null) throw new IllegalStateException("Close the existing render pass before performing additional commands"); }
+
+    /** Whether the game draws to something right now, so that little else can be done. */
+    boolean busy() { return pass != null; }
 
     /** The game is done drawing to this for now. */
     void end() {
@@ -199,7 +209,7 @@ final class Commands implements CommandEncoder {
     @Override public void clearColorTexture(GpuTexture texture, int argb) {
         outside();
         fillable(texture, false);
-        Texture t = (Texture) texture;
+        Texture t = gpu.real(texture);
         // while it's drawn to, the others may already hold something from before
         if (color != null && color.of == t) stop();
         t.clear = true;
@@ -209,7 +219,7 @@ final class Commands implements CommandEncoder {
     @Override public void clearDepthTexture(GpuTexture texture, double far) {
         outside();
         fillable(texture, true);
-        Texture t = (Texture) texture;
+        Texture t = gpu.real(texture);
         if (depth != null && depth.of == t) stop();
         t.clear = true;
         t.clearDepth = far;
@@ -227,7 +237,7 @@ final class Commands implements CommandEncoder {
         int w = colors.getWidth(0), h = colors.getHeight(0);
         if (x < 0 || y < 0 || width <= 0 || height <= 0 || x + width > w || y + height > h)
             throw new IllegalArgumentException("Region " + x + ", " + y + " of " + width + "x" + height + " isn't inside of the texture of " + w + "x" + h);
-        Texture c = (Texture) colors, d = (Texture) depths;
+        Texture c = gpu.real(colors), d = gpu.real(depths);
         if (color == null || depth == null || color.of != c || depth.of != d || color.isClosed() || depth.isClosed()) {
             stop();
             color = gpu.whole(c);
@@ -238,6 +248,29 @@ final class Commands implements CommandEncoder {
         fillColor = argb;
         fillDepth = far;
         fill(x, y, width, height);
+    }
+
+    /** Fills a part of these. */
+    void fill(View c, @Nullable View d, boolean colors, boolean depths, int argb, double far, int x, int y, int width, int height) {
+        boolean all = x <= 0 && y <= 0 && x + width >= Targets.width(c, d) && y + height >= Targets.height(c, d);
+        if (all && c.of.getMipLevels() == 1 && (d == null || d.of.getMipLevels() == 1)) {
+            if (colors) clearColorTexture(c.of, argb);
+            if (depths) clearDepthTexture(d.of, far);
+            return;
+        }
+        int left = Math.max(x, 0), bottom = Math.max(y, 0), right = Math.min(x + width, Targets.width(c, d)), top = Math.min(y + height, Targets.height(c, d));
+        if (right <= left || top <= bottom) return;
+        if (c != color || d != depth) {
+            stop();
+            color = c;
+            depth = d;
+        }
+        begin();
+        newColor = colors;
+        newDepth = depths;
+        fillColor = argb;
+        fillDepth = far;
+        fill(left, bottom, right - left, top - bottom);
     }
 
     /** Fills it now, because it's needed for something other than drawing to it. */
@@ -384,7 +417,7 @@ final class Commands implements CommandEncoder {
             to = work.main();
         }
         b.written = work.now;
-        copy(to, from, fromAt, b.handle, at, size);
+        copy(to, from, fromAt, b.place, at, size);
     }
 
     private static void copy(VkCommandBuffer to, long from, long fromAt, long b, long at, long size) {
@@ -416,6 +449,7 @@ final class Commands implements CommandEncoder {
         if (read && (b.usage() & GpuBuffer.USAGE_MAP_READ) == 0) throw new IllegalStateException("Buffer is not readable");
         if (write && (b.usage() & GpuBuffer.USAGE_MAP_WRITE) == 0) throw new IllegalStateException("Buffer is not writable");
         inside(part, b);
+        b.arrive();
         return b.part(part.offset(), part.length());
     }
 
@@ -424,13 +458,14 @@ final class Commands implements CommandEncoder {
         Buffer a = open(from.buffer()), b = open(to.buffer());
         needs(a, GpuBuffer.USAGE_COPY_SRC, "USAGE_COPY_SRC to be a source for a copy");
         needs(b, GpuBuffer.USAGE_COPY_DST, "USAGE_COPY_DST to be a destination for a copy");
+        a.arrive();
         if (from.length() != to.length()) throw new IllegalArgumentException("Cannot copy from slice of size " + from.length() + " to slice of size " + to.length() + ", they must be equal");
         inside(from, a);
         inside(to, b);
         copying();
         a.used = b.used = b.written = work.now;
         if ((b.usage() & GpuBuffer.USAGE_MAP_READ) != 0) work.read = true;
-        copy(work.main(), a.handle, from.offset(), b.handle, to.offset(), from.length());
+        copy(work.main(), a.place, from.offset(), b.place, to.offset(), from.length());
     }
 
     // textures
@@ -456,7 +491,7 @@ final class Commands implements CommandEncoder {
         if (fromX + width > image.getWidth() || fromY + height > image.getHeight())
             throw new IllegalArgumentException("Copy source (" + image.getWidth() + "x" + image.getHeight() + ") is not large enough to read a rectangle of " + width + "x" + height + " from " + fromX + "x" + fromY);
         int parts = image.format().components();
-        write((Texture) to, image.getPointer() + ((long) fromY * image.getWidth() + fromX) * parts, (long) image.getWidth() * parts, parts, mip, layer, x, y, width, height);
+        write(gpu.real(to), image.getPointer() + ((long) fromY * image.getWidth() + fromX) * parts, (long) image.getWidth() * parts, parts, mip, layer, x, y, width, height);
     }
 
     @Override public void writeToTexture(GpuTexture to, ByteBuffer data, NativeImage.Format format, int mip, int layer, int x, int y, int width, int height) {
@@ -464,13 +499,13 @@ final class Commands implements CommandEncoder {
         int parts = format.components();
         if ((long) width * height * parts > data.remaining())
             throw new IllegalArgumentException("Copy would overrun the source buffer (remaining length of " + data.remaining() + ", but copy is " + width + "x" + height + " of format " + format + ")");
-        write((Texture) to, MemoryUtil.memAddress(data), (long) width * parts, parts, mip, layer, x, y, width, height);
+        write(gpu.real(to), MemoryUtil.memAddress(data), (long) width * parts, parts, mip, layer, x, y, width, height);
     }
 
-    private void write(Texture t, long from, long line, int parts, int mip, int layer, int x, int y, int width, int height) {
+    void write(Texture t, long from, long line, int parts, int mip, int layer, int x, int y, int width, int height) {
         if ((t.usage() & GpuTexture.USAGE_COPY_DST) == 0) throw new IllegalStateException("Color texture must have USAGE_COPY_DST to be a destination for a write");
         if (width <= 0 || height <= 0 || mip >= t.sizes) return;
-        int own = t.getFormat().pixelSize();
+        int own = t.bytes;
         long to = work.room(width * height * own);
         long buffer = work.roomBuffer;
         int at = work.roomAt;
@@ -522,14 +557,14 @@ final class Commands implements CommandEncoder {
             throw new IllegalArgumentException("Buffer of size " + to.size() + " is not large enough to hold " + width + "x" + height + " pixels (" + from.getFormat().pixelSize() + " bytes each) starting from offset " + at);
         if ((from.usage() & GpuTexture.USAGE_COPY_SRC) == 0) throw new IllegalArgumentException("Texture needs USAGE_COPY_SRC to be a source for a copy");
         needs(to, GpuBuffer.USAGE_COPY_DST, "USAGE_COPY_DST to be a destination for a copy");
-        Texture t = (Texture) from;
+        Texture t = gpu.real(from);
         Buffer b = open(to);
         copying();
         turn(t, VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false);
         b.used = b.written = work.now;
         work.read = true;
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            VK10.vkCmdCopyImageToBuffer(work.main(), t.handle, VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, b.handle, area(stack, t, at, mip, 0, x, y, width, height));
+            VK10.vkCmdCopyImageToBuffer(work.main(), t.handle, VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, b.place, area(stack, t, at, mip, 0, x, y, width, height));
         }
         RenderSystem.queueFencedTask(done);
     }
@@ -539,7 +574,7 @@ final class Commands implements CommandEncoder {
         whole(from, mip, 0, fromX, fromY, width, height);
         if ((from.usage() & GpuTexture.USAGE_COPY_SRC) == 0) throw new IllegalArgumentException("Texture needs USAGE_COPY_SRC to be a source for a copy");
         if ((to.usage() & GpuTexture.USAGE_COPY_DST) == 0) throw new IllegalArgumentException("Texture needs USAGE_COPY_DST to be a destination for a copy");
-        Texture a = (Texture) from, b = (Texture) to;
+        Texture a = gpu.real(from), b = gpu.real(to);
         if (mip >= a.sizes || mip >= b.sizes) return;
         turn(a, VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false);
         boolean all = b.getMipLevels() == 1 && width == b.getWidth(0) && height == b.getHeight(0);
@@ -557,10 +592,83 @@ final class Commands implements CommandEncoder {
         }
     }
 
+    /** Copies a part of one to a part of another, bigger, smaller or upside down if that's what it says: left, bottom, right and top. */
+    void blit(Texture a, int mipA, int[] from, Texture b, int mipB, int[] to, boolean smooth) {
+        boolean same = a == b;
+        if (same) {
+            if (mipA == mipB) return;
+            fillNow(a);
+            turn(a, VK10.VK_IMAGE_LAYOUT_GENERAL, false);
+        } else {
+            turn(a, VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false);
+            turn(b, VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, false);
+        }
+        stop();
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkImageBlit.Buffer area = VkImageBlit.calloc(1, stack);
+            area.srcSubresource().set(a.aspect(), mipA, 0, 1);
+            area.dstSubresource().set(b.aspect(), mipB, 0, 1);
+            area.srcOffsets(0).set(from[0], from[1], 0);
+            area.srcOffsets(1).set(from[2], from[3], 1);
+            area.dstOffsets(0).set(to[0], to[1], 0);
+            area.dstOffsets(1).set(to[2], to[3], 1);
+            VK10.vkCmdBlitImage(work.main(), a.handle, same ? VK10.VK_IMAGE_LAYOUT_GENERAL : VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                    b.handle, same ? VK10.VK_IMAGE_LAYOUT_GENERAL : VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, area, smooth && !a.depth() ? VK10.VK_FILTER_LINEAR : VK10.VK_FILTER_NEAREST);
+        }
+    }
+
+    /** Makes the smaller sizes of it from the biggest one. */
+    void shrink(Texture t) {
+        if (t.sizes < 2 || t.depth()) return;
+        turn(t, VK10.VK_IMAGE_LAYOUT_GENERAL, false);
+        stop();
+        VkCommandBuffer to = work.main();
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            for (int i = 1; i < t.sizes; i++) {
+                VkImageBlit.Buffer area = VkImageBlit.calloc(1, stack);
+                area.srcSubresource().set(t.aspect(), i - 1, 0, t.getDepthOrLayers());
+                area.dstSubresource().set(t.aspect(), i, 0, t.getDepthOrLayers());
+                area.srcOffsets(1).set(Math.max(1, t.getWidth(i - 1)), Math.max(1, t.getHeight(i - 1)), 1);
+                area.dstOffsets(1).set(Math.max(1, t.getWidth(i)), Math.max(1, t.getHeight(i)), 1);
+                VK10.vkCmdBlitImage(to, t.handle, VK10.VK_IMAGE_LAYOUT_GENERAL, t.handle, VK10.VK_IMAGE_LAYOUT_GENERAL, area, VK10.VK_FILTER_LINEAR);
+                Work.barrier(to, TRANSFER, WRITE, TRANSFER, READ | WRITE);
+            }
+        }
+    }
+
+    /** Copies a part of it to memory the game can read, once the card has done it. */
+    Buffer read(Texture t, int mip, int x, int y, int width, int height) {
+        Buffer b = new Buffer(gpu.card, work, GpuBuffer.USAGE_MAP_READ | GpuBuffer.USAGE_COPY_DST, (long) width * height * t.bytes, false);
+        turn(t, VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false);
+        stop();
+        b.used = b.written = work.now;
+        work.read = true;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VK10.vkCmdCopyImageToBuffer(work.main(), t.handle, VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, b.place, area(stack, t, 0, mip, 0, x, y, width, height));
+        }
+        return b;
+    }
+
+    /** Waits until the card has done this. */
+    void finish(long number) {
+        if (number == work.now) {
+            if (pass != null) throw new IllegalStateException("Can't wait for what's drawn right now");
+            give();
+        }
+        work.until(number, Long.MAX_VALUE);
+    }
+
     @Override public void presentTexture(GpuTextureView view) {
         outside();
         if (!view.texture().getFormat().hasColorAspect()) throw new IllegalStateException("Cannot present a non-color texture!");
         gpu.screen.show(this, (View) view);
+        gpu.gl.shown((View) view);
+    }
+
+    /** Puts what mods drew over the whole window themselves on the screen. */
+    void show() {
+        View over = pass == null ? gpu.gl.window() : null;
+        if (over != null) gpu.screen.show(this, over);
     }
 
     /** For copying from it to the screen. */

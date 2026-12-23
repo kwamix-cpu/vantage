@@ -13,6 +13,7 @@ import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import vantix.Fitting;
 import vantix.vulkan.Gpu;
 
 /** Our own Vulkan in place of the game's OpenGL. See {@link Gpu}. */
@@ -25,7 +26,8 @@ public abstract class OwnDeviceMixin {
 
     @WrapMethod(method = "initRenderer")
     private static void vantix$start(long window, int level, boolean now, ShaderSource shaders, boolean labels, Operation<Void> plain) {
-        if (!Gpu.chosen()) {
+        // mostly it's only the making of OpenGL that's something else, so that whatever other mods do here still happens
+        if (!Gpu.chosen() || Fitting.placed) {
             plain.call(window, level, now, shaders, labels);
             return;
         }

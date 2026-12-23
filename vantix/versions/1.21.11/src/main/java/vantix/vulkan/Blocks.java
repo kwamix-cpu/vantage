@@ -11,11 +11,10 @@ import java.util.regex.Pattern;
  * Shaders for OpenGL have loose numbers that can be set one by one. Vulkan only takes them together, so here they go
  * into two blocks: one that stays the same while a part of the world is drawn, and one that's new for each region.
  */
-final class SodiumBlocks {
+final class Blocks {
     static final String WHOLE = "VantixWhole", REGION = "VantixRegion";
     private static final Pattern LOOSE = Pattern.compile("^[ \\t]*uniform[ \\t]+(?:(?:lowp|mediump|highp)[ \\t]+)?(\\w+)[ \\t]+(\\w+)[ \\t]*(?:\\[[ \\t]*(\\d+)[ \\t]*])?[ \\t]*;", Pattern.MULTILINE);
     private static final Pattern VERSION = Pattern.compile("^[ \\t]*#[ \\t]*version\\b.*$", Pattern.MULTILINE);
-    private static final List<String> EACH = List.of("u_RegionOffset", "u_CurrentTime");
 
     /** One of the numbers. Those of pictures have no kind. */
     static final class One {
@@ -24,11 +23,11 @@ final class SodiumBlocks {
         final boolean each;
         int at;
 
-        private One(String name, String kind, int many) {
+        private One(String name, String kind, int many, boolean each) {
             this.name = name;
             this.kind = kind;
             this.many = many;
-            each = EACH.contains(name);
+            this.each = each;
         }
     }
 
@@ -38,11 +37,12 @@ final class SodiumBlocks {
     final int whole, region;
     private final String head;
 
-    SodiumBlocks(String... shaders) {
+    /** The names are of those that are new more often than the others. */
+    Blocks(List<String> each, String... shaders) {
         for (String s : shaders) for (Matcher m = LOOSE.matcher(s); m.find(); ) {
             if (picture(m.group(1))) {
                 if (!pictures.contains(m.group(2))) pictures.add(m.group(2));
-            } else all.putIfAbsent(m.group(2), new One(m.group(2), m.group(1), m.group(3) == null ? 0 : Integer.parseInt(m.group(3))));
+            } else all.putIfAbsent(m.group(2), new One(m.group(2), m.group(1), m.group(3) == null ? 0 : Integer.parseInt(m.group(3)), each.contains(m.group(2))));
         }
         StringBuilder out = new StringBuilder();
         whole = block(out, WHOLE, false);
@@ -82,7 +82,7 @@ final class SodiumBlocks {
             case "mat2" -> 32;
             case "mat3" -> 48;
             case "mat4" -> 64;
-            default -> throw new IllegalArgumentException("A shader of Sodium has a " + kind + " that's set on its own");
+            default -> throw new IllegalArgumentException("A shader has a " + kind + " that's set on its own");
         };
     }
 

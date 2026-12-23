@@ -2,6 +2,7 @@ package vantix.vulkan;
 
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.opengl.GlDevice;
 import com.mojang.blaze3d.pipeline.CompiledRenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.shaders.ShaderSource;
@@ -43,6 +44,7 @@ public final class Gpu implements GpuDevice {
     final Screen screen;
     private final Commands commands;
     private final Numbers numbers;
+    final Gl gl;
     private final KeptPipelines kept = new KeptPipelines();
     private final ShaderSource shaders;
     private final Map<Pipe.Source, String> read = new ConcurrentHashMap<>();
@@ -65,6 +67,7 @@ public final class Gpu implements GpuDevice {
         screen = new Screen(card, work, window, surface);
         commands = new Commands(this, work, targets);
         numbers = new Numbers(card, work, card.uniformStep);
+        gl = new Gl(this, commands);
     }
 
     // starting
@@ -103,8 +106,13 @@ public final class Gpu implements GpuDevice {
     public static GpuDevice start(long window, ShaderSource shaders) {
         Card card = opened;
         now = new Gpu(card, window, shaders);
-        NoGl.start(card.vendor, card.name, card.driver, card.maxTexture);
+        NoGl.start(card.vendor, card.name, card.driver, card.maxTexture, now.gl::function);
         return now;
+    }
+
+    /** In place of just making the one for OpenGL. See {@link vantix.Fitting}. */
+    public static GpuDevice device(long window, int level, boolean now, ShaderSource shaders, boolean labels) {
+        return chosen() ? start(window, shaders) : new GlDevice(window, level, now, shaders, labels);
     }
 
     /** The one that's used, or null with OpenGL. */
@@ -143,6 +151,12 @@ public final class Gpu implements GpuDevice {
         return t.whole;
     }
 
+    /** What's drawn next has this picture in place of its first one. */
+    public void swap(GpuTexture picture) { if (commands.busy()) commands.draws.swap(0, whole(real(picture))); }
+
+    /** The one that's really on the card, for those that mods make themselves with OpenGL. */
+    Texture real(GpuTexture t) { return t instanceof Texture is ? is : gl.real(t); }
+
     // making things
 
     @Override public CommandEncoder createCommandEncoder() { return commands; }
@@ -163,7 +177,9 @@ public final class Gpu implements GpuDevice {
             if (width != height) throw new IllegalArgumentException("Cubemap compatible textures must be square, but size is " + width + "x" + height);
             if (layers != 6) throw new IllegalArgumentException("Cubemap compatible textures must have 6 layers, was " + layers);
         } else if (layers > 1) throw new UnsupportedOperationException("Array or 3D textures are not yet supported");
-        return new Texture(card, work, usage, label == null ? "Texture" : label, format, width, height, layers, mips);
+        Texture t = new Texture(card, work, usage, label == null ? "Texture" : label, format, width, height, layers, mips);
+        gl.add(t);
+        return t;
     }
 
     @Override public GpuTextureView createTextureView(GpuTexture texture) { return createTextureView(texture, 0, texture.getMipLevels()); }
@@ -171,17 +187,21 @@ public final class Gpu implements GpuDevice {
     @Override public GpuTextureView createTextureView(GpuTexture texture, int mip, int mips) {
         if (texture.isClosed()) throw new IllegalArgumentException("Can't create texture view with closed texture");
         if (mip < 0 || mip + mips > texture.getMipLevels()) throw new IllegalArgumentException(mips + " mip levels starting from " + mip + " would be out of range for texture with only " + texture.getMipLevels() + " mip levels");
-        return new View(card, work, targets, (Texture) texture, mip, mips);
+        return new View(card, work, targets, texture, real(texture), mip, mips);
     }
 
     @Override public GpuBuffer createBuffer(@Nullable Supplier<String> label, int usage, long size) {
         if (size <= 0) throw new IllegalArgumentException("Buffer size must be greater than zero");
-        return new Buffer(card, work, usage, size, false);
+        Buffer b = new Buffer(card, work, usage, size, false);
+        gl.add(b);
+        return b;
     }
 
     @Override public GpuBuffer createBuffer(@Nullable Supplier<String> label, int usage, ByteBuffer data) {
         if (!data.hasRemaining()) throw new IllegalArgumentException("Buffer source must not be empty");
-        return filled(usage, data);
+        Buffer b = filled(usage, data);
+        gl.add(b);
+        return b;
     }
 
     Buffer filled(int usage, ByteBuffer data) {
@@ -192,6 +212,8 @@ public final class Gpu implements GpuDevice {
     }
 
     // ways to draw
+
+    Pipe pipe(Pipe.How how) { return new Pipe(card, targets, kept, how, null); }
 
     Pipe pipe(RenderPipeline about) { return ready(about, null).join(); }
 

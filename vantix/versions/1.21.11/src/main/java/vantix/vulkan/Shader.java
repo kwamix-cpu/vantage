@@ -27,6 +27,9 @@ final class Shader {
     /** Names from long ago that drivers still take. */
     private static final Pattern OLD = Pattern.compile("\\btexture(?:2D|3D|Cube)(Lod|Proj)?(?=\\s*\\()");
 
+    /** Not every card can do these with Vulkan, and the plain ones are the same on most. */
+    private static final Pattern FINE = Pattern.compile("\\bdFd([xy])(?:Fine|Coarse)(?=\\s*\\()");
+
     private static final class Tools {
         static final long COMPILER = Shaderc.shaderc_compiler_initialize(), OPTIONS = Shaderc.shaderc_compile_options_initialize();
 
@@ -88,6 +91,7 @@ final class Shader {
     static String fit(String source, ShaderType type, List<Missing> missing) {
         source = SAMPLER.matcher(source).replaceAll("vantix_sampler");
         source = OLD.matcher(source).replaceAll("texture$1");
+        source = FINE.matcher(source).replaceAll("dFd$1");
         if (type != ShaderType.VERTEX) return source;
         source = CORNER.matcher(source).replaceAll("gl_VertexIndex");
         // the game always starts at the first copy, where both are the same

@@ -84,6 +84,7 @@ final class Screen {
 
     /** The frame is over. */
     void flip(Commands commands) {
+        commands.show();
         commands.give();
         if (picture >= 0) {
             long after = drawn[picture], onto = chain;

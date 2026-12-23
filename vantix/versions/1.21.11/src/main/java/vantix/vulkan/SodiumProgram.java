@@ -44,6 +44,7 @@ import java.util.function.IntFunction;
  */
 public final class SodiumProgram extends GlProgram<ChunkShaderInterface> {
     private static final List<String> NAMES = List.of("a_Position", "a_Color", "a_TexCoord", "a_LightAndData");
+    private static final List<String> EACH = List.of("u_RegionOffset", "u_CurrentTime");
     /** The one that's drawn with. */
     private static @Nullable SodiumProgram now;
     private static int count;
@@ -56,14 +57,14 @@ public final class SodiumProgram extends GlProgram<ChunkShaderInterface> {
 
     /** What the numbers of a shader are called, and where they are. */
     private static final class Parts implements ShaderBindingContext {
-        final SodiumBlocks blocks;
-        final List<SodiumBlocks.One> ones;
+        final Blocks blocks;
+        final List<Blocks.One> ones;
         final String[] slots = new String[8];
         /** What the numbers are now. Those nobody sets are nothing, as with OpenGL. */
         final long whole, region;
         boolean newWhole = true, newRegion = true;
 
-        Parts(SodiumBlocks blocks) {
+        Parts(Blocks blocks) {
             this.blocks = blocks;
             ones = new ArrayList<>(blocks.all.values());
             whole = MemoryUtil.nmemCalloc(1, Math.max(16, blocks.whole));
@@ -82,7 +83,7 @@ public final class SodiumProgram extends GlProgram<ChunkShaderInterface> {
         }
 
         @Override public <U extends GlUniform<?>> @Nullable U bindUniformOptional(String name, IntFunction<U> make) {
-            SodiumBlocks.One one = blocks.all.get(name);
+            Blocks.One one = blocks.all.get(name);
             if (one != null) return make.apply(ones.indexOf(one));
             int picture = blocks.pictures.indexOf(name);
             return picture < 0 ? null : make.apply(ones.size() + picture);
@@ -100,7 +101,7 @@ public final class SodiumProgram extends GlProgram<ChunkShaderInterface> {
         String[] texts = new String[2];
         for (int i = 0; i < 2; i++)
             texts[i] = ShaderParser.parseShader(ShaderLoader.getShaderSource(Identifier.fromNamespaceAndPath("sodium", path + (i == 0 ? ".vsh" : ".fsh"))), options.constants()).src();
-        return new SodiumProgram(new Parts(new SodiumBlocks(texts)), options, texts, corners);
+        return new SodiumProgram(new Parts(new Blocks(EACH, texts)), options, texts, corners);
     }
 
     private SodiumProgram(Parts parts, ChunkShaderOptions options, String[] shaders, GlVertexAttributeBinding[] corners) {
@@ -201,8 +202,8 @@ public final class SodiumProgram extends GlProgram<ChunkShaderInterface> {
         SodiumProgram p = now;
         if (p == null || p.pass == null) throw new IllegalStateException("Sodium draws without a shader");
         Parts parts = p.parts;
-        if (parts.newWhole) p.give(SodiumBlocks.WHOLE, parts.whole, parts.blocks.whole);
-        if (parts.newRegion) p.give(SodiumBlocks.REGION, parts.region, parts.blocks.region);
+        if (parts.newWhole) p.give(Blocks.WHOLE, parts.whole, parts.blocks.whole);
+        if (parts.newRegion) p.give(Blocks.REGION, parts.region, parts.blocks.region);
         parts.newWhole = parts.newRegion = false;
         p.pass.setVertexBuffer(0, corners);
         p.pass.setIndexBuffer(indices, type);
@@ -219,7 +220,7 @@ public final class SodiumProgram extends GlProgram<ChunkShaderInterface> {
     private static long at(int index, int size) {
         SodiumProgram p = now;
         if (p == null || index < 0 || index >= p.parts.ones.size()) return 0;
-        SodiumBlocks.One one = p.parts.ones.get(index);
+        Blocks.One one = p.parts.ones.get(index);
         if (one.each) p.parts.newRegion = true;
         else p.parts.newWhole = true;
         return (one.each ? p.parts.region : p.parts.whole) + one.at;

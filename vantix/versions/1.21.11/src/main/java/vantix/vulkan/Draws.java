@@ -13,6 +13,7 @@ import org.lwjgl.vulkan.VkCommandBuffer;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
+import java.util.List;
 
 /** What's set for the next draw, and what of it the card already knows. */
 final class Draws {
@@ -77,6 +78,19 @@ final class Draws {
         this.height = height;
         whole();
         changed = true;
+    }
+
+    void pipe(Pipe p) {
+        pipe = p;
+        changed = true;
+    }
+
+    /** The texture that's read as this one of all the shader has, as it was numbered with OpenGL. */
+    void swap(int which, View view) {
+        List<String> names = pipe == null || pipe.about == null ? List.of() : pipe.about.getSamplers();
+        if (which >= names.size()) return;
+        int i = Names.of(names.get(which));
+        texture(names.get(which), view, i < most ? looks[i] : null);
     }
 
     void whole() { area(0, 0, width, height); }
@@ -166,7 +180,7 @@ final class Draws {
                         if (b == null || b.buffer().isClosed()) b = gpu.zeros();
                         Buffer of = (Buffer) b.buffer();
                         of.used = work.now;
-                        what = of.handle;
+                        what = of.place;
                         one = Math.min(b.length(), gpu.card.uniformRange);
                         if (s.kinds[i] == VK10.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC) {
                             int from = (int) b.offset();
@@ -215,8 +229,8 @@ final class Draws {
         }
         if (corners != null) {
             corners.used = work.now;
-            if (boundCorners != corners.handle) {
-                MemoryUtil.memPutLong(some, boundCorners = corners.handle);
+            if (boundCorners != corners.place) {
+                MemoryUtil.memPutLong(some, boundCorners = corners.place);
                 MemoryUtil.memPutLong(some + 8, 0);
                 VK10.nvkCmdBindVertexBuffers(to, 0, 1, some, some + 8);
             }
@@ -224,7 +238,7 @@ final class Draws {
         if (!nothing) {
             Buffer empty = gpu.nothing();
             empty.used = work.now;
-            MemoryUtil.memPutLong(some, empty.handle);
+            MemoryUtil.memPutLong(some, empty.place);
             MemoryUtil.memPutLong(some + 8, 0);
             VK10.nvkCmdBindVertexBuffers(to, 1, 1, some, some + 8);
             nothing = true;
@@ -235,8 +249,31 @@ final class Draws {
 
     private void indices(VkCommandBuffer to, Buffer b, int kind) {
         b.used = work.now;
-        if (boundIndices == b.handle && boundIndexKind == kind) return;
-        VK10.vkCmdBindIndexBuffer(to, boundIndices = b.handle, 0, boundIndexKind = kind);
+        if (boundIndices == b.place && boundIndexKind == kind) return;
+        VK10.vkCmdBindIndexBuffer(to, boundIndices = b.place, 0, boundIndexKind = kind);
+    }
+
+    /** Draws with a part of the picture as the whole, and corners from these buffers: which one, and where it starts. */
+    void draw(int left, int bottom, int wide, int high, Buffer[] from, long[] starts, int corner, int first, int count, int copies, boolean indexed) {
+        if (!ready(indexed)) return;
+        VkCommandBuffer to = work.main();
+        MemoryUtil.memPutFloat(some, left);
+        MemoryUtil.memPutFloat(some + 4, bottom);
+        MemoryUtil.memPutFloat(some + 8, wide);
+        MemoryUtil.memPutFloat(some + 12, high);
+        MemoryUtil.memPutFloat(some + 16, 0);
+        MemoryUtil.memPutFloat(some + VIEWPORT - 4, 1);
+        VK10.nvkCmdSetViewport(to, 0, 1, some);
+        seenWidth = -1;
+        for (int i = 0; i < from.length; i++) {
+            from[i].used = work.now;
+            MemoryUtil.memPutLong(some, from[i].place);
+            MemoryUtil.memPutLong(some + 8, starts[i]);
+            VK10.nvkCmdBindVertexBuffers(to, 2 + i, 1, some, some + 8);
+        }
+        if (pipe.fan && !indexed) fan(first, count);
+        else if (indexed) VK10.vkCmdDrawIndexed(to, count, copies, first, corner, 0);
+        else VK10.vkCmdDraw(to, count, copies, first, 0);
     }
 
     void draw(int first, int count) {

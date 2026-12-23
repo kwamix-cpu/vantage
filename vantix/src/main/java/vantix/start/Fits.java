@@ -11,7 +11,7 @@ final class Fits {
     private Fits() {}
 
     /** These draw with OpenGL themselves, or are a Vulkan of their own. */
-    private static final List<String> NOT = List.of("vulkanmod", "modernui", "longview", "photonics", "physicsmod", "catlean", "streamproof");
+    private static final List<String> NOT = List.of("vulkanmod", "modernui", "longview", "photonics", "physicsmod", "catlean", "streamproof", "shine", "bloom", "voxy");
 
     /** Why it can't be used with the mods that are here, or null when it can. */
     static @Nullable String not() {
@@ -22,16 +22,8 @@ final class Fits {
         return null;
     }
 
-    /** With these it's the engine's for now, which has a way for each of them. */
-    private static final List<String> ENGINE = List.of("iris", "owo", "flashback", "axiom", "moulberrystweaks", "distanthorizons", "journeymap", "essential", "essential-container",
-            "universalcraft", "shine", "asyncparticles", "fancymenu", "xaerominimap", "xaeroworldmap", "xaeroplus", "cubes-without-borders", "voxy", "notenoughcrashes", "slipstream", "reflex");
-
-    static boolean engine() {
-        if (!Engine.there()) return false;
-        if ("engine".equals(System.getProperty("vantix.vulkan"))) return true;
-        for (String id : ENGINE) if (there(id)) return true;
-        return false;
-    }
+    /** Whether it's the engine's. Only to compare ours with. */
+    static boolean engine() { return Engine.there() && "engine".equals(System.getProperty("vantix.vulkan")); }
 
     private static boolean there(String id) { return FabricLoader.getInstance().isModLoaded(id); }
 

@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 import vantix.Vantix;
 import vantix.compat.Mc;
 
+import java.lang.reflect.Field;
 import java.util.AbstractSet;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,6 +29,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.function.IntFunction;
+import java.util.function.ToLongFunction;
 
 /**
  * Some mods call OpenGL themselves, which ends the whole program when there is none. With Vulkan each of its functions
@@ -40,6 +42,9 @@ public final class NoGl {
     /** What the game sets up for itself with either anyway. Nothing is missing without these. */
     private static final Set<String> HARMLESS = Set.of("glEnable", "glDisable", "glBlendFunc", "glBlendFuncSeparate", "glBlendEquation", "glDepthFunc", "glDepthMask", "glColorMask",
             "glCullFace", "glPolygonMode", "glPolygonOffset", "glLineWidth", "glScissor", "glViewport", "glFinish", "glFlush", "glGetError", "glPixelStorei");
+    private static final Set<String> THERE = Set.of("GL_ARB_sampler_objects", "GL_ARB_framebuffer_object", "GL_ARB_map_buffer_range", "GL_ARB_vertex_array_object", "GL_ARB_sync",
+            "GL_ARB_uniform_buffer_object", "GL_ARB_copy_buffer", "GL_ARB_instanced_arrays", "GL_ARB_draw_elements_base_vertex", "GL_ARB_texture_storage", "GL_EXT_framebuffer_object",
+            "GL_ARB_vertex_buffer_object", "GL_ARB_shader_objects", "GL_ARB_vertex_shader", "GL_ARB_fragment_shader", "GL_ARB_multitexture", "GL_ARB_pixel_buffer_object");
     private static final StackWalker STACK = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
     /** Looking who called takes a while, so after the first ones only some are looked at. Not a round number, or it might always hit the same one of a frame. */
     private static final int FIRST = 256, SOME = 1021;
@@ -53,7 +58,10 @@ public final class NoGl {
     private static final List<String> tell = new ArrayList<>();
 
     /** Puts them in place for this thread. */
-    public static void start(String vendor, String card, String driver, int widest) {
+    public static void start(String vendor, String card, String driver, int widest) { start(vendor, card, driver, widest, null); }
+
+    /** Those there's a real one for are asked for first, by name. The answer is where it is, or 0. */
+    public static void start(String vendor, String card, String driver, int widest, @Nullable ToLongFunction<String> real) {
         NoGl.vendor = vendor;
         NoGl.card = card;
         NoGl.driver = driver;
@@ -74,18 +82,36 @@ public final class NoGl {
                 called(true);
                 return GL32C.GL_ALREADY_SIGNALED;
             });
-            FunctionProvider all = name -> switch (MemoryUtil.memASCII(MemoryUtil.memAddress(name))) {
-                case "glGetString" -> text;
-                case "glGetIntegerv" -> number;
-                case "glFenceSync", "glClientWaitSync", "glDeleteSync" -> fence;
-                default -> nothing;
+            FunctionProvider all = bytes -> {
+                String name = MemoryUtil.memASCII(MemoryUtil.memAddress(bytes));
+                long own = real == null ? 0 : real.applyAsLong(name);
+                return own != 0 ? own : switch (name) {
+                    case "glGetString" -> text;
+                    case "glGetIntegerv" -> number;
+                    case "glFenceSync", "glClientWaitSync", "glDeleteSync" -> fence;
+                    default -> nothing;
+                };
             };
             var make = GLCapabilities.class.getDeclaredConstructor(FunctionProvider.class, Set.class, boolean.class, IntFunction.class);
             make.setAccessible(true);
-            GL.setCapabilities(make.newInstance(all, new Everything(), false, (IntFunction<PointerBuffer>) BufferUtils::createPointerBuffer));
+            GLCapabilities can = make.newInstance(all, new Everything(), false, (IntFunction<PointerBuffer>) BufferUtils::createPointerBuffer);
+            if (real != null) honest(can);
+            GL.setCapabilities(can);
             ClientTickEvents.END_CLIENT_TICK.register(NoGl::tick);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             Vantix.LOG.warn("Mods that call OpenGL themselves will crash the game with Vulkan", e);
+        }
+    }
+
+    /** What came after OpenGL 3.3 isn't really there, and mods that look have another way. The functions stay, for those that don't. */
+    private static void honest(GLCapabilities can) throws ReflectiveOperationException {
+        for (Field f : GLCapabilities.class.getFields()) {
+            if (f.getType() != boolean.class) continue;
+            String name = f.getName();
+            boolean there = name.startsWith("OpenGL") ? name.compareTo("OpenGL33") <= 0 : THERE.contains(name);
+            if (there) continue;
+            f.setAccessible(true);
+            f.setBoolean(can, false);
         }
     }
 

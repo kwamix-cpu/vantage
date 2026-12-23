@@ -1,7 +1,7 @@
 package vantix.vulkan;
 
 import com.mojang.blaze3d.GpuOutOfMemoryException;
-import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.textures.TextureFormat;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.PointerBuffer;
@@ -13,8 +13,11 @@ import org.lwjgl.vulkan.VkImageCreateInfo;
 
 import java.nio.LongBuffer;
 
-/** A picture on the graphics card, or how far away everything in one is. */
-final class Texture extends GpuTexture {
+/**
+ * A picture on the graphics card, or how far away everything in one is. It says it's one of OpenGL and has a number
+ * like those, because that's what mods look for. See {@link Gl}.
+ */
+final class Texture extends GlTexture {
     /** Nothing in it that has to be kept. */
     static final int NEW = VK10.VK_IMAGE_LAYOUT_UNDEFINED;
 
@@ -23,6 +26,8 @@ final class Texture extends GpuTexture {
     final long handle;
     private final long memory;
     final int kind;
+    /** How many bytes each of its pixels has. */
+    final int bytes;
     /** How many sizes there really are. The game may ask for more than fit into the biggest one. */
     final int sizes;
     /** How it's laid out in memory once the card has done all that's written so far. */
@@ -42,13 +47,18 @@ final class Texture extends GpuTexture {
     @Nullable View whole;
     /** Its views and it itself. They keep it until all are closed. */
     private int users = 1;
-    private boolean closed;
 
     Texture(Card card, Work work, int usage, String label, TextureFormat format, int width, int height, int layers, int mips) {
-        super(usage, label, format, width, height, layers, mips);
+        this(card, work, usage, label, format, kind(format), format.pixelSize(), width, height, layers, mips);
+    }
+
+    /** One of a kind that the game doesn't have. Its format is only the one that's most like it. */
+    Texture(Card card, Work work, int usage, String label, TextureFormat format, int kind, int bytes, int width, int height, int layers, int mips) {
+        super(usage, label, format, width, height, layers, mips, Gl.number());
+        this.kind = kind;
+        this.bytes = bytes;
         this.card = card;
         this.work = work;
-        kind = kind(format);
         sizes = Math.min(mips, 32 - Integer.numberOfLeadingZeros(Math.max(width, height)));
         clear = format != TextureFormat.RED8I;
         int kinds = VK10.VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK10.VK_IMAGE_USAGE_TRANSFER_DST_BIT;
@@ -103,9 +113,13 @@ final class Texture extends GpuTexture {
     @Override public void close() {
         if (closed) return;
         closed = true;
+        Gl.gone(this);
         if (whole != null) whole.close();
         leave();
     }
 
-    @Override public boolean isClosed() { return closed; }
+    /** The views are counted above. */
+    @Override public void addViews() {}
+
+    @Override public void removeViews() {}
 }

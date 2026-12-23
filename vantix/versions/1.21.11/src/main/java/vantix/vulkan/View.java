@@ -1,5 +1,6 @@
 package vantix.vulkan;
 
+import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VK10;
@@ -18,8 +19,11 @@ final class View extends GpuTextureView {
     private long target;
     private boolean closed;
 
-    View(Card card, Work work, Targets targets, Texture of, int mip, int mips) {
-        super(of, mip, mips);
+    View(Card card, Work work, Targets targets, Texture of, int mip, int mips) { this(card, work, targets, of, of, mip, mips); }
+
+    /** One for a texture that a mod made, which the game knows as something else. */
+    View(Card card, Work work, Targets targets, GpuTexture as, Texture of, int mip, int mips) {
+        super(as, mip, mips);
         this.card = card;
         this.work = work;
         this.targets = targets;
