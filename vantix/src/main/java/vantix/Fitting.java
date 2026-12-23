@@ -33,6 +33,11 @@ public final class Fitting implements IMixinConfigPlugin {
         String name = mixin.substring(mixin.lastIndexOf('.') + 1);
         // Async Particles draws them in its own way, and none would be left with both
         if (particles && PARTICLES.contains(name)) return false;
+        int with = mixin.indexOf(".with.");
+        if (with > 0) {
+            String mod = mixin.substring(with + 6, mixin.lastIndexOf('.'));
+            if (!FabricLoader.getInstance().isModLoaded(mod) && !FabricLoader.getInstance().isModLoaded(mod.replace('_', '-'))) return false;
+        }
         return !(sodium ? INSTEAD.contains(name) : INTO_SODIUM.contains(name) || mixin.contains(".vk.Sodium")) && (iris || !mixin.contains(".vk.Iris"));
     }
 
@@ -53,6 +58,7 @@ public final class Fitting implements IMixinConfigPlugin {
     @Override public void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {
         if (mixin.endsWith(".PartCallMixin")) for (MethodNode method : node.methods) spareNotes(method);
         if (mixin.endsWith(".FaceKnownMixin")) for (MethodNode method : node.methods) anyBit(method);
+        if (mixin.endsWith(".GammaAskedMixin")) for (MethodNode method : node.methods) askFirst(method);
         if (!mixin.endsWith(".OwnDeviceMixin")) return;
         for (MethodNode method : node.methods) for (AbstractInsnNode n : method.instructions.toArray()) {
             if (!(n instanceof MethodInsnNode call) || !call.name.equals("<init>") || !(call.getNext() instanceof FieldInsnNode to) || to.getOpcode() != Opcodes.PUTSTATIC || !to.owner.equals(node.name)
@@ -88,6 +94,20 @@ public final class Fitting implements IMixinConfigPlugin {
             for (AbstractInsnNode gone : new AbstractInsnNode[]{may, twice, fresh}) method.instructions.remove(gone);
             method.instructions.set(made, new MethodInsnNode(Opcodes.INVOKESTATIC, "vantix/perf/Call", "take", "(Ljava/lang/String;)L" + NOTE + ";", false));
             method.instructions.set(read, new MethodInsnNode(Opcodes.INVOKESTATIC, "vantix/perf/Call", "read", "(L" + NOTE + ";)Z", false));
+        }
+    }
+
+    /** Gamma Utils is asked about every setting of the game each time one is read, with a new note. Only the brightness is its business. */
+    private static void askFirst(MethodNode method) {
+        for (AbstractInsnNode n : method.instructions.toArray()) {
+            if (!(n instanceof MethodInsnNode call) || !call.name.endsWith("getModValue")) continue;
+            AbstractInsnNode note = call, after = call;
+            while (note != null && !(note instanceof TypeInsnNode made && made.getOpcode() == Opcodes.NEW)) note = note.getPrevious();
+            while (after != null && after.getOpcode() != Opcodes.IFEQ) after = after.getNext();
+            if (note == null || after == null) continue;
+            method.instructions.insertBefore(note, new VarInsnNode(Opcodes.ALOAD, 0));
+            method.instructions.insertBefore(note, new MethodInsnNode(Opcodes.INVOKESTATIC, "vantix/perf/Brightness", "is", "(Ljava/lang/Object;)Z", true));
+            method.instructions.insertBefore(note, new JumpInsnNode(Opcodes.IFEQ, ((JumpInsnNode) after).label));
         }
     }
 

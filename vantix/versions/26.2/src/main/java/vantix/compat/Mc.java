@@ -49,4 +49,7 @@ public final class Mc {
         net.minecraft.client.gui.components.toasts.SystemToast.add(Minecraft.getInstance().gui.toastManager(), new net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId(10_000),
                 net.minecraft.network.chat.Component.literal(title), net.minecraft.network.chat.Component.literal(text));
     }
+
+    /** The setting for exclusive fullscreen, on versions that have one. */
+    public static net.minecraft.client.@org.jspecify.annotations.Nullable OptionInstance<Boolean> exclusive(net.minecraft.client.Options options) { return options.exclusiveFullscreen(); }
 }
