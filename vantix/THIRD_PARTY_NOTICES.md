@@ -13,8 +13,3 @@ License 1.0.0 (`LICENSE-Polydium.md_engine` in the jar), and Vantix carries it w
 in December 2026. Its sources and the changes to them are in `vantix/engine` of https://github.com/kwamix-cpu/vantage.
 Its jar carries MixinSquared by Bawnorton (MIT License) and, for Minecraft 1.21.11, LWJGL (BSD 3-Clause License) with MoltenVK
 (Apache License 2.0).
-
-## Other bundled mods
-
-The jars also carry other people's mods, unchanged. Who made each one, its licence and its source are in
-`NOTICES.md_bundled` in the jar and `vantix/mods/NOTICES.md` in the repository.

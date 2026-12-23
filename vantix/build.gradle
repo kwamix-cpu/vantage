@@ -46,7 +46,7 @@ repositories {
         }
         filter { includeGroup('vantix') }
     }
-    // The other mods Vantix carries, unchanged (see mods/README.md)
+    // Mods it gets along with, only to compile against (see mods/README.md)
     exclusiveContent {
         forRepository {
             maven {
@@ -59,35 +59,30 @@ repositories {
     }
 }
 def modHashes = [:]
-def bundled = file("mods/${mc}.txt").readLines().findAll { it && !it.startsWith('#') }.collect {
+def others = file("mods/${mc}.txt").readLines().findAll { it && !it.startsWith('#') }.collect {
     def (slug, id, sha1) = it.split(' ')
     modHashes["${slug}-${id}.jar".toString()] = sha1
     "maven.modrinth:${slug}:${id}".toString()
 }
 
-configurations { bundledMods { transitive = false } }
+configurations { otherMods { transitive = false } }
 
 dependencies {
     include "vantix:engine:${project.vantix_engine_version}+${mc}"
     // for less input delay: the places the engine calls, and Vulkan itself, which 1.21.11 only has through the engine
     compileOnly "vantix:engine:${project.vantix_engine_version}+${mc}"
     if (obfuscated) compileOnly('org.lwjgl:lwjgl-vulkan:3.3.3') { transitive = false }
-    bundled.each {
-        include it
-        bundledMods it
-    }
-    // the settings screen reads the video settings that are registered with it
-    def sodium = bundled.find { it.startsWith('maven.modrinth:sodium:') }
+    others.each { otherMods it }
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     if (obfuscated) {
         mappings loom.officialMojangMappings()
         modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
         modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-        modCompileOnly sodium
+        others.each { modCompileOnly it }
     } else {
         implementation "net.fabricmc:fabric-loader:${project.loader_version}"
         implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-        compileOnly sodium
+        others.each { compileOnly it }
     }
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -142,7 +137,7 @@ java {
 
 tasks.register('checkMods') {
     description = 'Checks the downloaded mods against the SHA-1s in mods.'
-    def files = configurations.bundledMods
+    def files = configurations.otherMods
     inputs.files(files)
     doLast {
         files.each { f ->
@@ -158,5 +153,4 @@ jar {
     from(rootProject.file('LICENSE')) { rename { 'LICENSE_vantix' } }
     from('THIRD_PARTY_NOTICES.md')
     from('engine') { include('LICENSE*'); rename { "${it}_engine" } }
-    from('mods') { include('GPL-3.0', 'LGPL-3.0', 'NOTICES.md'); rename { "${it}_bundled" } }
 }

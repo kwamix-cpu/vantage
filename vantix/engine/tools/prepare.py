@@ -112,7 +112,6 @@ data |= {
     'description': 'The engine inside Vantix.', 'icon': 'assets/vantix/icon.png',
     'authors': ['KwamiX'], 'license': 'PolyForm-Shield-1.0.0',
     'depends': {'minecraft': MC, 'fabric-api': '*', 'fabricloader': '>=' + LOADER, 'java': '>=21'},
-    'recommends': {'sodium': '>=' + sodium},
     'breaks': {'gpu_booster': '*', 'ichor': '*', 'lunarclient': '*', 'sodium': '<' + sodium}}
 if iris:
     data['breaks']['iris'] = '<' + iris[1]
