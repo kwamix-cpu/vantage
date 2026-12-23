@@ -56,3 +56,5 @@ accessible field net/minecraft/client/gui/components/Tooltip message Lnet/minecr
 accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen qualityOptions (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
 accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen displayOptions (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
 accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen preferenceOptions (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/renderer/ViewArea getRenderSection (J)Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;
+accessible field net/minecraft/client/renderer/LevelRenderer viewArea Lnet/minecraft/client/renderer/ViewArea;

@@ -89,6 +89,7 @@ public final class Chunks {
     private int wide, high;
     /** How many sections were drawn last, for tests and the debug screen. */
     public static int drawn;
+    private static final Look LOOK = new Look();
 
     public Chunks() { for (int i = 0; i < LAYERS.length; i++) calls.add(new ArrayList<>()); }
 
@@ -110,12 +111,13 @@ public final class Chunks {
         fogged = FogRenderer.fogEnabled && !Fogs.flat();
         long now = Util.getMillis();
         drawn = 0;
+        LOOK.search(Minecraft.getInstance().levelRenderer.viewArea(), camera, view, seen.smartCull && !seen.isFrustumCaptured, at -> inSight(at, seen));
         from.lock();
         try {
             for (int i = 0, n = sections.size(); i < n; i++) {
                 var section = sections.get(i);
                 SectionMesh mesh = section.getSectionMesh();
-                if (mesh instanceof Region.Kept kept && mesh.hasRenderableLayers() && inSight(section.getRenderOrigin(), seen)) add(section, mesh, kept, from, camera, now);
+                if (mesh instanceof Region.Kept kept && mesh.hasRenderableLayers() && LOOK.sees(section) && inSight(section.getRenderOrigin(), seen)) add(section, mesh, kept, from, camera, now);
             }
         } finally {
             from.unlock();

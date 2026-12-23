@@ -23,6 +23,7 @@ public final class Chunks {
 
     /** How many sections were drawn last, for tests. */
     public static int drawn;
+    private static final Look LOOK = new Look();
     private static final ObjectArrayList<SectionRenderDispatcher.RenderSection> SEEN = new ObjectArrayList<>();
 
     /** Those with something in them that are on the screen. */
@@ -30,10 +31,11 @@ public final class Chunks {
         SEEN.clear();
         hollow = hollow(seen.pos.y);
         fogged = FogRenderer.fogEnabled && !Fogs.flat();
+        LOOK.search(Minecraft.getInstance().levelRenderer.viewArea(), seen.pos, seen.viewRotationMatrix, seen.smartCull && !seen.isFrustumCaptured, at -> inSight(at, seen));
         for (int i = 0, n = all.size(); i < n; i++) {
             var section = all.get(i);
             SectionMesh mesh = section.getSectionMesh();
-            if (!mesh.hasRenderableLayers() || !inSight(section.getRenderOrigin(), seen)) continue;
+            if (!mesh.hasRenderableLayers() || !LOOK.sees(section) || !inSight(section.getRenderOrigin(), seen)) continue;
             if (mesh instanceof Region.Kept kept && kept.vantix$moving() != null) for (Moving m : kept.vantix$moving()) m.vantix$seen();
             SEEN.add(section);
         }

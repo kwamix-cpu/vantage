@@ -93,6 +93,7 @@ public final class Chunks {
     public static float fogEnd = Float.MAX_VALUE, farEnd = Float.MAX_VALUE;
     /** How many sections were drawn last, for tests and the debug screen. */
     public static int drawn;
+    private static final Look LOOK = new Look();
 
     public Chunks() { for (int i = 0; i < LAYERS.length; i++) calls.add(new ArrayList<>()); }
 
@@ -112,10 +113,11 @@ public final class Chunks {
         fogged = FogRenderer.fogEnabled && !Fogs.flat();
         long now = Util.getMillis();
         drawn = 0;
+        LOOK.search(Minecraft.getInstance().levelRenderer.viewArea, camera, view, walls(camera), at -> inSight(at, camera));
         for (int i = 0, n = sections.size(); i < n; i++) {
             var section = sections.get(i);
             SectionMesh mesh = section.getSectionMesh();
-            if (mesh instanceof Region.Kept kept && mesh.hasRenderableLayers() && inSight(section.getRenderOrigin(), camera)) add(section, mesh, kept, camera, now);
+            if (mesh instanceof Region.Kept kept && mesh.hasRenderableLayers() && LOOK.sees(section) && inSight(section.getRenderOrigin(), camera)) add(section, mesh, kept, camera, now);
         }
         uniforms = RenderSystem.getDynamicUniforms().writeChunkSections(places.toArray(new DynamicUniforms.ChunkSectionInfo[0]));
         var none = new EnumMap<ChunkSectionLayer, List<RenderPass.Draw<GpuBufferSlice[]>>>(ChunkSectionLayer.class);
@@ -133,6 +135,13 @@ public final class Chunks {
     private static boolean hollow(double eye) {
         ClientLevel level = Minecraft.getInstance().level;
         return level != null && level.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD && eye < level.getLevelData().getHorizonHeight(level) + 2;
+    }
+
+    /** Whether walls hide what's behind them: not for a spectator inside of one. */
+    private static boolean walls(Vec3 camera) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!mc.smartCull || mc.levelRenderer.getCapturedFrustum() != null) return false;
+        return mc.player == null || mc.level == null || !mc.player.isSpectator() || !mc.level.getBlockState(BlockPos.containing(camera)).isSolidRender();
     }
 
     /**
