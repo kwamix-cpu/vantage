@@ -22,7 +22,6 @@ import org.lwjgl.vulkan.VkSubmitInfo;
 import org.lwjgl.vulkan.VkSubmitInfo2;
 import vantix.input.Latency;
 import vantix.vk.Show;
-import vantix.vk.Waits;
 
 import java.nio.LongBuffer;
 import java.util.ArrayDeque;
@@ -210,18 +209,13 @@ final class Work {
         look();
         if (number <= done) return true;
         if (time == 0) return false;
-        Waits.begin();
-        try {
-            while (number > done) {
-                Load l = given.peek();
-                if (!l.sent) Show.settle();
-                int answer = VK10.vkWaitForFences(card.device, l.fence, true, time);
-                if (answer == VK10.VK_TIMEOUT) return false;
-                Answer.check(answer, "Waiting for the graphics card");
-                finished(given.poll());
-            }
-        } finally {
-            Waits.end();
+        while (number > done) {
+            Load l = given.peek();
+            if (!l.sent) Show.settle();
+            int answer = VK10.vkWaitForFences(card.device, l.fence, true, time);
+            if (answer == VK10.VK_TIMEOUT) return false;
+            Answer.check(answer, "Waiting for the graphics card");
+            finished(given.poll());
         }
         return true;
     }

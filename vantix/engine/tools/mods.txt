@@ -1,7 +1,0 @@
-# The optional mods Vantix is compiled against: Minecraft version, name, Modrinth project, version id, SHA-1
-26.3 sodium AANobbMI g6ju16VJ 1e6aec741b4134258ba1d7d458bae96a2e8e187e
-26.3 iris YL57xq9U fvZhQOqk 49a06bbc38247351712248fcca0609e3e408a7aa
-26.2 sodium AANobbMI xJZxADzI 62a70961a5b3e06938e06ab5f2dc4c5a51cf3323
-26.2 iris YL57xq9U gxZWWnKH bd0b24731a94b8fe164531e6345718d30ab08ed2
-1.21.11 sodium AANobbMI YDluZZCl 16491ddd2d516aef2d1c59a018630883911e3ff4
-1.21.11 iris YL57xq9U ka9PDlsN acfbe6d065b6c35d85c14da04d35e073363f3acf

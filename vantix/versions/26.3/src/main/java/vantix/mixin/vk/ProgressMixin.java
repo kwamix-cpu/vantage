@@ -18,7 +18,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import vantix.draw.Carry;
 import vantix.vk.Show;
-import vantix.vk.Waits;
 
 import java.nio.LongBuffer;
 
@@ -53,10 +52,7 @@ public abstract class ProgressMixin {
         if (wait != 0L) {
             // what isn't sent yet is never done
             if (which == currentSubmitIndex) submit();
-            Waits.begin();
-            boolean done = usual.call(which, wait);
-            Waits.end();
-            return done;
+            return usual.call(which, wait);
         }
         if (which >= currentSubmitIndex) return false;
         long now = System.nanoTime();

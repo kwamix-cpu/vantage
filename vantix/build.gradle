@@ -38,18 +38,6 @@ loom {
 }
 
 repositories {
-    // Vantix's engine: its own mod inside the jar, made from Polydium's sources (see engine/README.md)
-    // exclusive: otherwise every repository is asked for these first, and Maven Central answers 429 when it has had enough
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = 'Engine'
-                url = file('engine/maven')
-                metadataSources { artifact() }
-            }
-        }
-        filter { includeGroup('vantix') }
-    }
     // Mods it gets along with, only to compile against (see mods/README.md)
     exclusiveContent {
         forRepository {
@@ -75,8 +63,6 @@ configurations {
 }
 
 dependencies {
-    include "vantix:engine:${project.vantix_engine_version}+${mc}"
-    compileOnly "vantix:engine:${project.vantix_engine_version}+${mc}"
     // Vulkan, which newer versions of the game bring themselves
     if (obfuscated) for (part in ['vulkan', 'vma', 'shaderc']) {
         implementation("org.lwjgl:lwjgl-${part}:3.3.3") { transitive = false }
@@ -166,5 +152,4 @@ jar {
     from(rootProject.file('LICENSE')) { rename { 'LICENSE_vantix' } }
     from('THIRD_PARTY_NOTICES.md')
     from({ configurations.molten.files.collect { zipTree(it) } }) { include('macos/**', 'META-INF/macos/**') }
-    from('engine') { include('LICENSE*'); rename { "${it}_engine" } }
 }
