@@ -93,7 +93,7 @@
   {"ours": "draw/Poses", "mixins": ["MixinSubmitPosePool"], "classes": [], "settings": []},
   {"ours": "mixin/SparePartsMixin", "mixins": ["MixinStagedVertexBufferPool"], "classes": [], "settings": []},
   {"ours": "text/Stroke", "mixins": ["MixinTextEffectMerge"], "classes": ["TextEffectRun"], "settings": ["textEffectMerge"]},
-  {"ours": "mixin/ViewSameMixin", "mixins": ["MixinProjectionUploadSkip"], "classes": [], "settings": []},
+  {"ours": "mixin/ViewSlotsMixin", "mixins": ["MixinProjectionUploadSkip"], "classes": [], "settings": []},
   {"ours": "look/BigEnough", "mixins": ["MixinItemModelUpscale", "MixinSpriteContentsUpscale", "MixinSpriteMipUpscale", "SpriteContentsAccessor"], "classes": ["UpscaledSprite"], "settings": []},
   {"ours": "mixin/FillEmptyMixin", "mixins": ["MixinTextureSolidify"], "classes": [], "settings": []},
   {"ours": "look/PaneEnds", "mixins": ["MixinPaneCapCull"], "classes": ["PaneCapCull"], "settings": []},
@@ -138,5 +138,13 @@
   {"ours": "mixin/WholeSliceMixin", "mixins": ["MixinWholeBufferSlice", "MixinWholeBufferSliceHolder"], "classes": [], "settings": []},
   {"ours": "mixin/RecycleMixin", "mixins": ["MixinOrderedRecyclePolling"], "classes": [], "settings": []},
   {"ours": "draw/Again", "mixins": ["MixinLazyPipelines", "PipelineCacheAccessor", "RenderSystemPipelineCacheAccessor"], "classes": ["LazyPipelines"], "settings": []},
-  {"ours": "draw/ShaderStore", "versions": ["26.2", "26.3"], "mixins": ["MixinSpirvCache", "MixinShaderConfigsIncludesDigest"], "classes": ["SpirvCache", "ShaderIncludesDigest"], "settings": []}
+  {"ours": "draw/ShaderStore", "versions": ["26.2", "26.3"], "mixins": ["MixinSpirvCache", "MixinShaderConfigsIncludesDigest"], "classes": ["SpirvCache", "ShaderIncludesDigest"], "settings": []},
+  {"ours": "draw/Told", "mixins": ["opengl/MixinGlDrawSetupDedup", "opengl/MixinGlRenderPassDirty"], "classes": ["GlPassDirty"], "settings": []},
+  {"ours": "draw/Texels", "mixins": ["opengl/MixinGlTexBufferCache"], "classes": [], "settings": []},
+  {"ours": "mixin/QuietBufferMixin", "mixins": ["opengl/MixinGlCreateBufferErrorSync", "opengl/MixinGlTextureUploadErrorSync"], "classes": [], "settings": []},
+  {"ours": "mixin/StayMixin", "mixins": ["opengl/MixinGlLazyFramebufferUnbind"], "classes": [], "settings": ["glLazyFramebufferUnbind"]},
+  {"ours": "mixin/MinimizedMixin", "mixins": ["opengl/MixinGlMinimizedPresent"], "classes": [], "settings": []},
+  {"ours": "mixin/CoherentMixin", "mixins": ["opengl/MixinGlBufferStorageCoherent", "opengl/MixinGlBufferMapFlags", "opengl/MixinGlBufferNoUnmapFlush", "opengl/MixinGlMapInvalidateDx12"], "classes": [], "settings": []},
+  {"ours": "mixin/BlendMixin", "mixins": ["opengl/MixinGlBlendEnableIndexed", "opengl/GlBooleanStateAccessor", "opengl/MixinVertexArrayLookup"], "classes": [], "settings": []},
+  {"ours": "mixin/TransientWaitMixin", "mixins": ["opengl/MixinGlFallbackBlockReuse", "opengl/MixinGlColorReadBuffer"], "classes": [], "settings": []}
 ]
