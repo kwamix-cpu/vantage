@@ -101,6 +101,7 @@ public final class VideoOptions {
         saved(out, Part.DETAILS, "Sky and weather", Looks.Sky.SKY, Looks.Sky.SUN, Looks.Sky.MOON, Looks.Sky.STARS, Looks.Sky.WEATHER, Looks.Sky.BIOME_COLORS,
                 Looks.Sky.SKY_COLORS, Looks.Sky.CLOUD_HEIGHT_ON, Looks.Sky.CLOUD_HEIGHT);
         saved(out, Part.DETAILS, "Fog", Looks.Fog.ALL.options().toArray(vantix.config.Option<?>[]::new));
+        if (!SODIUM) saved(out, Part.DETAILS, "Fog", Looks.Fog.SMOOTH);
         saved(out, Part.DETAILS, "Fog", Looks.Fog.BY_PLACE);
         if (Looks.Fog.BY_PLACE.on()) Looks.Fog.PLACES.values().forEach(f -> saved(out, Part.DETAILS, "Fog for each dimension", f.options().toArray(vantix.config.Option<?>[]::new)));
         saved(out, Part.DETAILS, "Fog that hides things", Looks.Fog.BLINDING_ON);

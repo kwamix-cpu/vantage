@@ -290,18 +290,20 @@ public final class Performance {
         try { vantix.compat.Mc.reloadChunks(); } catch (Throwable ignored) {}
     }
 
-    private static Boolean flatFog, ownTiles, adaptive;
+    private static Boolean flatFog, smoothFog, ownTiles, adaptive;
 
     /** Settings that something has to be made again for. */
     private static void tickLooks() {
         Minecraft mc = Minecraft.getInstance();
-        boolean flat = Fogs.flat(), own = Prefs.World.OWN_TILES.on(), late = Looks.Screen.ADAPTIVE.on();
+        boolean flat = Fogs.flat(), smooth = Fogs.smooth(), own = Prefs.World.OWN_TILES.on(), late = Looks.Screen.ADAPTIVE.on();
         // only once the menu is closed: it takes a moment, and you may be stepping past it
         if (flatFog == null) {
             flatFog = flat;
+            smoothFog = smooth;
             ownTiles = own;
-        } else if ((flat != flatFog || own != ownTiles) && Mc.screen() == null) {
+        } else if ((flat != flatFog || smooth != smoothFog || own != ownTiles) && Mc.screen() == null) {
             flatFog = flat;
+            smoothFog = smooth;
             ownTiles = own;
             mc.reloadResourcePacks();
         }

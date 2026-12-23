@@ -66,6 +66,7 @@ public final class Looks {
     public static final class Fog {
         public static final Fog ALL = new Fog("all", "");
         public static final BoolOption BY_PLACE = off("fogByPlace", "Fog for each dimension", "Use the settings of each dimension in place of the ones above");
+        public static final BoolOption SMOOTH = off("fogSmooth", "Smooth fog", "Fog comes in and closes softly, without a line where it starts");
         /** Those of each dimension there is, by its id. */
         public static final Map<String, Fog> PLACES = new LinkedHashMap<>();
         static {
