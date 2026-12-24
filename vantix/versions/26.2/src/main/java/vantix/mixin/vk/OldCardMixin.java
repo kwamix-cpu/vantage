@@ -3,6 +3,7 @@ package vantix.mixin.vk;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vulkan.VulkanBackend;
 import com.mojang.blaze3d.vulkan.VulkanPhysicalDevice;
 import com.mojang.blaze3d.vulkan.init.VulkanFeature;
@@ -60,10 +61,12 @@ public abstract class OldCardMixin {
     }
 
     @WrapOperation(method = "createDevice(JLcom/mojang/blaze3d/shaders/ShaderSource;Lcom/mojang/blaze3d/shaders/GpuDebugOptions;Ljava/lang/Runnable;)Lcom/mojang/blaze3d/systems/GpuDevice;", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vulkan/VulkanBackend;createDevice(Ljava/util/Collection;Lcom/mojang/blaze3d/vulkan/VulkanPhysicalDevice;Ljava/util/Set;)Lorg/lwjgl/vulkan/VkDevice;"))
-    private VkDevice vantix$ifThere(Collection<String> additions, VulkanPhysicalDevice card, Set<VulkanFeature> features, Operation<VkDevice> create) {
+    private VkDevice vantix$ifThere(Collection<String> additions, VulkanPhysicalDevice card, Set<VulkanFeature> features, Operation<VkDevice> create, @Local(ordinal = 0) Set<String> known) {
+        // another mod can hand over a copy, and what's only added to that is never used
         if (!Rendering.OLD) vantix$extra.forEach((name, feature) -> {
             if (!card.hasDeviceExtension(name) || feature != null && !isFeatureSupported(card.vkPhysicalDevice(), feature)) return;
             additions.add(name);
+            known.add(name);
             if (feature != null) features.add(feature);
         });
         if (additions.contains(vantix$MAC)) features.add(vantix$fans);
