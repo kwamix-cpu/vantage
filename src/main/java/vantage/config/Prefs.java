@@ -487,7 +487,7 @@ public final class Prefs {
         static String clock(int minutes) { return String.format("%02d:%02d", minutes / 60, minutes % 60); }
     }
 
-    /** How Vantage's own HUD is drawn (1.3.6-beta.19). The FPS boosts that were here are in Vantix since 1.3.14-beta.9. */
+    /** How Vantage's own HUD is drawn (1.3.6-beta.19). */
     public static final class Performance {
         // 1.3.6-beta.19: HUD caching. Index 0 is every frame; the rest are refreshes per second
         public static final ChoiceOption HUD_REFRESH = new ChoiceOption("perf.hudRefresh", "HUD refresh rate",

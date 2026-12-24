@@ -8,8 +8,8 @@ import java.util.Set;
 
 /** Which mods come from inside Vantage's jar. */
 public final class Bundled {
-    /** Mod Menu lists these: Vantix, and Simple Voice Chat, which is somebody else's mod as it is. */
-    private static final Set<String> LISTED = Set.of("vantix", "voicechat");
+    /** Mod Menu lists this one: Simple Voice Chat is somebody else's mod as it is. */
+    private static final Set<String> LISTED = Set.of("voicechat");
 
     private Bundled() {}
 

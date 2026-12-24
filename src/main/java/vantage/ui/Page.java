@@ -15,8 +15,6 @@ public abstract class Page {
     /** Taken away by the Vantage team (a lock): the menu doesn't open it. */
     public boolean gone() { return vantage.ui.pages.Pages.gone(this); }
 
-    /** Opens a screen of its own instead of a page here. True when it did. */
-    public boolean opens(MenuScreen from) { return false; }
 
     public abstract void build(MenuScreen screen, Layout l);
 

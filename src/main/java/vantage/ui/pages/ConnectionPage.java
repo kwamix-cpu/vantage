@@ -13,8 +13,7 @@ import vantage.ui.Theme;
 import vantage.ui.Widgets;
 
 /**
- * Your connection and how your hits registered, and how Vantage draws its own HUD. The FPS settings that were on this page
- * are in Vantix, a mod of its own since 1.3.14-beta.9.
+ * Your connection and how your hits registered, and how Vantage draws its own HUD.
  */
 final class ConnectionPage extends Page {
     @Override public String title() { return "Connection"; }

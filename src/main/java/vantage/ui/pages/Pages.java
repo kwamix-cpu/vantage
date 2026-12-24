@@ -22,8 +22,6 @@ public final class Pages {
     // the mod itself: profiles, look, optimizer, general
     public static final SettingsPage SETTINGS = new SettingsPage();
 
-    /** Opens Vantix's screen. Only in the sidebar while Vantix is installed. */
-    public static final Page VANTIX = new VantixPage();
     /** Mod Mode, and for the owner live control of every client. Only in the sidebar for staff in roles.json. */
     public static final Page STAFF = new StaffPage();
 
@@ -41,7 +39,6 @@ public final class Pages {
         List<Page> out = new java.util.ArrayList<>();
         for (Page p : LOCKABLE) if (!gone(p)) out.add(p);
         if (out.isEmpty()) out.add(SETTINGS);
-        if (VantixPage.there()) out.add(VANTIX);
         if (StaffPage.visible()) out.add(STAFF);
         return List.copyOf(out);
     }
@@ -65,7 +62,7 @@ public final class Pages {
     /** The group a page ships in (the label above the first page of it), whatever order the owner put the sidebar in. */
     public static String groupOf(Page p) {
         String g = null;
-        for (Page x : List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, SETTINGS, VANTIX, STAFF)) {
+        for (Page x : List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, SETTINGS, STAFF)) {
             String l = GROUP_LABELS.get(x);
             if (l != null) g = l;
             if (x == p) return g;

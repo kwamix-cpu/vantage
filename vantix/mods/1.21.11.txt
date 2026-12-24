@@ -1,2 +1,0 @@
-# Mods Vantix is compiled against for Minecraft 1.21.11, not in its jar: Modrinth project, version id, SHA-1 of the file, version
-sodium YDluZZCl 16491ddd2d516aef2d1c59a018630883911e3ff4 mc1.21.11-0.8.15-fabric
