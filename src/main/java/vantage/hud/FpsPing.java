@@ -26,7 +26,7 @@ public final class FpsPing extends HudModule {
     // 1.3.14
     final vantage.config.BoolOption average = own(new vantage.config.BoolOption("hud.fps.average", "Average FPS", "Also show the average of the last few seconds", false));
     final vantage.config.IntOption onlyLow = own(new vantage.config.IntOption("hud.fps.onlyLow", "Only show below", "Hide it while your FPS is above this", 0, 0, 500, 10, v -> v == 0 ? "Always show" : v + " FPS"));
-    final vantage.config.ChoiceOption word = own(new vantage.config.ChoiceOption("hud.fps.word", "Label text", "How FPS is written", 0, "FPS", "fps", "Frames"));
+    final vantage.config.ChoiceOption word = own(new vantage.config.ChoiceOption("hud.fps.labelText", "Label text", "How FPS is written", 0, "FPS", "fps", "Frames"));
 
     FpsPing() {
         super("fps", "FPS", "Frames per second, coloured by how smooth the game runs", false, 0, 6, 158, true, 0);

@@ -25,6 +25,7 @@ public final class Upgrade {
         place(j);
         bars(j);
         boxes(j);
+        words(j);
         return j;
     }
 
@@ -142,6 +143,19 @@ public final class Upgrade {
         JsonElement style = j.remove("hud.armor.style");
         if (style != null && style.toString().equals("\"Hotbar slots\"") && !j.has("hud.armor.look")) j.add("hud.armor.look", style);
         drop(j, "hud.armor.", "percent", "side");
+    }
+
+    /**
+     * 1.3.14-beta.27: "FPS" used to come back as "fps" on every start, so a saved small one says nothing about what was picked.
+     * Those start at the default again; every other word is kept.
+     */
+    private static void words(JsonObject j) {
+        for (String[] w : new String[][]{{"fps", "fps"}, {"cps", "cps"}, {"ping", "ping"}, {"combo", "Combo"}}) {
+            String el = "hud." + w[0] + ".";
+            JsonElement old = j.remove(el + "word");
+            if (old == null || !old.isJsonPrimitive() || old.getAsString().equals(w[1]) || j.has(el + "labelText")) continue;
+            j.add(el + "labelText", old);
+        }
     }
 
     /** 1.3.14-beta.11: there's no watermark any more. */

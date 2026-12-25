@@ -557,9 +557,7 @@ public final class StaffPage extends Page {
                     i -> { draftValue = new JsonPrimitive(i == 1); s.requestRebuild(); }));
         } else if (o instanceof ChoiceOption ch) {
             l.add(new Widgets.Chips(ch.names, () -> {
-                String v = draftValue.isJsonPrimitive() ? draftValue.getAsString() : "";
-                for (int i = 0; i < ch.names.length; i++) if (ch.names[i].equalsIgnoreCase(v)) return i;
-                return 0;
+                return Math.max(0, ch.find(draftValue.isJsonPrimitive() ? draftValue.getAsString() : ""));
             }, i -> { draftValue = new JsonPrimitive(ch.names[i]); s.requestRebuild(); }));
         } else if (o instanceof IntOption io) {
             java.util.function.IntSupplier cur = () -> {

@@ -21,7 +21,7 @@ public final class PingHud extends HudModule {
     // 1.3.14
     final vantage.config.BoolOption theirs = own(new vantage.config.BoolOption("hud.ping.theirs", "Opponent's ping", "Also show the ping of who you're fighting", false));
     final vantage.config.IntOption onlyHigh = own(new vantage.config.IntOption("hud.ping.onlyHigh", "Only show above", "Hide it while your ping is lower than this", 0, 0, 500, 10, v -> v == 0 ? "Always show" : v + " ms"));
-    final vantage.config.ChoiceOption word = own(new vantage.config.ChoiceOption("hud.ping.word", "Label text", "The word in front", 0, "Ping", "ping", "MS"));
+    final vantage.config.ChoiceOption word = own(new vantage.config.ChoiceOption("hud.ping.labelText", "Label text", "The word in front", 0, "Ping", "ping", "MS"));
 
     PingHud() {
         super("ping", "Ping", "Your ping to the server, coloured by how good it is", false, 0, 6, 176, true, 0);

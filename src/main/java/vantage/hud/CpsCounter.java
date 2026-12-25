@@ -21,7 +21,7 @@ public final class CpsCounter extends HudModule {
     final BoolOption peak = own(new BoolOption("hud.cps.peak", "Best CPS", "Also show your highest CPS this session", false));
 
     // 1.3.14
-    final vantage.config.ChoiceOption word = own(new vantage.config.ChoiceOption("hud.cps.word", "Label text", "The word next to the number", 0, "CPS", "cps", "Clicks"));
+    final vantage.config.ChoiceOption word = own(new vantage.config.ChoiceOption("hud.cps.labelText", "Label text", "The word next to the number", 0, "CPS", "cps", "Clicks"));
     final vantage.config.ChoiceOption separator = own(new vantage.config.ChoiceOption("hud.cps.separator", "Between left and right", "What goes between the two numbers", 0, "|", "/", "-", ":"));
     final vantage.config.IntOption hideIdle = own(new vantage.config.IntOption("hud.cps.hideIdle", "Hide after", "Time without clicking before it hides", 0, 0, 30, 1, v -> v == 0 ? "Never" : v + " s"));
     final vantage.config.BoolOption average = own(new vantage.config.BoolOption("hud.cps.average", "Average", "Also show your average while clicking", false));

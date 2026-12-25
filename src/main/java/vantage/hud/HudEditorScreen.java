@@ -98,8 +98,8 @@ public class HudEditorScreen extends VScreen {
     // ------------------------------------------------------------------ the selected mod's buttons
 
     private static final int TOOL = 16;
-    private static final Theme.Icon[] TOOLS = {Theme.Icon.GEAR, Theme.Icon.RESET, Theme.Icon.POWER};
-    private static final String[] TOOL_TIPS = {"Settings", "Back to its place", "Turn off"};
+    private static final Theme.Icon[] TOOLS = {Theme.Icon.GEAR, Theme.Icon.POWER};
+    private static final String[] TOOL_TIPS = {"Settings", "Turn off"};
 
     private int toolsX(HudModule.Box b) { return Math.max(2, Math.min(width - TOOLS.length * (TOOL + 2) - 2, b.x() + b.w() / 2 - TOOLS.length * (TOOL + 2) / 2)); }
 
@@ -134,7 +134,6 @@ public class HudEditorScreen extends VScreen {
         HudModule m = selected;
         switch (i) {
             case 0 -> { Settings.save(); Mc.setScreen(new MenuScreen(new ModulePage(m)).from(this)); }
-            case 1 -> { m.resetLayout(); Settings.save(); }
             default -> turnOff(m);
         }
     }
