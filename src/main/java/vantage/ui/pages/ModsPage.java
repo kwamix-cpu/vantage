@@ -26,8 +26,8 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * The HUD page (1.3.4-beta.12): every HUD element as a card, the same ones Edit layout moves. Each card has
- * its switch and an Options button; click a card for its settings.
+ * The HUD page (1.3.4-beta.12): every HUD element as a card, the same ones Edit layout moves. Click a
+ * card to turn it on or off; its gear, or a right-click, opens its settings.
  */
 public final class ModsPage extends Page {
     /** One mod on the page: a HUD element or a feature with its own on/off option. */
@@ -279,13 +279,14 @@ public final class ModsPage extends Page {
     // ------------------------------------------------------------------ a mod card
 
     static final class Card extends Widget implements vantage.ui.Movable {
+        private static final int ON_FILL = Theme.alpha(Theme.GOOD, 0x2C), ON_HOVER = Theme.alpha(Theme.GOOD, 0x42);
         static final java.util.Map<Mod, Float> ANIM = new java.util.HashMap<>();
         final Mod m;
         final MenuScreen s;
         float anim;
 
         Card(Mod m, MenuScreen s) {
-            super(58);
+            super(24);
             this.m = m;
             this.s = s;
             this.anim = ANIM.getOrDefault(m, m.isOn() ? 1f : 0f);
@@ -295,51 +296,50 @@ public final class ModsPage extends Page {
 
         @Override public String moveKey() { return m.name; }
 
-        int switchX() { return x + w - 12 - 24; }
+        static final int GEAR_W = 24;
 
-        boolean overSwitch(Ctx c) { return Theme.inside(c.mx, c.my, switchX() - 4, optY() - 3, 32, 20); }
+        int gearX() { return x + w - GEAR_W; }
 
-        int optX() { return x + 10; }
-
-        int optY() { return y + h - 24; }
-
-        boolean overOptions(Ctx c) { return Theme.inside(c.mx, c.my, optX(), optY(), 58, 14); }
+        boolean overGear(Ctx c) { return Theme.inside(c.mx, c.my, gearX(), y, GEAR_W, h); }
 
         @Override public void render(Ctx c) {
             boolean on = m.isOn(), hot = over(c);
             anim += ((on ? 1 : 0) - anim) * Math.min(1, c.dt * 14);
             ANIM.put(m, anim);
-            Theme.frame(c.g, x, y, w, h, hot ? Theme.ROW_HOVER : Theme.ROW, hot ? Theme.BORDER_HOT : Theme.BORDER);
-
-            // icon in a tinted square, the name; Options and the switch under them
-            Theme.box(c.g, x + 10, y + 9, 18, 18, on ? Theme.alpha(Theme.accent(), 0x38) : 0x24FFFFFF);
-            Theme.icon(c.g, m.icon, x + 15, y + 14, on ? Theme.accentSoft() : Theme.DIM);
+            boolean gear = hot && overGear(c);
+            // off: a quiet grey card; on: green edge, green tint and a bright name
+            Theme.frame(c.g, x, y, w, h, Theme.mix(hot ? Theme.ROW_HOVER : Theme.ROW, hot ? ON_HOVER : ON_FILL, anim),
+                    Theme.mix(hot ? Theme.BORDER_HOT : Theme.BORDER, Theme.GOOD, anim));
+            int mid = y + (h - 8) / 2;
+            Theme.icon(c.g, m.icon, x + 9, mid, Theme.mix(hot ? Theme.LABEL : Theme.DIM, Theme.GOOD, anim));
+            boolean locked = marked(m);
+            int end = gearX() - 5;
+            if (locked) {
+                int lw = Math.round(Theme.width(c.font, "LOCKED") * Theme.smallScale(c.g));
+                Theme.small(c.g, c.font, "LOCKED", end - lw, mid + 1, Theme.WARN);
+                end -= lw + 4;
+            }
             vantage.ui.MenuEdits.key("hud:" + m.name);
-            Theme.text(c.g, c.font, Theme.fit(c.font, m.shownName(), x + w - 10 - (x + 36)), x + 36, y + 14, on ? Theme.TEXT : Theme.LABEL);
-            Widgets.switchKnob(c.g, switchX(), optY() + 1, anim, true);
-            boolean oh = overOptions(c);
-            Theme.frame(c.g, optX(), optY(), 58, 14, oh ? Theme.ROW_HOVER : Theme.CONTROL, oh ? Theme.BORDER_HOT : Theme.BORDER);
-            Theme.icon(c.g, Theme.Icon.GEAR, optX() + 5, optY() + 3, oh ? Theme.accentSoft() : Theme.LABEL);
+            Theme.text(c.g, c.font, Theme.fit(c.font, m.shownName(), end - (x + 23)), x + 23, mid, Theme.mix(hot ? Theme.TEXT : Theme.LABEL, 0xFFFFFFFF, anim));
             vantage.ui.MenuEdits.key(null);
-            Theme.small(c.g, c.font, "Options", optX() + 17, optY() + 4, Theme.TEXT);
-            if (marked(m)) Theme.small(c.g, c.font, "LOCKED", optX() + 63, optY() + 4, Theme.WARN);
+            // the gear, behind a thin line: the mod's settings
+            c.g.fill(gearX(), y + 6, gearX() + 1, y + h - 6, Theme.mix(Theme.BORDER_HOT, Theme.alpha(Theme.GOOD, 0x70), anim));
+            Theme.icon(c.g, Theme.Icon.GEAR, gearX() + 8, mid, gear ? 0xFFFFFFFF : Theme.LABEL);
             if (vantage.ui.MenuEdits.hidden("hud:" + m.name)) {
                 Theme.box(c.g, x, y, w, h, 0xA0000000);
-                Theme.small(c.g, c.font, "HIDDEN", x + w - 34, y + h - 12, Theme.WARN);
+                Theme.small(c.g, c.font, "HIDDEN", x + w - 34, y + (h - 6) / 2, Theme.WARN);
             }
         }
 
         @Override public boolean click(Ctx c, int b) {
-            if (b != 0) return false;
+            if (b != 0 && b != 1) return false;
             clickSound();
-            if (overSwitch(c)) { m.flip(); s.requestRebuild(); return true; }
+            if (b == 0 && !overGear(c)) { m.flip(); s.requestRebuild(); return true; }
             onFirst = null;   // it may be switched on or off in there
             s.open(m.page.get());
             return true;
         }
 
-        @Override public String tooltip(Ctx c) {
-            return null;
-        }
+        @Override public String tooltip(Ctx c) { return overGear(c) ? "Settings" : null; }
     }
 }
