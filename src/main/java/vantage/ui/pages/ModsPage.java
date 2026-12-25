@@ -207,7 +207,7 @@ public final class ModsPage extends Page {
             l.add(new Widgets.Note(() -> "Nothing is on yet."));
             return;
         }
-        l.grid(l.width() >= 560 ? 4 : l.width() >= 380 ? 3 : 2, cards);
+        l.grid(l.width() >= 380 ? 3 : 2, cards);
     }
 
     @Override public int sideWidth() { return 0; }

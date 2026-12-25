@@ -19,9 +19,9 @@ public abstract class Page {
     public abstract void build(MenuScreen screen, Layout l);
 
     /** The menu size, before it is fitted to the screen. Every page uses the same size so the window never jumps. */
-    public final int preferredWidth() { return 880; }
+    public final int preferredWidth() { return 640; }
 
-    public final int preferredHeight() { return 470; }
+    public final int preferredHeight() { return 340; }
 
     /** A count shown next to the page in the sidebar, or null. */
     public String badge() { return null; }
