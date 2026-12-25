@@ -279,7 +279,6 @@ public final class ModsPage extends Page {
     // ------------------------------------------------------------------ a mod card
 
     static final class Card extends Widget implements vantage.ui.Movable {
-        private static final int ON_FILL = Theme.alpha(Theme.GOOD, 0x2C), ON_HOVER = Theme.alpha(Theme.GOOD, 0x42);
         static final java.util.Map<Mod, Float> ANIM = new java.util.HashMap<>();
         final Mod m;
         final MenuScreen s;
@@ -307,11 +306,12 @@ public final class ModsPage extends Page {
             anim += ((on ? 1 : 0) - anim) * Math.min(1, c.dt * 14);
             ANIM.put(m, anim);
             boolean gear = hot && overGear(c);
-            // off: a quiet grey card; on: green edge, green tint and a bright name
-            Theme.frame(c.g, x, y, w, h, Theme.mix(hot ? Theme.ROW_HOVER : Theme.ROW, hot ? ON_HOVER : ON_FILL, anim),
-                    Theme.mix(hot ? Theme.BORDER_HOT : Theme.BORDER, Theme.GOOD, anim));
+            // off: a quiet grey card; on: an edge and tint in the theme's colour, and a bright name
+            int accent = Theme.accent();
+            Theme.frame(c.g, x, y, w, h, Theme.mix(hot ? Theme.ROW_HOVER : Theme.ROW, Theme.alpha(accent, hot ? 0x4C : 0x36), anim),
+                    Theme.mix(hot ? Theme.BORDER_HOT : Theme.BORDER, accent, anim));
             int mid = y + (h - 8) / 2;
-            Theme.icon(c.g, m.icon, x + 9, mid, Theme.mix(hot ? Theme.LABEL : Theme.DIM, Theme.GOOD, anim));
+            Theme.icon(c.g, m.icon, x + 9, mid, Theme.mix(hot ? Theme.LABEL : Theme.DIM, Theme.accentSoft(), anim));
             boolean locked = marked(m);
             int end = gearX() - 5;
             if (locked) {
@@ -323,7 +323,7 @@ public final class ModsPage extends Page {
             Theme.text(c.g, c.font, Theme.fit(c.font, m.shownName(), end - (x + 23)), x + 23, mid, Theme.mix(hot ? Theme.TEXT : Theme.LABEL, 0xFFFFFFFF, anim));
             vantage.ui.MenuEdits.key(null);
             // the gear, behind a thin line: the mod's settings
-            c.g.fill(gearX(), y + 6, gearX() + 1, y + h - 6, Theme.mix(Theme.BORDER_HOT, Theme.alpha(Theme.GOOD, 0x70), anim));
+            c.g.fill(gearX(), y + 6, gearX() + 1, y + h - 6, Theme.mix(Theme.BORDER_HOT, Theme.alpha(accent, 0x70), anim));
             Theme.icon(c.g, Theme.Icon.GEAR, gearX() + 8, mid, gear ? 0xFFFFFFFF : Theme.LABEL);
             if (vantage.ui.MenuEdits.hidden("hud:" + m.name)) {
                 Theme.box(c.g, x, y, w, h, 0xA0000000);
