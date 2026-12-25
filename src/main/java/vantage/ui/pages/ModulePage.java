@@ -1,21 +1,19 @@
 package vantage.ui.pages;
 
-import net.minecraft.client.Minecraft;
 import vantage.config.Option;
-import vantage.hud.HudEditorScreen;
 import vantage.hud.HudModule;
+import vantage.remote.DefaultProfile;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
 import vantage.ui.Page;
 import vantage.ui.Theme;
 import vantage.ui.Widget;
 import vantage.ui.Widgets;
-import vantage.compat.Mc;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Settings for one HUD module: its own options, then size, look and placement. */
+/** Settings for one HUD module: its own options, then its look and when it shows. Where it goes is set in Edit layout. */
 public final class ModulePage extends Page {
     private final HudModule m;
 
@@ -66,9 +64,8 @@ public final class ModulePage extends Page {
     @Override public void headClicked(MenuScreen s) {
         if (!sure()) { sureAt = System.currentTimeMillis(); return; }
         sureAt = 0;
-        for (Option<?> o : m.ownOptions()) o.reset();
-        for (Option<?> o : m.lookOptions()) o.reset();
-        for (Option<?> o : m.visibilityOptions()) o.reset();
+        // all of it as in the owner's default profile, its place on screen too
+        for (List<Option<?>> l : List.of(m.ownOptions(), m.lookOptions(), m.visibilityOptions())) l.forEach(DefaultProfile::reset);
         m.resetLayout();
         s.toast(vantage.ui.MenuEdits.word(m.displayName()) + " is back to how it started.");
         s.requestRebuild();
@@ -111,12 +108,6 @@ public final class ModulePage extends Page {
 
         l.card("When it shows");
         l.options(m.visibilityOptions());
-        l.end();
-
-        l.card("Placement");
-        l.cells(List.of(Widgets.option(m.anchor),
-                new Widgets.Button("Move on screen", Theme.Icon.MOVE, true, () -> Mc.setScreen(new HudEditorScreen(s))),
-                new Widgets.Button("Reset placement", Theme.Icon.RESET, false, () -> { m.resetLayout(); s.toast(vantage.ui.MenuEdits.word(m.displayName()) + " is back in its starting place."); })));
         l.end();
     }
 }
