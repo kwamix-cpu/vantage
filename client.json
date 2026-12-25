@@ -82,5 +82,6 @@
       "value": false,
       "who": "players"
     }
-  }
+  },
+  "min_force": true
 }
