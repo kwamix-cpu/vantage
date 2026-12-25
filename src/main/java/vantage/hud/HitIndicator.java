@@ -49,7 +49,7 @@ public final class HitIndicator extends HudModule {
     final ChoiceOption barSide = own(new ChoiceOption("hud.hit.barSide", "Bar place", "Where the colour bar is", 0, "Left", "Bottom", "Top"), () -> !panelStyle() && bar.on());
 
     HitIndicator() {
-        super("hit", "Hit indicator", "The reach and quality of your hits", true, 4, 0, 28, true, 0);
+        super("hit", "Hit indicator", "The reach and quality of your hits", true, 4, 0, 66, true, 0);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.SWORD; }

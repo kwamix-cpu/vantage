@@ -29,7 +29,7 @@ public final class ComboCounter extends HudModule {
     final vantage.config.IntOption popSize = own(new vantage.config.IntOption("hud.combo.popSize", "Pop size", "How much the number grows on a hit", 25, 5, 100, 5, v -> v + "%"));
 
     ComboCounter() {
-        super("combo", "Combo counter", "Your combo, beside the crosshair", true, 4, 30, -26, false, 0xFFFFD43B);
+        super("combo", "Combo counter", "Your combo, beside the crosshair", true, 4, 43, 0, false, 0xFFFFD43B);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.BOLT; }

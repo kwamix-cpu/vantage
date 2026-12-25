@@ -154,14 +154,20 @@ public final class Hud {
      */
     public static void stack(Font f, int sw, int sh, boolean editor) {
         int[] run = {6, 0, 6, 0, 0, 0, -6, 0, -6};
-        for (HudModule m : MODULES) {
-            m.stackY = Integer.MIN_VALUE;
-            if (!m.enabled.on() || !m.autoPlaced() || !m.listed()) continue;
-            if (!editor && (!m.visibleNow() || !m.active() || (m == PANEL && !Prefs.Combat.hud()))) continue;
-            int a = m.anchor.i(), h = Math.max(1, Math.round(m.outerHeight(f) * m.scaleF()));
-            if (a < 3) { m.stackY = run[a]; run[a] += h + STACK_GAP; }
-            else { m.stackY = run[a]; run[a] -= h + STACK_GAP; }
-        }
+        for (HudModule m : MODULES) if (!stacksLast(m)) stack(m, run, f, editor);
+        for (HudModule m : MODULES) if (stacksLast(m)) stack(m, run, f, editor);
+    }
+
+    /** Skill Tier is the tallest by far: at its new place (1.3.14-beta.14) it goes under the others instead of pushing them down. */
+    private static boolean stacksLast(HudModule m) { return m == PROFILE && m.offY.isDefault(); }
+
+    private static void stack(HudModule m, int[] run, Font f, boolean editor) {
+        m.stackY = Integer.MIN_VALUE;
+        if (!m.enabled.on() || !m.autoPlaced() || !m.listed()) return;
+        if (!editor && (!m.visibleNow() || !m.active() || (m == PANEL && !Prefs.Combat.hud()))) return;
+        int a = m.anchor.i(), h = Math.max(1, Math.round(m.outerHeight(f) * m.scaleF()));
+        if (a < 3) { m.stackY = run[a]; run[a] += h + STACK_GAP; }
+        else { m.stackY = run[a]; run[a] -= h + STACK_GAP; }
     }
 
     public static void resetAllLayouts() {

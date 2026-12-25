@@ -34,7 +34,7 @@ public final class SpeedHud extends InfoLine {
     private double lastX, lastY, lastZ, speed;
     private long lastTick = -1;
 
-    SpeedHud() { super("speed", "Speed", "How fast you're moving, in blocks per second", 2, 52); }
+    SpeedHud() { super("speed", "Speed", "How fast you're moving, in blocks per second", 8, -96); stackedAt(2, -6, 52); }
 
     @Override public Theme.Icon icon() { return Theme.Icon.MOVE; }
 

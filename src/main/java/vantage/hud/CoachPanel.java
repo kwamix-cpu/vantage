@@ -61,7 +61,7 @@ public final class CoachPanel extends HudModule {
     private record Line(String text, int color, float alpha, boolean first, float life) {}
 
     CoachPanel() {
-        super("coach", "Coach", "Live advice during fights: what to do right now, and why you lost", true, 5, -6, 0, true, 0);
+        super("coach", "Coach", "Live advice during fights: what to do right now, and why you lost", true, 2, -6, 6, true, 0);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.BOLT; }

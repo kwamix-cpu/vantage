@@ -285,10 +285,18 @@ public abstract class HudModule {
 
     public String displayDescription() { return description; }
 
+    /** The corner it started in before 1.3.14-beta.14 (anchor, x, y), when that's another one now; null for most. */
+    private int[] oldCorner;
+
+    /** Whoever had this element in its old corner keeps it stacking there. */
+    protected final void stackedAt(int anchor, int x, int y) { oldCorner = new int[]{anchor, x, y}; }
+
     /** Still where it started, in a corner: it stacks with the others there. */
     boolean autoPlaced() {
         int a = anchor.i();
-        return (a == 0 || a == 2 || a == 6 || a == 8) && anchor.isDefault() && offX.isDefault() && offY.isDefault();
+        if (a != 0 && a != 2 && a != 6 && a != 8) return false;
+        return anchor.isDefault() && offX.isDefault() && offY.isDefault()
+                || oldCorner != null && a == oldCorner[0] && offX.i() == oldCorner[1] && offY.i() == oldCorner[2];
     }
 
     public Box bounds(Font f, int sw, int sh) {

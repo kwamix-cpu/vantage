@@ -18,7 +18,7 @@ public final class ClockHud extends InfoLine {
     final vantage.config.BoolOption blink = own(new vantage.config.BoolOption("hud.clock.blink", "Blinking colon", "The : blinks each second", false));
     final vantage.config.BoolOption ampm = own(new vantage.config.BoolOption("hud.clock.ampm", "AM / PM", "Write AM or PM on the 12-hour clock", true));
 
-    ClockHud() { super("clock", "Clock", "The real time on your computer", 2, 70); }
+    ClockHud() { super("clock", "Clock", "The real time on your computer", 8, -78); stackedAt(2, -6, 70); }
 
     @Override public Theme.Icon icon() { return Theme.Icon.BULB; }
 

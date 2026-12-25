@@ -14,7 +14,7 @@ public final class ServerHud extends InfoLine {
     final vantage.config.BoolOption hideIp = own(new vantage.config.BoolOption("hud.server.hideIp", "Hide the address", "Write \"Hidden\" instead, for streaming", false));
     final vantage.config.BoolOption solo = own(new vantage.config.BoolOption("hud.server.solo", "Show in singleplayer", "Show \"Singleplayer\" in your own worlds", true));
 
-    ServerHud() { super("server", "Server", "The address of the server you're playing on", 8, -24); }
+    ServerHud() { super("server", "Server", "The address of the server you're playing on", 1, 0, 8); stackedAt(8, -6, -24); }
 
     @Override public Theme.Icon icon() { return Theme.Icon.PEOPLE; }
 
