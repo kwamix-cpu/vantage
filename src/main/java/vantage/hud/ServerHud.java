@@ -20,7 +20,11 @@ public final class ServerHud extends InfoLine {
 
     @Override String label() { return "Server"; }
 
-    @Override String template() { return "play.example.net" + (players.on() ? " · 000" : ""); }
+    /** Only the player count changes: an address keeps its own digits. */
+    @Override String room(String v) {
+        int i = players.on() ? v.lastIndexOf(" · ") : -1;
+        return i < 0 ? v : v.substring(0, i) + Steady.room(v.substring(i), 3);
+    }
 
     @Override String value(boolean p) {
         if (p) return "play.example.net" + (players.on() ? " · 128" : "");

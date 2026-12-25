@@ -66,14 +66,16 @@ public final class CpsCounter extends HudModule {
         return useClicks.size();
     }
 
-    private String value(int l, int r) {
+    private String value(int l, int r) { return value(l, r, best, average.on() ? avgFmt.of("%.1f", avg) : ""); }
+
+    private String value(int l, int r, int best, String avg) {
         String v = switch (buttons.i()) {
             case 1 -> l + " " + separator.text() + " " + r;
             case 2 -> String.valueOf(r);
             default -> String.valueOf(l);
         };
         if (peak.on()) v += " (" + best + ")";
-        if (average.on()) v += " avg " + avgFmt.of("%.1f", avg);
+        if (average.on()) v += " avg " + avg;
         return v;
     }
 
@@ -82,15 +84,9 @@ public final class CpsCounter extends HudModule {
     private String after() { return format.i() == 1 ? " " + word.text() : ""; }
 
     @Override public int width(Font f) {
-        if (fits()) {
-            boolean p = inMenu();
-            return Theme.width(f, before() + value(p ? 9 : HudEvents.cps(), p ? 3 : rightCps()) + after()) + bracketsWidth(f) + 10;
-        }
-        int saved = best;
-        best = 99;
-        int w = Theme.width(f, before() + value(20, 20) + after()) + bracketsWidth(f) + 12;
-        best = saved;
-        return w;
+        boolean p = inMenu();
+        int l = p ? 9 : HudEvents.cps(), r = p ? 3 : rightCps();
+        return Theme.width(f, before()) + Theme.width(f, value(Steady.eights(l, 2), Steady.eights(r, 2), Steady.eights(best, 2), "88.8")) + Theme.width(f, after()) + bracketsWidth(f) + 10;
     }
 
     @Override public int height(Font f) { return 14; }

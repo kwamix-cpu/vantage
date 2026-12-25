@@ -284,7 +284,7 @@ public final class ArmorStatus extends HudModule {
 
     private int cleanWidth(Font f, List<Piece> items) {
         int w = 0;
-        if (numbers.on()) for (Piece p : items) if (p.wears()) w = Math.max(w, Theme.width(f, durability(p.stack, p.left())) + 3);
+        if (numbers.on()) for (Piece p : items) if (p.wears()) w = Math.max(w, Theme.width(f, room(p.stack)) + 3);
         return w + 16;
     }
 
@@ -356,6 +356,12 @@ public final class ArmorStatus extends HudModule {
         g.scale(scale, scale);
         g.text(f, t, -Theme.width(f, t) / 2, 0, color, shadow.on());
         g.pop();
+    }
+
+    /** As wide as its number gets: with every use left. */
+    private String room(ItemStack s) {
+        int max = Steady.eights(s.getMaxDamage(), 1);
+        return percent.on() ? "100%" : max + (outOf.on() ? "/" + s.getMaxDamage() : "");
     }
 
     private String durability(ItemStack s, float frac) {

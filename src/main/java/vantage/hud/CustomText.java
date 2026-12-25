@@ -64,11 +64,25 @@ public final class CustomText extends HudModule {
 
     @Override public int height(Font f) { return Math.max(1, lines().size()) * spacing.i() + 4; }
 
+    /** A value with room for longer numbers, or a piece as it is. */
+    private static String room(String[] part) {
+        if (part[0] == null) return part[1];
+        return switch (part[0]) {
+            case "fps" -> Steady.room(part[1], 4);
+            case "ping" -> Steady.room(part[1], 3);
+            case "cps" -> Steady.room(part[1], 2);
+            case "x", "z" -> "-" + Steady.room(part[1].replace("-", ""), 4);
+            case "y" -> "-" + Steady.room(part[1].replace("-", ""), 3);
+            default -> part[1];
+        };
+    }
+
     @Override public int width(Font f) {
+        boolean p = inMenu();
         int w = 0;
         for (String line : lines()) {
             int lw = 0;
-            for (String[] p : parts(line, true)) lw += Theme.width(f, p[1]);
+            for (String[] part : parts(line, p)) lw += Math.max(Theme.width(f, part[1]), Theme.width(f, room(part)));
             w = Math.max(w, lw);
         }
         return Math.max(20, w + 12 + bracketsWidth(f));

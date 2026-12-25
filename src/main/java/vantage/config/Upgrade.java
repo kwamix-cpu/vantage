@@ -26,6 +26,7 @@ public final class Upgrade {
         bars(j);
         boxes(j);
         words(j);
+        rooms(j);
         return j;
     }
 
@@ -156,6 +157,11 @@ public final class Upgrade {
             if (old == null || !old.isJsonPrimitive() || old.getAsString().equals(w[1]) || j.has(el + "labelText")) continue;
             j.add(el + "labelText", old);
         }
+    }
+
+    /** 1.3.14-beta.29: every box keeps the same room for its numbers, so there's no switch for it. */
+    private static void rooms(JsonObject j) {
+        for (String id : new java.util.ArrayList<>(j.keySet())) if (id.startsWith("hud.") && id.endsWith(".hug")) j.remove(id);
     }
 
     /** 1.3.14-beta.11: there's no watermark any more. */

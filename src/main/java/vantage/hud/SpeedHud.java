@@ -40,9 +40,7 @@ public final class SpeedHud extends InfoLine {
 
     @Override String label() { return "Speed"; }
 
-    @Override String template() { return widest.of("%." + decimals.i() + "f", 100.0) + unitText() + topText(100); }
-
-    private final vantage.ui.Fmt widest = new vantage.ui.Fmt();
+    @Override String room(String v) { return Steady.room(v, unit.i() == 0 ? 2 : 3); }
 
     @Override String value(boolean p) {
         if (p) return String.format("%." + decimals.i() + "f", 5.61 * factor()) + unitText() + topText(7.13);
