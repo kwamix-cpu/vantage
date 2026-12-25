@@ -70,7 +70,7 @@ public final class ModulePage extends Page {
         for (Option<?> o : m.lookOptions()) o.reset();
         for (Option<?> o : m.visibilityOptions()) o.reset();
         m.resetLayout();
-        s.toast(m.displayName() + " is back to how it started.");
+        s.toast(vantage.ui.MenuEdits.word(m.displayName()) + " is back to how it started.");
         s.requestRebuild();
     }
 
@@ -116,7 +116,7 @@ public final class ModulePage extends Page {
         l.card("Placement");
         l.cells(List.of(Widgets.option(m.anchor),
                 new Widgets.Button("Move on screen", Theme.Icon.MOVE, true, () -> Mc.setScreen(new HudEditorScreen(s))),
-                new Widgets.Button("Reset placement", Theme.Icon.RESET, false, () -> { m.resetLayout(); s.toast(m.name + " is back in its starting place."); })));
+                new Widgets.Button("Reset placement", Theme.Icon.RESET, false, () -> { m.resetLayout(); s.toast(vantage.ui.MenuEdits.word(m.displayName()) + " is back in its starting place."); })));
         l.end();
     }
 }
