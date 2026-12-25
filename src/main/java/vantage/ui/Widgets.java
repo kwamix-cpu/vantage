@@ -352,7 +352,7 @@ public final class Widgets {
         ColorRow(ColorOption o) {
             super(o.label, o.description, o, ROW);
             this.o = o;
-            this.controlW = 62;
+            this.controlW = 84;
         }
 
         @Override public void render(Ctx c) {
@@ -361,7 +361,7 @@ public final class Widgets {
             boolean hot = Theme.inside(c.mx, c.my, bx, by, controlW, 16);
             Theme.card(c.g, bx, by, controlW, 16, hot ? Theme.ROW_HOVER : Theme.CONTROL, hot);
             Theme.box(c.g, bx + 3, by + 3, 10, 10, o.argb());
-            String name = o.get() == ColorOption.ACCENT ? "Accent" : hex(o.argb());
+            String name = o.get() == ColorOption.ACCENT ? "Accent" : ColorNames.of(o.argb());
             Theme.text(c.g, c.font, name, bx + 17, by + 4, Theme.LABEL);
         }
 
@@ -380,7 +380,10 @@ public final class Widgets {
      * bar to fine-tune, and the colour changes live.
      */
     public static final class ColorPopover extends Widget {
-        final ColorOption o;
+        private final java.util.function.IntSupplier argb;
+        private final java.util.function.IntConsumer set;
+        private final boolean allowAccent;
+        private final java.util.function.BooleanSupplier accent;
         static final int CELL = 14, COLS = 8, SV_H = 52, HUE_H = 8;
         /** The picker's own hue, saturation and brightness, so the hue survives greys. */
         float hue, sat, val;
@@ -388,20 +391,32 @@ public final class Widgets {
         int dragging;
 
         public ColorPopover(ColorOption o, int rightX, int topY) {
+            this(o::argb, o::set, o.allowAccent, () -> o.get() == ColorOption.ACCENT, rightX, topY);
+        }
+
+        /** For a colour that isn't a setting. */
+        public ColorPopover(java.util.function.IntSupplier argb, java.util.function.IntConsumer set, int rightX, int topY) {
+            this(argb, set, false, () -> false, rightX, topY);
+        }
+
+        private ColorPopover(java.util.function.IntSupplier argb, java.util.function.IntConsumer set, boolean allowAccent, java.util.function.BooleanSupplier accent, int rightX, int topY) {
             super(0);
-            this.o = o;
+            this.argb = argb;
+            this.set = set;
+            this.allowAccent = allowAccent;
+            this.accent = accent;
             int n = Theme.PALETTE.length;
             this.w = COLS * (CELL + 3) + 9;
-            this.h = ((n + COLS - 1) / COLS) * (CELL + 3) + 9 + (o.allowAccent ? 18 : 0) + SV_H + HUE_H + 22;
+            this.h = ((n + COLS - 1) / COLS) * (CELL + 3) + 9 + (allowAccent ? 18 : 0) + SV_H + HUE_H + 22;
             this.x = rightX - w;
             this.y = topY;
-            float[] hsv = toHsv(o.argb());
+            float[] hsv = toHsv(argb.getAsInt());
             hue = hsv[0];
             sat = hsv[1];
             val = hsv[2];
         }
 
-        int gridTop() { return y + 5 + (o.allowAccent ? 18 : 0); }
+        int gridTop() { return y + 5 + (allowAccent ? 18 : 0); }
 
         int svTop() { return gridTop() + ((Theme.PALETTE.length + COLS - 1) / COLS) * (CELL + 3) + 2; }
 
@@ -414,8 +429,8 @@ public final class Widgets {
         @Override public void render(Ctx c) {
             Theme.frame(c.g, x, y, w, h, Theme.POPUP, Theme.LINE);
             int yy = y + 5;
-            if (o.allowAccent) {
-                boolean sel = o.get() == ColorOption.ACCENT;
+            if (allowAccent) {
+                boolean sel = accent.getAsBoolean();
                 boolean hot = Theme.inside(c.mx, c.my, x + 5, yy, w - 10, 14);
                 Theme.box(c.g, x + 5, yy, w - 10, 14, sel ? Theme.accent() : hot ? Theme.ROW_HOVER : Theme.ROW);
                 Theme.centered(c.g, c.font, "Follow accent colour", x + w / 2, yy + 3, Theme.TEXT);
@@ -423,7 +438,7 @@ public final class Widgets {
             }
             for (int i = 0; i < Theme.PALETTE.length; i++) {
                 int cx = x + 5 + (i % COLS) * (CELL + 3), cy = yy + (i / COLS) * (CELL + 3);
-                boolean sel = o.get() != ColorOption.ACCENT && (o.get() | 0xFF000000) == Theme.PALETTE[i];
+                boolean sel = !accent.getAsBoolean() && (argb.getAsInt() | 0xFF000000) == Theme.PALETTE[i];
                 boolean hot = Theme.inside(c.mx, c.my, cx, cy, CELL, CELL);
                 if (sel || hot) Theme.box(c.g, cx - 1, cy - 1, CELL + 2, CELL + 2, sel ? Theme.TEXT : Theme.LABEL);
                 Theme.box(c.g, cx, cy, CELL, CELL, Theme.PALETTE[i]);
@@ -445,22 +460,24 @@ public final class Widgets {
             c.g.fill(hx - 1, hy - 1, hx + 2, hy + HUE_H + 1, 0xFFFFFFFF);
             c.g.fill(hx, hy, hx + 1, hy + HUE_H, 0xFF000000);
 
-            // the picked colour and its hex code
+            // the picked colour, its name, and small its code for who wants it
             int by = hy + HUE_H + 4;
-            Theme.box(c.g, sx, by, 12, 12, o.argb());
-            Theme.text(c.g, c.font, hex(o.argb()), sx + 16, by + 2, Theme.LABEL);
+            Theme.box(c.g, sx, by, 12, 12, argb.getAsInt());
+            Theme.text(c.g, c.font, ColorNames.of(argb.getAsInt()), sx + 16, by + 2, Theme.TEXT);
+            String code = hex(argb.getAsInt());
+            Theme.small(c.g, c.font, code, sx + sw - 36, by + 4, Theme.DIM);
         }
 
         @Override public boolean click(Ctx c, int button) {
             int yy = y + 5;
-            if (o.allowAccent) {
-                if (Theme.inside(c.mx, c.my, x + 5, yy, w - 10, 14)) { o.set(ColorOption.ACCENT); c.screen.closePopover(); clickSound(); return true; }
+            if (allowAccent) {
+                if (Theme.inside(c.mx, c.my, x + 5, yy, w - 10, 14)) { set.accept(ColorOption.ACCENT); c.screen.closePopover(); clickSound(); return true; }
                 yy += 18;
             }
             for (int i = 0; i < Theme.PALETTE.length; i++) {
                 int cx = x + 5 + (i % COLS) * (CELL + 3), cy = yy + (i / COLS) * (CELL + 3);
                 if (Theme.inside(c.mx, c.my, cx, cy, CELL, CELL)) {
-                    o.set(Theme.PALETTE[i]);
+                    set.accept(Theme.PALETTE[i]);
                     c.screen.closePopover();
                     clickSound();
                     return true;
@@ -481,7 +498,7 @@ public final class Widgets {
             } else {
                 hue = Math.min(fx, 0.999f);
             }
-            o.set(fromHsv(hue, sat, val));
+            set.accept(fromHsv(hue, sat, val));
         }
 
         @Override public void release(Ctx c) { dragging = 0; }

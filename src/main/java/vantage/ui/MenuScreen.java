@@ -168,6 +168,9 @@ public class MenuScreen extends VScreen {
     /** Converts a y position on the page to the screen (pages scroll; the side panel doesn't). */
     public int screenY(int pageY) { return inSide ? pageY - (int) Math.round(sideScroll) : pageY - (int) Math.round(scroll); }
 
+    /** The first line of the page that shows, in page positions. */
+    public int pageTop() { return cy + (int) Math.round(scroll); }
+
     public void closePopover() { popover = null; }
 
     /** Asks first, then opens a web page in the browser, and comes back here. */

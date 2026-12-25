@@ -34,7 +34,7 @@ export const COLS = {
   langs: { f: { name: 30, words: "j" } },
   sounds: { f: { name: 30, hit: 80, crit: 80, kill: 80, pitch: "n" } },
   themes: { f: { name: 30, a: "c", b: "c", bg: "c", speed: "n" } },
-  capes: { f: { name: 30, a: "c", b: "c", style: 12 } },
+  capes: { f: { name: 30, a: "c", b: "c", c: "c", style: 16, size: 8, flip: "b", shade: "b", mark: 16, mc: "c", spot: 8, msize: 8, edge: 8, ec: "c" } },
   kits: { f: { name: 24, items: 300, mode: 24 } },
   polls: { f: { text: 200, opts: 400, kind: 8 } },
   achievements: { f: { name: 40, text: 120, stat: 16, amount: "n", item: 50 } },
@@ -199,7 +199,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (x.item && !ITEM.test(x.item)) return "that isn't a cosmetic, like theme:gold";
       if (c === "codes" && !x.item) return "pick what the code gives";
       if (c === "codes" && !/^[A-Za-z0-9-]{4,24}$/.test(x.code)) return "a code is 4 to 24 letters and numbers";
-      if (c === "polls" && x.opts.split("|").filter((o) => o.trim()).length < 2) return "give at least two answers, with | between them";
+      if (c === "polls" && (x.opts || "").split("|").filter((o) => o.trim()).length < 2) return "give at least two answers";
       if (x.pic && !/^[\w./-]+\.png$/i.test(x.pic) || x.pic && x.pic.includes("..")) return "a picture is a .png in the Vantage repo, like pictures/new.png";
       if (c === "sections" && x.link && !/^https:\/\//.test(x.link)) return "a link starts with https://";
       if ((c === "achievements") && !STATS.has(x.stat)) return "pick what it counts";

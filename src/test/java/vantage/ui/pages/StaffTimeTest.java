@@ -20,4 +20,14 @@ class StaffTimeTest {
     }
 
     @Test void namesInCosmeticsMatchTheServer() { assertEquals("blue-fire", StaffCreate.slug("Blue Fire!")); }
+
+    @Test void voteAnswersGoInTheirOwnBoxes() {
+        assertEquals("Yes", StaffCreate.withPart("", 0, "Yes"));
+        assertEquals("Yes|No", StaffCreate.withPart("Yes", 1, "No"));
+        assertEquals("A||C", StaffCreate.withPart("A", 2, "C"));
+        assertEquals("A", StaffCreate.withPart("A|B", 1, ""));
+        assertEquals("a/b", StaffCreate.withPart("", 0, "a|b"));
+        assertEquals("No", StaffCreate.part("Yes|No", 1));
+        assertEquals("", StaffCreate.part("Yes", 3));
+    }
 }

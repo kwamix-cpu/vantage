@@ -40,7 +40,7 @@ import static vantage.ui.pages.StaffTools.str;
 final class StaffCreate {
     private StaffCreate() {}
 
-    /** One box. kind: text, num, date, color, on, pick (opts), item, ids (settings and pages), one (a single id), set (my settings), lock, words, perms, replay. */
+    /** One box. kind: text, num, date, color, noColor (can be empty), on, pick (opts), sound, answers, item, ids (settings and pages), one (a single id), set (my settings), lock, words, perms, replay. */
     private record F(String k, String label, String kind, int max, String... opts) {}
 
     private record Col(String id, String name, String what, boolean dates, boolean who, F... f) {}
@@ -55,11 +55,11 @@ final class StaffCreate {
     private static final String[] GROUPS = {"Pages", "Game", "Events", "Looks", "Team"};
     private static final Col[][] COLS = {
             {
-                    new Col("news", "What's new", "A page players see once, after they get this version", true, true, text("v", "Vantage version, like 1.3.15 (empty: everyone)", 24), text("title", "Title", 60), text("text", "Text. Use \\n for a new line, # for a heading", 1500), text("pic", "Picture in the repo, like pictures/new.png", 120)),
-                    new Col("welcome", "Welcome", "A page players see once when they open the menu", true, true, text("title", "Title", 60), text("text", "Text. Use \\n for a new line, # for a heading", 1000)),
-                    new Col("guides", "Guides", "On Community > Help", true, true, text("title", "Title", 60), text("text", "Text. Use \\n for a new line, # for a heading", 3000)),
-                    new Col("training", "Staff training", "Guides only staff can read", true, false, text("title", "Title", 60), text("text", "Text. Use \\n for a new line, # for a heading", 3000)),
-                    new Col("sections", "Menu pages", "Your own page in the side menu", true, true, text("title", "Title", 40), text("text", "Text. Use \\n for a new line, # for a heading", 3000), text("button", "Button text", 30), text("link", "Button link, https://...", 200)),
+                    new Col("news", "What's new", "A page players see once, after they get this version", true, true, text("v", "Vantage version, like 1.3.15 (empty: everyone)", 24), text("title", "Title", 60), text("text", "Text", 1500), text("pic", "Picture in the repo, like pictures/new.png", 120)),
+                    new Col("welcome", "Welcome", "A page players see once when they open the menu", true, true, text("title", "Title", 60), text("text", "Text", 1000)),
+                    new Col("guides", "Guides", "On Community > Help", true, true, text("title", "Title", 60), text("text", "Text", 3000)),
+                    new Col("training", "Staff training", "Guides only staff can read", true, false, text("title", "Title", 60), text("text", "Text", 3000)),
+                    new Col("sections", "Menu pages", "Your own page in the side menu", true, true, text("title", "Title", 40), text("text", "Text", 3000), text("button", "Button text", 30), text("link", "Button link, https://...", 200)),
                     new Col("servers", "Servers", "A server page with Join on Community > Servers", true, true, text("name", "Name", 40), text("host", "Address, like play.example.net", 80), text("text", "About it", 500), text("pic", "Picture in the repo, like pictures/server.png", 120)),
                     new Col("langs", "Languages", "The menu in another language", false, true, text("name", "Language name", 30), new F("words", "Words", "words", 0)),
             },
@@ -74,7 +74,7 @@ final class StaffCreate {
                     new Col("tips", "Tips", "Short tips for players", true, true, text("text", "Tip", 200), new F("when", "Where", "pick", 8, "menu", "loss")),
             },
             {
-                    new Col("polls", "Votes", "Players vote on Community > Home", true, true, text("text", "Question", 200), text("opts", "Answers with | between, like Yes|No", 400), new F("kind", "About", "pick", 8, "poll", "update")),
+                    new Col("polls", "Votes", "Players vote on Community > Home", true, true, text("text", "Question", 200), new F("opts", "Answers", "answers", 400), new F("kind", "About", "pick", 8, "poll", "update")),
                     new Col("giveaways", "Giveaways", "Players join and the server draws the winner", false, true, text("name", "Name", 60), item("Prize (or empty)"), new F("draw", "Winner drawn", "date", 20), n("winners", "How many winners")),
                     new Col("tours", "Tournaments", "Players sign up; run it on the Board tab", true, true, text("name", "Name", 60), text("text", "About it", 300), new F("start", "Starts", "date", 20), n("size", "Most players")),
                     new Col("challenges", "Daily challenges", "Something to do every day", true, true, text("name", "Name, like Win 3 fights", 40), new F("stat", "Counts", "pick", 16, "wins", "fights"), n("amount", "How many"), item("Prize (or empty)")),
@@ -84,10 +84,13 @@ final class StaffCreate {
                     new Col("fight", "Fight of the week", "A shared replay everyone can watch", true, true, new F("replay", "Shared replay", "replay", 24), text("text", "About it", 200)),
             },
             {
-                    new Col("themes", "Themes", "Menu colours that move between two colours", true, true, text("name", "Name", 30), new F("a", "First colour", "color", 7), new F("b", "Second colour", "color", 7), new F("bg", "Menu background (or empty)", "color", 7), n("speed", "Seconds for one wave")),
-                    new Col("capes", "Capes", "Capes other Vantage players see", true, true, text("name", "Name", 30), new F("a", "First colour", "color", 7), new F("b", "Second colour", "color", 7), new F("style", "Pattern", "pick", 12, Capes.STYLES)),
+                    new Col("themes", "Themes", "Menu colours that move between two colours", true, true, text("name", "Name", 30), new F("a", "First colour", "color", 7), new F("b", "Second colour", "color", 7), new F("bg", "Menu background", "noColor", 7), n("speed", "Seconds for one wave")),
+                    new Col("capes", "Capes", "Capes other Vantage players see", true, true, text("name", "Name", 30), new F("a", "First colour", "color", 7), new F("b", "Second colour", "color", 7), new F("style", "Pattern", "pick", 16, Capes.STYLES),
+                            new F("c", "Third colour", "color", 7), new F("size", "Pattern size", "pick", 8, "Normal", "Small", "Big"), new F("flip", "Turn the pattern around", "on", 0), new F("shade", "Folds, like real cloth", "on", 0),
+                            new F("mark", "Symbol", "pick", 16, Capes.symbols()), new F("mc", "Symbol colour", "color", 7), new F("spot", "Where the symbol goes", "pick", 8, "Middle", "Top", "Bottom"), new F("msize", "Symbol size", "pick", 8, "Normal", "Small", "Big"),
+                            new F("edge", "Edge", "pick", 8, "None", "Thin", "Thick"), new F("ec", "Edge colour", "color", 7)),
                     new Col("looks", "Seasonal looks", "Falling snow, leaves and more behind the menu", true, true, new F("kind", "What falls", "pick", 16, "Snow", "Leaves", "Petals", "Confetti", "Hearts"), new F("color", "Colour", "color", 7), text("text", "Name for yourself", 80)),
-                    new Col("sounds", "Sound packs", "Which game sounds play on hits and kills", true, true, text("name", "Name", 30), text("hit", "Hit sound, like entity.arrow.hit_player", 80), text("crit", "Critical hit sound", 80), text("kill", "Kill sound", 80), n("pitch", "Pitch (100 is normal)")),
+                    new Col("sounds", "Sound packs", "Which game sounds play on hits and kills", true, true, text("name", "Name", 30), new F("hit", "Hit sound", "sound", 80), new F("crit", "Critical hit sound", "sound", 80), new F("kill", "Kill sound", "sound", 80), n("pitch", "Pitch (100 is normal)")),
             },
             {
                     new Col("temp", "Temporary staff", "A role that ends by itself", true, false, text("name", "Player", 16), new F("role", "Role", "pick", 12, "mod", "admin", "dev", "manager", "tester", "creator", "partner")),
@@ -134,6 +137,7 @@ final class StaffCreate {
         editing = id;
         draft = o;
         typed.clear();
+        OTHER.clear();
         search = "";
         whoOther = "";
         Widgets.TextBox.focused = null;
@@ -169,7 +173,12 @@ final class StaffCreate {
 
     private static void edit(MenuScreen s, Layout l, Col c) {
         l.card(editing.isEmpty() ? "New: " + c.name : c.name, null);
-        for (F f : c.f) field(s, l, c, f);
+        boolean cape = c.id.equals("capes"), theme = c.id.equals("themes");
+        if (cape) capeFields(s, l, c);
+        else for (F f : c.f) {
+            if (theme && f.k.equals("a")) startTheme(s, l);
+            field(s, l, c, f);
+        }
         if (c.who) {
             String[] keys = whos(c), names = new String[keys.length];
             for (int i = 0; i < keys.length; i++) names[i] = whoName(keys[i]);
@@ -177,11 +186,11 @@ final class StaffCreate {
             l.add(new Widgets.Chips(names, () -> Math.max(0, List.of(keys).indexOf(str(draft, "who"))), i -> { draft.addProperty("who", keys[i]); s.requestRebuild(); }));
         }
         if (c.dates || c.id.equals("temp")) {
-            l.add(new Widgets.Heading("When", null));
-            l.row(date("from", "Starts (empty: now)"), date("until", "Ends (empty: stays)"));
-            l.add(new Widgets.Note(() -> "Like 2h, 3d or 2026-12-31 18:00. " + dates()));
+            when(s, l, "from", "Starts", new String[]{"Now", "In 1 hour", "Tomorrow", "In 3 days", "In a week"}, new String[]{"", "1h", "1d", "3d", "1w"});
+            when(s, l, "until", "Lasts", c.id.equals("temp") ? new String[]{"1 day", "3 days", "1 week", "2 weeks", "1 month"} : new String[]{"Until I remove it", "1 hour", "1 day", "3 days", "1 week", "1 month"},
+                    c.id.equals("temp") ? new String[]{"1d", "3d", "1w", "2w", "30d"} : new String[]{"", "1h", "1d", "3d", "1w", "30d"});
+            if (!dates().isEmpty()) l.add(new Widgets.Note(StaffCreate::dates));
         }
-        if (c.id.equals("capes") || c.id.equals("themes")) l.grid(4, List.of(new MoreWidgets.LookCard(draft, c.id.equals("capes"), false, true, () -> {})));
         if (c.id.equals("news") && !str(draft, "pic").isEmpty()) l.add(new MoreWidgets.Picture(str(draft, "pic"), 120));
         List<Widgets.Button> row = new ArrayList<>();
         row.add(new Widgets.Button("Save", Theme.Icon.PAGE, true, () -> save(s, c)));
@@ -196,9 +205,14 @@ final class StaffCreate {
 
     private static void save(MenuScreen s, Col c) {
         for (var e : typed.entrySet()) {
-            long t = time(e.getValue());
+            long t = at(e.getKey());
             if (t < 0) { s.toast("I can't read the time \"" + e.getValue() + "\". Type it like 2h, 3d or 2026-12-31 18:00."); return; }
             draft.addProperty(e.getKey(), t);
+        }
+        for (F f : c.f) if (f.kind.equals("answers")) {   // boxes left empty in between
+            List<String> given = new ArrayList<>();
+            for (String x : str(draft, f.k).split("\\|")) if (!x.isBlank()) given.add(x.trim());
+            put(f.k, String.join("|", given));
         }
         JsonObject a = args("c", c.id, "item", draft.deepCopy());
         if (!editing.isEmpty()) a.addProperty("id", editing);
@@ -222,7 +236,7 @@ final class StaffCreate {
                 String d = v.replaceAll("\\D", "");
                 if (d.isEmpty()) draft.remove(f.k); else draft.addProperty(f.k, Long.parseLong(d));
             }, f.max, Theme.Icon.SORT));
-            case "date" -> { l.add(date(f.k, f.label)); l.add(new Widgets.Note(() -> "Like 2h, 3d or 2026-12-31 18:00.")); }
+            case "date" -> when(s, l, f.k, f.label, new String[]{"In 1 hour", "Tomorrow", "In 3 days", "In a week"}, new String[]{"1h", "1d", "3d", "1w"});
             case "on" -> l.add(new Widgets.SwitchRow(f.label, "", () -> bool(draft, f.k), () -> draft.addProperty(f.k, !bool(draft, f.k))));
             case "pick" -> {
                 if (!draft.has(f.k)) draft.addProperty(f.k, f.opts[0]);
@@ -231,7 +245,24 @@ final class StaffCreate {
                 l.add(new Widgets.Heading(f.label, null));
                 l.add(new Widgets.Chips(names, () -> Math.max(0, List.of(f.opts).indexOf(str(draft, f.k))), i -> { draft.addProperty(f.k, f.opts[i]); s.requestRebuild(); }));
             }
-            case "color" -> l.add(new Widgets.TextBox(id, f.label + ", like #22C3E6", () -> str(draft, f.k), v -> { put(f.k, v.trim().toUpperCase(Locale.ROOT)); s.requestRebuild(); }, 7, Theme.Icon.BRUSH));
+            case "color", "noColor" -> l.add(new MoreWidgets.ColorPick(f.label, () -> str(draft, f.k), v -> put(f.k, v), f.kind.equals("noColor")));
+            case "sound" -> {
+                l.add(new Widgets.CycleRow(f.label, "Click to go through them and hear each one", () -> soundName(str(draft, f.k)), d -> {
+                    int at = -1;
+                    for (int i = 0; i < SOUNDS.length; i++) if (SOUNDS[i][1].equals(str(draft, f.k))) at = i;
+                    put(f.k, SOUNDS[Math.floorMod(at + d, SOUNDS.length)][1]);
+                    vantage.remote.SoundPacks.play(draft, str(draft, f.k));
+                }));
+            }
+            case "answers" -> {
+                l.add(new Widgets.Heading(f.label, null));
+                String[] now = str(draft, f.k).split("\\|", -1);
+                int boxes = Math.min(8, Math.max(2, now.length + (now[now.length - 1].isBlank() ? 0 : 1)));
+                for (int i = 0; i < boxes; i++) {
+                    int n = i;
+                    l.add(new Widgets.TextBox(id + i, "Answer " + (i + 1), () -> part(str(draft, f.k), n), v -> { put(f.k, withPart(str(draft, f.k), n, v)); s.requestRebuild(); }, 40, Theme.Icon.CHAT));
+                }
+            }
             case "item" -> {
                 List<String> items = items();
                 l.add(new Widgets.CycleRow(f.label, "A theme, cape or crosshair colour. Make themes and capes under Looks", () -> str(draft, f.k).isEmpty() ? "None" : cap(CommunityPage.pretty(str(draft, f.k))), d -> {
@@ -300,8 +331,144 @@ final class StaffCreate {
                     if (shown == 0) l.add(new Widgets.Note(() -> "No shared replays yet. Share one from Settings > General first."));
                 }
             }
-            default -> l.add(new Widgets.TextBox(id, f.label, () -> str(draft, f.k).replace("\n", "\\n"), v -> put(f.k, v.replace("\\n", "\n")), f.max, Theme.Icon.PAGE));
+            default -> {
+                l.add(new Widgets.TextBox(id, f.label, () -> str(draft, f.k).replace("\n", "\\n"), v -> put(f.k, v.replace("\\n", "\n")), f.max, Theme.Icon.PAGE));
+                if (f.max >= 1000 && f.k.equals("text")) l.row(more(f, id, "New line", "\n"), more(f, id, "Add a heading", "\n# "));
+            }
         }
+    }
+
+    /** Adds a line or heading to a long text, and carries on typing there. */
+    private static Widgets.Button more(F f, String id, String name, String add) {
+        return new Widgets.Button(name, Theme.Icon.PAGE, false, () -> {
+            String t = str(draft, f.k);
+            put(f.k, t + (t.isEmpty() ? add.stripLeading() : add));
+            Widgets.TextBox.focused = id;
+        });
+    }
+
+    static String part(String all, int i) {
+        String[] p = all.split("\\|", -1);
+        return i < p.length ? p[i] : "";
+    }
+
+    /** The answers with one of them changed. */
+    static String withPart(String all, int i, String v) {
+        List<String> p = new ArrayList<>(List.of(all.split("\\|", -1)));
+        while (p.size() <= i) p.add("");
+        p.set(i, v.replace("|", "/"));
+        while (p.size() > 1 && p.get(p.size() - 1).isEmpty()) p.remove(p.size() - 1);
+        return String.join("|", p);
+    }
+
+    /** The game's own sounds that work well for hits and kills, by a plain name. */
+    private static final String[][] SOUNDS = {{"Normal", ""}, {"Arrow ding", "entity.arrow.hit_player"}, {"Bell", "block.note_block.bell"}, {"Chime", "block.note_block.chime"}, {"Pling", "block.note_block.pling"},
+            {"Harp", "block.note_block.harp"}, {"Click", "block.note_block.hat"}, {"Drum", "block.note_block.basedrum"}, {"Snare", "block.note_block.snare"}, {"8-bit", "block.note_block.bit"}, {"Cow bell", "block.note_block.cow_bell"},
+            {"Experience", "entity.experience_orb.pickup"}, {"Level up", "entity.player.levelup"}, {"Pop", "entity.item.pickup"}, {"Crystal", "block.amethyst_block.chime"}, {"Glass", "block.glass.break"},
+            {"Anvil", "block.anvil.land"}, {"Critical hit", "entity.player.attack.crit"}, {"Strong hit", "entity.player.attack.strong"}, {"Sweep", "entity.player.attack.sweep"}, {"Shield", "item.shield.block"},
+            {"Thunder", "entity.lightning_bolt.thunder"}, {"Firework", "entity.firework_rocket.blast"}, {"Explosion", "entity.generic.explode"}, {"Totem", "item.totem.use"}, {"Challenge done", "ui.toast.challenge_complete"}, {"Village bell", "block.bell.use"}};
+
+    private static String soundName(String id) {
+        String bare = id.startsWith("minecraft:") ? id.substring(10) : id;
+        for (String[] x : SOUNDS) if (x[1].equals(bare)) return x[0];
+        return id;
+    }
+
+    // ------------------------------------------------------------------ capes and themes
+
+    /** Name, colours and pattern (then symbol, its colour, edge, its colour) to start from. */
+    private static final String[][] CAPES = {{"Ocean", "#22C3E6", "#1D4ED8", "Waves", "None", "", "None", ""}, {"Fire", "#EF4444", "#FACC15", "Fade", "Flame", "#FFFFFF", "None", ""},
+            {"Royal", "#5B21B6", "#8B5CF6", "Diamonds", "Crown", "#FFAA00", "Thick", "#FFAA00"}, {"Candy", "#EF4444", "#FFFFFF", "Diagonal", "None", "", "None", ""},
+            {"Night", "#1E293B", "#000000", "Fade", "Moon", "#FEF08A", "Thin", "#6B7280"}, {"Frost", "#9BE7FF", "#3B82F6", "Fade", "Snowflake", "#FFFFFF", "Thin", "#FFFFFF"},
+            {"Love", "#EC4899", "#F9A8D4", "Side fade", "Heart", "#FFFFFF", "None", ""}, {"Logo", "#1E293B", "#22C3E6", "Plain", "Vantage", "#22C3E6", "Thin", "#22C3E6"}};
+    private static final String[][] THEMES = {{"Ocean", "#22C3E6", "#1D4ED8"}, {"Sunset", "#F97316", "#EC4899"}, {"Forest", "#84CC16", "#14532D"}, {"Galaxy", "#8B5CF6", "#1D4ED8"},
+            {"Fire", "#EF4444", "#FACC15"}, {"Candy", "#EC4899", "#22C3E6"}, {"Gold", "#FFAA00", "#FEF08A"}, {"Silver", "#C0C7D1", "#6B7280"}};
+
+    private static JsonObject cape(String[] x) {
+        JsonObject o = args("name", x[0], "a", x[1], "b", x[2], "style", x[3], "mark", x[4], "edge", x[6]);
+        if (!x[5].isEmpty()) o.addProperty("mc", x[5]);
+        if (!x[7].isEmpty()) o.addProperty("ec", x[7]);
+        return o;
+    }
+
+    /** Puts a design in the item being made; your own name, players and dates stay. */
+    private static void use(MenuScreen s, JsonObject from, String... clear) {
+        for (String k : clear) draft.remove(k);
+        for (var e : from.entrySet()) if (!e.getKey().equals("name") || str(draft, "name").isBlank()) draft.add(e.getKey(), e.getValue());
+        s.requestRebuild();
+    }
+
+    private static void startCape(MenuScreen s, Layout l) {
+        for (String[] k : new String[][]{{"a", "#22C3E6"}, {"b", "#1E293B"}, {"c", "#FFFFFF"}, {"mc", "#FFFFFF"}, {"ec", "#FFFFFF"}}) if (str(draft, k[0]).isEmpty()) draft.addProperty(k[0], k[1]);
+        l.add(new Widgets.Heading("Start from", null));
+        List<vantage.ui.Widget> cards = new ArrayList<>();
+        for (String[] x : CAPES) { JsonObject o = cape(x); cards.add(new MoreWidgets.LookCard(o, true, false, true, "Use this design", () -> use(s, o, "size", "flip", "shade", "spot", "msize"))); }
+        l.grid(8, cards);
+        l.row(new Widgets.Button("Surprise me", Theme.Icon.STAR, true, () -> surprise(s)), swap(s));
+    }
+
+    /** The cape on the left, staying in view, and everything to change about it on the right. */
+    private static void capeFields(MenuScreen s, Layout l, Col c) {
+        field(s, l, c, c.f[0]);
+        startCape(s, l);
+        l.end();
+        int top = l.y();
+        MoreWidgets.CapePreview pic = new MoreWidgets.CapePreview(draft);
+        Layout[] cols = l.split(0.3f);
+        cols[0].add(pic);
+        cols[1].card("Your cape", null);
+        for (int i = 1; i < c.f.length; i++) if (used(c.f[i].k)) field(s, cols[1], c, c.f[i]);
+        l.join(cols);
+        pic.h = Math.max(pic.h, l.y() - top - Layout.CARD_GAP);
+        l.card("Who and when", null);
+    }
+
+    private static void startTheme(MenuScreen s, Layout l) {
+        if (str(draft, "a").isEmpty()) draft.addProperty("a", "#22C3E6");
+        if (str(draft, "b").isEmpty()) draft.addProperty("b", "#1D4ED8");
+        l.add(new Widgets.Heading("Start from", null));
+        List<vantage.ui.Widget> cards = new ArrayList<>();
+        for (String[] x : THEMES) { JsonObject o = args("name", x[0], "a", x[1], "b", x[2]); cards.add(new MoreWidgets.LookCard(o, false, false, true, "Use these colours", () -> use(s, o))); }
+        l.grid(4, cards);
+        l.add(new Widgets.Heading("Your theme", null));
+        l.add(new MoreWidgets.LookCard(draft, false, false, true, "", () -> {}));
+        l.add(swap(s));
+    }
+
+    private static Widgets.Button swap(MenuScreen s) {
+        return new Widgets.Button("Swap the two colours", Theme.Icon.SWAP, false, () -> {
+            String a = str(draft, "a"), b = str(draft, "b");
+            put("a", b);
+            put("b", a);
+        });
+    }
+
+    private static void surprise(MenuScreen s) {
+        var r = java.util.concurrent.ThreadLocalRandom.current();
+        String[] marks = Capes.symbols();
+        float hue = r.nextFloat();
+        draft.addProperty("a", MoreWidgets.color(hue, 0.55f + r.nextFloat() * 0.4f, 0.6f + r.nextFloat() * 0.4f));
+        draft.addProperty("b", MoreWidgets.color(hue + (r.nextBoolean() ? 0.08f : 0.5f), 0.6f, 0.2f + r.nextFloat() * 0.5f));
+        draft.addProperty("c", MoreWidgets.color(hue + 0.3f, 0.5f, 0.9f));
+        draft.addProperty("style", Capes.STYLES[r.nextInt(Capes.STYLES.length)]);
+        draft.addProperty("mark", r.nextInt(3) == 0 ? "None" : marks[1 + r.nextInt(marks.length - 1)]);
+        draft.addProperty("mc", r.nextInt(3) == 0 ? "#FFAA00" : "#FFFFFF");
+        draft.addProperty("edge", new String[]{"None", "Thin", "Thick"}[r.nextInt(3)]);
+        draft.addProperty("ec", str(draft, "mc"));
+        s.requestRebuild();
+    }
+
+    /** Whether a cape's option does anything with what's picked now. */
+    private static boolean used(String k) {
+        boolean mark = !str(draft, "mark").isEmpty() && !str(draft, "mark").equals("None"), edge = !str(draft, "edge").isEmpty() && !str(draft, "edge").equals("None");
+        return switch (k) {
+            case "c" -> Capes.THREE.contains(str(draft, "style"));
+            case "size" -> Capes.SIZED.contains(str(draft, "style"));
+            case "flip" -> !str(draft, "style").equals("Plain");
+            case "mc", "spot", "msize" -> mark;
+            case "ec" -> edge;
+            default -> true;
+        };
     }
 
     private static Widgets.Button mine(MenuScreen s, String k, String name, int what) {
@@ -411,8 +578,27 @@ final class StaffCreate {
 
     private static final DateTimeFormatter AT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-    private static Widgets.TextBox date(String k, String label) {
-        return new Widgets.TextBox("create.date." + k, label, () -> typed.containsKey(k) ? typed.get(k) : num(draft, k) > 0 ? show(num(draft, k)) : "", v -> typed.put(k, v), 20, Theme.Icon.BULB);
+    /** The times where "Other" is open, to type a date. */
+    private static final java.util.Set<String> OTHER = new java.util.HashSet<>();
+
+    /** A time to click, with "Other" to type one. typed holds what it's set to until you save. */
+    private static void when(MenuScreen s, Layout l, String k, String label, String[] names, String[] values) {
+        if (!typed.containsKey(k) && num(draft, k) > 0) { typed.put(k, show(num(draft, k))); OTHER.add(k); }
+        String[] all = java.util.Arrays.copyOf(names, names.length + 1);
+        all[names.length] = "Other";
+        l.add(new Widgets.Heading(label, null));
+        l.add(new Widgets.Chips(all, () -> OTHER.contains(k) ? names.length : List.of(values).indexOf(typed.getOrDefault(k, "")), i -> {
+            if (i == names.length) OTHER.add(k); else { OTHER.remove(k); typed.put(k, values[i]); }
+            s.requestRebuild();
+        }));
+        if (OTHER.contains(k)) l.add(new Widgets.TextBox("create.date." + k, "A date and time, like 2026-12-31 18:00", () -> typed.getOrDefault(k, ""), v -> typed.put(k, v), 20, Theme.Icon.BULB));
+    }
+
+    /** The time picked for this box. "Lasts 3 days" counts from when it starts. */
+    private static long at(String k) {
+        long t = time(typed.getOrDefault(k, "")), now = System.currentTimeMillis();
+        if (k.equals("until") && t > 0 && !OTHER.contains(k)) t += Math.max(0, time(typed.getOrDefault("from", "")) - now);
+        return t;
     }
 
     static String show(long at) { return AT.format(java.time.Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())); }
@@ -420,8 +606,8 @@ final class StaffCreate {
     private static String dates() {
         StringBuilder b = new StringBuilder();
         for (var e : typed.entrySet()) {
-            long t = time(e.getValue());
-            if (t > 0) b.append(e.getKey().equals("until") ? "Ends " : "Starts ").append(show(t)).append(". ");
+            long t = at(e.getKey());
+            if (t > 0 && (e.getKey().equals("from") || e.getKey().equals("until"))) b.append(e.getKey().equals("until") ? "Ends " : "Starts ").append(show(t)).append(". ");
         }
         return b.toString();
     }
