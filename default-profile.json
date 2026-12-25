@@ -35,6 +35,7 @@
     "hud.hit.colour": "Highlight colour",
     "hud.combo.x": 0,
     "hud.combo.y": 18,
+    "hud.direction.enabled": false,
     "hud.direction.anchor": "Bottom",
     "hud.direction.x": -1,
     "hud.direction.y": -47,
