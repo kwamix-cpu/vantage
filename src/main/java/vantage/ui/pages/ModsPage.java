@@ -88,7 +88,7 @@ public final class ModsPage extends Page {
         // 1.3.14-beta.11
         m.add(game("Zoom", "Look closer with a key, scroll to go closer still", Theme.Icon.SEARCH, Extras.Zoom.ENABLED, ExtrasPage::zoom));
         m.add(game("Waypoints", "Places you save, shown on your screen", Theme.Icon.MAP, Extras.Points.ENABLED, WaypointsPage::new));
-        m.add(game("Motion blur", "Fast turns leave a soft trail", Theme.Icon.FILM, Extras.Blur.ENABLED, ExtrasPage::blur));
+        m.add(game("Motion blur", "Camera, trail, film, echo or speed blur", Theme.Icon.FILM, Extras.Blur.ENABLED, ExtrasPage::blur));
         m.add(game("Chat", "Stack repeats, timestamps, hide words", Theme.Icon.CHAT, Extras.Chat.ENABLED, ExtrasPage::chat));
         // 1.3.14-beta.7: the small mods Vantage has its own version of
         m.add(game("Light", "Fullbright and steady night vision", Theme.Icon.BULB, Extras.Light.FULLBRIGHT, ExtrasPage::light));

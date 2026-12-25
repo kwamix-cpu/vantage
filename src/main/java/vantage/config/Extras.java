@@ -68,12 +68,56 @@ public final class Extras {
         public static final BoolOption NETHER = new BoolOption("extra.pointsNether", "Link the Nether", "In the Nether, Overworld places show where their portal would be, and the other way round", false);
     }
 
-    /** After Natural Motion Blur (1.3.14-beta.11). */
+    /** After Natural Motion Blur (1.3.14-beta.11); the kinds since 1.3.14-beta.13. */
     public static final class Blur {
-        public static final BoolOption ENABLED = new BoolOption("extra.blur", "Motion blur", "Fast turns leave a soft trail", false);
-        public static final IntOption STRENGTH = new IntOption("extra.blurStrength", "Strength", "How long the trail is. It looks the same at any frame rate", 40, 5, 100, 5, Extras::pct);
+        public static final int CAMERA = 0, TRAIL_KIND = 1, FILM = 2, ECHO = 3, SPEED = 4;
+        public static final BoolOption ENABLED = new BoolOption("extra.blur", "Motion blur", "Fast turns blur the picture", false);
+        public static final ChoiceOption KIND = new ChoiceOption("extra.blurKind", "Kind", "What the blur looks like", CAMERA, "Camera", "Trail", "Film", "Echo", "Speed");
+        public static final String[] ABOUT = {
+                "Smears the picture the way you turn, like a real camera. Nothing old stays on your screen, so it's the clearest one.",
+                "Old pictures fade out behind the new one. Players and mobs that move leave a trail too.",
+                "Camera and a short trail together, for smooth videos.",
+                "Separate after-images that follow your turns.",
+                "The edges of the screen rush by when you move fast: sprinting, riding or flying."};
+        public static final IntOption STRENGTH = new IntOption("extra.blurStrength", "Strength", "How much blur there is. It looks the same at any frame rate", 40, 5, 100, 5, Extras::pct);
+
+        // the smear (Camera, Film, Speed)
+        public static final ChoiceOption QUALITY = new ChoiceOption("extra.blurQuality", "Smoothness", "How fine the smear is. Finer costs a few frames", 1, "Fast", "Normal", "Finest");
+        public static final IntOption LIMIT = new IntOption("extra.blurLimit", "Longest smear", "The most a fast turn can smear, as a share of the screen", 20, 5, 50, 5, Extras::pct);
+        public static final ChoiceOption WAY = new ChoiceOption("extra.blurWay", "Turns that blur", "Which way you have to turn", 0, "Every way", "Left and right", "Up and down");
+        public static final IntOption TRAIL = new IntOption("extra.blurTrail", "Trail length", "How long Film's trail is next to its smear", 50, 10, 100, 10, Extras::pct);
+        public static final IntOption ECHO_GAP = new IntOption("extra.blurEchoGap", "Time between echoes", "Longer puts them further apart", 50, 20, 200, 10, v -> v + " ms");
+        public static final IntOption ECHO_FADE = new IntOption("extra.blurEchoFade", "Older echoes", "How much of each older echo is left. More means more of them", 50, 0, 80, 5, Extras::pct);
+        public static final IntOption SPEED_FROM = new IntOption("extra.blurSpeedFrom", "Starts at", "How fast you have to move. Walking is 4, sprinting is 6 and flying with an elytra is about 30", 5, 0, 30, 1, v -> v + " blocks/s");
+
+        // where and when
+        public static final IntOption MIDDLE = new IntOption("extra.blurMiddle", "Clear middle", "Keeps the area around your crosshair sharp, as a share of the screen's height", 0, 0, 100, 5, v -> v == 0 ? "Off" : v + "%");
+        public static final BoolOption HAND = new BoolOption("extra.blurHand", "Clear hand", "Your hand and what you hold stay sharp", true);
+        public static final IntOption TURN_FROM = new IntOption("extra.blurTurnFrom", "Only fast turns", "Turning slower than this doesn't blur", 0, 0, 720, 30, v -> v == 0 ? "Off" : v + "\u00b0/s");
         public static final BoolOption FIGHTS = new BoolOption("extra.blurFights", "Clear during fights", "No blur while you fight", false);
         public static final BoolOption ZOOM = new BoolOption("extra.blurZoom", "Clear while zoomed", "No blur while you zoom in", true);
+        public static final IntOption LOW_FPS = new IntOption("extra.blurLowFps", "Off below", "No blur while your frame rate is lower than this", 0, 0, 240, 10, v -> v == 0 ? "Never" : v + " FPS");
+
+        /** One click for a whole look. */
+        public static final String[] LOOKS = {"Light", "PvP", "Cinematic", "Dream", "Rush"};
+        private static final int[][] LOOK = {   // kind, strength, clear middle, only fast turns
+                {CAMERA, 25, 0, 0}, {CAMERA, 35, 40, 120}, {FILM, 60, 0, 0}, {ECHO, 70, 0, 0}, {SPEED, 70, 0, 0}};
+        private static final IntOption[] SLIDERS = {STRENGTH, MIDDLE, TURN_FROM};
+
+        /** The look the settings are on, or -1. */
+        public static int look() {
+            for (int l = 0; l < LOOK.length; l++) {
+                boolean same = KIND.i() == LOOK[l][0];
+                for (int i = 0; i < SLIDERS.length; i++) same &= SLIDERS[i].i() == LOOK[l][i + 1];
+                if (same) return l;
+            }
+            return -1;
+        }
+
+        public static void use(int look) {
+            KIND.set(LOOK[look][0]);
+            for (int i = 0; i < SLIDERS.length; i++) SLIDERS[i].set(LOOK[look][i + 1]);
+        }
     }
 
     /** After BetterGamma and Better Night Vision. */
