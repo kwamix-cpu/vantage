@@ -32,7 +32,6 @@ public final class CoachPanel extends HudModule {
     final ChoiceOption colours = own(new ChoiceOption("hud.coach.colours", "Tip colour",
             "By urgency: red danger, yellow warning, green good. Or one colour for everything", 0, COLOURS));
     final BoolOption header = own(new BoolOption("hud.coach.header", "Header", "\"Coach\" and your gamemode at the top", true));
-    final BoolOption bar = own(new BoolOption("hud.coach.bar", "Colour bar", "A coloured bar beside each tip", true));
     final BoolOption fadeOut = own(new BoolOption("hud.coach.fade", "Fade tips", "Tips fade in and out instead of popping", true));
     final BoolOption timer = own(new BoolOption("hud.coach.timer", "Time left", "A thin line under each tip that shrinks as it runs out", false));
     final BoolOption newestBold = own(new BoolOption("hud.coach.newest", "Dim older tips", "Older tips are drawn dimmer than the newest", true));
@@ -108,7 +107,7 @@ public final class CoachPanel extends HudModule {
         List<Line> out = new ArrayList<>();
         long now = System.currentTimeMillis();
         int lay = layout.i();
-        int textW = width(f) - (bar.on() ? 16 : 10);
+        int textW = width(f) - 12;
         if (lay == 2) textW = (int) (textW / FOCUS);
         List<Coach.Prompt> prompts = p ? Coach.demoPrompts() : Coach.prompts();
         int max = lay == 2 ? 1 : maxTips.i(), shown = 0;
@@ -162,7 +161,7 @@ public final class CoachPanel extends HudModule {
             if (gamemode.on()) right(g, f, Theme.fit(f, mode, w - 50), w - 6, 5, dimCol());
             if (headerLine.on()) g.fill(1, 16, w - 1, 17, Theme.LINE);
         }
-        int y = top(), sp = spacing.i(), tx = bar.on() ? 10 : 6;
+        int y = top(), sp = spacing.i(), tx = 6;
         if (ls.isEmpty()) {
             if (idleText.on()) text(g, f, Theme.fit(f, FightTracker.active() ? "Watching the fight..." : Coach.mode().summary, w - 12), 6, y, dimCol());
             return;
@@ -171,7 +170,6 @@ public final class CoachPanel extends HudModule {
             // one tip, drawn bigger
             Line l0 = ls.get(0);
             int bh = Math.round(ls.size() * sp * FOCUS);
-            if (bar.on()) g.fill(4, y - 1, 7, y + bh - 1, Theme.fade(l0.color(), l0.alpha()));
             g.push();
             g.translate(tx + 1, y);
             g.scale(FOCUS, FOCUS);
@@ -186,7 +184,6 @@ public final class CoachPanel extends HudModule {
         }
         for (int i = 0; i < ls.size(); i++) {
             Line l = ls.get(i);
-            if (bar.on()) g.fill(4, y - 1, 6, y + sp - 1, Theme.fade(l.color(), l.alpha()));
             int col = l.first() ? l.color() : Theme.mix(l.color(), Theme.TEXT, 0.5f);
             text(g, f, l.text(), tx, y, Theme.fade(col, l.alpha()));
             y += sp;

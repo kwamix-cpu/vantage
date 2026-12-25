@@ -91,4 +91,8 @@ class UpgradeTest {
         assertEquals("Right", j.get("hud.speed.place").getAsString());
         assertFalse(j.has("hud.speed.align"));
     }
+
+    @Test void coloredBarsAreGone() {
+        assertEquals("{\"hud.fps.border\":true}", run("{'hud.fps.accentBar':true,'hud.hit.bar':true,'hud.hit.barSide':'Top','hud.coach.bar':true,'hud.fps.border':true}").toString());
+    }
 }

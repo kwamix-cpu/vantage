@@ -37,7 +37,6 @@ public abstract class HudModule {
     public final ColorOption bgColor;
     public final BoolOption border;
     public final ColorOption borderColor;
-    public final BoolOption accentBar;
     public final BoolOption hideF3;
     public final BoolOption hideChat;
     public final BoolOption hideScreens;
@@ -53,6 +52,8 @@ public abstract class HudModule {
     /** 1.3.14-beta.22: for elements that are a line of text: one colour for all of it, and brackets around it. Null for the others. */
     public BoolOption oneColour;
     public ChoiceOption brackets;
+    /** 1.3.14-beta.24: the brackets are there because the background was switched off, so they go when it's back. Not shown. */
+    public BoolOption bracketsForPanel;
     /** 1.3.14-beta.23: where the text sits in the room kept for it, for the elements that keep some. Null for the others. */
     public ChoiceOption textAlign;
     private final List<Option<?>> own = new ArrayList<>();
@@ -82,7 +83,6 @@ public abstract class HudModule {
         this.bgColor = new ColorOption(p + "bgColor", "Background colour", "The colour of the panel behind this element", SLAB, false);
         this.border = new BoolOption(p + "border", "Border", "A thin outline around the panel", false);
         this.borderColor = new ColorOption(p + "borderColor", "Border colour", "The colour of the outline", ColorOption.ACCENT, true);
-        this.accentBar = new BoolOption(p + "accentBar", "Accent bar", "The short coloured bar on the panel's left edge", true);
         this.hideF3 = new BoolOption(p + "hideF3", "Hide with F3", "Hide this element while the debug screen is open", false);
         this.hideChat = new BoolOption(p + "hideChat", "Hide while chatting", "Hide this element while chat is open", false);
         this.hideScreens = new BoolOption(p + "hideScreens", "Hide in menus", "Hide this element while your inventory or another menu is open", false);
@@ -101,6 +101,19 @@ public abstract class HudModule {
         String p = "hud." + id + ".";
         oneColour = new BoolOption(p + "oneColour", "One colour", "The whole text takes the highlight colour. Off: the words keep the label colour", true);
         brackets = new ChoiceOption(p + "wrap", "Brackets", "What goes around the text", bracketsOn ? 1 : 0, "None", "[ text ]", "( text )", "< text >");
+        bracketsForPanel = new BoolOption(p + "wrapForPanel", "Brackets instead of the background", "", false);
+        background.onFlip(this::backgroundFlipped);
+    }
+
+    /** Switching the background off puts brackets around the text instead, if it had none. Switching it back on undoes that. */
+    private void backgroundFlipped() {
+        if (background.on()) {
+            if (bracketsForPanel.on() && brackets.i() == 1) brackets.set(0);
+            bracketsForPanel.set(false);
+        } else if (brackets.i() == 0) {
+            brackets.set(1);
+            bracketsForPanel.set(true);
+        }
     }
 
     /** The setting for where the text sits in its box. */
@@ -167,7 +180,7 @@ public abstract class HudModule {
         l.add(labelColor);
         if (brackets != null) l.add(brackets);
         if (textAlign != null) l.add(textAlign);
-        l.addAll(List.of(shadow, background, bgColor, opacity, corners, border, borderColor, accentBar));
+        l.addAll(List.of(shadow, background, bgColor, opacity, corners, border, borderColor));
         return l;
     }
 
@@ -196,7 +209,7 @@ public abstract class HudModule {
     public boolean matters(Option<?> o) {
         if (o == chromaSpeed) return chroma.on();
         if (o == labelColor) return oneColour == null || !oneColour.on();
-        if (o == bgColor || o == opacity || o == corners || o == border || o == accentBar || o == padding) return panelled();
+        if (o == bgColor || o == opacity || o == corners || o == border || o == padding) return panelled();
         if (o == borderColor) return panelled() && border.on();
         var w = when.get(o);
         return w == null || w.getAsBoolean();
@@ -252,14 +265,11 @@ public abstract class HudModule {
 
     private void slab(Gfx g, int w, int h, boolean accentEdge) {
         int a = Math.round(opacity.i() * 2.55f * fade);
-        // 1.3.4-beta.10: a flat dark slab with a short accent bar on its left edge. Two draws, no border or
+        // 1.3.4-beta.10: a flat dark slab, without the accent bar on its left edge since 1.3.14-beta.24. No border or
         // shine, so a full HUD stays light; panels with a header (accentEdge) get a faint accent wash on top
         if (border.on()) Theme.frame(g, 0, 0, w, h, Theme.alpha(bgColor.get(), a), Theme.fade(borderColor.argb(), Math.min(1f, a / 255f + 0.3f * fade)));
         else Theme.box(g, 0, 0, w, h, Theme.alpha(bgColor.get(), a));
         if (accentEdge) Theme.topEdge(g, 0, 0, w, h, Math.min(12, h / 3), Theme.fade(highlight(), (a / 255f + 0.2f * fade) * 0.10f));
-        if (!accentBar.on()) return;
-        int bar = Math.min(h - 4, 10);
-        Theme.pill(g, 0, (h - bar) / 2, 2, bar, Theme.fade(highlight(), Math.min(1f, a / 255f + 0.35f * fade)));
     }
 
     /** The background colour, with this element's opacity, for modules that draw their own panels. */

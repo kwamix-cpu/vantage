@@ -95,6 +95,7 @@ public final class ModulePage extends Page {
             for (Option<?> o : m.ownOptions()) o.reset();
             for (Option<?> o : m.lookOptions()) o.reset();
             for (Option<?> o : m.visibilityOptions()) o.reset();
+            if (m.bracketsForPanel != null) m.bracketsForPanel.reset();
             m.resetLayout();
             s.toast(m.displayName() + " is back to how it started.");
             s.requestRebuild();

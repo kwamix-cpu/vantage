@@ -23,6 +23,7 @@ public final class Upgrade {
         looks(j);
         brackets(j);
         place(j);
+        bars(j);
         return j;
     }
 
@@ -112,6 +113,13 @@ public final class Upgrade {
             JsonElement old = j.remove("hud." + id + ".align");
             if (old != null && old.isJsonPrimitive() && old.getAsString().equals("Right") && !j.has("hud." + id + ".place")) j.addProperty("hud." + id + ".place", "Right");
         }
+    }
+
+    /** 1.3.14-beta.24: no element has a coloured bar on its edge any more. */
+    private static void bars(JsonObject j) {
+        for (String id : new java.util.ArrayList<>(j.keySet())) if (id.startsWith("hud.") && id.endsWith(".accentBar")) j.remove(id);
+        drop(j, "hud.hit.", "bar", "barSide");
+        drop(j, "hud.coach.", "bar");
     }
 
     /** 1.3.14-beta.11: there's no watermark any more. */

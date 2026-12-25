@@ -46,4 +46,19 @@ class CardSwitchTest {
         stack.lock(new JsonPrimitive(true), false, null);
         assertTrue(stack.on());
     }
+
+    @Test void onlyAFlipByThePlayerCounts() {
+        BoolOption o = new BoolOption("test.flip", "Flip", "", true);
+        int[] n = {0};
+        o.onFlip(() -> n[0]++);
+        o.set(false);
+        o.fromJson(new JsonPrimitive(true));
+        o.reset();
+        assertEquals(0, n[0]);
+        o.toggle();
+        assertEquals(1, n[0]);
+        o.lock(new JsonPrimitive(true));
+        o.toggle();
+        assertEquals(1, n[0]);
+    }
 }

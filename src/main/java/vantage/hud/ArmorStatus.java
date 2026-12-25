@@ -45,6 +45,10 @@ public final class ArmorStatus extends HudModule {
     final BoolOption warnText = own(new BoolOption("hud.armor.warnText", "Low armour message", "Write which piece is about to break when it drops under the warning level", true));
     final BoolOption warnSound = own(new BoolOption("hud.armor.warnSound", "Low armour sound", "Play a sound when a piece drops under the warning level", false));
 
+    // 1.3.14-beta.24
+    final ChoiceOption side = own(new ChoiceOption("hud.armor.side", "Durability side", "Which side of the pieces the durability text and bars are on", 0, "Right", "Left"),
+            () -> !horizontal() && !slots() && (numbers.on() || bars.on()));
+
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     static final int ROW = 18, W = 92, COL = 30;
     private ItemStack[] sample;
@@ -230,25 +234,29 @@ public final class ArmorStatus extends HudModule {
         int w = width(f);
         int h = 6 + row() * Math.max(1, items.size());
         if (style.i() == 0) panel(g, w, h, false);
-        int y = 3;
+        boolean left = side.i() == 1 && (numbers.on() || bars.on());
+        int y = 3, bw = w - 30, bx = left ? 6 : 24;
         for (Piece piece : items) {
             ItemStack s = piece.stack;
-            g.item(s, 4, y + 1);
-            int bx = 24, bw = w - bx - 6;
+            g.item(s, left ? w - 20 : 4, y + 1);
             if (piece.wears()) {
                 float frac = piece.left();
                 boolean low = frac * 100 < warn.i();
                 int col = low ? lowColor.argb() : frac < 0.5f ? midColor.argb() : highlight();
-                if (numbers.on()) text(g, f, durability(s, frac), bx, bars.on() ? y + 1 : y + 5, low ? lowText : textByWear.on() ? col : Theme.TEXT);
+                String t = durability(s, frac);
+                if (numbers.on()) text(g, f, t, left ? bx + bw - Theme.width(f, t) : bx, bars.on() ? y + 1 : y + 5, low ? lowText : textByWear.on() ? col : Theme.TEXT);
                 if (bars.on()) {
                     int by = numbers.on() ? y + 11 : y + 7;
                     Theme.pill(g, bx, by, bw, 3, 0x40FFFFFF);
                     int fw = Math.max(3, Math.round(bw * frac));
-                    if (low) Theme.pill(g, bx, by, fw, 3, col);
-                    else Theme.gradientPill(g, bx, by, fw, 3, col, Theme.mix(col, Theme.ACCENT2, 0.6f));
+                    // it empties away from the piece, whichever side it's on
+                    int fx = left ? bx + bw - fw : bx, end = Theme.mix(col, Theme.ACCENT2, 0.6f);
+                    if (low) Theme.pill(g, fx, by, fw, 3, col);
+                    else Theme.gradientPill(g, fx, by, fw, 3, left ? end : col, left ? col : end);
                 }
             } else if (numbers.on() || bars.on()) {
-                text(g, f, piece.count >= 0 ? "x" + piece.count : s.getCount() > 1 ? "x" + s.getCount() : "\u221e", bx, y + 5, piece.count == 0 ? lowText : labelCol());
+                String t = piece.count >= 0 ? "x" + piece.count : s.getCount() > 1 ? "x" + s.getCount() : "\u221e";
+                text(g, f, t, left ? bx + bw - Theme.width(f, t) : bx, y + 5, piece.count == 0 ? lowText : labelCol());
             }
             y += row();
         }

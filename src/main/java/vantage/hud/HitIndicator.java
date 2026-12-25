@@ -45,8 +45,6 @@ public final class HitIndicator extends HudModule {
     final ColorOption farColor = own(new ColorOption("hud.hit.farColor", "Far colour", "Hits from far away", Theme.GOOD, false), this::byReach);
     final IntOption close = own(new IntOption("hud.hit.close", "Close under", "Hits nearer than this count as close", 20, 5, 30, 1, v -> String.format("%.1f blocks", v / 10.0)), this::byReach);
     final ColorOption closeColor = own(new ColorOption("hud.hit.closeColor", "Close colour", "Hits from up close", Theme.WARN, false), this::byReach);
-    final BoolOption bar = own(new BoolOption("hud.hit.bar", "Colour bar", "A strip in the hit's colour", true), () -> !panelStyle());
-    final ChoiceOption barSide = own(new ChoiceOption("hud.hit.barSide", "Bar place", "Where the colour bar is", 0, "Left", "Bottom", "Top"), () -> !panelStyle() && bar.on());
 
     HitIndicator() {
         super("hit", "Hit indicator", "The reach and quality of your hits", true, 4, 0, 66, true, 0);
@@ -173,12 +171,7 @@ public final class HitIndicator extends HudModule {
             shine(g, x, 0, tw, 13, a * opacity.i() / 100f);
             if (border.on()) Theme.frame(g, x, 0, tw, 13, 0, Theme.fade(borderColor.argb(), a));
         }
-        if (bar.on()) switch (barSide.i()) {
-            case 1 -> Theme.boxPart(g, x, 0, tw, 13, col, x, 12, x + tw, 13);
-            case 2 -> Theme.topEdge(g, x, 0, tw, 13, 1, col);
-            default -> Theme.leftEdge(g, x, 0, tw, 13, 2, col);
-        }
-        text(g, f, s, x + 7, 3, col);
+        text(g, f, s, x + 6, 3, col);
     }
 
     private void drawPanel(Gfx g, Font f, int w, int h, HitQuality q, double r, float a, boolean p) {
