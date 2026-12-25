@@ -52,8 +52,8 @@ public final class Prefs {
             if (ACCENT.get() == OLD_ACCENT) ACCENT.reset();
             ACCENT_MOVED.set(true);
         }
-        // 1.3.15-beta.9
-        public static final ChoiceOption MENU_FONT = new ChoiceOption("app.menuFont", "Menu font", "The letters in Vantage's menus", 0, "Smooth", "Minecraft");
+        // 1.3.15-beta.9; Minecraft's own is the default since beta.10
+        public static final ChoiceOption MENU_FONT = new ChoiceOption("app.menuLetters", "Menu font", "The letters in Vantage's menus", 0, "Minecraft", "Smooth");
         public static final ChoiceOption HUD_FONT = new ChoiceOption("app.hudFont", "HUD font", "The letters in your HUD mods", 0, "Minecraft", "Smooth");
         public static final BoolOption BLUR = new BoolOption("app.blur", "Blur behind menus",
                 "Blur the game behind Vantage's menu (off: just darken it)", true);
@@ -204,10 +204,6 @@ public final class Prefs {
                 "When you land a hit, the crosshair briefly takes that hit tier's colour and opens up a little", true);
         public static final ChoiceOption FLASH_STYLE = new ChoiceOption("crosshair.flashStyle", "Flash colour",
                 "The hit tier's colour (from the Combat page), or one colour of your own for every hit", 0, "Hit tier", "Custom");
-        /** An exclusive crosshair colour (cosmetics in client.json). */
-        public static final ChoiceOption EXCLUSIVE_COLOR = new ChoiceOption("crosshair.exclusive", "Exclusive colour",
-                "A crosshair colour from the Vantage team, used instead of your Default colour. Only shows once it's yours", 0,
-                vantage.ui.Cosmetics.CROSSHAIR_NAMES);
         public static final ColorOption FLASH_COLOR = new ColorOption("crosshair.flashColor", "Custom flash colour",
                 "Used when Flash colour is Custom", 0xFFFFD43B, false);
         public static final IntOption FLASH_MS = new IntOption("crosshair.flashMs", "Flash duration",

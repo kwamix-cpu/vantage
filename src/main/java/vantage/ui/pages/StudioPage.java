@@ -80,7 +80,7 @@ final class StudioPage extends Page {
     }
 
     private static void create() {
-        StaffCreate.create();
+        StaffCreate.create(KINDS[kind]);
         MoreWidgets.Player.face(true);
         fresh();
     }
@@ -120,7 +120,7 @@ final class StudioPage extends Page {
         l.tight();
         l.add(new Widgets.Heading("How it looks", null));
         switch (kind) {
-            case 0 -> l.add(new MoreWidgets.Player(176, () -> o));
+            case 0 -> CapeDesigner.side(s, l);
             case 1 -> l.add(new MoreWidgets.ThemeView(o));
             case 2 -> l.add(new MoreWidgets.LookView(o));
             default -> {

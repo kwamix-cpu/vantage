@@ -200,7 +200,7 @@ public final class Settings {
     /** Settings that can be the default for everyone: not what you typed (nicks, words, paths), and not what only you own. */
     private static boolean shared(Option<?> o) {
         return copied(o) && (!(o instanceof TextOption) || o == Prefs.Crosshair.CUSTOM_GRID) && o != Prefs.Appearance.EXCLUSIVE_THEME
-                && !o.id.equals("crosshair.exclusive") && !o.id.equals("hud.fps.show");
+                && !o.id.equals("hud.fps.show");
     }
 
     /** What a profile changes from how Vantage ships, for the file on GitHub. */

@@ -66,7 +66,6 @@ public final class CrosshairPage extends Page {
         look.card("Colours", null);
         look.add(Widgets.compact(Prefs.Crosshair.OPACITY));
         look.add(Widgets.compact(Prefs.Crosshair.DEFAULT_COLOR));
-        if (vantage.ui.Cosmetics.anyCrosshair()) look.add(Widgets.compact(Prefs.Crosshair.EXCLUSIVE_COLOR));
         look.add(Widgets.compact(Prefs.Crosshair.ON_PLAYER_COLOR));
         look.add(Widgets.compact(Prefs.Crosshair.CRIT_COLOR));
         look.add(Widgets.compact(Prefs.Crosshair.CRIT_ON_PLAYER_COLOR));

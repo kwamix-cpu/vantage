@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.client.Minecraft;
-import vantage.badge.Capes;
 import vantage.coach.CoachMode;
 import vantage.config.Option;
 import vantage.config.Settings;
@@ -84,10 +83,7 @@ final class StaffCreate {
             },
             {
                     new Col("themes", "Themes", "Menu colours that move between two colours", true, true, text("name", "Name", 30), new F("a", "First colour", "color", 7), new F("b", "Second colour", "color", 7), new F("bg", "Menu background", "noColor", 7), n("speed", "Seconds for one wave")),
-                    new Col("capes", "Capes", "Capes other Vantage players see", true, true, text("name", "Name", 30), new F("a", "First colour", "color", 7), new F("b", "Second colour", "color", 7), new F("style", "Pattern", "pick", 16, Capes.STYLES),
-                            new F("c", "Third colour", "color", 7), new F("size", "Pattern size", "pick", 8, "Normal", "Small", "Big"), new F("flip", "Turn the pattern around", "on", 0), new F("shade", "Folds, like real cloth", "on", 0),
-                            new F("mark", "Symbol", "pick", 16, Capes.symbols()), new F("mc", "Symbol colour", "color", 7), new F("spot", "Where the symbol goes", "pick", 8, "Middle", "Top", "Bottom"), new F("msize", "Symbol size", "pick", 8, "Normal", "Small", "Big"),
-                            new F("edge", "Edge", "pick", 8, "None", "Thin", "Thick"), new F("ec", "Edge colour", "color", 7)),
+                    new Col("capes", "Capes", "Capes other Vantage players see", true, true, text("name", "Name", 30)),   // the rest is in CapeDesigner
                     new Col("looks", "Seasonal looks", "Falling snow, leaves and more behind the menu", true, true, new F("kind", "What falls", "pick", 16, "Snow", "Leaves", "Petals", "Confetti", "Hearts"), new F("color", "Colour", "color", 7), text("text", "Name for yourself", 80)),
                     new Col("sounds", "Sound packs", "Which game sounds play on hits and kills", true, true, text("name", "Name", 30), new F("hit", "Hit sound", "sound", 80), new F("crit", "Critical hit sound", "sound", 80), new F("kill", "Kill sound", "sound", 80), n("pitch", "Pitch (100 is normal)")),
             },
@@ -116,7 +112,7 @@ final class StaffCreate {
     static String editingName() { return editing == null ? null : editing.isEmpty() ? "New" : name; }
 
     private static String name;             // the open item's name when it was opened
-    private static int step;                // which part of a cape is being changed
+    private static int step;                // which part of it is being changed
     private static boolean whoOpen;         // "Who and when" is open
     private static String editing;          // the item's id, "" for a new one, null for the list
     private static JsonObject draft;
@@ -151,18 +147,34 @@ final class StaffCreate {
 
     static JsonObject draft() { return draft; }
 
-    static void create() { open("", new JsonObject()); }
+    static void create(String id) {
+        open("", new JsonObject());
+        if (id.equals("capes")) CapeDesigner.start(draft, true);
+    }
 
     static void edit(String id, JsonObject o) {
         open(str(o, "id"), o.deepCopy());
         name = head(col(id), o);
+        if (id.equals("capes")) CapeDesigner.start(draft, false);
     }
+
+    /** Goes on with a copy of the open item: saving it makes a new one. */
+    static void copy() {
+        editing = "";
+        sure = false;
+        draft.remove("id");
+        String n = str(draft, "name");
+        draft.addProperty("name", (n.length() > 25 ? n.substring(0, 25) : n) + " copy");
+    }
+
+    /** Puts another version of the open item in its place (undo). */
+    static void draft(JsonObject o) { draft = o; Widgets.TextBox.focused = null; }
 
     /** Who gets it and when, in one line. */
     static String line(String id, JsonObject o) { return line(col(id), o); }
 
     /** The parts an item is made in. */
-    static String[] steps(String id) { return id.equals("capes") ? STEPS : id.equals("themes") ? new String[]{"Start from", "Colours", "Who and when"} : new String[]{"Design", "Who and when"}; }
+    static String[] steps(String id) { return id.equals("capes") ? CapeDesigner.STEPS : id.equals("themes") ? new String[]{"Start from", "Colours", "Who and when"} : new String[]{"Design", "Who and when"}; }
 
     static int step() { return step; }
 
@@ -172,9 +184,11 @@ final class StaffCreate {
     static void part(MenuScreen s, Layout l, String id) {
         Col c = col(id);
         String[] steps = steps(id);
-        if (id.equals("capes")) capePart(s, l, c);
-        else if (step == steps.length - 1) { l.card(null, null); whoWhen(s, l, c); l.end(); }
-        else if (id.equals("themes") && step == 0) startTheme(s, l);
+        if (step == steps.length - 1) { l.card(null, null); whoWhen(s, l, c); l.end(); }
+        else if (id.equals("capes")) {
+            if (step == 0) for (F f : c.f) field(s, l, c, f);
+            CapeDesigner.part(s, l, step);
+        } else if (id.equals("themes") && step == 0) startTheme(s, l);
         else {
             l.card(steps[step], null);
             for (F f : c.f) field(s, l, c, f);
@@ -244,6 +258,7 @@ final class StaffCreate {
         List<Widgets.Button> row = new ArrayList<>();
         row.add(new Widgets.Button("Save", Theme.Icon.PAGE, true, () -> save(s, c)));
         if (!StudioPage.makes(c.id)) row.add(new Widgets.Button("Back", Theme.Icon.BACK, false, () -> { close(); s.fresh(); }));
+        if (c.id.equals("capes") && !editing.isEmpty()) row.add(new Widgets.Button("Make a copy", Theme.Icon.PLUS, false, () -> { copy(); s.toast("This is a copy now. The first one stays as it was saved."); s.fresh(); }));
         if (!editing.isEmpty()) row.add(new Widgets.Button(() -> sure ? "Sure?" : "Delete", Theme.Icon.TRASH, false, () -> true, () -> {
             if (!sure) { sure = true; s.requestRebuild(); return; }
             Hub.staff("col_set", args("c", c.id, "id", editing, "remove", true), r -> done(s, c, r, "Deleted."));
@@ -287,6 +302,7 @@ final class StaffCreate {
             for (String x : str(draft, f.k).split("\\|")) if (!x.isBlank()) given.add(x.trim());
             put(f.k, String.join("|", given));
         }
+        if (c.id.equals("capes")) vantage.badge.CapeArt.forOlder(draft);
         JsonObject a = args("c", c.id, "item", draft.deepCopy());
         if (!editing.isEmpty()) a.addProperty("id", editing);
         Hub.staff("col_set", a, r -> done(s, c, r, "Saved. Players get it within a few minutes."));
@@ -300,7 +316,7 @@ final class StaffCreate {
 
     // ------------------------------------------------------------------ the boxes
 
-    private static void put(String k, String v) { if (v.isEmpty()) draft.remove(k); else draft.addProperty(k, v); }
+    static void put(String k, String v) { if (v.isEmpty()) draft.remove(k); else draft.addProperty(k, v); }
 
     private static void field(MenuScreen s, Layout l, Col c, F f) {
         String id = "create." + c.id + "." + f.k;
@@ -338,7 +354,7 @@ final class StaffCreate {
             }
             case "item" -> {
                 List<String> items = items();
-                l.add(new Widgets.CycleRow(f.label, "A theme, cape or crosshair colour. Make themes and capes in the designer", () -> str(draft, f.k).isEmpty() ? "None" : cap(CommunityPage.pretty(str(draft, f.k))), d -> {
+                l.add(new Widgets.CycleRow(f.label, "A theme or cape. Make them in the designer", () -> str(draft, f.k).isEmpty() ? "None" : cap(CommunityPage.pretty(str(draft, f.k))), d -> {
                     int at = Math.max(0, items.indexOf(str(draft, f.k)));
                     put(f.k, items.get(Math.floorMod(at + d, items.size())));
                 }));
@@ -447,50 +463,15 @@ final class StaffCreate {
         return id;
     }
 
-    // ------------------------------------------------------------------ capes and themes
+    // ------------------------------------------------------------------ themes
 
-    /** Name, colours and pattern (then symbol, its colour, edge, its colour) to start from. */
-    private static final String[][] CAPES = {{"Ocean", "#22C3E6", "#1D4ED8", "Waves", "None", "", "None", ""}, {"Fire", "#EF4444", "#FACC15", "Fade", "Flame", "#FFFFFF", "None", ""},
-            {"Royal", "#5B21B6", "#8B5CF6", "Diamonds", "Crown", "#FFAA00", "Thick", "#FFAA00"}, {"Candy", "#EF4444", "#FFFFFF", "Diagonal", "None", "", "None", ""},
-            {"Night", "#1E293B", "#000000", "Fade", "Moon", "#FEF08A", "Thin", "#6B7280"}, {"Frost", "#9BE7FF", "#3B82F6", "Fade", "Snowflake", "#FFFFFF", "Thin", "#FFFFFF"},
-            {"Love", "#EC4899", "#F9A8D4", "Side fade", "Heart", "#FFFFFF", "None", ""}, {"Logo", "#1E293B", "#22C3E6", "Plain", "Vantage", "#22C3E6", "Thin", "#22C3E6"}};
     private static final String[][] THEMES = {{"Ocean", "#22C3E6", "#1D4ED8"}, {"Sunset", "#F97316", "#EC4899"}, {"Forest", "#84CC16", "#14532D"}, {"Galaxy", "#8B5CF6", "#1D4ED8"},
             {"Fire", "#EF4444", "#FACC15"}, {"Candy", "#EC4899", "#22C3E6"}, {"Gold", "#FFAA00", "#FEF08A"}, {"Silver", "#C0C7D1", "#6B7280"}};
 
-    private static JsonObject cape(String[] x) {
-        JsonObject o = args("name", x[0], "a", x[1], "b", x[2], "style", x[3], "mark", x[4], "edge", x[6]);
-        if (!x[5].isEmpty()) o.addProperty("mc", x[5]);
-        if (!x[7].isEmpty()) o.addProperty("ec", x[7]);
-        return o;
-    }
-
     /** Puts a design in the item being made; your own name, players and dates stay. */
-    private static void use(MenuScreen s, JsonObject from, String... clear) {
-        for (String k : clear) draft.remove(k);
+    static void use(MenuScreen s, JsonObject from) {
         for (var e : from.entrySet()) if (!e.getKey().equals("name") || str(draft, "name").isBlank()) draft.add(e.getKey(), e.getValue());
         s.requestRebuild();
-    }
-
-    private static void startCape(MenuScreen s, Layout l) {
-        l.add(new Widgets.Heading("Start from", null));
-        List<vantage.ui.Widget> cards = new ArrayList<>();
-        for (String[] x : CAPES) { JsonObject o = cape(x); cards.add(new MoreWidgets.LookCard(o, "capes", false, true, "Use this design", () -> use(s, o, "size", "flip", "shade", "spot", "msize"))); }
-        l.grid(4, cards);
-        l.add(new Widgets.Button("Surprise me", Theme.Icon.STAR, false, () -> surprise(s)));
-    }
-
-    /** The parts of a cape, and the boxes on each. */
-    private static final String[] STEPS = {"Design", "Colours", "Pattern", "Symbol", "Edge", "Who and when"};
-    private static final List<List<String>> STEP_BOXES = List.of(List.of("name"), List.of("a", "b", "c"), List.of("style", "size", "flip", "shade"), List.of("mark", "mc", "spot", "msize"), List.of("edge", "ec"), List.of());
-
-    private static void capePart(MenuScreen s, Layout l, Col c) {
-        for (String[] k : new String[][]{{"a", "#22C3E6"}, {"b", "#1E293B"}, {"c", "#FFFFFF"}, {"mc", "#FFFFFF"}, {"ec", "#FFFFFF"}}) if (str(draft, k[0]).isEmpty()) draft.addProperty(k[0], k[1]);
-        l.card(step < 2 ? STEPS[step] : null, null);   // the other steps start with a heading of their own
-        for (F f : c.f) if (STEP_BOXES.get(step).contains(f.k) && used(f.k)) field(s, l, c, f);
-        if (step == 0) startCape(s, l);
-        if (step == 1) l.add(swap(s));
-        if (step == 5) whoWhen(s, l, c);
-        l.end();
     }
 
     private static void startTheme(MenuScreen s, Layout l) {
@@ -502,40 +483,12 @@ final class StaffCreate {
         l.grid(3, cards);
     }
 
-    private static Widgets.Button swap(MenuScreen s) {
+    static Widgets.Button swap(MenuScreen s) {
         return new Widgets.Button("Swap the two colours", Theme.Icon.SWAP, false, () -> {
             String a = str(draft, "a"), b = str(draft, "b");
             put("a", b);
             put("b", a);
         });
-    }
-
-    private static void surprise(MenuScreen s) {
-        var r = java.util.concurrent.ThreadLocalRandom.current();
-        String[] marks = Capes.symbols();
-        float hue = r.nextFloat();
-        draft.addProperty("a", MoreWidgets.color(hue, 0.55f + r.nextFloat() * 0.4f, 0.6f + r.nextFloat() * 0.4f));
-        draft.addProperty("b", MoreWidgets.color(hue + (r.nextBoolean() ? 0.08f : 0.5f), 0.6f, 0.2f + r.nextFloat() * 0.5f));
-        draft.addProperty("c", MoreWidgets.color(hue + 0.3f, 0.5f, 0.9f));
-        draft.addProperty("style", Capes.STYLES[r.nextInt(Capes.STYLES.length)]);
-        draft.addProperty("mark", r.nextInt(3) == 0 ? "None" : marks[1 + r.nextInt(marks.length - 1)]);
-        draft.addProperty("mc", r.nextInt(3) == 0 ? "#FFAA00" : "#FFFFFF");
-        draft.addProperty("edge", new String[]{"None", "Thin", "Thick"}[r.nextInt(3)]);
-        draft.addProperty("ec", str(draft, "mc"));
-        s.requestRebuild();
-    }
-
-    /** Whether a cape's option does anything with what's picked now. */
-    private static boolean used(String k) {
-        boolean mark = !str(draft, "mark").isEmpty() && !str(draft, "mark").equals("None"), edge = !str(draft, "edge").isEmpty() && !str(draft, "edge").equals("None");
-        return switch (k) {
-            case "c" -> Capes.THREE.contains(str(draft, "style"));
-            case "size" -> Capes.SIZED.contains(str(draft, "style"));
-            case "flip" -> !str(draft, "style").equals("Plain");
-            case "mc", "spot", "msize" -> mark;
-            case "ec" -> edge;
-            default -> true;
-        };
     }
 
     private static Widgets.Button mine(MenuScreen s, String k, String name, int what) {

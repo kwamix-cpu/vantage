@@ -29,7 +29,7 @@ public final class Face {
     static void base(float pixels) { base = pixels; }
 
     /** Whether text being drawn or measured now is in the smooth font. */
-    public static boolean smooth() { return MenuEdits.inHud() ? Prefs.Appearance.HUD_FONT.i() == 1 : Prefs.Appearance.MENU_FONT.i() == 0; }
+    public static boolean smooth() { return MenuEdits.inHud() ? Prefs.Appearance.HUD_FONT.i() == 1 : Prefs.Appearance.MENU_FONT.i() == 1; }
 
     static int index(float pixels) {
         int q = Math.max(LEAST, Math.min(MOST, Math.round(pixels * 4)));

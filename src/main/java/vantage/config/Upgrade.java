@@ -27,6 +27,7 @@ public final class Upgrade {
         boxes(j);
         words(j);
         rooms(j);
+        letters(j);
         return j;
     }
 
@@ -163,6 +164,9 @@ public final class Upgrade {
     private static void rooms(JsonObject j) {
         for (String id : new java.util.ArrayList<>(j.keySet())) if (id.startsWith("hud.") && id.endsWith(".hug")) j.remove(id);
     }
+
+    /** 1.3.15-beta.10: menus are in Minecraft's font unless you pick the smooth one. It was the default in beta.9, so a saved one wasn't picked. */
+    private static void letters(JsonObject j) { drop(j, "app.", "menuFont"); }
 
     /** 1.3.14-beta.11: there's no watermark any more. */
     private static void watermark(JsonObject j) { drop(j, "hud.watermark.", SHARED); }
