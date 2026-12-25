@@ -27,7 +27,7 @@ public final class ProfilePage extends Page {
 
     @Override public String title() { return "Skill Tier"; }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.PEOPLE; }
+    @Override public Theme.Icon icon() { return Theme.Icon.STAR; }
 
     @Override public String subtitle() { return "Your skill tier and skill grades per kit"; }
 
