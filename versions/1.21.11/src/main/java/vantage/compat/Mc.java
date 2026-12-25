@@ -71,6 +71,10 @@ public final class Mc {
 
     public static net.minecraft.world.phys.Vec3 cameraPos() { return Minecraft.getInstance().gameRenderer.getMainCamera().position(); }
 
+    public static org.joml.Vector3fc cameraUp() { return Minecraft.getInstance().gameRenderer.getMainCamera().upVector(); }
+
+    public static org.joml.Vector3fc cameraLeft() { return Minecraft.getInstance().gameRenderer.getMainCamera().leftVector(); }
+
     public static org.joml.Vector3fc cameraForward() { return Minecraft.getInstance().gameRenderer.getMainCamera().forwardVector(); }
 
     private static final int USAGE_READBACK = com.mojang.blaze3d.buffers.GpuBuffer.USAGE_MAP_READ | com.mojang.blaze3d.buffers.GpuBuffer.USAGE_COPY_DST;

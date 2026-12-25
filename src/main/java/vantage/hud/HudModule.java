@@ -52,13 +52,19 @@ public abstract class HudModule {
     public final BoolOption hideSolo;
     private final List<Option<?>> own = new ArrayList<>();
 
+    /** 1.3.14-beta.11: this element's own settings in titled cards. */
+    public record Group(String title, List<Option<?>> options) {}
+
+    private final List<Group> groups = new ArrayList<>();
+    private final java.util.Map<Option<?>, java.util.function.BooleanSupplier> when = new java.util.HashMap<>();
+
     protected HudModule(String id, String name, String description, boolean on, int anchor, int offX, int offY,
                         boolean background, int defaultColor) {
         this.id = id;
         this.name = name;
         this.description = description;
         String p = "hud." + id + ".";
-        this.enabled = new BoolOption(p + "enabled", "Show " + name.toLowerCase(), description, on);
+        this.enabled = new BoolOption(p + "enabled", "Show " + name.toLowerCase().replace("hud", "HUD").replace("cps", "CPS").replace("fps", "FPS"), description, on);
         this.scale = new IntOption(p + "scale", "Size", "How big this element is", 100, 50, 300, 5, v -> v + "%");
         this.anchor = new ChoiceOption(p + "anchor", "Anchored to", "The screen point this element keeps its distance from", anchor, ANCHORS);
         this.offX = new IntOption(p + "x", "Offset X", "", offX, -4000, 4000, 1, null);
@@ -118,7 +124,29 @@ public abstract class HudModule {
     /** Registers a module-specific option (shown on its settings page). */
     protected <T extends Option<?>> T own(T o) {
         own.add(o);
+        if (groups.isEmpty()) groups.add(new Group("What it shows", new ArrayList<>()));
+        groups.get(groups.size() - 1).options().add(o);
         return o;
+    }
+
+    /** The same, for a setting that only matters while {@code shown} holds: its row is left out otherwise. */
+    protected <T extends Option<?>> T own(T o, java.util.function.BooleanSupplier shown) {
+        when.put(o, shown);
+        return own(o);
+    }
+
+    /** Starts a new card on the settings page: the options registered after this go in it. */
+    protected void group(String title) { groups.add(new Group(title, new ArrayList<>())); }
+
+    public List<Group> groups() { return groups; }
+
+    /** Whether a setting changes anything right now (the rainbow's speed doesn't while the rainbow is off). */
+    public boolean matters(Option<?> o) {
+        if (o == chromaSpeed) return chroma.on();
+        if (o == bgColor || o == opacity || o == corners || o == border || o == accentBar || o == padding) return background.on();
+        if (o == borderColor) return background.on() && border.on();
+        var w = when.get(o);
+        return w == null || w.getAsBoolean();
     }
 
     public List<Option<?>> ownOptions() { return own; }
@@ -163,16 +191,19 @@ public abstract class HudModule {
         g.pop();
     }
 
+    /** How much of the panel is there, for an element that fades out. */
+    protected float fade = 1f;
+
     private void slab(Gfx g, int w, int h, boolean accentEdge) {
-        int a = Math.round(opacity.i() * 2.55f);
+        int a = Math.round(opacity.i() * 2.55f * fade);
         // 1.3.4-beta.10: a flat dark slab with a short accent bar on its left edge. Two draws, no border or
         // shine, so a full HUD stays light; panels with a header (accentEdge) get a faint accent wash on top
-        if (border.on()) Theme.frame(g, 0, 0, w, h, Theme.alpha(bgColor.get(), a), Theme.fade(borderColor.argb(), Math.min(1f, a / 255f + 0.3f)));
+        if (border.on()) Theme.frame(g, 0, 0, w, h, Theme.alpha(bgColor.get(), a), Theme.fade(borderColor.argb(), Math.min(1f, a / 255f + 0.3f * fade)));
         else Theme.box(g, 0, 0, w, h, Theme.alpha(bgColor.get(), a));
-        if (accentEdge) Theme.topEdge(g, 0, 0, w, h, Math.min(12, h / 3), Theme.fade(highlight(), (a / 255f + 0.2f) * 0.10f));
+        if (accentEdge) Theme.topEdge(g, 0, 0, w, h, Math.min(12, h / 3), Theme.fade(highlight(), (a / 255f + 0.2f * fade) * 0.10f));
         if (!accentBar.on()) return;
         int bar = Math.min(h - 4, 10);
-        Theme.pill(g, 0, (h - bar) / 2, 2, bar, Theme.fade(highlight(), Math.min(1f, a / 255f + 0.35f)));
+        Theme.pill(g, 0, (h - bar) / 2, 2, bar, Theme.fade(highlight(), Math.min(1f, a / 255f + 0.35f * fade)));
     }
 
     /** The background colour, with this element's opacity, for modules that draw their own panels. */
@@ -231,6 +262,11 @@ public abstract class HudModule {
 
     public float scaleF() { return scale.i() / 100f; }
 
+    /** The unscaled height that stays centred on its place when it's anchored to the middle; the rest hangs below. */
+    protected int centredHeight(Font f) { return outerHeight(f); }
+
+    private int scaledCentre(Font f) { return Math.max(1, Math.round(centredHeight(f) * scaleF())); }
+
     /**
      * Where Hud.stack() put this element in its corner's column (an offset from the corner, like offY), or
      * MIN_VALUE when it isn't stacked. Elements nobody has moved stack up in their corner with an even
@@ -257,11 +293,12 @@ public abstract class HudModule {
 
     public Box bounds(Font f, int sw, int sh) {
         float s = scaleF();
-        int w, h;
+        int w, h, middle;
         vantage.ui.MenuEdits.hud(true);
         try {
             w = Math.max(1, Math.round(outerWidth(f) * s));
             h = Math.max(1, Math.round(outerHeight(f) * s));
+            middle = scaledCentre(f);
         } finally {
             vantage.ui.MenuEdits.hud(false);
         }
@@ -269,7 +306,7 @@ public abstract class HudModule {
         int ax = col == 0 ? 0 : col == 1 ? sw / 2 : sw;
         int ay = row == 0 ? 0 : row == 1 ? sh / 2 : sh;
         int x = ax - (col == 0 ? 0 : col == 1 ? w / 2 : w) + offX.i();
-        int y = ay - (row == 0 ? 0 : row == 1 ? h / 2 : h) + (stackY != Integer.MIN_VALUE ? stackY : offY.i());
+        int y = ay - (row == 0 ? 0 : row == 1 ? middle / 2 : h) + (stackY != Integer.MIN_VALUE ? stackY : offY.i());
         return new Box(x, y, w, h);
     }
 
@@ -283,7 +320,7 @@ public abstract class HudModule {
         int ay = row == 0 ? 0 : row == 1 ? sh / 2 : sh;
         anchor.set(row * 3 + col);
         offX.set(x - (ax - (col == 0 ? 0 : col == 1 ? b.w() / 2 : b.w())));
-        offY.set(y - (ay - (row == 0 ? 0 : row == 1 ? b.h() / 2 : b.h())));
+        offY.set(y - (ay - (row == 0 ? 0 : row == 1 ? scaledCentre(f) / 2 : b.h())));
     }
 
     /** Changes the size, keeping the element's centre where it is. */

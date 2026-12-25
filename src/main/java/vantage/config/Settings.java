@@ -48,7 +48,7 @@ public final class Settings {
             Path f = file();
             if (Files.exists(f)) {
                 JsonElement e = JsonParser.parseString(Files.readString(f));
-                if (e.isJsonObject()) loaded = e.getAsJsonObject();
+                if (e.isJsonObject()) loaded = Upgrade.run(e.getAsJsonObject());
             }
         } catch (Exception e) {
             Vantage.LOG.warn("Could not read settings, using defaults", e);
@@ -103,6 +103,7 @@ public final class Settings {
 
     /** Sets every option from a profile's file; options it doesn't have go back to their default. Then saves. */
     public static void apply(JsonObject j) {
+        Upgrade.run(j);
         for (Option<?> o : OPTIONS.values()) {
             JsonElement e = j.get(o.id);
             if (e != null) o.fromJson(e);
@@ -180,7 +181,7 @@ public final class Settings {
         try {
             JsonElement e = JsonParser.parseString(json);
             if (!e.isJsonObject()) return false;
-            JsonObject j = e.getAsJsonObject();
+            JsonObject j = Upgrade.run(e.getAsJsonObject());
             for (Option<?> o : OPTIONS.values()) {
                 if (!copied(o)) continue;
                 JsonElement v = j.get(o.id);

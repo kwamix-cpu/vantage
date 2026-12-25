@@ -1,5 +1,6 @@
 package vantage.ui.pages;
 
+import vantage.config.BoolOption;
 import vantage.config.Extras;
 import vantage.config.Extras.*;
 import vantage.config.Option;
@@ -21,10 +22,20 @@ final class ExtrasPage extends Page {
     private final Theme.Icon icon;
     private final BiConsumer<MenuScreen, Layout[]> cards;
 
-    private ExtrasPage(String title, Theme.Icon icon, BiConsumer<MenuScreen, Layout[]> cards) {
+    /** The switches that bring up more settings: the page is built again when one of them changes. */
+    private final BoolOption[] openers;
+
+    private ExtrasPage(String title, Theme.Icon icon, BiConsumer<MenuScreen, Layout[]> cards, BoolOption... openers) {
         this.title = title;
         this.icon = icon;
         this.cards = cards;
+        this.openers = openers;
+    }
+
+    @Override public int shape() {
+        int bits = 0;
+        for (BoolOption o : openers) bits = bits << 1 | (o.on() ? 1 : 0);
+        return bits;
     }
 
     @Override public String title() { return title; }
@@ -71,11 +82,57 @@ final class ExtrasPage extends Page {
         });
     }
 
-    static Page shake() {
-        return new ExtrasPage("View shake", Theme.Icon.MOVE, (s, c) -> {
-            card(c[0], "Walking", Shake.WORLD_BOB, Shake.HAND_BOB, Shake.SWAY);
-            card(c[1], "Taking damage", Shake.WORLD_HURT, Shake.HAND_HURT);
+    // 1.3.14-beta.11
+    static Page zoom() {
+        return new ExtrasPage("Zoom", Theme.Icon.SEARCH, (s, c) -> {
+            card(c[0], "Zoom", Zoom.ENABLED, Zoom.MODE, Zoom.AMOUNT);
+            if (Zoom.SCROLL.on()) card(c[0], "Mouse wheel", Zoom.SCROLL, Zoom.REMEMBER, Zoom.LEVEL);
+            else card(c[0], "Mouse wheel", Zoom.SCROLL);
+            card(c[0], "Movement", Zoom.STYLE, Zoom.TIME_IN, Zoom.TIME_OUT);
+            card(c[1], "While zoomed in", Zoom.SENSITIVITY, Zoom.CINEMATIC, Zoom.STEADY, Zoom.HIDE_HAND, Zoom.HIDE_HUD);
+            c[1].card("Good to know");
+            c[1].add(new Widgets.Note(() -> "The key is C to start with. Change it in Settings, under Keybinds."));
+            c[1].end();
+        }, Zoom.SCROLL);
+    }
+
+    static Page blur() {
+        return new ExtrasPage("Motion blur", Theme.Icon.FILM, (s, c) -> {
+            card(c[0], "Motion blur", Blur.ENABLED, Blur.STRENGTH);
+            card(c[1], "Keep it clear", Blur.FIGHTS, Blur.ZOOM);
         });
+    }
+
+    static Page hitboxes() {
+        return new ExtrasPage("Hitboxes", Theme.Icon.HUD, (s, c) -> {
+            card(c[0], "Hitboxes", Prefs.Tweaks.HITBOX, Prefs.Tweaks.HITBOX_ALWAYS);
+            card(c[0], "Lines", Prefs.Tweaks.HITBOX_STYLE, Prefs.Tweaks.HITBOX_WIDTH, Prefs.Tweaks.HITBOX_FILL);
+            card(c[0], "Colours", Prefs.Tweaks.HITBOX_COLOR, Prefs.Tweaks.HITBOX_TARGET);
+            card(c[0], "I-frames", shown(Prefs.Tweaks.HITBOX_HURT_ON, Prefs.Tweaks.HITBOX_HURT));
+            card(c[1], "Whose", Prefs.Tweaks.HITBOX_PLAYERS, Prefs.Tweaks.HITBOX_MOBS, Prefs.Tweaks.HITBOX_CRYSTALS, Prefs.Tweaks.HITBOX_THROWN, Prefs.Tweaks.HITBOX_OTHER);
+            card(c[1], "Fewer at once", Prefs.Tweaks.HITBOX_ONLY_TARGET, Prefs.Tweaks.HITBOX_RANGE);
+            card(c[1], "Eyes", shown(Prefs.Tweaks.HITBOX_EYE_LINE, Prefs.Tweaks.HITBOX_EYES, Prefs.Tweaks.HITBOX_LOOK_LINE, Prefs.Tweaks.HITBOX_LOOK));
+        }, Prefs.Tweaks.HITBOX_HURT_ON, Prefs.Tweaks.HITBOX_EYE_LINE, Prefs.Tweaks.HITBOX_LOOK_LINE);
+    }
+
+    static Page tint() {
+        return new ExtrasPage("Damage tint", Theme.Icon.POTION, (s, c) -> {
+            card(c[0], "Damage tint", Prefs.Tweaks.TINT, Prefs.Tweaks.TINT_COLOR, Prefs.Tweaks.TINT_STRENGTH, Prefs.Tweaks.TINT_FADE);
+            card(c[0], "Rainbow", shown(Prefs.Tweaks.TINT_RAINBOW, Prefs.Tweaks.TINT_RAINBOW_SPEED));
+            if (Prefs.Tweaks.TINT_CAUSES.on())
+                card(c[1], "By cause", Prefs.Tweaks.TINT_CAUSES, Prefs.Tweaks.TINT_CRIT, Prefs.Tweaks.TINT_ARROW, Prefs.Tweaks.TINT_BLAST, Prefs.Tweaks.TINT_OTHER);
+            else card(c[1], "By cause", Prefs.Tweaks.TINT_CAUSES);
+        }, Prefs.Tweaks.TINT_CAUSES, Prefs.Tweaks.TINT_RAINBOW);
+    }
+
+    /** Pairs of a switch and the setting it brings up: the setting is left out while its switch is off. */
+    private static Option<?>[] shown(Option<?>... pairs) {
+        java.util.List<Option<?>> out = new java.util.ArrayList<>();
+        for (int i = 0; i < pairs.length; i += 2) {
+            out.add(pairs[i]);
+            if (((BoolOption) pairs[i]).on()) out.add(pairs[i + 1]);
+        }
+        return out.toArray(new Option<?>[0]);
     }
 
     private static int kind;

@@ -96,6 +96,10 @@ public final class Mc {
 
     public static net.minecraft.world.phys.Vec3 cameraPos() { return Minecraft.getInstance().gameRenderer.mainCamera().position(); }
 
+    public static org.joml.Vector3fc cameraUp() { return Minecraft.getInstance().gameRenderer.mainCamera().upVector(); }
+
+    public static org.joml.Vector3fc cameraLeft() { return Minecraft.getInstance().gameRenderer.mainCamera().leftVector(); }
+
     public static org.joml.Vector3fc cameraForward() { return Minecraft.getInstance().gameRenderer.mainCamera().forwardVector(); }
 
     /** Buffer usage: map for reading + copy destination (the same flags Minecraft's screenshots use). */

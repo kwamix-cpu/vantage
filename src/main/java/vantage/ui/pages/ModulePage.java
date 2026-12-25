@@ -8,6 +8,7 @@ import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
 import vantage.ui.Page;
 import vantage.ui.Theme;
+import vantage.ui.Widget;
 import vantage.ui.Widgets;
 import vantage.compat.Mc;
 
@@ -26,6 +27,29 @@ public final class ModulePage extends Page {
     /** The mod was locked off while its page was open, or something links to it. */
     @Override public boolean gone() { return !m.listed(); }
 
+    /** Which rows there are: turning something on can bring up its settings. */
+    @Override public int shape() {
+        int h = 1;
+        for (Option<?> o : m.ownOptions()) h = h * 31 + (m.matters(o) ? 1 : 0);
+        for (Option<?> o : m.lookOptions()) h = h * 31 + (m.matters(o) ? 1 : 0);
+        return h;
+    }
+
+    /** The element as it looks with these settings, on a dark box. */
+    private static final class Preview extends Widget {
+        private final HudModule m;
+
+        Preview(HudModule m) {
+            super(78);
+            this.m = m;
+        }
+
+        @Override public void render(Ctx c) {
+            Theme.frame(c.g, x, y, w, h, 0x50000000, Theme.BORDER);
+            ModsPage.Tile.preview(c, m, x, y, w, h);
+        }
+    }
+
     @Override public void build(MenuScreen s, Layout l) {
         // two columns: on/off and what it shows on the left, look and placement on the right
         Layout[] c = l.columns();
@@ -34,20 +58,25 @@ public final class ModulePage extends Page {
         a.add(Widgets.option(m.enabled));
         a.end();
 
-        if (!m.ownOptions().isEmpty()) {
-            // in the left column, under the on/off switch: added to the page's own layout, these rows ran
-            // across both columns from the top and drew over the Look settings
-            a.card("What it shows");
-            for (Option<?> o : m.ownOptions()) a.add(Widgets.option(o));
+        a.card("Preview");
+        a.add(new Preview(m));
+        a.end();
+
+        // in the left column, under the on/off switch: added to the page's own layout, these rows ran
+        // across both columns from the top and drew over the Look settings
+        for (HudModule.Group g : m.groups()) {
+            if (g.options().stream().noneMatch(m::matters)) continue;
+            a.card(g.title());
+            for (Option<?> o : g.options()) if (m.matters(o)) a.add(Widgets.option(o));
             a.end();
         }
 
-        a.card("When it shows");
-        for (Option<?> o : m.visibilityOptions()) a.add(Widgets.option(o));
-        a.end();
-
         b.card("Look");
-        for (Option<?> o : m.lookOptions()) b.add(Widgets.option(o));
+        for (Option<?> o : m.lookOptions()) if (m.matters(o)) b.add(Widgets.option(o));
+        b.end();
+
+        b.card("When it shows");
+        for (Option<?> o : m.visibilityOptions()) b.add(Widgets.option(o));
         b.end();
 
         b.card("Placement");

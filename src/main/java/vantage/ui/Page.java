@@ -42,6 +42,9 @@ public abstract class Page {
     /** Builds the fixed right-hand panel; called when sideWidth() is above 0. */
     public void buildSide(MenuScreen screen, Layout l) {}
 
+    /** Changes when the page should show other rows than it does now (a switch that brings up more settings); the menu then rebuilds it. */
+    public int shape() { return 0; }
+
     /** Pages built from the saved fights (tiers, records) rebuild by themselves when a fight is saved while they're open. */
     public boolean showsFights() { return false; }
 }

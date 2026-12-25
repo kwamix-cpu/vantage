@@ -4,7 +4,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import vantage.compat.Hooks;
 import vantage.compat.Mc;
 import vantage.config.Prefs;
@@ -13,8 +12,8 @@ import java.time.LocalTime;
 
 /**
  * The small game tweaks on the Tweaks page: toggle sprint and sneak, the time and weather you see,
- * nametags and hitbox colours. Written for Vantage; the ideas come from Polyfrost's PolySprint, PolyTime,
- * PolyWeather, PolyNametag and PolyHitbox, none of their code is used.
+ * and nametags. Written for Vantage; the ideas come from Polyfrost's PolySprint, PolyTime,
+ * PolyWeather and PolyNametag, none of their code is used.
  */
 public final class Tweaks {
     private Tweaks() {}
@@ -33,6 +32,9 @@ public final class Tweaks {
         sneakKey = vantage.Binds.add("Toggle sneak", "Flips toggle sneak on or off", -1);
         brightKey = vantage.Binds.add("Toggle fullbright", "Turns fullbright on or off", -1);
         streamKey = vantage.Binds.add("Toggle stream mode", "Hides names, addresses and coordinates on your screen", -1);
+        Zoom.init();
+        Waypoints.init();
+        MotionBlur.init();
     }
 
     // ------------------------------------------------------------------ toggle sprint and sneak
@@ -94,6 +96,9 @@ public final class Tweaks {
         while (sneakKey.consumeClick()) Prefs.Tweaks.TOGGLE_SNEAK.toggle();
         while (brightKey.consumeClick()) vantage.config.Extras.Light.FULLBRIGHT.toggle();
         while (streamKey.consumeClick()) vantage.config.Extras.Stream.ENABLED.toggle();
+        Zoom.tick(mc);
+        Waypoints.tick(mc);
+        MotionBlur.tick();
         Visuals.tick(mc);
         StreamMode.tick(mc);
         DamageTint.update();
@@ -164,24 +169,5 @@ public final class Tweaks {
                 && !mc.options.getCameraType().isFirstPerson() && !e.isInvisible() && !Mc.hudHidden()
                 && !vantage.badge.ServerTags.hasServerTag(e)) return true; // the server draws its own tag: don't add a second
         return null;
-    }
-
-    // ------------------------------------------------------------------ hitboxes
-
-    private static Entity hitboxEntity;
-
-    public static void hitboxFor(Entity e) { hitboxEntity = e; }
-
-    /** Swaps one of the game's hitbox colours for the player's. */
-    public static int hitboxColor(int vanilla) {
-        if (!Prefs.Tweaks.HITBOX.on()) return vanilla;
-        if (Prefs.Tweaks.HITBOX_PLAYERS_ONLY.on() && !(hitboxEntity instanceof net.minecraft.world.entity.player.Player)) return vanilla;
-        if (vanilla == 0xFFFF0000) return Prefs.Tweaks.HITBOX_EYES.argb();
-        if (vanilla != 0xFFFFFFFF) return vanilla;
-        Entity e = hitboxEntity;
-        Minecraft mc = Minecraft.getInstance();
-        if (e != null && e == mc.crosshairPickEntity) return Prefs.Tweaks.HITBOX_TARGET.argb();
-        if (Prefs.Tweaks.HITBOX_HURT_ON.on() && e instanceof LivingEntity l && l.hurtTime > 0) return Prefs.Tweaks.HITBOX_HURT.argb();
-        return Prefs.Tweaks.HITBOX_COLOR.argb();
     }
 }

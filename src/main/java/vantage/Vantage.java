@@ -83,7 +83,7 @@ public class Vantage implements ModInitializer {
         // 1.3.13
         editHudKey = Binds.add("Edit HUD layout", "Opens the editor to move and resize HUD elements", -1);
         hideHudKey = Binds.add("Hide Vantage HUD", "Hides every Vantage HUD element until you press it again", -1);
-        aimHudKey = Binds.add("Toggle Aim HUD", "Turns the pitch readout under your crosshair on or off", -1);
+        aimHudKey = Binds.add("Toggle Aim HUD", "Turns the Aim HUD on or off", -1);
         vantage.tweaks.Tweaks.init();
         vantage.badge.Roles.init();
         vantage.remote.Remote.init();
@@ -191,7 +191,9 @@ public class Vantage implements ModInitializer {
         });
 
         Hooks.hud(g -> {
-            Hud.render(g);
+            vantage.tweaks.Waypoints.draw(g);
+            if (!vantage.tweaks.Zoom.hidesHud()) Hud.render(g);
+            vantage.tweaks.Zoom.draw(g);
             vantage.session.SessionHud.draw(g);
         });
 

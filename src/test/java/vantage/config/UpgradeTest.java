@@ -1,0 +1,79 @@
+package vantage.config;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Settings from before 1.3.14-beta.11, whose elements were merged, keep what the player saw. */
+class UpgradeTest {
+    private static JsonObject run(String json) { return Upgrade.run(JsonParser.parseString(json).getAsJsonObject()); }
+
+    @Test void aimAngleAloneTakesItsPlaceAndLook() {
+        JsonObject j = run("{'hud.aimangle.enabled':true,'hud.aimangle.x':40,'hud.aimangle.top':false,'hud.pitch.enabled':false,'hud.pitch.scale':150,'hud.pitch.y':99}");
+        assertTrue(j.get("hud.pitch.enabled").getAsBoolean());
+        assertEquals("Their hitbox", j.get("hud.pitch.show").getAsString());
+        assertEquals("Left", j.get("hud.pitch.anchor").getAsString());
+        assertEquals(40, j.get("hud.pitch.x").getAsInt());
+        assertEquals(70, j.get("hud.pitch.y").getAsInt());
+        assertFalse(j.has("hud.pitch.scale"));
+        assertFalse(j.get("hud.aimangle.top").getAsBoolean());
+        assertFalse(j.has("hud.aimangle.enabled"));
+    }
+
+    @Test void bothAimElementsBecomeOneWhereThePitchWas() {
+        JsonObject j = run("{'hud.aimangle.enabled':true,'hud.pitch.enabled':true,'hud.pitch.y':30}");
+        assertEquals("Both", j.get("hud.pitch.show").getAsString());
+        assertEquals(30, j.get("hud.pitch.y").getAsInt());
+    }
+
+    @Test void aimAngleOffChangesNothing() {
+        JsonObject j = run("{'hud.aimangle.enabled':false,'hud.pitch.enabled':true}");
+        assertFalse(j.has("hud.pitch.show"));
+        assertTrue(j.get("hud.pitch.enabled").getAsBoolean());
+    }
+
+    @Test void reachAloneBecomesThePanel() {
+        JsonObject j = run("{'hud.reach.enabled':true,'hud.reach.hide':0,'hud.reach.decimals':1,'hud.reach.colourBy':true,'hud.hit.enabled':false,'hud.hit.which':'Only 3-blocks'}");
+        assertTrue(j.get("hud.hit.enabled").getAsBoolean());
+        assertEquals("Panel", j.get("hud.hit.style").getAsString());
+        assertTrue(j.get("hud.hit.stay").getAsBoolean());
+        assertFalse(j.get("hud.hit.tier").getAsBoolean());
+        assertEquals(1, j.get("hud.hit.decimals").getAsInt());
+        assertEquals("How far it was", j.get("hud.hit.colour").getAsString());
+        assertEquals("Every hit", j.get("hud.hit.which").getAsString());
+        assertEquals("Top left", j.get("hud.hit.anchor").getAsString());
+        assertFalse(j.has("hud.reach.decimals"));
+    }
+
+    @Test void reachBesideTheIndicatorOnlyAddsWhatItMissed() {
+        // the indicator is on unless it was turned off, and shared settings leave out what's at its default
+        JsonObject j = run("{'hud.reach.enabled':true,'hud.reach.average':true,'hud.hit.tierColours':false}");
+        assertFalse(j.has("hud.hit.style"));
+        assertTrue(j.get("hud.hit.average").getAsBoolean());
+        assertEquals("Highlight colour", j.get("hud.hit.colour").getAsString());
+    }
+
+    @Test void shakeSwitchesBecomeStrengths() {
+        JsonObject j = run("{'extra.noWorldBob':true,'extra.noHandBob':false}");
+        assertEquals(0, j.get("extra.shakeWorldBob").getAsInt());
+        assertFalse(j.has("extra.shakeHandBob"));
+        assertFalse(j.has("extra.noWorldBob"));
+    }
+
+    @Test void tintLooksTheSameAndHitboxesKeepToPlayers() {
+        JsonObject j = run("{'tweaks.tintOpacity':20,'tweaks.hitboxPlayers':true,'hud.watermark.enabled':true}");
+        assertEquals(80, j.get("tweaks.tintStrength").getAsInt());
+        assertFalse(j.get("tweaks.hitboxOnMobs").getAsBoolean());
+        assertFalse(j.has("hud.watermark.enabled"));
+    }
+
+    @Test void runsOnce() {
+        JsonObject j = run("{'hud.aimangle.enabled':true,'hud.reach.enabled':true,'extra.noSway':true,'tweaks.tintOpacity':70}");
+        j.addProperty("hud.pitch.enabled", false);
+        j.addProperty("extra.shakeSway", 50);
+        String before = j.toString();
+        assertEquals(before, Upgrade.run(j).toString());
+    }
+}

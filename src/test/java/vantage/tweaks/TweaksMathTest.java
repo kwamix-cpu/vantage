@@ -1,0 +1,82 @@
+package vantage.tweaks;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class TweaksMathTest {
+    @Test void zoomMakesThingsThatManyTimesBigger() {
+        float f = Zoom.narrowed(90, 4);
+        assertEquals(4, Math.tan(Math.toRadians(45)) / Math.tan(Math.toRadians(f / 2)), 1e-3);
+        assertEquals(2, Zoom.between(1, 4, 0.5f), 1e-5);
+        for (int style = 0; style < 4; style++) {
+            assertEquals(0, Zoom.ease(0, style), 1e-6);
+            assertEquals(1, Zoom.ease(1, style), 1e-6);
+        }
+    }
+
+    @Test void blurIsAsLongAtAnyFrameRate() {
+        float one = MotionBlur.keep(16f, 50), half = MotionBlur.keep(8f, 50);
+        assertEquals(one, half * half, 1e-5);
+        assertTrue(MotionBlur.keep(16f, 100) > one && one > MotionBlur.keep(16f, 5));
+    }
+
+    @Test void tintStepsEachHaveTheirRow() {
+        Set<Integer> rows = new HashSet<>();
+        for (int i = 0; i < 8; i++) rows.add(DamageTint.row(i));
+        assertEquals(8, rows.size());
+        assertTrue(rows.stream().allMatch(r -> r >= 0 && r < 8));
+        assertEquals(3, DamageTint.row(DamageTint.step(1)));
+        assertEquals(7, DamageTint.step(0));
+        assertEquals(0xB2, DamageTint.left(0.30f), 1); // the game's own strength
+    }
+
+    @Test void dashesStartAndEndInACorner() {
+        for (double l = 0.05; l < 12; l += 0.13) assertEquals(1, Hitboxes.dashes(l) % 2);
+    }
+
+    @Test void waypointsComeOutOfTextAsTheyWentIn() {
+        Waypoints.Point p = new Waypoints.Point();
+        p.name = "Base 2";
+        p.x = -120; p.y = 64; p.z = 3000;
+        p.dimension = Waypoints.NETHER_ID;
+        Waypoints.Point q = Waypoints.read(Waypoints.share(p), Waypoints.OVERWORLD);
+        assertEquals("Base 2", q.name);
+        assertArrayEquals(new int[]{-120, 64, 3000}, new int[]{q.x, q.y, q.z});
+        assertEquals(Waypoints.NETHER_ID, q.dimension);
+    }
+
+    @Test void waypointsReadCoordinatesFromChat() {
+        check("100, 70, -200", "Pasted", 100, 70, -200);
+        check("Home: 1 2 3", "Home", 1, 2, 3);
+        check("base x: 10 y: 20 z: -30", "base", 10, 20, -30);
+        check("Spawn (12.5, 64.0, -7.25)", "Spawn", 12, 64, -7);
+        for (String no : new String[]{null, "", "hello", "1 2", "1 2 x"}) assertNull(Waypoints.read(no, Waypoints.OVERWORLD));
+    }
+
+    private static void check(String text, String name, int x, int y, int z) {
+        Waypoints.Point p = Waypoints.read(text, Waypoints.OVERWORLD);
+        assertNotNull(p, text);
+        assertEquals(name, p.name);
+        assertArrayEquals(new int[]{x, y, z}, new int[]{p.x, p.y, p.z}, text);
+        assertEquals(Waypoints.OVERWORLD, p.dimension);
+    }
+
+    @Test void netherLinkIsEightToOne() {
+        Waypoints.Point p = new Waypoints.Point();
+        p.x = -9; p.z = 80;
+        assertNull(Waypoints.spot(p, Waypoints.NETHER_ID, false));
+        assertArrayEquals(new double[]{-1.5, 0, 10.5}, Waypoints.spot(p, Waypoints.NETHER_ID, true));
+        assertNull(Waypoints.spot(p, Waypoints.END, true));
+    }
+
+    @Test void edgeMarkersStayOnTheScreen() {
+        for (int i = 0; i < 360; i += 7) {
+            double[] e = Waypoints.edge(Math.cos(i) * 5, Math.sin(i) * 5, 640, 360);
+            assertTrue(e[0] > 13.99 && e[0] < 626.01 && e[1] > 25.99 && e[1] < 334.01);
+        }
+    }
+}
