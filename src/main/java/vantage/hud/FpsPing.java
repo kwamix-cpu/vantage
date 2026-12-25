@@ -88,7 +88,7 @@ public final class FpsPing extends HudModule {
     @Override public int width(Font f) {
         boolean p = inMenu();
         int fps = p ? 240 : shownFps, lo = p ? 141 : low;
-        return Math.max(Theme.width(f, main(Steady.eights(fps, 4)) + extraRoom()), Theme.width(f, main(fps) + extra(fps, lo))) + bracketsWidth(f) + 10;
+        return keysWide(Math.max(Theme.width(f, main(Steady.eights(fps, 4)) + extraRoom()), Theme.width(f, main(fps) + extra(fps, lo))) + bracketsWidth(f), 0);
     }
 
     @Override public int height(Font f) { return 14; }
@@ -104,14 +104,15 @@ public final class FpsPing extends HudModule {
         if (!p) sample();
         int fps = p ? 240 : shownFps, lo = p ? 141 : low;
         String m = main(fps), e = extra(fps, lo);
-        int w = Math.max(width(f), Theme.width(f, m + e) + bracketsWidth(f) + 10);
+        int w = width(f);
         panel(g, w, 14, false);
         int col = colourFor(fps), words = wordCol(col), space = Theme.width(f, " ");
-        int x = piece(g, f, open(), textX(w, Theme.width(f, m + e) + bracketsWidth(f), 5), 3, col);
+        int x = piece(g, f, open(), startLine(g, w, Theme.width(f, m + e) + bracketsWidth(f)), 3, col);
         if (format.i() == 0) x = piece(g, f, word.text(), x, 3, words) + space;
         x = piece(g, f, String.valueOf(fps), x, 3, col);
         if (format.i() == 1) x = piece(g, f, word.text(), x + space, 3, words);
         x = piece(g, f, e, x, 3, dimWordCol(col));
         piece(g, f, close(), x, 3, col);
+        g.pop();
     }
 }

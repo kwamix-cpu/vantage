@@ -127,14 +127,20 @@ public final class HitIndicator extends HudModule {
     // ------------------------------------------------------------------ drawing
 
     @Override public int width(Font f) {
-        if (!panelStyle()) return Theme.width(f, line(HitQuality.THREE_BLOCK_SPRINT, 2.97, true, sampleFmt)) + bracketsWidth(f) + 12;
+        if (panelStyle()) return keysWide(rowsWidth(f), 0);
+        int tw = Theme.width(f, line(HitQuality.THREE_BLOCK_SPRINT, 2.97, true, sampleFmt)) + bracketsWidth(f);
+        return background.on() ? keysWide(tw, 0) : tw + 12;
+    }
+
+    /** How wide the panel's lines are. */
+    private int rowsWidth(Font f) {
         int w = 0;
         String number = blocks(sampleFmt, 2.97, false), withUnit = blocks.on() ? number + " blocks" : number;
         if (reachShown()) w = Math.max(w, rowWidth(f, "Reach", withUnit));
         if (showTier.on()) w = Math.max(w, rowWidth(f, "Hit", tierName(HitQuality.THREE_BLOCK_SPRINT)));
         if (average.on()) w = Math.max(w, rowWidth(f, "Average", number));
         if (longest.on()) w = Math.max(w, rowWidth(f, "Longest", number));
-        return w + 10;
+        return w;
     }
 
     private int rowWidth(Font f, String word, String value) { return (label.on() ? Theme.width(f, word) + 8 : 0) + Theme.width(f, value); }
@@ -165,14 +171,15 @@ public final class HitIndicator extends HudModule {
 
     private void drawPill(Gfx g, Font f, int w, HitQuality q, double r, float a, boolean p) {
         String s = open() + line(q, r, p, fmt) + close();
-        int tw = Theme.width(f, s) + 12, x = (w - tw) / 2, col = Theme.fade(color(q, r), a);
+        int tw = Theme.width(f, s), col = Theme.fade(color(q, r), a);
         if (background.on()) {
-            int px = padX(), py = padY(), bx = x - px, bw = tw + px * 2, bh = 13 + py * 2;
+            int px = padX(), py = padY(), bx = -px, bw = w + px * 2, bh = 13 + py * 2;
             Theme.box(g, bx, -py, bw, bh, Theme.fade(slab(), a));
             shine(g, bx, -py, bw, bh, a * opacity.i() / 100f);
             if (border.on()) Theme.frame(g, bx, -py, bw, bh, 0, Theme.fade(borderColor.argb(), a));
         }
-        text(g, f, s, x + 6, 3, col);
+        text(g, f, s, startLine(g, w, tw), 3, col);
+        g.pop();
     }
 
     private void drawPanel(Gfx g, Font f, int w, int h, HitQuality q, double r, float a, boolean p) {
@@ -182,20 +189,29 @@ public final class HitIndicator extends HudModule {
         } finally {
             fade = 1f;
         }
+        // lines too long for the box are all drawn a little smaller, in the middle of it
+        int full = Math.max(w, rowsWidth(f) + 6);
+        float k = w / (float) full;
+        g.push();
+        g.translate(0, h / 2f * (1 - k));
+        g.scale(k, k);
+        w = full;
+        int edge = Math.min(5, (w - rowsWidth(f)) / 2);
         int y = 3, col = Theme.fade(color(q, r), a);
         String dist = q == null ? "-" : blocks(fmt, r, blocks.on()), name = q == null ? "-" : tierName(q);
         for (int i = 0; i < 2; i++) {
-            if (i == order.i()) { if (reachShown()) y = row(g, f, w, y, "Reach", dist, col, a); }
-            else if (showTier.on()) y = row(g, f, w, y, "Hit", name, col, a);
+            if (i == order.i()) { if (reachShown()) y = row(g, f, w, edge, y, "Reach", dist, col, a); }
+            else if (showTier.on()) y = row(g, f, w, edge, y, "Hit", name, col, a);
         }
         int plain = Theme.fade(highlight(), a);
-        if (average.on()) y = row(g, f, w, y, "Average", blocks(avgFmt, avg(p), false), plain, a);
-        if (longest.on()) row(g, f, w, y, "Longest", blocks(maxFmt, max(p), false), plain, a);
+        if (average.on()) y = row(g, f, w, edge, y, "Average", blocks(avgFmt, avg(p), false), plain, a);
+        if (longest.on()) row(g, f, w, edge, y, "Longest", blocks(maxFmt, max(p), false), plain, a);
+        g.pop();
     }
 
-    private int row(Gfx g, Font f, int w, int y, String word, String value, int col, float a) {
-        if (label.on()) text(g, f, word, 5, y, oneColour.on() ? col : Theme.fade(labelCol(), a));
-        right(g, f, value, w - 5, y, col);
+    private int row(Gfx g, Font f, int w, int edge, int y, String word, String value, int col, float a) {
+        if (label.on()) text(g, f, word, edge, y, oneColour.on() ? col : Theme.fade(labelCol(), a));
+        right(g, f, value, w - edge, y, col);
         return y + 11;
     }
 }

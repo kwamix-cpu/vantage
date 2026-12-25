@@ -65,7 +65,7 @@ public final class PingHud extends HudModule {
         boolean p = inMenu();
         int ping = p ? 32 : shown;
         String now = lab() + value(ping) + their(p), room = lab() + (ping < 0 ? value(ping) : value(Steady.eights(ping, 3))) + (theirs.on() ? " / 888" : "");
-        return Math.max(Theme.width(f, now), Theme.width(f, room)) + bracketsWidth(f) + 10 + (bars.on() ? 12 : 0);
+        return keysWide(Math.max(Theme.width(f, now), Theme.width(f, room)) + bracketsWidth(f), bars.on() ? 12 : 0);
     }
 
     @Override public int height(Font f) { return 14; }
@@ -95,13 +95,14 @@ public final class PingHud extends HudModule {
         int ping = p ? 32 : current();
         if (!p) shown = ping;
         String l = lab(), v = value(ping) + their(p);
-        int w = Math.max(width(f), Theme.width(f, l + v) + bracketsWidth(f) + 10 + (bars.on() ? 12 : 0));
+        int w = width(f);
         panel(g, w, 14, false);
         int col = colourFor(ping);
-        int x = piece(g, f, open(), textX(w - (bars.on() ? 12 : 0), Theme.width(f, l + v) + bracketsWidth(f), 5), 3, col);
+        int x = piece(g, f, open(), startLine(g, w - (bars.on() ? 12 : 0), Theme.width(f, l + v) + bracketsWidth(f)), 3, col);
         x = piece(g, f, l, x, 3, wordCol(col));
         x = piece(g, f, v, x, 3, col);
         piece(g, f, close(), x, 3, col);
+        g.pop();
         if (bars.on()) {
             int n = ping < 0 ? 4 : ping < 80 ? 4 : ping < 150 ? 3 : ping < 300 ? 2 : 1;
             int bx = w - 13;

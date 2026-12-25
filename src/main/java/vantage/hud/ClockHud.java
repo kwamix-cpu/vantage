@@ -22,6 +22,8 @@ public final class ClockHud extends InfoLine {
 
     @Override public Theme.Icon icon() { return Theme.Icon.BULB; }
 
+    @Override boolean likeKeys() { return true; }
+
     @Override String label() { return timeLabel.on() ? "Time" : ""; }
 
     private String datePart(java.time.LocalDate d) {

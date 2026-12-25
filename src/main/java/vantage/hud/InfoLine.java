@@ -63,7 +63,8 @@ abstract class InfoLine extends HudModule {
         String l = shownLabel();
         String v = shown(inMenu());
         if (v == null) v = "-";
-        return (l.isEmpty() ? 0 : Theme.width(f, l) + 5) + Math.max(Theme.width(f, v), Theme.width(f, room(v))) + bracketsWidth(f) + 12;
+        int tw = (l.isEmpty() ? 0 : Theme.width(f, l) + 5) + Math.max(Theme.width(f, v), Theme.width(f, room(v))) + bracketsWidth(f);
+        return likeKeys() ? keysWide(tw, 0) : tw + 12;
     }
 
     @Override public int height(Font f) { return 14; }
@@ -89,16 +90,20 @@ abstract class InfoLine extends HudModule {
         if (v == null) v = "-";
         int lw = l.isEmpty() ? 0 : Theme.width(f, l) + 5;
         int tw = lw + Theme.width(f, v) + bracketsWidth(f);
-        int w = Math.max(width(f), tw + 12 + inset());
+        int w = likeKeys() ? width(f) : Math.max(width(f), tw + 12 + inset());
         panel(g, w, 14, false);
-        int x = inset() + textX(w - inset(), tw, 6);
+        int x = likeKeys() ? startLine(g, w, tw) : inset() + textX(w - inset(), tw, 6);
         boolean after = labelSide.i() == 1;
         int col = valueColor(p), words = dimWordCol(col);
         x = piece(g, f, open(), x, 3, col);
         if (!l.isEmpty()) text(g, f, l, after ? x + Theme.width(f, v) + 5 : x, 3, words);
         text(g, f, v, after ? x : x + lw, 3, col);
         piece(g, f, close(), x + lw + Theme.width(f, v), 3, col);
+        if (likeKeys()) g.pop();
     }
+
+    /** Whether its background is as wide as Keystrokes' space bar. */
+    boolean likeKeys() { return false; }
 
     /** Room kept free on the left, for a module that draws something there. */
     int inset() { return 0; }

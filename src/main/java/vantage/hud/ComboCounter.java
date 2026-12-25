@@ -44,9 +44,8 @@ public final class ComboCounter extends HudModule {
 
     @Override public int width(Font f) {
         int nw = Math.round(Theme.width(f, number(99, 99)) * numScale());
-        if (!label.on()) return nw + 4;
-        if (layout.i() == 1) return nw + 4 + Theme.width(f, wordText());
-        return Math.max(Theme.width(f, wordText()), nw) + 4;
+        int own = !label.on() ? nw + 4 : layout.i() == 1 ? nw + 4 + Theme.width(f, wordText()) : Math.max(Theme.width(f, wordText()), nw) + 4;
+        return panelled() ? Math.max(own, keysWide(0, 0)) : own;
     }
 
     @Override public int height(Font f) {

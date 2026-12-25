@@ -86,7 +86,7 @@ public final class CpsCounter extends HudModule {
     @Override public int width(Font f) {
         boolean p = inMenu();
         int l = p ? 9 : HudEvents.cps(), r = p ? 3 : rightCps();
-        return Theme.width(f, before()) + Theme.width(f, value(Steady.eights(l, 2), Steady.eights(r, 2), Steady.eights(best, 2), "88.8")) + Theme.width(f, after()) + bracketsWidth(f) + 10;
+        return keysWide(Theme.width(f, before()) + Theme.width(f, value(Steady.eights(l, 2), Steady.eights(r, 2), Steady.eights(best, 2), "88.8")) + Theme.width(f, after()) + bracketsWidth(f), 0);
     }
 
     @Override public int height(Font f) { return 14; }
@@ -111,10 +111,11 @@ public final class CpsCounter extends HudModule {
         panel(g, w, 14, false);
         String v = value(l, r);
         int col = colourFor(buttons.i() == 2 ? r : l), words = wordCol(col);
-        int x = piece(g, f, open(), textX(w, Theme.width(f, before()) + Theme.width(f, v) + Theme.width(f, after()) + bracketsWidth(f), 5), 3, col);
+        int x = piece(g, f, open(), startLine(g, w, Theme.width(f, before()) + Theme.width(f, v) + Theme.width(f, after()) + bracketsWidth(f)), 3, col);
         x = piece(g, f, before(), x, 3, words);
         x = piece(g, f, v, x, 3, col);
         x = piece(g, f, after(), x, 3, words);
         piece(g, f, close(), x, 3, col);
+        g.pop();
     }
 }

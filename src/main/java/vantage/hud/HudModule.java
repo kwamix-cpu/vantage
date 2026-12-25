@@ -150,6 +150,32 @@ public abstract class HudModule {
         return x + Theme.width(f, s);
     }
 
+    // ------------------------------------------------------------------ as wide as Keystrokes (1.3.14-beta.30)
+
+    /** Text gets no smaller than this to fit a box as wide as the space bar; anything longer has a box of its own width. */
+    private static final float SMALLEST = 0.6f;
+
+    /** The width of the box behind a line of text: the space bar's in Keystrokes, on screen, or {@code tw + extra + 10} without a background. */
+    protected int keysWide(int tw, int extra) {
+        int own = tw + extra + 10;
+        if (!panelled()) return own;
+        int bar = Math.max(20, Math.round(Hud.KEYS.width(null) * Hud.KEYS.scaleF() / scaleF()));
+        return bar - extra - 3 >= tw * SMALLEST ? bar : own;
+    }
+
+    /**
+     * Starts a line {@code tw} wide in a box {@code w} wide and 14 tall, a little smaller when it wouldn't fit. Draw it at y = 3
+     * from the x this gives back, then call {@code g.pop()}.
+     */
+    protected int startLine(Gfx g, int w, int tw) {
+        g.push();
+        if (tw <= w - 3) return textAlign == null ? (w - tw + 1) / 2 : textX(w, tw, Math.min(5, (w - tw) / 2));
+        float k = (w - 3) / (float) tw;
+        g.translate((w - tw * k) / 2f, 7 - 7 * k);
+        g.scale(k, k);
+        return 0;
+    }
+
     /** The colour for labels (the grey words). Modules use this where they drew Theme.LABEL. */
     public int labelCol() { return labelColor.argb(); }
 
