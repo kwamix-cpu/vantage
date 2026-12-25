@@ -184,16 +184,8 @@ final class StaffTools {
     private static final String[] HOURS = {"1 hour", "6 hours", "1 day", "3 days"};
     private static final int[] HOURS_N = {1, 6, 24, 72};
 
-    private static int livePart, reportPart, ownerPart;
-
     static void live(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
-        if (Hub.owner()) {
-            l.card(null);
-            l.add(new Widgets.Chips(new String[]{"Now", "Growth and health"}, () -> livePart, i -> { livePart = i; s.requestRebuild(); }));
-            l.end();
-            if (livePart == 1) { StaffMore.growth(s, l); return; }
-        }
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         if (Hub.can("dashboard")) {
@@ -347,6 +339,7 @@ final class StaffTools {
 
     static void players(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
+        if (!selected.isEmpty()) { player(s, l); return; }
         l.card("Find a player", null);
         l.add(new Widgets.TextBox("staff.find", "Player name", () -> query, v -> query = v.trim(), 16, Theme.Icon.SEARCH));
         l.add(new Widgets.Button(() -> "Look up " + (query.isEmpty() ? "" : query), Theme.Icon.SEARCH, true, () -> !query.isEmpty(), () -> {
@@ -355,8 +348,6 @@ final class StaffTools {
             s.requestRebuild();
         }));
         l.end();
-        if (!selected.isEmpty()) player(s, l);
-        else StaffMore.bulk(s, l);
 
         JsonObject r = get("players", null, 30_000);
         l.card("Vantage players online", r != null && r.has("total") ? num(r, "total") + " online" : null);
@@ -516,10 +507,6 @@ final class StaffTools {
 
     static void reports(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
-        l.card(null);
-        l.add(new Widgets.Chips(new String[]{"Reports", "Tickets and to-do"}, () -> reportPart, i -> { reportPart = i; s.requestRebuild(); }));
-        l.end();
-        if (reportPart == 1) { StaffMore.support(s, l); return; }
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         JsonObject bl = Hub.can("moderate") ? get("blocks", null, 30_000) : null;
@@ -565,7 +552,7 @@ final class StaffTools {
                     if (!str(o, "target").isEmpty() && Hub.can("players"))
                         btns.add(new Widgets.Button(() -> "Look up " + str(o, "target"), Theme.Icon.SEARCH, false, () -> true, () -> {
                             selected = str(o, "target");
-                            StaffPage.showTab(StaffPage.T_PLAYERS);
+                            StaffPage.show(StaffPage.PLAYERS, "Find a player");
                             s.requestRebuild();
                         }));
                     a.row(btns.toArray(new Widgets.Button[0]));
@@ -750,12 +737,6 @@ final class StaffTools {
 
     static void owner(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
-        if (Hub.owner()) {
-            l.card(null);
-            l.add(new Widgets.Chips(new String[]{"Safety", "Permissions and log"}, () -> ownerPart, i -> { ownerPart = i; s.requestRebuild(); }));
-            l.end();
-            if (ownerPart == 0) { StaffMore.safety(s, l); return; }
-        }
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         if (Hub.owner()) {

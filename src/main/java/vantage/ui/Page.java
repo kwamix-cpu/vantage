@@ -26,7 +26,16 @@ public abstract class Page {
     /** A count shown next to the page in the sidebar, or null. */
     public String badge() { return null; }
 
-    /** Tabs across the top of the page (the Mods page's categories), or null for the page's title instead. */
+    /**
+     * For a page made of tiles: the names of what's open in it, outermost first ("Looks", "Capes"); empty on the tiles.
+     * They show behind the page's name at the top, to click back on. Null for any other page.
+     */
+    public java.util.List<String> path() { return null; }
+
+    /** Goes back in a page made of tiles, keeping the first {@code keep} of {@link #path}. */
+    public void up(int keep) {}
+
+    /** Tabs across the top of the page (the Mods page's categories), or null for the page's title instead. For a page with a {@link #path}, what can be opened in it. */
     public java.util.List<String> tabs() { return null; }
 
     public int selectedTab() { return 0; }

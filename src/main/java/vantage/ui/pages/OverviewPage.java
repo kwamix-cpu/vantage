@@ -80,9 +80,9 @@ public final class OverviewPage extends Page {
         b.add(new Widgets.ActionRow("Skill Tier", tierLine, "Open", false, () -> s.open(Pages.PROFILE)));
         b.add(new Widgets.ActionRow("Edit HUD layout", "", "Edit", true,
                 () -> Mc.setScreen(new HudEditorScreen(s))));
-        b.add(new Widgets.ActionRow("Replays", "", "Open", false, () -> FightLogsPage.open(s, FightLogsPage.REPLAYS)));
-        b.add(new Widgets.ActionRow("All fights", Store.fights().size() + " saved", "Open", false, () -> FightLogsPage.open(s, FightLogsPage.FIGHTS)));
-        b.add(new Widgets.ActionRow("Opponents", Store.opponentCount() + " in your notebook", "Open", false, () -> FightLogsPage.open(s, FightLogsPage.OPPONENTS)));
+        b.add(new Widgets.ActionRow("Replays", "", "Open", false, () -> s.open(Pages.FIGHT_LOGS)));
+        b.add(new Widgets.ActionRow("All fights", Store.fights().size() + " saved", "Open", false, () -> s.open(Pages.FIGHTS)));
+        b.add(new Widgets.ActionRow("Opponents", Store.opponentCount() + " in your notebook", "Open", false, () -> s.open(Pages.OPPONENTS)));
         l.join(a, b);
     }
 

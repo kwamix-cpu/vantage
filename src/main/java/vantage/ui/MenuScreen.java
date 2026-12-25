@@ -25,7 +25,7 @@ import vantage.compat.VScreen;
  */
 public class MenuScreen extends VScreen {
     /** Sidebar width, top bar height and the tabs/title row under it. */
-    private static final int SIDE_W = 156, TOP_H = 36, HEAD_H = 28;
+    private static final int SIDE_W = 132, TOP_H = 36, HEAD_H = 28;
     /** A page's row in the sidebar: lower when the pages wouldn't all fit above the buttons. */
     private int navH = 21;
 
@@ -85,7 +85,7 @@ public class MenuScreen extends VScreen {
         super(Component.literal("Vantage"));
         opens++;
         // opening the menu starts on the Mods page; only a page asked for opens elsewhere
-        root = open != null && !open.gone() ? open : pages.get(0);
+        root = open != null && !open.gone() ? Pages.home(open) : pages.get(0);
         if (!pages.contains(root)) {
             stack.push(root);
             root = pages.get(0);
@@ -138,6 +138,7 @@ public class MenuScreen extends VScreen {
     public void open(Page p) {
         if (p.gone()) { toast("The Vantage team locked " + p.title() + " for now."); return; }
         query = "";
+        p = Pages.home(p);
         if (pages.contains(p)) {
             root = p;
             stack.clear();
@@ -150,9 +151,24 @@ public class MenuScreen extends VScreen {
     }
 
     public void back() {
-        if (!stack.isEmpty()) stack.pop();
+        java.util.List<String> path = current().path();
+        if (path != null && !path.isEmpty()) current().up(path.size() - 1);
+        else if (!stack.isEmpty()) stack.pop();
         scroll = scrollTarget = 0;
         rebuild();
+    }
+
+    /** The page now shows something else (a tile was opened): from the top, after the current event. */
+    public void fresh() {
+        Widgets.TextBox.focused = null;
+        scroll = scrollTarget = 0;
+        rebuildRequested = true;
+    }
+
+    /** A side menu page was clicked: it opens on its tiles. */
+    private void openHome(Page p) {
+        p.up(0);
+        open(p);
     }
 
     /** Rebuild the page after the current event (lists that changed, etc.). */
@@ -250,6 +266,7 @@ public class MenuScreen extends VScreen {
     /** The page's name for its card order: its title, and which tab. */
     private String pageKey(Page p) {
         if (!query.isBlank()) return null;
+        if (p.path() != null) return p.path().isEmpty() ? p.title() : p.title() + "#" + String.join("/", p.path());
         return p.tabs() != null && stack.isEmpty() ? p.title() + "#" + p.selectedTab() : p.title();
     }
 
@@ -476,7 +493,12 @@ public class MenuScreen extends VScreen {
 
     private int profileY() { return wy + 40; }
 
-    private int footY() { return wy + wh - 54; }
+    private int footY() { return wy + wh - 30; }
+
+    /** Edit layout is the wide button at the bottom, Reset layout the small one beside it. */
+    private int editW() { return SIDE_W - 20 - 22; }
+
+    private long resetAsked;
 
     private void drawSidebar(Gfx g, int mx, int my) {
         int x = wx + 10, y = wy + 10;
@@ -496,27 +518,12 @@ public class MenuScreen extends VScreen {
         String tip = null;
         g.fill(wx + 8, py + 23, wx + SIDE_W - 8, py + 24, Theme.LINE);
 
-        // every page, in its group
-        int ny = py + 29;
+        int ny = py + 31;
         if (navY.length != pages.size()) navY = new int[pages.size()];
-        int groups = 0;
-        for (int i = 1; i < pages.size(); i++) if (!java.util.Objects.equals(Pages.groupOf(pages.get(i)), Pages.groupOf(pages.get(i - 1)))) groups++;
-        // Section names while they fit, with tighter rows on a low window. Without them every row is spaced the same:
-        // a gap with no name above it looks like a mistake.
-        int room = footY() - 4 - ny, n = Math.max(1, pages.size());
-        int gap = (groups + 1) * 12 + groups * 8 + n * 18 <= room ? 8 : 3, named = (groups + 1) * 12 + groups * gap;
-        boolean labels = named + n * 16 <= room;
-        navH = Math.max(12, Math.min(21, (room - (labels ? named : 0)) / n - 2));
-        int in = (navH - 11) / 2;   // from the top of a row to its text
+        navH = Math.max(12, Math.min(24, (footY() - 4 - ny) / Math.max(1, pages.size()) - 4));
+        int in = (navH - 9) / 2;   // from the top of a row to its text
         for (int i = 0; i < pages.size(); i++) {
             Page p = pages.get(i);
-            String group = Pages.groupOf(p);
-            boolean starts = group != null && (i == 0 || !group.equals(Pages.groupOf(pages.get(i - 1))));
-            if (starts && labels && i > 0) ny += gap;
-            if (starts && labels) {
-                Theme.small(g, font, group, x + 2, ny + 1, Theme.DIM);
-                ny += 12;
-            }
             navY[i] = ny;
             boolean sel = p == root && query.isBlank(), hot = Theme.inside(mx, my, wx + 6, ny, SIDE_W - 12, navH);
             if (sel) {
@@ -541,13 +548,16 @@ public class MenuScreen extends VScreen {
                 Theme.pill(g, wx + SIDE_W - 10 - bw, ny + (navH - 12) / 2, bw, 12, sel ? Theme.alpha(Theme.accent(), 0x55) : 0x30FFFFFF);
                 Theme.centered(g, font, b, wx + SIDE_W - 10 - bw / 2, ny + (navH - 12) / 2 + 2, sel ? 0xFFFFFFFF : Theme.LABEL);
             }
-            ny += navH + 2;
+            ny += navH + 4;
         }
 
-        // Edit layout and Reset layout at the bottom, whatever page is open
-        int fy = footY(), bw = SIDE_W - 20;
+        // Edit layout at the bottom with Reset layout beside it, whatever page is open
+        int fy = footY(), bw = editW(), rx = x + bw + 4;
+        boolean rHot = Theme.inside(mx, my, rx, fy, 18, 18), sure = System.currentTimeMillis() - resetAsked < 4000;
         Widgets.button(g, font, x, fy, bw, 18, "Edit layout", Theme.Icon.MOVE, true, Theme.inside(mx, my, x, fy, bw, 18), true);
-        Widgets.button(g, font, x, fy + 22, bw, 18, "Reset layout", Theme.Icon.RESET, false, Theme.inside(mx, my, x, fy + 22, bw, 18), true);
+        Theme.frame(g, rx, fy, 18, 18, rHot ? Theme.ROW_HOVER : Theme.CONTROL, sure ? Theme.WARN : rHot ? Theme.BORDER_HOT : Theme.BORDER);
+        Theme.icon(g, Theme.Icon.RESET, rx + 5, fy + 5, sure ? Theme.WARN : rHot ? Theme.TEXT : Theme.LABEL);
+        if (rHot) tip = sure ? "Click again to reset the layout" : "Reset layout: puts every HUD mod back in its starting place";
         chromeTip = tip;
     }
 
@@ -623,13 +633,12 @@ public class MenuScreen extends VScreen {
 
     private int keysX() { return cardX() - 8 - keysW(); }
 
-    private int cogX() { return keysX() - 4 - BAR_H; }
-
+    
     private int searchX() { return wx + SIDE_W + 16; }
 
-    private int editX() { return cogX() - 4 - BAR_H; }
+    private int editX() { return keysX() - 4 - BAR_H; }
 
-    private int searchW() { return Math.max(90, Math.min(260, (MenuEdits.allowed() ? editX() : cogX()) - 10 - searchX())); }
+    private int searchW() { return Math.max(90, Math.min(260, (MenuEdits.allowed() ? editX() : keysX()) - 10 - searchX())); }
 
     // ------------------------------------------------------------------ editing the menu (owner, Mod Mode)
 
@@ -850,7 +859,7 @@ public class MenuScreen extends VScreen {
         if (!dragging) {
             if (kind == 1 && dragIndex < pages.size()) {
                 Page p = pages.get(dragIndex);
-                if (p != root || !stack.isEmpty() || !query.isBlank()) { Widget.clickSound(); open(p); }
+                if (p != root || !stack.isEmpty() || !query.isBlank() || p.path() != null) { Widget.clickSound(); openHome(p); }
             } else if (kind == 3 && dragWidget != null) {
                 pageCtx(mx, my);
                 if (dragWidget.click(ctx, 0)) { pressed = null; }
@@ -917,11 +926,6 @@ public class MenuScreen extends VScreen {
             if (eHot) chromeTip = "Edit the menu for every Vantage player: rename, move and hide things";
         }
 
-        // settings cog, Keybinds and Reset HUD
-        boolean cogHot = Theme.inside(mx, my, cogX(), y, BAR_H, BAR_H);
-        Theme.frame(g, cogX(), y, BAR_H, BAR_H, cogHot ? Theme.ROW_HOVER : Theme.ROW, cogHot ? Theme.BORDER_HOT : Theme.BORDER);
-        Theme.icon(g, Theme.Icon.GEAR, cogX() + 5, y + 5, cogHot ? Theme.accentSoft() : Theme.LABEL);
-        if (cogHot) chromeTip = "Settings";
         Widgets.button(g, font, keysX(), y, keysW(), BAR_H, "Keybinds", Theme.Icon.KEYS, false, Theme.inside(mx, my, keysX(), y, keysW(), BAR_H), true);
 
         // you: your face and name
@@ -971,10 +975,35 @@ public class MenuScreen extends VScreen {
 
     private int headY() { return wy + TOP_H + 6; }
 
+    /** One step of the way to what's open, and how to go back to it. */
+    private record Crumb(String name, Runnable go) {}
+
+    private List<Crumb> crumbs = List.of();
+    private int[] crumbX = new int[0];
+
+    private List<Crumb> way() {
+        List<Crumb> out = new ArrayList<>();
+        List<Page> open = new ArrayList<>(stack);
+        java.util.Collections.reverse(open);
+        open.add(0, root);
+        for (int i = 0; i < open.size(); i++) {
+            Page p = open.get(i);
+            int keep = i;
+            out.add(new Crumb(p.title(), () -> { while (stack.size() > keep) stack.pop(); p.up(0); }));
+            List<String> path = p.path();
+            if (path != null) for (int j = 0; j < path.size(); j++) {
+                int deep = j + 1;
+                out.add(new Crumb(path.get(j), () -> { while (stack.size() > keep) stack.pop(); p.up(deep); }));
+            }
+        }
+        return out;
+    }
+
     private void drawHead(Gfx g, int mx, int my) {
         Page p = shownPage != null ? shownPage : current();
         int y = headY(), x = cx, right = sw > 0 ? cx + cw : wx + ww - 16;
-        List<String> tabs = query.isBlank() && stack.isEmpty() ? p.tabs() : null;
+        List<String> tabs = query.isBlank() && stack.isEmpty() && p.path() == null ? p.tabs() : null;
+        crumbs = List.of();
         sortW = 0;
         headBtnW = 0;
         if (tabs != null) {
@@ -999,14 +1028,29 @@ public class MenuScreen extends VScreen {
         } else {
             tabX = new int[0];
             int ty = y + 6;
-            if (!stack.isEmpty() && query.isBlank()) {
+            List<Crumb> way = query.isBlank() ? way() : List.of(new Crumb(p.title(), null));
+            if (way.size() > 1) {
                 boolean hot = Theme.inside(mx, my, cx, ty - 5, 18, 18);
                 Theme.card(g, cx, ty - 5, 18, 18, hot ? Theme.ROW_HOVER : Theme.ROW, hot);
                 Theme.icon(g, Theme.Icon.BACK, cx + 5, ty, Theme.TEXT);
-                x += 24;
+                x += 26;
             }
-            String title = MenuEdits.upper(p.title());
-            Theme.text(g, font, title, x, ty, Theme.TEXT);
+            // where you are, each part to click back on: STAFF > LOOKS > CAPES
+            crumbs = way;
+            if (crumbX.length != way.size() + 1) crumbX = new int[way.size() + 1];
+            int most = right - (query.isBlank() && p.headButton() != null ? Theme.width(font, p.headButton()) + 32 : 0);
+            for (int i = 0; i < way.size(); i++) {
+                boolean last = i == way.size() - 1, hot = !last && Theme.inside(mx, my, x - 2, ty - 5, Theme.width(font, MenuEdits.upper(way.get(i).name)) + 4, 18);
+                String name = Theme.fit(font, MenuEdits.upper(way.get(i).name), Math.max(20, most - x));
+                crumbX[i] = x;
+                Theme.text(g, font, name, x, ty, last || hot ? Theme.TEXT : Theme.DIM);
+                x += Theme.width(font, name) + 7;
+                if (!last) {
+                    Theme.text(g, font, ">", x, ty, Theme.DIM);
+                    x += 12;
+                }
+            }
+            crumbX[way.size()] = x;
             String label = query.isBlank() ? p.headButton() : null;
             if (label != null) {
                 int w = Theme.width(font, label) + 24, h = HEAD_H - 9;
@@ -1142,7 +1186,6 @@ public class MenuScreen extends VScreen {
                 search.click(ctx, button);
                 return true;
             }
-            if (Theme.inside(mx, my, cogX(), y, BAR_H, BAR_H)) { Widget.clickSound(); open(Pages.SETTINGS.at(vantage.ui.pages.SettingsPage.LOOK)); return true; }
             if (Theme.inside(mx, my, cardX(), y, cardW(), BAR_H)) { Widget.clickSound(); You.switchAccount(this); return true; }
             if (Theme.inside(mx, my, keysX(), y, keysW(), BAR_H)) {
                 Widget.clickSound();
@@ -1150,13 +1193,15 @@ public class MenuScreen extends VScreen {
                 return true;
             }
             if (Theme.inside(mx, my, wx + 10, profileY(), SIDE_W - 20, 16)) { Widget.clickSound(); profileOpen = true; return true; }
-            if (Theme.inside(mx, my, wx + 10, footY(), SIDE_W - 20, 18)) {
+            if (Theme.inside(mx, my, wx + 10, footY(), editW(), 18)) {
                 Widget.clickSound();
                 Mc.setScreen(new vantage.hud.HudEditorScreen(this));
                 return true;
             }
-            if (Theme.inside(mx, my, wx + 10, footY() + 22, SIDE_W - 20, 18)) {
+            if (Theme.inside(mx, my, wx + 10 + editW() + 4, footY(), 18, 18)) {
                 Widget.clickSound();
+                if (System.currentTimeMillis() - resetAsked >= 4000) { resetAsked = System.currentTimeMillis(); toast("Click it again to put every HUD mod back in its starting place."); return true; }
+                resetAsked = 0;
                 vantage.hud.Hud.resetAllLayouts();
                 toast("Every HUD element is back in its starting place.");
                 return true;
@@ -1164,7 +1209,7 @@ public class MenuScreen extends VScreen {
             for (int i = 0; i < Math.min(pages.size(), navY.length); i++) {
                 Page p = pages.get(i);
                 if (Theme.inside(mx, my, wx + 6, navY[i], SIDE_W - 12, navH)) {
-                    if (p != root || !stack.isEmpty() || !query.isBlank()) { Widget.clickSound(); open(p); }
+                    if (p != root || !stack.isEmpty() || !query.isBlank() || p.path() != null && !p.path().isEmpty()) { Widget.clickSound(); openHome(p); }
                     return true;
                 }
             }
@@ -1177,7 +1222,15 @@ public class MenuScreen extends VScreen {
                     return true;
                 }
             }
-            if (tabX.length == 0 && !stack.isEmpty() && query.isBlank() && Theme.inside(mx, my, cx, headY() + 1, 18, 18)) { Widget.clickSound(); back(); return true; }
+            if (crumbs.size() > 1 && query.isBlank()) {
+                if (Theme.inside(mx, my, cx, headY() + 1, 18, 18)) { Widget.clickSound(); Widgets.TextBox.focused = null; back(); return true; }
+                for (int i = 0; i < crumbs.size() - 1; i++) if (Theme.inside(mx, my, crumbX[i] - 2, headY() + 1, crumbX[i + 1] - crumbX[i] - 10, 18)) {
+                    Widget.clickSound();
+                    crumbs.get(i).go.run();
+                    fresh();
+                    return true;
+                }
+            }
         }
         Widgets.TextBox.focused = null;   // clicking anywhere else stops typing; a text box's own click takes it back
         if (sw > 0 && Theme.inside(mx, my, sx, sy, sw, sh)) {

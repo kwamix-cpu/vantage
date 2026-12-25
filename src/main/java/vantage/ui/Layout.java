@@ -16,7 +16,7 @@ public final class Layout {
     /** Sections are cards (1.3.4-beta.9), so their rows sit this far inside the card's edges. */
     private static final int SIDE_PAD = 9;
 
-    private final List<Widget> out;
+    private List<Widget> out;
     private final Font font;
     private final int x0, w0;
     private int y;
@@ -169,14 +169,35 @@ public final class Layout {
     /** True when there's room for two columns of cards side by side (the full menu size). */
     public boolean wide() { return w0 >= 600; }
 
+    /** For {@link #only}: the first card, whatever its title. */
+    public static final String FIRST = "\u0000first";
+    private java.util.Set<String> only;
+    private int cards;
+    /** Where the shown widgets go while a card that isn't wanted is built, and where the page was. */
+    private List<Widget> kept;
+    private int keptY;
+
+    /** From here on only the cards with these titles are put on the page; none given means all of them. */
+    public Layout only(String... titles) {
+        only = titles.length == 0 ? null : java.util.Set.of(titles);
+        cards = 0;
+        return this;
+    }
+
     /** Two equal columns when wide, else this layout twice (one column, top to bottom). Call {@link #join} after. */
-    public Layout[] columns() { return wide() ? split(0.5f) : new Layout[]{this, this}; }
+    public Layout[] columns() { return wide() && only == null ? split(0.5f) : new Layout[]{this, this}; }
 
     public void card(String title) { card(title, null); }
 
     public void card(String title, String right) {
         endLine();
         if (card != null) end();
+        cards++;
+        if (only != null && !(title != null && only.contains(title)) && !(cards == 1 && only.contains(FIRST))) {
+            kept = out;
+            keptY = y;
+            out = new ArrayList<>();
+        }
         card = new Widgets.CardBg();
         card.x = x0;
         card.y = y;
@@ -194,6 +215,11 @@ public final class Layout {
         card.h = y - cardTop;
         card = null;
         y += tight ? 6 : CARD_GAP;
+        if (kept != null) {
+            out = kept;
+            y = keptY;
+            kept = null;
+        }
     }
 
     /** Empty space that takes a grid slot. */
