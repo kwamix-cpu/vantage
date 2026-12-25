@@ -387,8 +387,16 @@ public final class Prefs {
                 "Change the red flash players and mobs get when they're hurt", false);
         public static final ColorOption TINT_COLOR = new ColorOption("tweaks.tintColor", "Tint colour",
                 "The colour of the hurt flash", 0xFFFF0000, false);
-        public static final IntOption TINT_OPACITY = new IntOption("tweaks.tintOpacity", "Tint strength",
-                "How strong the hurt flash is. The game's own is 70%", 70, 0, 100, 5, Prefs::pct);
+        public static final IntOption TINT_STRENGTH = new IntOption("tweaks.tintStrength", "Tint strength",
+                "How strong the hurt flash is. The game's own is 30%", 30, 0, 100, 5, Prefs::pct);
+        public static final BoolOption TINT_FADE = new BoolOption("tweaks.tintFade", "Fade out",
+                "The flash fades away instead of stopping at once", false);
+        public static final BoolOption TINT_CAUSES = new BoolOption("tweaks.tintCauses", "A colour for each cause",
+                "Another colour for your crits, arrows, explosions and everything that isn't a hit", false);
+        public static final ColorOption TINT_CRIT = new ColorOption("tweaks.tintCrit", "Your crits", "When your critical hit lands", 0xFFFFD43B, false);
+        public static final ColorOption TINT_ARROW = new ColorOption("tweaks.tintArrow", "Arrows and throws", "Arrows, tridents, snowballs and other projectiles", 0xFF4DABF7, false);
+        public static final ColorOption TINT_BLAST = new ColorOption("tweaks.tintBlast", "Explosions", "Crystals, anchors, TNT and creepers", 0xFFB794F6, false);
+        public static final ColorOption TINT_OTHER = new ColorOption("tweaks.tintOther", "Everything else", "Fire, poison, falling and drowning", 0xFFFF922B, false);
 
         // nametags
         public static final BoolOption OWN_NAMETAG = new BoolOption("tweaks.ownNametag", "Your own nametag",
@@ -435,17 +443,33 @@ public final class Prefs {
         public static final BoolOption HIDE_SKIN = new BoolOption("tweaks.hideSkin", "Hide your skin",
                 "With the nick hider on, you wear the default skin on your own screen", false);
 
-        // hitboxes (shown with F3 + B)
-        public static final BoolOption HITBOX = new BoolOption("tweaks.hitbox", "Custom hitbox colours",
-                "Recolour the hitboxes you turn on with F3 + B", false);
+        // hitboxes
+        public static final BoolOption HITBOX = new BoolOption("tweaks.hitbox", "Your own hitboxes",
+                "Draw hitboxes your way instead of Minecraft's", false);
+        public static final BoolOption HITBOX_ALWAYS = new BoolOption("tweaks.hitboxAlways", "Show without F3 + B",
+                "Hitboxes are on all the time, without the debug keys", false);
+        public static final ChoiceOption HITBOX_STYLE = new ChoiceOption("tweaks.hitboxStyle", "Lines", "What the box is drawn with", 0, "Solid", "Dashed", "Corners");
+        public static final IntOption HITBOX_WIDTH = new IntOption("tweaks.hitboxWidth", "Line width", "How thick the lines are", 25, 10, 80, 5, v -> v / 10f + " px");
+        public static final IntOption HITBOX_FILL = new IntOption("tweaks.hitboxFill", "Fill", "How solid the sides of the box are", 0, 0, 60, 5, v -> v == 0 ? "Off" : v + "%");
+        public static final BoolOption HITBOX_EYE_LINE = new BoolOption("tweaks.hitboxEyeLine", "Eye height", "The ring at eye height", true);
+        public static final BoolOption HITBOX_LOOK_LINE = new BoolOption("tweaks.hitboxLookLine", "Look direction", "The arrow that shows where they look", true);
         public static final ColorOption HITBOX_COLOR = new ColorOption("tweaks.hitboxColor", "Hitbox",
                 "The outline of every hitbox", 0xFFFFFFFF, true);
         public static final ColorOption HITBOX_TARGET = new ColorOption("tweaks.hitboxTarget", "Looked at",
                 "The hitbox of whatever is under your crosshair", 0xFF55FF55, false);
         public static final ColorOption HITBOX_HURT = new ColorOption("tweaks.hitboxHurt", "Can't be hit yet",
                 "While a player or mob is still in its hurt time after a hit (i-frames)", 0xFFFF5555, false);
-        public static final ColorOption HITBOX_EYES = new ColorOption("tweaks.hitboxEyes", "Eye line",
-                "The thin line at eye height", 0xFFFF0000, false);
+        public static final ColorOption HITBOX_EYES = new ColorOption("tweaks.hitboxEyes", "Eye height colour",
+                "The ring at eye height", 0xFFFF0000, false);
+        public static final ColorOption HITBOX_LOOK = new ColorOption("tweaks.hitboxLook", "Look direction colour",
+                "The arrow that shows where they look", 0xFF0000FF, false);
+        public static final BoolOption HITBOX_PLAYERS = new BoolOption("tweaks.hitboxOnPlayers", "Players", "Hitboxes of other players, and yours in third person", true);
+        public static final BoolOption HITBOX_MOBS = new BoolOption("tweaks.hitboxOnMobs", "Mobs and animals", "Hitboxes of everything else that's alive", true);
+        public static final BoolOption HITBOX_CRYSTALS = new BoolOption("tweaks.hitboxOnCrystals", "End crystals", "Hitboxes of end crystals", true);
+        public static final BoolOption HITBOX_THROWN = new BoolOption("tweaks.hitboxOnThrown", "Arrows and throws", "Hitboxes of arrows, pearls and other projectiles", true);
+        public static final BoolOption HITBOX_OTHER = new BoolOption("tweaks.hitboxOnOther", "Items and the rest", "Hitboxes of dropped items, boats, item frames and so on", true);
+        public static final BoolOption HITBOX_ONLY_TARGET = new BoolOption("tweaks.hitboxOnlyTarget", "Only what you look at", "Just the one under your crosshair", false);
+        public static final IntOption HITBOX_RANGE = new IntOption("tweaks.hitboxRange", "Within", "Boxes farther away aren't drawn", 0, 0, 64, 1, v -> v == 0 ? "Any distance" : v + " blocks");
 
         // chat and scoreboard
         // 1.3.6-beta.20: the sound-only parts of Mace Optimizer and Anchor Optimizer (ideas only)
@@ -472,10 +496,8 @@ public final class Prefs {
                 "Hide the sidebar scoreboard completely", false);
         public static final BoolOption HIDE_SCOREBOARD_FIGHT = new BoolOption("tweaks.hideScoreboardFight", "Hide during fights",
                 "Hide the sidebar scoreboard while you're fighting, so it doesn't get in the way", false);
-        public static final BoolOption HITBOX_PLAYERS_ONLY = new BoolOption("tweaks.hitboxPlayers", "Players only",
-                "Only recolour players' hitboxes; mobs and items keep the game's colours", false);
         public static final BoolOption HITBOX_HURT_ON = new BoolOption("tweaks.hitboxHurtOn", "Show i-frames",
-                "Use the \"Can't be hit yet\" colour while someone is in their hurt time", true);
+                "Another colour while someone can't be hit yet", true);
         public static final ChoiceOption TIME_SPEED = new ChoiceOption("tweaks.timeSpeed", "Moving time",
                 "Let your picked time move on: the sun and moon travel across the sky", 0, "Stays still", "Slow", "Normal", "Fast");
         public static final BoolOption TINT_RAINBOW = new BoolOption("tweaks.tintRainbow", "Rainbow tint",

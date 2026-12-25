@@ -1,0 +1,125 @@
+package vantage.config;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+/**
+ * Settings saved by an older Vantage, brought over to this one before they're read: a settings file, a profile, a backup
+ * or pasted settings. Each step looks for a setting that no longer exists and takes it out, so it runs once.
+ */
+public final class Upgrade {
+    private Upgrade() {}
+
+    /** Every HUD element's shared settings. */
+    private static final String[] SHARED = {"enabled", "scale", "anchor", "x", "y", "background", "opacity", "shadow", "color", "labelColor", "bgColor",
+            "border", "borderColor", "accentBar", "hideF3", "hideChat", "hideScreens", "corners", "padding", "chroma", "chromaSpeed", "inFights",
+            "hideTab", "hideThird", "hideSolo"};
+
+    public static JsonObject run(JsonObject j) {
+        aim(j);
+        hit(j);
+        shake(j);
+        watermark(j);
+        looks(j);
+        return j;
+    }
+
+    /** 1.3.14-beta.11: Aim angle became the "their hitbox" part of the Aim HUD. */
+    private static void aim(JsonObject j) {
+        if (!j.has("hud.aimangle.enabled")) return;
+        if (on(j, "hud.aimangle.enabled", false)) {
+            if (on(j, "hud.pitch.enabled", false)) {
+                j.addProperty("hud.pitch.show", "Both");
+            } else {
+                move(j, "hud.aimangle.", "hud.pitch.", "Left", 6, 70);
+                j.addProperty("hud.pitch.show", "Their hitbox");
+            }
+        }
+        drop(j, "hud.aimangle.", SHARED);
+    }
+
+    /** 1.3.14-beta.11: Reach display became the panel style of the Hit indicator. */
+    private static void hit(JsonObject j) {
+        if (j.has("hud.hit.tierColours")) {
+            if (!on(j, "hud.hit.tierColours", true)) j.addProperty("hud.hit.colour", "Highlight colour");
+            j.remove("hud.hit.tierColours");
+        }
+        if (!j.has("hud.reach.enabled")) return;
+        if (on(j, "hud.reach.enabled", false)) {
+            if (on(j, "hud.hit.enabled", true)) {
+                // both were on: the indicator already shows the reach, so it only takes over what it didn't have
+                j.addProperty("hud.hit.reach", true);
+                if (on(j, "hud.reach.average", false)) j.addProperty("hud.hit.average", true);
+            } else {
+                move(j, "hud.reach.", "hud.hit.", "Top left", 6, 120);
+                j.addProperty("hud.hit.style", "Panel");
+                j.addProperty("hud.hit.reach", true);
+                j.addProperty("hud.hit.tier", false);
+                j.addProperty("hud.hit.which", "Every hit");
+                int hide = number(j, "hud.reach.hide", 3);
+                if (hide == 0) j.addProperty("hud.hit.stay", true);
+                else j.addProperty("hud.hit.duration", hide * 1000);
+                j.addProperty("hud.hit.decimals", number(j, "hud.reach.decimals", 2));
+                j.addProperty("hud.hit.blocks", on(j, "hud.reach.suffix", true));
+                j.addProperty("hud.hit.label", on(j, "hud.reach.label", true));
+                j.addProperty("hud.hit.average", on(j, "hud.reach.average", false));
+                j.addProperty("hud.hit.colour", on(j, "hud.reach.colourBy", false) ? "How far it was" : "Highlight colour");
+                j.addProperty("hud.hit.far", number(j, "hud.reach.far", 28));
+                j.addProperty("hud.hit.close", number(j, "hud.reach.close", 20));
+            }
+        }
+        drop(j, "hud.reach.", SHARED);
+        drop(j, "hud.reach.", "hide", "decimals", "suffix", "label", "average", "colourBy", "far", "close");
+    }
+
+    /** 1.3.14-beta.11: the View shake switches became strengths, on the Old Animations page. */
+    private static void shake(JsonObject j) {
+        String[][] ids = {{"extra.noWorldBob", "extra.shakeWorldBob"}, {"extra.noHandBob", "extra.shakeHandBob"},
+                {"extra.noWorldHurt", "extra.shakeWorldHurt"}, {"extra.noHandHurt", "extra.shakeHandHurt"}, {"extra.noSway", "extra.shakeSway"}};
+        for (String[] id : ids) {
+            if (on(j, id[0], false)) j.addProperty(id[1], 0);
+            j.remove(id[0]);
+        }
+    }
+
+    /** 1.3.14-beta.11: the tint's strength counted backwards (100% was no flash), and hitboxes got a switch for each kind. */
+    private static void looks(JsonObject j) {
+        if (j.has("tweaks.tintOpacity")) {
+            j.addProperty("tweaks.tintStrength", 100 - number(j, "tweaks.tintOpacity", 70));
+            j.remove("tweaks.tintOpacity");
+        }
+        if (on(j, "tweaks.hitboxPlayers", false)) {
+            for (String kind : new String[]{"Mobs", "Crystals", "Thrown", "Other"}) j.addProperty("tweaks.hitboxOn" + kind, false);
+        }
+        j.remove("tweaks.hitboxPlayers");
+    }
+
+    /** 1.3.14-beta.11: there's no watermark any more. */
+    private static void watermark(JsonObject j) { drop(j, "hud.watermark.", SHARED); }
+
+    /** Puts one element where the other was, looking the same. Settings it doesn't have were at the old element's defaults. */
+    private static void move(JsonObject j, String from, String to, String anchor, int x, int y) {
+        for (String s : SHARED) {
+            if (j.has(from + s)) j.add(to + s, j.get(from + s));
+            else j.remove(to + s);
+        }
+        j.addProperty(to + "enabled", true);
+        if (!j.has(to + "anchor")) j.addProperty(to + "anchor", anchor);
+        if (!j.has(to + "x")) j.addProperty(to + "x", x);
+        if (!j.has(to + "y")) j.addProperty(to + "y", y);
+        if (!j.has(to + "background")) j.addProperty(to + "background", true);
+        if (!j.has(to + "color")) j.addProperty(to + "color", "accent");
+    }
+
+    private static void drop(JsonObject j, String prefix, String... ids) { for (String s : ids) j.remove(prefix + s); }
+
+    private static boolean on(JsonObject j, String id, boolean def) {
+        JsonElement e = j.get(id);
+        return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isBoolean() ? e.getAsBoolean() : def;
+    }
+
+    private static int number(JsonObject j, String id, int def) {
+        JsonElement e = j.get(id);
+        return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber() ? e.getAsInt() : def;
+    }
+}

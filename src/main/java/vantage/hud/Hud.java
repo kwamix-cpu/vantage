@@ -16,13 +16,11 @@ public final class Hud {
     public static final HitIndicator HIT = new HitIndicator();
     public static final ComboCounter COMBO = new ComboCounter();
     public static final DirectionLight DIRECTION = new DirectionLight();
-    public static final ReachDisplay REACH = new ReachDisplay();
     public static final CpsCounter CPS = new CpsCounter();
     public static final HitRegDisplay HITREG = new HitRegDisplay();
     public static final FightSummary SUMMARY = new FightSummary();
     public static final CoachPanel COACH = new CoachPanel();
     public static final HitMap HITMAP = new HitMap();
-    public static final AimAngle AIMANGLE = new AimAngle();
     public static final ProfileHud PROFILE = new ProfileHud();
     public static final Keystrokes KEYS = new Keystrokes();
     public static final ArmorStatus ARMOR = new ArmorStatus();
@@ -30,7 +28,7 @@ public final class Hud {
     public static final FpsPing FPS = new FpsPing();
     /** 1.3.13: ping on its own (it was part of FPS). */
     public static final PingHud PING = new PingHud();
-    /** 1.3.13: Aim HUD, the pitch under the crosshair. */
+    /** 1.3.13: Aim HUD, the pitch under the crosshair, and their hitbox (1.3.14-beta.11). */
     public static final PitchHud PITCH = new PitchHud();
     // 1.3.3-beta.22: info elements (ideas from EvergreenHUD and PolySprint)
     public static final Coordinates COORDS = new Coordinates();
@@ -41,9 +39,6 @@ public final class Hud {
     public static final ServerHud SERVER = new ServerHud();
     public static final PlayTime PLAYTIME = new PlayTime();
     public static final SprintStatus SPRINT = new SprintStatus();
-    // 1.3.4-beta.7: from Vantage Client
-    public static final WatermarkHud WATERMARK = new WatermarkHud();
-
     // 1.3.14: the server's sidebar, drawn by Vantage
     public static final ScoreboardHud SCOREBOARD = new ScoreboardHud();
 
@@ -51,8 +46,8 @@ public final class Hud {
     public static final CustomText CUSTOM1 = new CustomText(0), CUSTOM2 = new CustomText(1), CUSTOM3 = new CustomText(2), CUSTOM4 = new CustomText(3),
             CUSTOM5 = new CustomText(4), CUSTOM6 = new CustomText(5), CUSTOM7 = new CustomText(6), CUSTOM8 = new CustomText(7);
 
-    public static final List<HudModule> MODULES = List.of(PANEL, HIT, COMBO, DIRECTION, REACH, CPS, HITREG, SUMMARY, COACH, HITMAP, AIMANGLE, PITCH, PROFILE, KEYS, ARMOR, EFFECTS, FPS, PING,
-            COORDS, SPEED, CLOCK, DAY, MEMORY, SERVER, PLAYTIME, SPRINT, WATERMARK, SCOREBOARD, CUSTOM1, CUSTOM2, CUSTOM3, CUSTOM4,
+    public static final List<HudModule> MODULES = List.of(PANEL, HIT, COMBO, DIRECTION, CPS, HITREG, SUMMARY, COACH, HITMAP, PITCH, PROFILE, KEYS, ARMOR, EFFECTS, FPS, PING,
+            COORDS, SPEED, CLOCK, DAY, MEMORY, SERVER, PLAYTIME, SPRINT, SCOREBOARD, CUSTOM1, CUSTOM2, CUSTOM3, CUSTOM4,
             CUSTOM5, CUSTOM6, CUSTOM7, CUSTOM8);
 
     private Hud() {}
@@ -154,14 +149,12 @@ public final class Hud {
 
     /**
      * Stacks every element still in its starting corner into a tidy column there, top corners downward and
-     * bottom corners upward, in a fixed order (the watermark first). editor: lay out every shown element,
+     * bottom corners upward, in the order they're listed. editor: lay out every shown element,
      * not only those active right now, so the editor shows where each will go.
      */
     public static void stack(Font f, int sw, int sh, boolean editor) {
         int[] run = {6, 0, 6, 0, 0, 0, -6, 0, -6};
-        for (int i = -1; i < MODULES.size(); i++) {
-            HudModule m = i < 0 ? WATERMARK : MODULES.get(i);
-            if (i >= 0 && m == WATERMARK) continue;
+        for (HudModule m : MODULES) {
             m.stackY = Integer.MIN_VALUE;
             if (!m.enabled.on() || !m.autoPlaced() || !m.listed()) continue;
             if (!editor && (!m.visibleNow() || !m.active() || (m == PANEL && !Prefs.Combat.hud()))) continue;

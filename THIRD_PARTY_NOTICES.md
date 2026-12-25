@@ -105,6 +105,11 @@ Vantage.
   OofMod, StreamHider, Screencapper, Confirm Disconnect and Confirm Reset Keys
 - Armour HUD: uku's Armor HUD by BerdinskiyBear and uku
 - Keybinds: Controlling and Searchables by Jaredlll08
+- Zoom: Zoomify
+- Waypoints: Waypoints Plus
+- Motion blur: Natural Motion Blur
+- Hitboxes: PolyHitbox
+- Damage tint: DamageTint
 
 ## Other bundled mods
 

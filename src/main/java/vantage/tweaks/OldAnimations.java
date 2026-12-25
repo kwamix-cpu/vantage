@@ -39,6 +39,54 @@ public final class OldAnimations {
         }
     }
 
+    // ------------------------------------------------------------------ single settings (1.3.14-beta.11)
+
+    /** One of Animatium's switches, shown on Vantage's own page: which of its groups it's in, its name there, and ours. */
+    public record Toggle(String group, String field, String label, String description) {}
+
+    public static final Toggle[] HITS = {
+            new Toggle("items", "itemUsageSwinging", "Swing while using an item", "Block-hitting: your arm swings while you eat, block or draw a bow"),
+            new Toggle("movement", "legacyDamageTilt", "Old damage tilt", "The view tilts the same way every time, whoever hit you"),
+            new Toggle("other", "damageTintArmor", "Armour turns red too", "The red flash covers armour, not only skin"),
+            new Toggle("screen", "disableHeartFlash", "Hearts don't flash", "Your hearts don't blink white when you're hit")};
+    public static final Toggle[] ITEMS = {
+            new Toggle("items", "itemPositions", "Old item positions", "Swords, rods and bows sit in your hand like before"),
+            new Toggle("items", "itemPositionsInThirdPerson", "In third person too", "Old positions for the items other players hold"),
+            new Toggle("items", "itemDrops2D", "Flat dropped items", "Items on the ground are flat pictures"),
+            new Toggle("items", "legacyGlintSpeed", "Old enchantment glint", "The speed the enchantment shine moved at")};
+    public static final Toggle[] MOVES = {
+            new Toggle("movement", "longUnsneak", "Slow stand up", "Standing up from a sneak takes longer than sneaking"),
+            new Toggle("movement", "rotateBackwardsWalking", "Old walking backwards", "Bodies turn when someone walks backwards"),
+            new Toggle("movement", "handViewBobbingMovement", "Old hand bobbing", "Your hand moves with your steps like before"),
+            new Toggle("movement", "oldCapeMovement", "Old cape movement", "Capes swing the way they did"),
+            new Toggle("screen", "crosshairInThirdPerson", "Crosshair in third person", "Keep the crosshair with F5")};
+
+    /** The switch's value, or null when this Animatium doesn't have it. */
+    public static Boolean get(Toggle t) {
+        try {
+            Object group = group(t);
+            return group.getClass().getField(t.field()).getBoolean(group);
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            return null;
+        }
+    }
+
+    public static void flip(Toggle t) {
+        try {
+            Object group = group(t);
+            var f = group.getClass().getField(t.field());
+            f.setBoolean(group, !f.getBoolean(group));
+            find("config.AnimatiumConfig", "save").invoke(null);
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            vantage.Vantage.LOG.warn("Couldn't change " + t.field() + " in Animatium", e);
+        }
+    }
+
+    private static Object group(Toggle t) throws ReflectiveOperationException {
+        Object config = find("config.AnimatiumConfig", "instance").invoke(null);
+        return config.getClass().getField(t.group()).get(config);
+    }
+
     /** The preset last picked, as an index into {@link #PRESETS}. */
     public static int preset() {
         try {

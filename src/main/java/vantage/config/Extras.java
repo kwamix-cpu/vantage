@@ -19,11 +19,57 @@ public final class Extras {
         Stream.ENABLED.get();
         Shots.BUTTONS.get();
         Quit.CONFIRM.get();
+        Zoom.ENABLED.get();
+        Points.ENABLED.get();
+        Blur.ENABLED.get();
     }
 
     private static String pct(int v) { return v + "%"; }
 
     private static String off(int v) { return v == 0 ? "Hidden" : v + "%"; }
+
+    /** After Zoomify (1.3.14-beta.11). */
+    public static final class Zoom {
+        public static final int HOLD = 0, SMOOTH = 0, INSTANT = 3;
+        public static final BoolOption ENABLED = new BoolOption("extra.zoom", "Zoom", "Look closer while you hold the zoom key", true);
+        public static final ChoiceOption MODE = new ChoiceOption("extra.zoomMode", "Zoom key", "Hold it, or press once to zoom in and again to zoom out", HOLD, "Hold", "Press");
+        public static final IntOption AMOUNT = new IntOption("extra.zoomAmount", "Zoom amount", "How close it gets", 40, 15, 200, 5, v -> v / 10f + "x");
+        public static final BoolOption SCROLL = new BoolOption("extra.zoomScroll", "Scroll to zoom more", "The mouse wheel zooms while you're zoomed in, instead of changing your slot", true);
+        public static final BoolOption REMEMBER = new BoolOption("extra.zoomRemember", "Remember the scroll", "The next zoom starts where you left the wheel", false);
+        public static final ChoiceOption STYLE = new ChoiceOption("extra.zoomStyle", "Movement", "How the zoom moves in and out", SMOOTH, "Smooth", "Quick start", "Even", "Instant");
+        public static final IntOption TIME_IN = new IntOption("extra.zoomIn", "Zoom in time", "How long zooming in takes", 200, 50, 1500, 50, v -> v + " ms");
+        public static final IntOption TIME_OUT = new IntOption("extra.zoomOut", "Zoom out time", "How long zooming out takes", 150, 50, 1500, 50, v -> v + " ms");
+        public static final IntOption SENSITIVITY = new IntOption("extra.zoomSensitivity", "Slower mouse", "How much the mouse slows down with the zoom. At 100% aiming feels the same as without it", 100, 0, 100, 5, v -> v == 0 ? "Off" : v + "%");
+        public static final BoolOption CINEMATIC = new BoolOption("extra.zoomCinematic", "Cinematic camera", "The view glides after your mouse while zoomed in", false);
+        public static final BoolOption STEADY = new BoolOption("extra.zoomSteady", "Steady view", "Walking and damage shake get smaller the closer you zoom", true);
+        public static final BoolOption HIDE_HAND = new BoolOption("extra.zoomHand", "Hide your hand", "Your hand isn't drawn while zoomed in", false);
+        public static final BoolOption HIDE_HUD = new BoolOption("extra.zoomHud", "Hide the Vantage HUD", "Vantage's HUD isn't drawn while zoomed in", false);
+        public static final BoolOption LEVEL = new BoolOption("extra.zoomLevel", "Show the zoom", "The zoom above your crosshair when you scroll, like 6.5x", true);
+    }
+
+    /** After Waypoints Plus (1.3.14-beta.11). */
+    public static final class Points {
+        public static final BoolOption ENABLED = new BoolOption("extra.points", "Waypoints", "Shows the places you saved", true);
+        public static final ChoiceOption NAMES = new ChoiceOption("extra.pointsNames", "Names", "When a waypoint's name shows", 0, "Always", "When you look at it", "Never");
+        public static final BoolOption DISTANCE = new BoolOption("extra.pointsDistance", "Distance", "How far away it is, next to the name", true);
+        public static final IntOption SIZE = new IntOption("extra.pointsSize", "Size", "How big the markers and names are", 100, 50, 200, 10, Extras::pct);
+        public static final IntOption OPACITY = new IntOption("extra.pointsOpacity", "Strength", "How solid they look", 90, 20, 100, 5, Extras::pct);
+        public static final BoolOption BEAM = new BoolOption("extra.pointsBeam", "Beam", "A line that rises from the place", true);
+        public static final BoolOption EDGE = new BoolOption("extra.pointsEdge", "Keep at the screen's edge", "Places you're not facing wait at the edge of the screen", false);
+        public static final IntOption FAR = new IntOption("extra.pointsFar", "Hide beyond", "Places farther away than this don't show", 0, 0, 10000, 100, v -> v == 0 ? "Never" : v + " blocks");
+        public static final IntOption NEAR = new IntOption("extra.pointsNear", "Hide within", "Places you've reached don't show", 5, 0, 50, 1, v -> v == 0 ? "Never" : v + " blocks");
+        public static final BoolOption FIGHTS = new BoolOption("extra.pointsFights", "Hide during fights", "No waypoints while you fight", true);
+        public static final BoolOption DEATH = new BoolOption("extra.pointsDeath", "Save where you die", "Keeps one waypoint at the last place you died in each world", false);
+        public static final BoolOption NETHER = new BoolOption("extra.pointsNether", "Link the Nether", "In the Nether, Overworld places show where their portal would be, and the other way round", false);
+    }
+
+    /** After Natural Motion Blur (1.3.14-beta.11). */
+    public static final class Blur {
+        public static final BoolOption ENABLED = new BoolOption("extra.blur", "Motion blur", "Fast turns leave a soft trail", false);
+        public static final IntOption STRENGTH = new IntOption("extra.blurStrength", "Strength", "How long the trail is. It looks the same at any frame rate", 40, 5, 100, 5, Extras::pct);
+        public static final BoolOption FIGHTS = new BoolOption("extra.blurFights", "Clear during fights", "No blur while you fight", false);
+        public static final BoolOption ZOOM = new BoolOption("extra.blurZoom", "Clear while zoomed", "No blur while you zoom in", true);
+    }
 
     /** After BetterGamma and Better Night Vision. */
     public static final class Light {
@@ -63,13 +109,34 @@ public final class Extras {
         public static final ColorOption BORDER_COLOR = new ColorOption("extra.borderColor", "Border colour", "The colour of the world border", 0xFF20A0FF, false);
     }
 
-    /** After Shake Tweaks. */
+    /** After Shake Tweaks: how much of each of the game's shakes is left, on the Old Animations page. */
     public static final class Shake {
-        public static final BoolOption WORLD_BOB = new BoolOption("extra.noWorldBob", "Steady view", "The world doesn't bob when you walk", false);
-        public static final BoolOption HAND_BOB = new BoolOption("extra.noHandBob", "Steady hand", "Your hand doesn't bob when you walk", false);
-        public static final BoolOption WORLD_HURT = new BoolOption("extra.noWorldHurt", "No view shake when hit", "The world doesn't tilt when you take damage", false);
-        public static final BoolOption HAND_HURT = new BoolOption("extra.noHandHurt", "No hand shake when hit", "Your hand doesn't tilt when you take damage", false);
-        public static final BoolOption SWAY = new BoolOption("extra.noSway", "No hand sway", "Your hand doesn't trail behind when you look around", false);
+        public static final IntOption WORLD_BOB = shake("extra.shakeWorldBob", "Walking, your view", "How much the world bobs when you walk");
+        public static final IntOption HAND_BOB = shake("extra.shakeHandBob", "Walking, your hand", "How much your hand bobs when you walk");
+        public static final IntOption SWAY = shake("extra.shakeSway", "Looking around, your hand", "How far your hand trails behind when you turn");
+        public static final IntOption WORLD_HURT = shake("extra.shakeWorldHurt", "Getting hit, your view", "How much the world tilts when you take damage");
+        public static final IntOption HAND_HURT = shake("extra.shakeHandHurt", "Getting hit, your hand", "How much your hand tilts when you take damage");
+        public static final IntOption[] ALL = {WORLD_BOB, HAND_BOB, SWAY, WORLD_HURT, HAND_HURT};
+
+        /** One click for all of them, in the order of {@link #ALL}. */
+        public static final String[] PRESETS = {"Minecraft", "Light", "PvP", "Still"};
+        private static final int[][] PRESET = {{100, 100, 100, 100, 100}, {40, 60, 100, 40, 40}, {0, 100, 100, 0, 0}, {0, 0, 0, 0, 0}};
+
+        /** The preset the sliders are on, or -1. */
+        public static int preset() {
+            for (int p = 0; p < PRESET.length; p++) {
+                boolean same = true;
+                for (int i = 0; i < ALL.length; i++) same &= ALL[i].i() == PRESET[p][i];
+                if (same) return p;
+            }
+            return -1;
+        }
+
+        public static void use(int preset) { for (int i = 0; i < ALL.length; i++) ALL[i].set(PRESET[preset][i]); }
+
+        private static IntOption shake(String id, String label, String description) {
+            return new IntOption(id, label, description, 100, 0, 150, 5, v -> v == 0 ? "Off" : v + "%");
+        }
     }
 
     /** After Held Item Tweaks: where your items sit, for everything and on their own for some kinds. */

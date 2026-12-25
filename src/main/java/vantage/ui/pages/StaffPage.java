@@ -415,7 +415,7 @@ public final class StaffPage extends Page {
             l.add(new Widgets.ActionRow(o.label, has ? summary(Remote.Lock.parse(locks.get(o.id))) : "Yours: " + Widgets.shown(o),
                     has ? "Edit" : "Lock", !has, () -> { edit(o, locks.get(o.id)); s.requestRebuild(); }));
         }
-        if (lockQuery.isBlank()) l.add(new Widgets.Note(() -> "Type part of a setting's name, like watermark or crosshair."));
+        if (lockQuery.isBlank()) l.add(new Widgets.Note(() -> "Type part of a setting's name, like tint or crosshair."));
         l.end();
 
         l.card("Side menu pages", null);

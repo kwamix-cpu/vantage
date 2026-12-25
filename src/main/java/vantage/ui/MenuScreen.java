@@ -107,6 +107,7 @@ public class MenuScreen extends VScreen {
         return out.isEmpty() ? all : out;
     }
 
+    private int builtShape;
     private int builtEdits = Integer.MIN_VALUE, builtLocks = vantage.remote.Locks.revision();
 
     /** The owner changed the menu (or a new one came in): new sidebar, page built again. */
@@ -247,6 +248,7 @@ public class MenuScreen extends VScreen {
         builtFightsRev = vantage.data.Store.fightsRevision();
         builtEdits = MenuEdits.revision();
         shownPage = shown();
+        builtShape = shownPage.shape();
         fitWindow();
         widgets.clear();
         side.clear();
@@ -334,6 +336,7 @@ public class MenuScreen extends VScreen {
         if (builtEdits != MenuEdits.revision() || builtLocks != vantage.remote.Locks.revision()) editsChanged();
         if (!MenuEdits.editing() && drag != 0) drag = 0;
         if (Math.abs(menuScale() - k) > 0.001f) { popover = null; layout(); }
+        if (shownPage != null && shownPage.shape() != builtShape) rebuildRequested = true;
         if (current().showsFights() && builtFightsRev != vantage.data.Store.fightsRevision() && popover == null) rebuildRequested = true;
         if (rebuildRequested) rebuild();
         g.push();

@@ -34,5 +34,5 @@ public abstract class HeldItemMixin {
     }
 
     @ModifyConstant(method = "submitHandsWithItems", constant = @Constant(floatValue = 0.1F), require = 0)
-    private float vantage$sway(float amount) { return Shake.SWAY.on() ? 0 : amount; }
+    private float vantage$sway(float amount) { return amount * Shake.SWAY.pct(); }
 }

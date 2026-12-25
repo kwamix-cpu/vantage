@@ -158,7 +158,7 @@ public final class CoachPage extends Page {
         hudRow(s, l, vantage.hud.Hud.COACH);
         hudRow(s, l, vantage.hud.Hud.PANEL);
         hudRow(s, l, vantage.hud.Hud.HITMAP);
-        hudRow(s, l, vantage.hud.Hud.AIMANGLE);
+        hudRow(s, l, vantage.hud.Hud.PITCH);
         l.add(new Widgets.ActionRow("Edit HUD layout", "", "Edit", true,
                 () -> vantage.compat.Mc.setScreen(new vantage.hud.HudEditorScreen(s))));
         l.end();
@@ -170,7 +170,7 @@ public final class CoachPage extends Page {
         String what = mod == vantage.hud.Hud.COACH ? "Layout, tips shown, tip time, tip kinds, colours"
                 : mod == vantage.hud.Hud.PANEL ? "Layout, rows, when it shows, colours"
                 : mod == vantage.hud.Hud.HITMAP ? "Dots, hide after, live crosshair, fade"
-                : mod == vantage.hud.Hud.AIMANGLE ? "Top-down view, crosshair offset, hide after" : mod.description;
+                : mod == vantage.hud.Hud.PITCH ? "Your angle, their hitbox, colours" : mod.description;
         l.add(new Widgets.ActionRow("   " + mod.name + " settings", what, "Edit", false, () -> s.open(new ModulePage(mod))));
     }
 

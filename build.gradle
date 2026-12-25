@@ -34,6 +34,8 @@ base { archivesName = project.archives_base_name }
 
 // Shared code in src/main, plus the version's own compat classes (vantage.compat) in versions/<mc>/src/main
 sourceSets.main.java.srcDir("versions/${mc}/src/main/java")
+// Shaders are written a little differently from 26.3 on
+sourceSets.main.resources.srcDir("versions/${mc}/src/main/resources")
 
 // In-Game Account Switcher, shipped unchanged as its own mod inside Vantage's jar (see third_party/ias/README.md)
 repositories {

@@ -11,10 +11,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.level.block.state.BlockState;
+import org.joml.AxisAngle4f;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import vantage.config.Extras.Hand;
 import vantage.config.Extras.Light;
 import vantage.config.Extras.Overlays;
+import vantage.config.Extras.Shake;
 import vantage.config.Extras.World;
 import vantage.config.IntOption;
 
@@ -40,6 +44,34 @@ public final class Visuals {
     /** Night vision's strength as the game has it, made steady and scaled. */
     public static float nightVision(float game) {
         return (Light.NO_FLASH.on() ? 1f : game) * Light.NIGHT_VISION.pct();
+    }
+
+    // ------------------------------------------------------------------ view shake
+
+    /**
+     * Lets the game shake {@code pose}, then keeps only this much of it: nothing at 0, the game's own at 1. A shake is a small
+     * shift and a turn, so the shift is scaled and the turn goes that far along the same way.
+     */
+    public static void shake(PoseStack pose, IntOption strength, Runnable game) {
+        float k = strength.pct();
+        if (strength != Shake.HAND_BOB && strength != Shake.HAND_HURT) k = Zoom.steady(k);
+        if (k <= 0) return;
+        if (k == 1) { game.run(); return; }
+        pose.pushPose();
+        Matrix4f change;
+        try {
+            Matrix4f before = new Matrix4f(pose.last().pose());
+            game.run();
+            change = before.invert().mul(pose.last().pose());
+        } finally {
+            pose.popPose();
+        }
+        Vector3f shift = change.getTranslation(new Vector3f());
+        AxisAngle4f turn = new AxisAngle4f(change.getUnnormalizedRotation(new Quaternionf()));
+        // the short way round, so a small tilt stays a small tilt
+        float angle = turn.angle > Math.PI ? turn.angle - (float) (2 * Math.PI) : turn.angle;
+        pose.translate(shift.x * k, shift.y * k, shift.z * k);
+        if (Math.abs(angle) > 1e-5f) pose.mulPose(new Matrix4f().rotation(angle * k, turn.x, turn.y, turn.z));
     }
 
     // ------------------------------------------------------------------ overlays
