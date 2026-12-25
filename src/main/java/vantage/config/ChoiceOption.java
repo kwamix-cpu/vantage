@@ -31,6 +31,14 @@ public final class ChoiceOption extends Option<Integer> {
         if (e == null || !e.isJsonPrimitive()) return;
         if (e.getAsJsonPrimitive().isNumber()) { value = sanitize(e.getAsInt()); return; }
         String s = e.getAsString();
-        for (int i = 0; i < names.length; i++) if (names[i].equalsIgnoreCase(s)) value = i;
+        int i = find(s);
+        if (i >= 0) value = i;
+    }
+
+    /** Which choice has this name, or -1. The exact name first: "FPS" and "fps" can both be in the list. */
+    public int find(String s) {
+        for (int i = 0; i < names.length; i++) if (names[i].equals(s)) return i;
+        for (int i = 0; i < names.length; i++) if (names[i].equalsIgnoreCase(s)) return i;
+        return -1;
     }
 }

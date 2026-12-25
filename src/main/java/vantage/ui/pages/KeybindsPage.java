@@ -261,10 +261,6 @@ public final class KeybindsPage extends Page {
 
         int boxX() { return x + w - Widgets.PAD - BOX; }
 
-        int resetX() { return boxX() - 16; }
-
-        boolean overReset(Ctx c) { return !k().isDefault() && Theme.inside(c.mx, c.my, resetX(), y + (h - 12) / 2, 12, 12); }
-
         boolean overStar(Ctx c) { return Theme.inside(c.mx, c.my, x + 4, y + (h - 14) / 2, 14, 14); }
 
         @Override public void render(Ctx c) {
@@ -272,10 +268,8 @@ public final class KeybindsPage extends Page {
             boolean star = has(Prefs.Appearance.KEY_STARS, k().getName());
             if (star || hover > 0.05f) Theme.icon(c.g, Theme.Icon.STAR, x + 7, y + (h - 8) / 2, star ? Theme.WARN : overStar(c) ? Theme.TEXT : Theme.OFF);
             List<String> clash = Binds.clashes(k());
-            int tx = x + 20, maxW = resetX() - 4 - tx;
+            int tx = x + 20, maxW = boxX() - 6 - tx;
             Theme.text(c.g, c.font, Theme.fit(c.font, bind.name(), maxW), tx, y + (h - 8) / 2, Theme.TEXT);
-            if (!k().isDefault())
-                Theme.icon(c.g, Theme.Icon.RESET, resetX() + 2, y + (h - 8) / 2, overReset(c) ? Theme.TEXT : Theme.DIM);
             boolean on = listening == k();
             boolean hot = Theme.inside(c.mx, c.my, boxX(), y + 3, BOX, h - 6);
             int border = on ? Theme.accent() : !clash.isEmpty() ? Theme.WARN : hot ? Theme.BORDER_HOT : Theme.BORDER;
@@ -304,9 +298,6 @@ public final class KeybindsPage extends Page {
             if (overStar(c)) {
                 flip(Prefs.Appearance.KEY_STARS, k().getName());
                 s.requestRebuild();
-            } else if (overReset(c)) {
-                Hooks.resetBind(k());
-                s.requestRebuild();
             } else listening = k();
             return true;
         }
@@ -320,7 +311,6 @@ public final class KeybindsPage extends Page {
         }
 
         @Override public String tooltip(Ctx c) {
-            if (overReset(c)) return "Back to the default key";
             if (overStar(c)) return has(Prefs.Appearance.KEY_STARS, k().getName()) ? "Take out of favourites" : "Add to favourites";
             List<String> clash = Binds.clashes(k());
             return clash.isEmpty() ? null : "Also used by: " + String.join(", ", clash);

@@ -84,7 +84,7 @@ public final class Widgets {
         return w;
     }
 
-    /** A row for any option: label, description, its control, and a reset button when changed. */
+    /** A row for any option: label, description, and its control. */
     public static Widget option(Option<?> o) {
         // 1.3.4-beta.12: every setting row is the short kind; what it does shows when you point at it
         Widget w = row(o);
@@ -136,7 +136,7 @@ public final class Widgets {
     /** Shared drawing for label + description rows, with room on the right for a control. */
     abstract static class LabelRow extends Widget {
         final String label, desc;
-        final Option<?> option;      // for the reset button, may be null
+        final Option<?> option;      // the setting it shows, may be null
         /** What the owner's menu edit mode offers for this row's label: "opt:id" to set it for everyone. */
         String editKey;
         int controlW;
@@ -164,7 +164,7 @@ public final class Widgets {
         /** How wide a dense row has to be to show its whole name and its control. */
         int needs(Font f) {
             sizeControl(f);
-            return Theme.width(f, label) + PAD * 2 + controlW + 18;
+            return Theme.width(f, label) + PAD * 2 + controlW + 8;
         }
 
         /** The row behind the text. */
@@ -177,7 +177,7 @@ public final class Widgets {
         /** Width of the control on the right, known once the font is. */
         void sizeControl(Font f) {}
 
-        int textW() { return w - PAD * 2 - controlW - (dense ? 18 : 22); }
+        int textW() { return w - PAD * 2 - controlW - 8; }
 
         @Override public void measure(Font f) {
             sizeControl(f);
@@ -190,32 +190,15 @@ public final class Widgets {
             h = Math.max(ROW, lines.isEmpty() ? ROW : 17 + lines.size() * 10 + 4);
         }
 
-        int resetX() { return x + w - PAD - controlW - 16; }
-
-        boolean overReset(Ctx c) {
-            return option != null && !option.isDefault() && Theme.inside(c.mx, c.my, resetX(), y + (h - 12) / 2, 12, 12);
-        }
-
         void drawFrame(Ctx c) {
             back(c, hover > 0.5f);
             MenuEdits.key(editKey);
             Theme.text(c.g, c.font, Theme.fit(c.font, label, textW()), x + PAD, y + (lines.isEmpty() ? (h - 8) / 2 : 6), Theme.TEXT);
             MenuEdits.key(null);
             for (int i = 0; i < lines.size(); i++) Theme.text(c.g, c.font, lines.get(i), x + PAD, y + 17 + i * 10, Theme.DIM);
-            if (option != null && !option.isDefault()) {
-                Theme.icon(c.g, Theme.Icon.RESET, resetX() + 2, y + (h - 8) / 2, overReset(c) ? Theme.TEXT : Theme.DIM);
-            }
-        }
-
-        boolean handleReset(Ctx c) {
-            if (!overReset(c)) return false;
-            option.reset();
-            clickSound();
-            return true;
         }
 
         @Override public String tooltip(Ctx c) {
-            if (overReset(c)) return "Reset to default";
             return compact && described && !desc.isEmpty() ? desc : null;
         }
     }
@@ -242,10 +225,8 @@ public final class Widgets {
         @Override public boolean click(Ctx c, int button) {
             if (button != 0) return false;
             boolean was = o.on();
-            if (!handleReset(c)) {
-                o.toggle();
-                clickSound();
-            }
+            o.toggle();
+            clickSound();
             if (changed != null && o.on() != was) changed.run();
             return true;
         }
@@ -280,7 +261,7 @@ public final class Widgets {
             // all on one line: the name, the track, the value
             h = DENSE;
             valueW = valueWidth(f);
-            denseTrack = Math.max(TRACK, Math.min(110, w - Theme.width(f, label) - valueW - PAD * 2 - 30));
+            denseTrack = Math.max(TRACK, Math.min(110, w - Theme.width(f, label) - valueW - PAD * 2 - 22));
         }
 
         private static final int TRACK = 40;
@@ -290,37 +271,27 @@ public final class Widgets {
             return Math.max(Theme.width(f, o.text()), Math.max(Theme.width(f, o.text(o.min)), Theme.width(f, o.text(o.max))));
         }
 
-        @Override int needs(Font f) { return Theme.width(f, label) + PAD * 2 + 30 + TRACK + valueWidth(f); }
+        @Override int needs(Font f) { return Theme.width(f, label) + PAD * 2 + 22 + TRACK + valueWidth(f); }
 
         int trackY0() { return dense ? DENSE / 2 - 2 : compact ? 18 : 17 + lines.size() * 10 + (lines.isEmpty() ? 5 : 6); }
 
         int trackX() { return dense ? x + w - PAD - valueW - 8 - denseTrack : x + PAD; }
         int trackW() { return dense ? denseTrack : w - PAD * 2; }
 
-        @Override int resetX() { return dense ? trackX() - 20 : x + w - PAD - 12 - 6 - lastValueW; }
-
         private int textY() { return y + (dense ? (h - 8) / 2 : 6); }
-        int lastValueW;
-
-        @Override boolean overReset(Ctx c) {
-            return !o.isDefault() && Theme.inside(c.mx, c.my, resetX(), textY() - 2, 12, 12);
-        }
 
         @Override public void render(Ctx c) {
             back(c, hover > 0.5f || dragging);
             String v = o.text();
-            lastValueW = Theme.width(c.font, v);
             Theme.text(c.g, c.font, label, x + PAD, textY(), Theme.TEXT);
             for (int i = 0; i < lines.size(); i++) Theme.text(c.g, c.font, lines.get(i), x + PAD, y + 17 + i * 10, Theme.DIM);
             Theme.right(c.g, c.font, v, x + w - PAD, textY(), Theme.TEXT);
-            if (!o.isDefault()) Theme.icon(c.g, Theme.Icon.RESET, resetX() + 2, textY(), overReset(c) ? Theme.TEXT : Theme.DIM);
             int ty = y + trackY0();
             track(c.g, trackX(), ty, trackW(), (o.i() - o.min) / (float) Math.max(1, o.max - o.min), dragging || over(c));
         }
 
         @Override public boolean click(Ctx c, int button) {
             if (button != 0) return false;
-            if (handleReset(c)) return true;
             if (dense ? c.mx < trackX() - 6 : c.my < y + trackY0() - 6) return true;
             dragging = true;
             drag(c);
@@ -337,7 +308,6 @@ public final class Widgets {
         @Override public void release(Ctx c) { dragging = false; }
 
         @Override public String tooltip(Ctx c) {
-            if (overReset(c)) return "Reset to default";
             return compact && described && !dragging && !desc.isEmpty() ? desc : null;
         }
     }
@@ -367,7 +337,6 @@ public final class Widgets {
         }
 
         @Override public boolean click(Ctx c, int button) {
-            if (handleReset(c)) return true;
             int bx = x + w - PAD - controlW;
             boolean back = button == 1 || (button == 0 && c.mx < bx + controlW / 3.0 && c.mx >= bx);
             if (button != 0 && button != 1) return false;
@@ -398,7 +367,6 @@ public final class Widgets {
 
         @Override public boolean click(Ctx c, int button) {
             if (button != 0) return false;
-            if (handleReset(c)) return true;
             int bx = x + w - PAD - controlW, by = y + (h - 16) / 2;
             c.screen.openPopover(new ColorPopover(o, bx + controlW, c.screen.screenY(by + 18)));
             clickSound();

@@ -106,4 +106,28 @@ class UpgradeTest {
         assertEquals("{\"hud.armor.look\":\"Hotbar slots\"}", run("{'hud.armor.style':'Hotbar slots','hud.armor.percent':true}").toString());
         assertEquals("{}", run("{'hud.armor.style':'Only items'}").toString());
     }
+
+    @Test void labelWordsTurnedSmallByMistakeStartOver() {
+        JsonObject j = run("{'hud.fps.word':'fps','hud.cps.word':'Clicks','hud.combo.word':'Combo','hud.ping.word':'ping','hud.ping.labelText':'MS'}");
+        assertFalse(j.has("hud.fps.word"));
+        assertFalse(j.has("hud.fps.labelText"));
+        assertEquals("Clicks", j.get("hud.cps.labelText").getAsString());
+        assertFalse(j.has("hud.combo.labelText"));
+        assertEquals("MS", j.get("hud.ping.labelText").getAsString());
+        // picked after the fix, small stays small
+        assertEquals("fps", run("{'hud.fps.labelText':'fps'}").get("hud.fps.labelText").getAsString());
+    }
+
+    @Test void everyChoiceComesBackAsItWasSaved() {
+        ChoiceOption o = new ChoiceOption("test.word", "", "", 0, "FPS", "fps", "Frames");
+        for (int i = 0; i < o.names.length; i++) {
+            o.set(i);
+            var saved = o.toJson();
+            o.set((i + 1) % o.names.length);
+            o.fromJson(saved);
+            assertEquals(i, o.i());
+        }
+        o.fromJson(new com.google.gson.JsonPrimitive("FRAMES"));
+        assertEquals(2, o.i());
+    }
 }
