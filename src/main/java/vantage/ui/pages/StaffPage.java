@@ -41,8 +41,8 @@ import java.util.UUID;
 public final class StaffPage extends Page {
     private static final Roles.Role[] ROLES = Roles.Role.values();
     private static final String[] ROLE_NAMES = {"Owner", "Manager", "Dev", "Admin", "Mod", "Creator", "Tester", "Partner", "Member"};
-    static final int T_MOD = 0, T_LIVE = 1, T_PLAYERS = 2, T_REPORTS = 3, T_CONTENT = 4, T_BOARD = 5, T_OWNER = 6, T_UPDATES = 7;
-    private static final String[] TAB_NAMES = {"You", "Dashboard", "Players", "Reports", "Content", "Leaderboard", "Permissions", "Updates"};
+    static final int T_MOD = 0, T_LIVE = 1, T_PLAYERS = 2, T_REPORTS = 3, T_CONTENT = 4, T_BOARD = 5, T_OWNER = 6, T_UPDATES = 7, T_CREATE = 8;
+    private static final String[] TAB_NAMES = {"You", "Dashboard", "Players", "Reports", "Content", "Board", "Safety", "Updates", "Create"};
     private static final String[] MC = {"All versions", "1.21.11", "26.2", "26.3"};
     private static final String[] EXPIRES = {"Never", "1 hour", "1 day", "7 days", "30 days"};
     private static final long[] EXPIRES_MS = {0, 3_600_000L, 86_400_000L, 7 * 86_400_000L, 30 * 86_400_000L};
@@ -92,6 +92,7 @@ public final class StaffPage extends Page {
         if (o || Hub.can("dashboard") || Hub.can("chat") || Hub.can("announce") || Hub.can("stats")) t.add(T_LIVE);
         if (o || Hub.can("players")) t.add(T_PLAYERS);
         if (o || Hub.can("reports") || Hub.can("moderate") || Hub.can("replays") || Hub.can("dashboard")) t.add(T_REPORTS);
+        if (o) t.add(T_CREATE);
         if (o) t.add(T_CONTENT);
         if (o || Hub.can("events") || Hub.can("board") || Hub.can("tiers")) t.add(T_BOARD);
         if (o || Hub.can("audit")) t.add(T_OWNER);
@@ -118,12 +119,14 @@ public final class StaffPage extends Page {
 
     static boolean visible() { return Hub.isStaff(); }
 
-    private static boolean owner() { return Roles.mine() == Roles.Role.OWNER || Hub.owner(); }
+    private static boolean owner() { return Roles.mine() == Roles.Role.OWNER && !Hub.asPlayer || Hub.owner(); }
 
     @Override public void build(MenuScreen s, Layout l) {
         if (!shown().contains(tabId)) tabId = T_MOD;
         Hub.chatOpen = tabId == T_LIVE;
+        StaffMore.top(s, l);
         switch (tabId) {
+            case T_CREATE -> StaffCreate.build(s, l);
             case T_LIVE -> StaffTools.live(s, l);
             case T_PLAYERS -> StaffTools.players(s, l);
             case T_REPORTS -> StaffTools.reports(s, l);
@@ -977,6 +980,7 @@ public final class StaffPage extends Page {
         }));
         a.end();
         release(s, b);
+        StaffMore.updates(s, a, b);
         l.join(a, b);
     }
 
@@ -1015,7 +1019,7 @@ public final class StaffPage extends Page {
         String latest = Updater.latest();
         if (latest != null && latest.replaceFirst("\\+.*$", "").equals(relVersion))
             l.add(new Widgets.Note(() -> relVersion + " is already released: releasing again only replaces its jars."));
-        if (relVersion.contains("-")) l.add(new Widgets.Note(() -> "This is a beta version number. Players on auto-update will still get it."));
+        if (relVersion.contains("-")) l.add(new Widgets.Note(() -> "This is a beta: only testers get it, on their next check for updates."));
         l.add(new Widgets.Heading("Release notes", null));
         l.add(new Widgets.TextBox("staff.relLine", "Add a line, like: Mod Mode tags can have their own colour", () -> relLine, v -> relLine = v, 160, Theme.Icon.PAGE));
         l.row(new Widgets.Button(() -> "Add line", Theme.Icon.PAGE, false, () -> !relLine.isBlank(), () -> {
@@ -1038,7 +1042,7 @@ public final class StaffPage extends Page {
             }));
         }
         if (relNotes.isEmpty()) l.add(new Widgets.Note(() -> "No lines yet. With none, the notes already saved for this version on GitHub are used, if there are any."));
-        l.add(new Widgets.Button(() -> working ? "Working..." : relConfirm ? "Sure? Release " + relVersion + " to every player" : "Release " + relVersion,
+        l.add(new Widgets.Button(() -> working ? "Working..." : relConfirm ? "Sure? " + (relVersion.contains("-") ? "Send " + relVersion + " to testers" : "Release " + relVersion + " to every player") : "Release " + relVersion,
                 Theme.Icon.PLAY, true, () -> !working && GitHubFiles.hasToken() && Updater.newer(relVersion, "0.0.1"), () -> {
             if (!relConfirm) { relConfirm = true; s.requestRebuild(); return; }
             relConfirm = false;
@@ -1082,10 +1086,12 @@ public final class StaffPage extends Page {
             }
             // 3. build every Minecraft version and publish
             GitHubFiles.startRelease();
+            boolean beta = version.contains("-");
+            if (!beta) Hub.staff("released", StaffTools.args("v", version, "text", String.join("\n", lines)), r -> {});
             Minecraft.getInstance().execute(() -> {
                 relMain = version;
                 relNotes.clear();
-                relStatus = "Release started. Vantage " + version + " is on GitHub in about 3 minutes, and players get it when they restart.";
+                relStatus = beta ? "Started. Testers get " + version + " in about 4 minutes." : "Release started. Vantage " + version + " is on GitHub in about 3 minutes, and players get it when they restart.";
             });
         });
     }

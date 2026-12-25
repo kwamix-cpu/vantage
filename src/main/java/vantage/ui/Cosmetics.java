@@ -43,6 +43,12 @@ public final class Cosmetics {
 
     /** The exclusive theme's accent right now (ARGB), or 0 for your own accent. Asked every frame: ownership is checked once a second. */
     public static int themeAccent() {
+        var own = vantage.remote.Live.byId("themes", Prefs.Community.THEME.get());   // one the owner made
+        if (own != null) {
+            long speed = vantage.remote.Live.num(own, "speed");
+            return wave(0xFF000000 | vantage.remote.Live.color(own, "a", 0x22C3E6), 0xFF000000 | vantage.remote.Live.color(own, "b", 0x8B5CF6),
+                    System.currentTimeMillis(), speed <= 0 ? 4000 : Math.max(500, Math.min(60_000, speed * 1000)));
+        }
         int t = Prefs.Appearance.EXCLUSIVE_THEME.i();
         if (t <= 0 || t >= THEME_NAMES.length) return 0;
         refresh(t, -1);

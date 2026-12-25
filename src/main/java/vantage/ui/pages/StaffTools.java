@@ -65,6 +65,9 @@ final class StaffTools {
         gotAt.keySet().removeIf(k -> k.startsWith(action));
     }
 
+    /** You said no to the PIN: what waited for it may be asked again. */
+    static void forgetBusy() { busy.clear(); }
+
     static void rebuild() {
         if (Mc.screen() instanceof MenuScreen ms) ms.requestRebuild();
     }
@@ -181,8 +184,16 @@ final class StaffTools {
     private static final String[] HOURS = {"1 hour", "6 hours", "1 day", "3 days"};
     private static final int[] HOURS_N = {1, 6, 24, 72};
 
+    private static int livePart, reportPart, ownerPart;
+
     static void live(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
+        if (Hub.owner()) {
+            l.card(null);
+            l.add(new Widgets.Chips(new String[]{"Now", "Growth and health"}, () -> livePart, i -> { livePart = i; s.requestRebuild(); }));
+            l.end();
+            if (livePart == 1) { StaffMore.growth(s, l); return; }
+        }
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         if (Hub.can("dashboard")) {
@@ -228,11 +239,15 @@ final class StaffTools {
             b.add(new Widgets.TextBox("staff.popup", "Message for every Vantage player", () -> popupText, v -> popupText = v, 240, Theme.Icon.PAGE));
             b.add(new Widgets.Chips(new String[]{"Chat", "Chat + on screen"}, () -> popupStyle, i -> { popupStyle = i; s.requestRebuild(); }));
             b.add(new Widgets.Chips(HOURS, () -> popupHours, i -> { popupHours = i; s.requestRebuild(); }));
-            b.row(new Widgets.Button(() -> "Send to everyone", Theme.Icon.PLAY, true, () -> !popupText.isBlank(), () -> {
-                        act(s, "announce", args("text", popupText.trim(), "style", popupStyle == 1 ? "screen" : "chat", "hours", HOURS_N[popupHours]), "Sent.", "dash");
+            StaffMore.popupMore(s, b);
+            b.row(new Widgets.Button(() -> "Send", Theme.Icon.PLAY, true, () -> !popupText.isBlank(), () -> {
+                        JsonObject say = args("text", popupText.trim(), "style", popupStyle == 1 ? "screen" : "chat", "hours", HOURS_N[popupHours]);
+                        if (!StaffMore.popupArgs(s, say)) return;
+                        act(s, "announce", say, "Sent.", "dash", "popups");
                         popupText = "";
                     }),
-                    new Widgets.Button(() -> "Clear popups", Theme.Icon.TRASH, false, () -> true, () -> act(s, "announce_clear", null, "Cleared.")));
+                    new Widgets.Button(() -> "Clear popups", Theme.Icon.TRASH, false, () -> true, () -> act(s, "announce_clear", null, "Cleared.", "popups")));
+            StaffMore.popups(s, b);
             b.end();
         }
         if (Hub.can("stats")) {
@@ -341,6 +356,7 @@ final class StaffTools {
         }));
         l.end();
         if (!selected.isEmpty()) player(s, l);
+        else StaffMore.bulk(s, l);
 
         JsonObject r = get("players", null, 30_000);
         l.card("Vantage players online", r != null && r.has("total") ? num(r, "total") + " online" : null);
@@ -395,6 +411,7 @@ final class StaffTools {
         if (Hub.can("dm")) {
             l.add(new Widgets.Heading("Message", null));
             l.add(new Widgets.TextBox("staff.dm", "Message " + name, () -> dmText, v -> dmText = v, 256, Theme.Icon.PAGE));
+            StaffMore.saved(s, l, v -> dmText = v);
             l.add(new Widgets.Button(() -> "Send", Theme.Icon.PLAY, true, () -> !dmText.isBlank(), () -> {
                 act(s, "dm", args("player", name, "text", dmText.trim()), "Sent to " + name + ".");
                 dmText = "";
@@ -452,18 +469,36 @@ final class StaffTools {
             l.add(new Widgets.Chips(PUSH, () -> pushWhat, i -> { pushWhat = i; s.requestRebuild(); }));
             l.add(new Widgets.TextBox("staff.pushLabel", "What it is, like Recommended PvP HUD", () -> pushLabel, v -> pushLabel = v, 80, Theme.Icon.PAGE));
             l.row(new Widgets.Button(() -> "Send to " + name, Theme.Icon.PLAY, true, () -> true, () -> push(s, name)),
-                    new Widgets.Button(() -> "Send to everyone", Theme.Icon.PEOPLE, false, () -> true, () -> push(s, "*")));
+                    new Widgets.Button(() -> "Send to: " + StaffCreate.whoName(pushWhos().get(Math.min(pushWho, pushWhos().size() - 1))), Theme.Icon.PEOPLE, false, () -> true, () -> push(s, "*")),
+                    new Widgets.Button(() -> "Change who", Theme.Icon.SORT, false, () -> true, () -> { pushWho = (pushWho + 1) % pushWhos().size(); s.requestRebuild(); }));
         }
+        StaffMore.player(s, l, name);
         l.add(new Widgets.Button(() -> "Close", Theme.Icon.BACK, false, () -> true, () -> { selected = ""; s.requestRebuild(); }));
         l.end();
     }
 
     /** Your own settings of the chosen kind, to push. */
     private static void push(MenuScreen s, String to) {
+        JsonObject set = mySettings(pushWhat);
+        String label = pushLabel.isBlank() ? PUSH[pushWhat].replace("My", "Recommended").replace("All my settings", "Recommended settings") : pushLabel.trim();
+        List<String> who = pushWhos();
+        act(s, "push", args("player", to, "settings", set, "label", label, "who", "*".equals(to) && pushWho > 0 && pushWho < who.size() ? who.get(pushWho) : null), "*".equals(to) ? "Sent." : "Sent to " + to + ".");
+    }
+
+    private static int pushWho;
+
+    private static List<String> pushWhos() {
+        List<String> who = new ArrayList<>(List.of("", "players", "staff", "testers"));
+        who.addAll(StaffCreate.groups());
+        return who;
+    }
+
+    /** Your own settings of one kind (0 HUD layout, 1 crosshair, 2 combat, 3 all of them). */
+    static JsonObject mySettings(int what) {
         JsonObject set = new JsonObject();
         for (Option<?> o : Settings.all()) {
             if (o.label.isEmpty() || o.id.startsWith("staff.") || o.id.startsWith("updates.")) continue;
-            boolean take = switch (pushWhat) {
+            boolean take = switch (what) {
                 case 0 -> o.id.startsWith("hud.");
                 case 1 -> o.id.startsWith("crosshair.");
                 case 2 -> o.id.startsWith("combat.") || o.id.startsWith("hitreg.") || o.id.startsWith("tweaks.");
@@ -471,9 +506,8 @@ final class StaffTools {
             };
             if (take) set.add(o.id, o.toJson());
         }
-        if (pushWhat == 0) for (Option<?> o : Settings.all()) if (o.id.startsWith("hud.") && o.label.isEmpty()) set.add(o.id, o.toJson()); // positions too
-        String label = pushLabel.isBlank() ? PUSH[pushWhat].replace("My", "Recommended").replace("All my settings", "Recommended settings") : pushLabel.trim();
-        act(s, "push", args("player", to, "settings", set, "label", label), "*".equals(to) ? "Sent to everyone." : "Sent to " + to + ".");
+        if (what == 0) for (Option<?> o : Settings.all()) if (o.id.startsWith("hud.") && o.label.isEmpty()) set.add(o.id, o.toJson()); // positions too
+        return set;
     }
 
     // ------------------------------------------------------------------ Reports: approvals, reports, blocks, replays
@@ -482,6 +516,10 @@ final class StaffTools {
 
     static void reports(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
+        l.card(null);
+        l.add(new Widgets.Chips(new String[]{"Reports", "Tickets and to-do"}, () -> reportPart, i -> { reportPart = i; s.requestRebuild(); }));
+        l.end();
+        if (reportPart == 1) { StaffMore.support(s, l); return; }
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         JsonObject bl = Hub.can("moderate") ? get("blocks", null, 30_000) : null;
@@ -512,12 +550,18 @@ final class StaffTools {
                     if (reportFilter == 0 && !open) continue;
                     n++;
                     String kind = str(o, "kind");
-                    String head = (kind.equals("bug") ? "Bug" : "Report") + (str(o, "target").isEmpty() ? "" : ": " + str(o, "target")) + " (by " + str(o, "by") + ")";
+                    String head = (bool(o, "trusted") ? "\u2605 " : "") + (kind.equals("bug") ? "Bug" : "Report") + (str(o, "target").isEmpty() ? "" : ": " + str(o, "target")) + " (by " + str(o, "by") + ")";
                     a.add(new Widgets.InfoRow(head, str(o, "text") + (str(o, "server").isEmpty() ? "" : " | " + str(o, "server")) + " | " + str(o, "v"),
                             () -> ago(num(o, "at")) + (open ? "" : ", done"), () -> open ? Theme.TEXT : Theme.DIM));
                     List<Widgets.Button> btns = new ArrayList<>();
                     btns.add(new Widgets.Button(() -> open ? "Resolve" : "Reopen", open ? Theme.Icon.SHIELD : Theme.Icon.RESET, open, () -> true,
                             () -> act(s, "report_close", args("id", str(o, "id"), "reopen", !open), open ? "Resolved; they're told." : "Reopened.", "reports", "dash")));
+                    btns.add(new Widgets.Button(() -> StaffMore.isMe(str(o, "to")) ? "Not mine" : str(o, "to").isEmpty() ? "I'll take it" : str(o, "to") + " has it", Theme.Icon.PEOPLE, false, () -> true,
+                            () -> act(s, "report_to", args("id", str(o, "id"), "to", StaffMore.isMe(str(o, "to")) ? "" : StaffMore.me()), "Done.", "reports")));
+                    if (!str(o, "replay").isEmpty() && Hub.can("replays")) btns.add(new Widgets.Button(() -> "Watch", Theme.Icon.PLAY, true, () -> true, () -> {
+                        s.toast("Downloading the replay...");
+                        SharedReplays.open(str(o, "replay"), x -> { if (x != null) s.toast(x); });
+                    }));
                     if (!str(o, "target").isEmpty() && Hub.can("players"))
                         btns.add(new Widgets.Button(() -> "Look up " + str(o, "target"), Theme.Icon.SEARCH, false, () -> true, () -> {
                             selected = str(o, "target");
@@ -570,7 +614,9 @@ final class StaffTools {
     // ------------------------------------------------------------------ Board: leaderboard, seasons, events, tiers
 
     private static String seasonName = "", eventName = "", pinName = "";
-    private static int eventKind, eventLen = 2, seasonLen;
+    private static int eventKind, eventLen = 2, seasonLen, eventEvery;
+    private static String eventAt = "";
+    private static final int[] EVERY = {0, 1, 7, 14};
     private static final String[] EVENT_LEN = {"1 hour", "3 hours", "1 day", "3 days", "7 days"};
     private static final long[] EVENT_MS = {3_600_000L, 3 * 3_600_000L, 86_400_000L, 3 * 86_400_000L, 7 * 86_400_000L};
     private static final String[] SEASON_LEN = {"No end", "2 weeks", "1 month", "3 months"};
@@ -629,17 +675,21 @@ final class StaffTools {
             b.add(new Widgets.Button(() -> "Pin / unpin", Theme.Icon.SHIELD, false, () -> !pinName.isEmpty(), () -> { act(s, "board_set", args("pin", pinName), "Done."); boardAt = 0; }));
             b.end();
         }
+        StaffMore.board(s, b);
         if (Hub.can("events")) {
             JsonObject ev = get("events", null, 60_000);
             b.card("Events", null);
             b.add(new Widgets.TextBox("staff.eventName", "Event name, like Weekend Double XP", () -> eventName, v -> eventName = v, 40, Theme.Icon.PAGE));
             b.add(new Widgets.Chips(new String[]{"Double points", "Tournament"}, () -> eventKind, i -> { eventKind = i; s.requestRebuild(); }));
             b.add(new Widgets.Chips(EVENT_LEN, () -> eventLen, i -> { eventLen = i; s.requestRebuild(); }));
-            b.add(new Widgets.Button(() -> "Start now", Theme.Icon.PLAY, true, () -> true, () -> {
-                long now = System.currentTimeMillis();
-                act(s, "event_set", args("name", eventName.trim(), "kind", eventKind == 0 ? "double" : "tournament", "start", now, "end", now + EVENT_MS[eventLen]),
-                        "Event started.", "events");
-                eventName = "";
+            b.add(new Widgets.Chips(new String[]{"Once", "Every day", "Every week", "Every 2 weeks"}, () -> eventEvery, i -> { eventEvery = i; s.requestRebuild(); }));
+            b.add(new Widgets.TextBox("staff.eventAt", "Starts (empty: now), like 2h or 2026-12-31 18:00", () -> eventAt, v -> eventAt = v, 20, Theme.Icon.BULB));
+            b.add(new Widgets.Button(() -> eventAt.isBlank() ? "Start now" : "Plan it", Theme.Icon.PLAY, true, () -> true, () -> {
+                long at = StaffCreate.time(eventAt), now = at > 0 ? at : System.currentTimeMillis();
+                if (at < 0) { s.toast("I can't read that time. Type it like 2h, 3d or 2026-12-31 18:00."); return; }
+                act(s, "event_set", args("name", eventName.trim(), "kind", eventKind == 0 ? "double" : "tournament", "start", now, "end", now + EVENT_MS[eventLen], "every", EVERY[eventEvery]),
+                        at > 0 ? "Planned." : "Event started.", "events");
+                eventName = eventAt = "";
                 boardAt = 0;
             }));
             if (!err(b, ev)) {
@@ -648,7 +698,7 @@ final class StaffTools {
                     long now = System.currentTimeMillis();
                     String when = now < num(o, "start") ? "starts in " + until(num(o, "start")).replace("for ", "")
                             : now < num(o, "end") ? "running, " + until(num(o, "end")).replace("for ", "") + " left" : "ended";
-                    b.add(new Widgets.ActionRow(str(o, "name"), ("double".equals(str(o, "kind")) ? "Double points" : "Tournament") + ", " + when, "Remove", false,
+                    b.add(new Widgets.ActionRow(str(o, "name"), ("double".equals(str(o, "kind")) ? "Double points" : "Tournament") + ", " + when + (num(o, "every") > 0 ? ", every " + (num(o, "every") == 1 ? "day" : num(o, "every") + " days") : ""), "Remove", false,
                             () -> act(s, "event_set", args("remove", str(o, "id")), "Removed.", "events")));
                 }
             }
@@ -676,7 +726,7 @@ final class StaffTools {
     private static int permRole = 3;
     private static final String[] PERM_ROLES = {"Manager", "Dev", "Admin", "Mod"};
     private static final String[] PERM_KEYS = {"manager", "dev", "admin", "mod"};
-    private static final Map<String, String> PERM_TEXT = new java.util.LinkedHashMap<>();
+    static final Map<String, String> PERM_TEXT = new java.util.LinkedHashMap<>();
     static {
         PERM_TEXT.put("players", "See every Vantage player online, their version, stats and tier");
         PERM_TEXT.put("dm", "Message any Vantage player");
@@ -700,6 +750,12 @@ final class StaffTools {
 
     static void owner(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
+        if (Hub.owner()) {
+            l.card(null);
+            l.add(new Widgets.Chips(new String[]{"Safety", "Permissions and log"}, () -> ownerPart, i -> { ownerPart = i; s.requestRebuild(); }));
+            l.end();
+            if (ownerPart == 0) { StaffMore.safety(s, l); return; }
+        }
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         if (Hub.owner()) {

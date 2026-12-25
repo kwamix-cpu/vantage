@@ -45,7 +45,7 @@ public final class ProfilesPage extends Page {
                     s.requestRebuild();
                 }));
         b.end();
-        if (Roles.mine() == Roles.Role.OWNER || Hub.owner()) everyone(s, b);
+        if (Roles.mine() == Roles.Role.OWNER && !Hub.asPlayer || Hub.owner()) everyone(s, b);
         l.join(a, b);
     }
 

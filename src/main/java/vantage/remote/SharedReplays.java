@@ -29,7 +29,10 @@ public final class SharedReplays {
     private static final int MAX = 1_350_000;
 
     /** Shares a fight with a 3D replay. Game thread; done gets a message for the player. */
-    public static void share(FightRecord f, String note, Consumer<String> done) {
+    public static void share(FightRecord f, String note, Consumer<String> done) { share(f, note, done, null); }
+
+    /** withId: gets the shared replay's id instead of done, when it worked. */
+    public static void share(FightRecord f, String note, Consumer<String> done, Consumer<String> withId) {
         if (f == null || !f.has3d()) { done.accept("That fight has no 3D replay to share."); return; }
         if (Hub.blockedOnline()) { done.accept("You're blocked from Vantage's online features."); return; }
         String fight = GSON.toJson(f);
@@ -55,8 +58,11 @@ public final class SharedReplays {
                 b.addProperty("opp", opp);
                 b.addProperty("result", result);
                 if (note != null) b.addProperty("note", note);
-                Hub.call("/replay/share", null, b, r -> done.accept(r.has("error") ? "Couldn't share: " + r.get("error").getAsString()
-                        : "Shared your fight against " + opp + " with the Vantage team."));
+                Hub.call("/replay/share", null, b, r -> {
+                    if (withId != null && Remote.str(r, "id") != null) { withId.accept(Remote.str(r, "id")); return; }
+                    done.accept(r.has("error") ? "Couldn't share: " + r.get("error").getAsString()
+                        : "Shared your fight against " + opp + " with the Vantage team.");
+                });
             } catch (Throwable e) {
                 net.minecraft.client.Minecraft.getInstance().execute(() -> done.accept("Couldn't share: " + Hub.msg(e)));
             }
@@ -69,26 +75,31 @@ public final class SharedReplays {
     public static void open(String id, Consumer<String> done) {
         JsonObject a = new JsonObject();
         a.addProperty("id", id);
-        Hub.staff("replay_get", a, r -> {
-            if (r.has("error")) { done.accept(r.get("error").getAsString()); return; }
-            try {
-                String json = gunzip(Base64.getDecoder().decode(r.get("data").getAsString()));
-                JsonObject pack = JsonParser.parseString(json).getAsJsonObject();
-                FightRecord f = GSON.fromJson(pack.get("fight"), FightRecord.class);
-                f.arena = null;
-                if (pack.has("arena")) {
-                    String name = "shared-" + id.replaceAll("[^A-Za-z0-9]", "") + ".arena";
-                    Files.createDirectories(Arena.dir());
-                    Files.write(Arena.dir().resolve(name), Base64.getDecoder().decode(pack.get("arena").getAsString()));
-                    f.arena = name;
-                }
-                if (!f.has3d()) { done.accept("That replay couldn't be read."); return; }
-                vantage.Vantage.requestReplay(f);
-                done.accept(null);
-            } catch (Throwable e) {
-                done.accept("Couldn't open it: " + Hub.msg(e));
+        Hub.staff("replay_get", a, r -> show(id, r, done));
+    }
+
+    /** The fight of the week: any player may open it. */
+    public static void openFeatured(String item, Consumer<String> done) { Live.act("replay", Hub.args("id", item), r -> show(item, r, done)); }
+
+    private static void show(String id, JsonObject r, Consumer<String> done) {
+        if (r.has("error")) { done.accept(r.get("error").getAsString()); return; }
+        try {
+            String json = gunzip(Base64.getDecoder().decode(r.get("data").getAsString()));
+            JsonObject pack = JsonParser.parseString(json).getAsJsonObject();
+            FightRecord f = GSON.fromJson(pack.get("fight"), FightRecord.class);
+            f.arena = null;
+            if (pack.has("arena")) {
+                String name = "shared-" + id.replaceAll("[^A-Za-z0-9]", "") + ".arena";
+                Files.createDirectories(Arena.dir());
+                Files.write(Arena.dir().resolve(name), Base64.getDecoder().decode(pack.get("arena").getAsString()));
+                f.arena = name;
             }
-        });
+            if (!f.has3d()) { done.accept("That replay couldn't be read."); return; }
+            vantage.Vantage.requestReplay(f);
+            done.accept(null);
+        } catch (Throwable e) {
+            done.accept("Couldn't open it: " + Hub.msg(e));
+        }
     }
 
     private static byte[] gzip(String s) throws Exception {

@@ -688,10 +688,12 @@ public final class FightTracker {
     }
 
     private static void correct(FightRecord f, int r) {
+        boolean open = f.result == FightRecord.ENDED;
         f.result = r;
         f.weakEnd = false;
         // bump the fights revision too, so the rank counts this result now and not on your next fight
         Store.fightChanged();
+        if (open) vantage.remote.Live.fightEnded(f);
     }
 
     /** Is the opponent still alive, in the world and within 32 blocks of you? */
@@ -1147,6 +1149,7 @@ public final class FightTracker {
             vantage.Vantage.LOG.debug("coach review failed", t);
         }
         Store.addFight(r);
+        vantage.remote.Live.fightEnded(r);
         final String coachWhy = why;
         vantage.session.SessionRecorder.marker(result == FightRecord.WIN ? vantage.session.SessionInfo.M_WIN
                 : result == FightRecord.LOSS ? vantage.session.SessionInfo.M_LOSS : vantage.session.SessionInfo.M_FIGHT_END,

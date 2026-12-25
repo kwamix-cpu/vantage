@@ -104,7 +104,13 @@ public final class Roles {
     public static Role mine() {
         Minecraft mc = Minecraft.getInstance();
         String n = mc.player != null ? mc.player.getName().getString() : mc.getUser().getName();
-        return n == null ? null : byName.get(n);
+        return n == null || vantage.remote.Hub.asPlayer ? null : roleNamed(n);
+    }
+
+    /** The role in roles.json, or a higher one given for a while (1.3.15-beta.4). */
+    private static Role roleNamed(String name) {
+        Role r = byName.get(name), t = vantage.remote.Live.role(name); // case-insensitive map: no lower-case copy every frame
+        return r == null || t != null && t.ordinal() < r.ordinal() ? t : r;
     }
 
     /** The role a name is listed under in roles.json, or null. */
@@ -121,7 +127,7 @@ public final class Roles {
     }
 
     public static Role roleOf(java.util.UUID id, String name) {
-        Role r = name == null ? null : byName.get(name); // case-insensitive map: no lower-case copy every frame
+        Role r = name == null ? null : roleNamed(name);
         if (r != null) return r;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.player.getUUID().equals(id)) return Role.MEMBER;
@@ -262,7 +268,11 @@ public final class Roles {
     private static volatile Map<String, Tag> tags = Map.of();
     private static volatile Map<String, Flair> flairs = Map.of();
 
-    public static Tag tagOf(String name) { return name == null ? null : tags.get(name); }
+    public static Tag tagOf(String name) {
+        if (name == null) return null;
+        Tag t = tags.get(name);
+        return t != null ? t : vantage.remote.Live.tag(name);
+    }
 
     public static Flair flairOf(String name) { return name == null ? null : flairs.get(name); }
 
@@ -289,17 +299,21 @@ public final class Roles {
         Tag t = tagOf(name);
         Flair f = flairOf(name);
         boolean anim = f != null && f.animated;
-        if (t == null && !anim) return base;
+        String clan = Prefs.Community.CLAN_TAGS.on() ? vantage.remote.Live.clan(id) : null;
+        boolean real = vantage.remote.Live.verified(name);
+        if (t == null && !anim && clan == null && !real) return base;
         long step = anim ? System.currentTimeMillis() / 100 : 0;
         String key = name.toLowerCase(Locale.ROOT);
         Object[] c = EXTRA.get(key);
-        if (c != null && c[0] == base && (long) c[1] == step && c[2] == t) return (Component) c[3];
+        if (c != null && c[0] == base && (long) c[1] == step && c[2] == t && java.util.Objects.equals(c[4], clan) && (boolean) c[5] == real) return (Component) c[3];
         MutableComponent m = Component.empty();
         m.append(anim ? Component.literal(GLYPH).withStyle(Style.EMPTY.withFont(FONT).withColor(rainbow(step))) : badge(r)).append(" ");
+        if (real) m.append(Component.literal("\u2714 ").withStyle(Style.EMPTY.withColor(0x55AAFF)));
+        if (clan != null) m.append(Component.literal("[" + clan + "] ").withStyle(Style.EMPTY.withColor(0xAAAAAA)));
         if (t != null) m.append(Component.literal(t.text).withStyle(Style.EMPTY.withColor(t.color).withBold(true))).append(" ");
         appendTier(m, r, TierTags.shown(id));
         if (EXTRA.size() > 512) EXTRA.clear();
-        EXTRA.put(key, new Object[]{base, step, t, m});
+        EXTRA.put(key, new Object[]{base, step, t, m, clan, real});
         return m;
     }
 

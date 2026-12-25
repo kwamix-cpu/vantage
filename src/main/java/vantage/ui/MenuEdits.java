@@ -174,7 +174,7 @@ public final class MenuEdits {
     // ------------------------------------------------------------------ edit mode
 
     /** The owner, with Mod Mode on. */
-    public static boolean allowed() { return ModMode.active() && Roles.mine() == Roles.Role.OWNER; }
+    public static boolean allowed() { return ModMode.active() && Roles.mine() == Roles.Role.OWNER && !vantage.remote.Hub.asPlayer; }
 
     public static boolean editing() { return draft != null && allowed(); }
 
@@ -363,12 +363,21 @@ public final class MenuEdits {
         }
         if (scopeDepth == 0) return s;
         Data d = d();
-        if (d.text.isEmpty() || d.values.contains(s)) return s;
+        if (d.values.contains(s)) return s;
+        if (SEEN.size() < 3000 && s.length() < 300 && s.matches(".*[A-Za-z]{2}.*") && !s.matches(".*\\d.*")) SEEN.add(s);
         String r = d.text.get(s);
-        if (r == null) return s;
+        if (r == null) {   // the owner's own words come first, then the language you picked
+            String w = draft == null ? vantage.remote.Live.word(s) : null;
+            return w == null ? s : w;
+        }
         if (draft != null) SRC.put(r, s);
         return r;
     }
+
+    private static final java.util.Set<String> SEEN = new java.util.LinkedHashSet<>();
+
+    /** Every text the menu has drawn since the game started, for translating it. */
+    public static List<String> words() { return List.copyOf(SEEN); }
 
     /** t(s) in capitals (titles, card headings, tabs): the capitals still lead back to s for renaming. */
     public static String upper(String s) {

@@ -90,6 +90,8 @@ public class MenuScreen extends VScreen {
             stack.push(root);
             root = pages.get(0);
         }
+        Page news = open == null ? vantage.ui.pages.NewsPage.unread() : null;   // a welcome or what's new, once
+        if (news != null) stack.push(news);
     }
 
     /** Closing the menu goes back to {@code parent} (the main menu) instead of the game. */
@@ -167,6 +169,11 @@ public class MenuScreen extends VScreen {
     public int screenY(int pageY) { return inSide ? pageY - (int) Math.round(sideScroll) : pageY - (int) Math.round(scroll); }
 
     public void closePopover() { popover = null; }
+
+    /** Asks first, then opens a web page in the browser, and comes back here. */
+    public void openLink(String url) {
+        net.minecraft.client.gui.screens.ConfirmLinkScreen.confirmLinkNow(this, java.net.URI.create(url), false);
+    }
 
     /** A short message at the bottom of the window. */
     public void toast(String text) {
@@ -312,6 +319,7 @@ public class MenuScreen extends VScreen {
         }
         int dim = Math.round(Prefs.Appearance.DIM.i() * 2.55f);
         if (dim > 0) g.fill(0, 0, width, height, Theme.alpha(0, dim));
+        Seasonal.draw(g, width, height);
     }
 
     private void setCtx(Gfx g, int mx, int my, float dt) {
@@ -365,7 +373,8 @@ public class MenuScreen extends VScreen {
 
     /** The glass of the window: dark navy, see-through by the menu opacity, never below 70%. */
     private static int windowFill() {
-        return Theme.alpha(Prefs.Appearance.GLASS.get(), Math.round(255 * Math.max(0.72f, Math.min(0.95f, Prefs.Appearance.OPACITY.i() / 100f))));
+        var own = vantage.remote.Live.byId("themes", Prefs.Community.THEME.get());
+        return Theme.alpha(own != null && own.has("bg") ? vantage.remote.Live.color(own, "bg", Prefs.Appearance.GLASS.get()) : Prefs.Appearance.GLASS.get(), Math.round(255 * Math.max(0.72f, Math.min(0.95f, Prefs.Appearance.OPACITY.i() / 100f))));
     }
 
     private static final int PANEL_BORDER = 0x339FB8D0;

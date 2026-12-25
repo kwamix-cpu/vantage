@@ -36,7 +36,7 @@ public final class HitSounds {
     }
 
     public static void play(HitQuality q) {
-        if (Prefs.Combat.HIT_SOUNDS.on()) play(q.sound(), q.pitch);
+        if (Prefs.Combat.HIT_SOUNDS.on() && !vantage.remote.SoundPacks.hit(q.crit())) play(q.sound(), q.pitch);
     }
 
     /**

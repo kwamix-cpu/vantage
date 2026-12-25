@@ -819,6 +819,8 @@ public final class Coach {
         TIP_FAM.clear();
         KEPT_AT.clear();
         KEPT_ONCE.clear();
+        String line = vantage.remote.Live.coachLine("start");   // written by the owner
+        if (line != null) say("plan:owner", 1, T_READS, line, Theme.accent(), false);
         // what the coach said in the run-up (engage checks, reads), at the start of the replay
         long nowStart = System.currentTimeMillis();
         for (Kept k : BEFORE) {

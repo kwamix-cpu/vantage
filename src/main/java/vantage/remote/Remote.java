@@ -188,6 +188,8 @@ public final class Remote {
     }
 
     private static long appliedAt;
+    /** The live content the locks were last worked out with. */
+    private static int builtLive = -1;
 
     /** Game thread, every tick. */
     public static void tick(Minecraft mc) {
@@ -200,7 +202,7 @@ public final class Remote {
             vantage.ui.MenuEdits.useLive(j.get("menu"));
             Kept.save(j.get("menu"), false);
             appliedAt = now;
-        } else if (now - appliedAt > 30_000) {
+        } else if (now - appliedAt > 30_000 || builtLive != Live.revision()) {
             applyLocks(current); // locks with an end time run out, and your role can change
             appliedAt = now;
         }
@@ -233,7 +235,7 @@ public final class Remote {
 
     /** Online features are paused for you: maintenance and you're not staff. */
     public static boolean paused() {
-        return maintenance() != null && !vantage.badge.Roles.isStaff(vantage.badge.Roles.mine());
+        return maintenance() != null && (Hub.asPlayer || !vantage.badge.Roles.isStaff(vantage.badge.Roles.mine()));
     }
 
     private static String toldMaintenance;
@@ -288,7 +290,7 @@ public final class Remote {
             if (until == 0 || System.currentTimeMillis() < until)
                 for (JsonElement i : a) if (i.isJsonPrimitive() && i.getAsString().equalsIgnoreCase(item)) return true;
         }
-        return vantage.badge.Roles.mine() == vantage.badge.Roles.Role.OWNER;
+        return Live.given(item) || !Hub.asPlayer && vantage.badge.Roles.mine() == vantage.badge.Roles.Role.OWNER;
     }
 
     /** One lock, however it was written. */
@@ -327,7 +329,7 @@ public final class Remote {
                 String me = Minecraft.getInstance().getUser().getName();
                 for (String n : allow) if (n.equalsIgnoreCase(me)) return false;
             }
-            return !playersOnly || !vantage.badge.Roles.isStaff(vantage.badge.Roles.mine());
+            return !playersOnly || Hub.asPlayer || !vantage.badge.Roles.isStaff(vantage.badge.Roles.mine());
         }
 
         /** Whether it's on at all right now for this version, whoever it's for. */
@@ -359,7 +361,8 @@ public final class Remote {
     }
 
     private static void applyLocks(JsonObject j) {
-        JsonObject locks = j.get("locks") instanceof JsonObject o ? o : new JsonObject();
+        builtLive = Live.revision();
+        JsonObject locks = Live.withLocks(j.get("locks") instanceof JsonObject o ? o : new JsonObject());
         for (Option<?> o : Settings.all()) {
             if (o == SEEN || o == Prefs.Updates.AUTO_UPDATE) continue; // never lock anyone out of turning updates off
             Lock l = null;

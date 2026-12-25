@@ -15,7 +15,7 @@ public final class GeneralPage extends Page {
     private static int reportKind;
     private static String reportWho = "", reportText = "";
 
-    private static boolean confirm;
+    private static boolean confirm, attach;
 
     @Override public String title() { return "General"; }
 
@@ -27,6 +27,11 @@ public final class GeneralPage extends Page {
     @Override public void build(MenuScreen s, Layout l) {
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
+        if (vantage.remote.Hub.asPlayer) {
+            a.card("You see Vantage as a player");
+            a.add(new Widgets.Button("Back to owner", Theme.Icon.SHIELD, true, () -> { vantage.remote.Hub.asPlayer = false; s.toast("Your staff tools are back."); s.requestRebuild(); }));
+            a.end();
+        }
         a.card("Opening Vantage");
         options(a, Prefs.Appearance.OPENS);
         a.add(new Widgets.ActionRow("Keybinds", "", "Edit", false, () -> s.open(new KeybindsPage())));
@@ -41,7 +46,7 @@ public final class GeneralPage extends Page {
         a.end();
 
         a.card("Online");
-        options(a, Prefs.Tweaks.CHECK_IN, Prefs.Tweaks.SHARE_TIER, Prefs.Updates.CRASH_REPORTS);
+        options(a, Prefs.Tweaks.CHECK_IN, Prefs.Tweaks.SHARE_TIER, Prefs.Updates.CRASH_REPORTS, Prefs.Community.SHOW, Prefs.Community.USAGE, Prefs.Community.TIPS);
         a.end();
 
         a.card("Backup");
@@ -126,10 +131,17 @@ public final class GeneralPage extends Page {
             if (reportKind == 0) b.add(new Widgets.TextBox("general.reportWho", "Player name", () -> reportWho, v -> reportWho = v.trim(), 16, Theme.Icon.PEOPLE));
             b.add(new Widgets.TextBox("general.reportText", reportKind == 0 ? "What did they do?" : reportKind == 1 ? "What went wrong?" : "Your idea or feedback",
                     () -> reportText, v -> reportText = v, 400, Theme.Icon.PAGE));
+            vantage.data.FightRecord proof = reportKind == 0 ? lastReplay() : null;
+            if (proof != null) b.add(new Widgets.SwitchRow("Attach my last replay", "Your fight against " + proof.opponent + ", so staff can watch what happened", () -> attach, () -> attach = !attach));
             b.add(new Widgets.Button(() -> "Send", Theme.Icon.PLAY, true,
                     () -> !reportText.isBlank() && (reportKind != 0 || !reportWho.isBlank()), () -> {
                 String kind = reportKind == 0 ? "cheat" : reportKind == 1 ? "bug" : "feedback";
-                vantage.remote.Hub.report(kind, reportKind == 0 ? reportWho : null, reportText.trim(), msg -> { s.toast(msg); });
+                String who = reportKind == 0 ? reportWho : null, text = reportText.trim();
+                if (attach && proof != null) {
+                    s.toast("Sending the replay...");
+                    vantage.remote.SharedReplays.share(proof, "Report: " + who, s::toast, id -> vantage.remote.Hub.report(kind, who, text, id, s::toast));
+                } else vantage.remote.Hub.report(kind, who, text, s::toast);
+                attach = false;
                 reportText = "";
                 s.requestRebuild();
             }));

@@ -94,6 +94,8 @@ public final class ModeDetect {
     private static CoachMode detect(Minecraft mc, Player me) {
         CoachMode hint = sidebarHint(mc);
         if (hint != null) return hint;
+        CoachMode owners = ownerKit(me);
+        if (owners != null) return owners;
 
         int crystal = 0, mace = 0, spear = 0, wind = 0, splash = 0, totem = 0, shield = 0, axe = 0, sword = 0;
         int gap = 0, pearl = 0, bucket = 0, ranged = 0, rod = 0, head = 0, wool = 0, bed = 0;
@@ -151,6 +153,32 @@ public final class ModeDetect {
         if (totem > 0 && (gap > 0 || pearl > 0)) return netherite ? CoachMode.SMP : CoachMode.DIA_SMP;
         if (sword > 0 && gap == 0 && pearl == 0 && splash == 0 && totem == 0 && bucket == 0 && wool + bed == 0) return CoachMode.SWORD;
         return null;
+    }
+
+    /** A kit the owner described (Staff > Create > Kits): every item it lists is on you. The longest list that fits wins. */
+    private static CoachMode ownerKit(Player me) {
+        var kits = vantage.remote.Live.all("kits");
+        if (kits.isEmpty()) return null;
+        java.util.Set<String> have = new java.util.HashSet<>();
+        var inv = me.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            String id = ReplayItems.id(inv.getItem(i));
+            if (id != null) have.add(id.replace("minecraft:", ""));
+        }
+        CoachMode best = null;
+        int most = 0;
+        for (var k : kits) {
+            int n = 0;
+            for (String item : vantage.remote.Live.str(k, "items").split(",")) {
+                String t = item.trim().toLowerCase(java.util.Locale.ROOT).replace("minecraft:", "").replace(' ', '_');
+                if (t.isEmpty()) continue;
+                if (!have.contains(t)) { n = 0; break; }
+                n++;
+            }
+            if (n <= most) continue;
+            for (CoachMode m : CoachMode.values()) if (m.label.equalsIgnoreCase(vantage.remote.Live.str(k, "mode"))) { best = m; most = n; }
+        }
+        return best;
     }
 
     /** UHC servers name the game in the sidebar title. */
