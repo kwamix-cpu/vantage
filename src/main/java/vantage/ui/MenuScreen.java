@@ -288,6 +288,14 @@ public class MenuScreen extends VScreen {
         else super.onClose();
     }
 
+    /** Esc: out of Vantage and back in the game (or on the title screen), however deep you were. */
+    private void leave() {
+        Widgets.TextBox.focused = null;
+        Settings.saveIfDirty();
+        Store.saveIfDirty();
+        Mc.setScreen(Minecraft.getInstance().level == null ? parent : null);
+    }
+
     @Override
     public void removed() {
         Settings.saveIfDirty();
@@ -941,6 +949,11 @@ public class MenuScreen extends VScreen {
         if (hot) chromeTip = (label == null ? "Sort: " + name + ". " : "") + "Click for the next order, right-click to go back";
     }
 
+    /** The button at the end of the bar with the page's name; no width when the page has none. */
+    private int headBtnX, headBtnW;
+
+    private boolean overHeadBtn(double mx, double my) { return headBtnW > 0 && Theme.inside(mx, my, headBtnX, headY() + 2, headBtnW, HEAD_H - 9); }
+
     private int headY() { return wy + TOP_H + 6; }
 
     private void drawHead(Gfx g, int mx, int my) {
@@ -948,6 +961,7 @@ public class MenuScreen extends VScreen {
         int y = headY(), x = cx, right = sw > 0 ? cx + cw : wx + ww - 16;
         List<String> tabs = query.isBlank() && stack.isEmpty() ? p.tabs() : null;
         sortW = 0;
+        headBtnW = 0;
         if (tabs != null) {
             if (tabX.length != tabs.size()) { tabX = new int[tabs.size()]; tabW = new int[tabs.size()]; }
             boolean sort = p.sortName() != null && !MenuEdits.editing();   // editing drags cards around in their default order
@@ -978,6 +992,16 @@ public class MenuScreen extends VScreen {
             }
             String title = MenuEdits.upper(p.title());
             Theme.text(g, font, title, x, ty, Theme.TEXT);
+            String label = query.isBlank() ? p.headButton() : null;
+            if (label != null) {
+                int w = Theme.width(font, label) + 24, h = HEAD_H - 9;
+                headBtnW = w;
+                headBtnX = right - w;
+                boolean hot = overHeadBtn(mx, my);
+                Theme.frame(g, headBtnX, y + 2, w, h, hot ? Theme.ROW_HOVER : Theme.ROW, hot ? Theme.BORDER_HOT : Theme.BORDER);
+                Theme.icon(g, Theme.Icon.RESET, headBtnX + 6, y + 2 + (h - 8) / 2, hot ? Theme.accentSoft() : Theme.LABEL);
+                Theme.text(g, font, label, headBtnX + 18, y + 2 + (h - 8) / 2, Theme.TEXT);
+            }
         }
         g.fill(cx, y + HEAD_H - 3, right, y + HEAD_H - 2, Theme.LINE);
     }
@@ -1079,6 +1103,12 @@ public class MenuScreen extends VScreen {
             query = "";
             MenuEdits.start();
             toast("Editing the menu. Right-click any text to rename it, drag pages, cards and HUD tiles to move them.");
+            return true;
+        }
+        if (button == 0 && overHeadBtn(mx, my)) {
+            Widget.clickSound();
+            Widgets.TextBox.focused = null;
+            current().headClicked(this);
             return true;
         }
         if ((button == 0 || button == 1) && overSort(mx, my)) {
@@ -1230,15 +1260,11 @@ public class MenuScreen extends VScreen {
     @Override
     protected boolean onKey(int key) {
         if (popover != null && popover.key(ctx, key)) return true;
-        // a focused text box takes the key first (Backspace, Esc to stop typing, and letters that are keybinds)
+        if (key == 256 && Widgets.TextBox.focused != null) { leave(); return true; }
+        // a focused text box takes the key first (Backspace, and letters that are keybinds)
         if (search.key(ctx, key)) { if (rebuildRequested) rebuild(); return true; }
         for (Widget w : widgets) if (w.key(ctx, key)) { if (rebuildRequested) rebuild(); return true; }
-        if (key == 256) { // Esc: close a popover or the gamemode list, then clear the search, then go back, then close
-            if (profileOpen) { profileOpen = false; return true; }
-            if (popover != null) { popover = null; return true; }
-            if (!query.isBlank()) { query = ""; scroll = scrollTarget = 0; rebuild(); return true; }
-            if (!stack.isEmpty()) { back(); return true; }
-        }
+        if (key == 256) { leave(); return true; }   // after the widgets: a keybind that's waiting for a key takes Esc itself
         if (armed && Widgets.TextBox.focused == null && vantage.Vantage.isOpenKey(key)) { onClose(); return true; }
         return false;
     }

@@ -2,6 +2,9 @@ package vantage.ui;
 
 import net.minecraft.client.gui.Font;
 
+import vantage.config.Option;
+
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -34,25 +37,89 @@ public final class Layout {
 
     public int y() { return y; }
 
-    public void gap(int g) { y += g; }
+    public void gap(int g) { endLine(); y += g; }
 
-    /** Full-width widget. */
+    /** Closer together, for pages that are mostly settings (1.3.14-beta.25). */
+    private boolean tight;
+
+    public Layout tight() {
+        tight = true;
+        return this;
+    }
+
+    private int space() { return tight ? 3 : GAP; }
+
+    private int pad() { return tight ? 6 : CARD_PAD; }
+
+    /** Low rows for these settings, two or three beside each other. */
+    public void options(List<? extends Option<?>> os) { for (Option<?> o : os) add(Widgets.option(o)); }
+
+    /** The same for any rows and buttons. */
+    public void cells(List<? extends Widget> ws) { for (Widget w : ws) flow(w); }
+
+    private static final int ROW_GAP = 3;
+    /** The line that rows are being put on beside each other: its top, how many are on it, the first of them. */
+    private int lineY, onLine;
+    private Widget first;
+
+    /** The next row goes on a line of its own. */
+    private void endLine() { onLine = 0; }
+
+    /** Puts a row beside the one before it when there's room. One whose name and control need more gets a whole line. */
+    private void flow(Widget wd) {
+        int cols = Math.max(1, Math.min(3, width() / 185)), cw = (width() - ROW_GAP * (cols - 1)) / cols;
+        boolean whole = false;
+        if (wd instanceof Widgets.LabelRow r) {
+            r.dense = r.compact = true;
+            r.w = width();
+            int needs = r.needs(font);
+            whole = needs > cw;
+            if (needs > width() && r instanceof Widgets.SliderRow) r.dense = false;   // a narrow column: the track goes under the name
+        }
+        if (onLine > 0 && !whole && onLine < cols) {
+            y = lineY;
+        } else {
+            if (whole && onLine == 1 && cols > 1) {   // left alone by this one: it takes its whole line too
+                first.w = width();
+                first.measure(font);
+            }
+            if (onLine > 0) y += ROW_GAP - space();
+            lineY = y;
+            onLine = 0;
+            first = wd;
+        }
+        wd.x = left() + onLine * (cw + ROW_GAP);
+        wd.y = y;
+        wd.w = whole ? width() : cw;
+        wd.measure(font);
+        out.add(wd);
+        onLine = whole ? cols : onLine + 1;
+        y = Math.max(y, lineY) + wd.h + space();
+    }
+
+    /** Full-width widget; settings rows go beside each other instead. */
     public <T extends Widget> T add(T wd) {
+        if (wd instanceof Widgets.LabelRow r && r.low()) {
+            flow(wd);
+            return wd;
+        }
+        endLine();
         wd.x = left();
         wd.y = y;
         wd.w = width();
         wd.measure(font);
         out.add(wd);
-        y += wd.h + GAP;
+        y += wd.h + space();
         return wd;
     }
 
     /** Widgets side by side, sharing the width equally. */
     public void row(Widget... ws) {
-        int n = ws.length, cw = (width() - GAP * (n - 1)) / n, h = 0;
+        endLine();
+        int n = ws.length, cw = (width() - space() * (n - 1)) / n, h = 0;
         for (int i = 0; i < n; i++) {
             Widget wd = ws[i];
-            wd.x = left() + i * (cw + GAP);
+            wd.x = left() + i * (cw + space());
             wd.y = y;
             wd.w = cw;
             wd.measure(font);
@@ -60,7 +127,7 @@ public final class Layout {
             h = Math.max(h, wd.h);
         }
         for (Widget wd : ws) wd.h = h; // side by side widgets line up
-        y += h + GAP;
+        y += h + space();
     }
 
     /** A grid of widgets, n per row. */
@@ -81,11 +148,14 @@ public final class Layout {
     public Layout[] split(float frac) {
         if (card != null) end();
         int lw = Math.round((w0 - CARD_GAP) * frac);
-        return new Layout[]{new Layout(out, font, x0, y, lw), new Layout(out, font, x0 + lw + CARD_GAP, y, w0 - lw - CARD_GAP)};
+        Layout a = new Layout(out, font, x0, y, lw), b = new Layout(out, font, x0 + lw + CARD_GAP, y, w0 - lw - CARD_GAP);
+        a.tight = b.tight = tight;
+        return new Layout[]{a, b};
     }
 
     /** Ends the columns made by {@link #split} and continues below the tallest. */
     public void join(Layout... cols) {
+        endLine();
         int bottom = y;
         for (Layout c : cols) {
             c.end();
@@ -105,6 +175,7 @@ public final class Layout {
     public void card(String title) { card(title, null); }
 
     public void card(String title, String right) {
+        endLine();
         if (card != null) end();
         card = new Widgets.CardBg();
         card.x = x0;
@@ -112,16 +183,17 @@ public final class Layout {
         card.w = w0;
         cardTop = y;
         out.add(card);
-        y += CARD_PAD;
+        y += pad();
         if (title != null) add(new Widgets.Heading(title, right));
     }
 
     public void end() {
+        endLine();
         if (card == null) return;
-        y += CARD_PAD - GAP;
+        y += pad() - space();
         card.h = y - cardTop;
         card = null;
-        y += CARD_GAP;
+        y += tight ? 6 : CARD_GAP;
     }
 
     /** Empty space that takes a grid slot. */

@@ -48,7 +48,7 @@ public final class HitIndicator extends HudModule {
 
     HitIndicator() {
         super("hit", "Hit indicator", "The reach and quality of your hits", true, 4, 0, 66, true, 0);
-        textLook(false);
+        textLook();
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.SWORD; }
@@ -167,9 +167,10 @@ public final class HitIndicator extends HudModule {
         String s = open() + line(q, r, p, fmt) + close();
         int tw = Theme.width(f, s) + 12, x = (w - tw) / 2, col = Theme.fade(color(q, r), a);
         if (background.on()) {
-            Theme.box(g, x, 0, tw, 13, Theme.fade(slab(), a));
-            shine(g, x, 0, tw, 13, a * opacity.i() / 100f);
-            if (border.on()) Theme.frame(g, x, 0, tw, 13, 0, Theme.fade(borderColor.argb(), a));
+            int px = padX(), py = padY(), bx = x - px, bw = tw + px * 2, bh = 13 + py * 2;
+            Theme.box(g, bx, -py, bw, bh, Theme.fade(slab(), a));
+            shine(g, bx, -py, bw, bh, a * opacity.i() / 100f);
+            if (border.on()) Theme.frame(g, bx, -py, bw, bh, 0, Theme.fade(borderColor.argb(), a));
         }
         text(g, f, s, x + 6, 3, col);
     }

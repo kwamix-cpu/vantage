@@ -70,12 +70,6 @@ public final class PotionEffects extends HudModule {
 
     @Override public Theme.Icon icon() { return Theme.Icon.POTION; }
 
-    /** Sample effects in the editor and the menu, yours in game. */
-    private static boolean inMenu() {
-        var s = vantage.compat.Mc.screen();
-        return s instanceof HudEditorScreen || s instanceof vantage.ui.MenuScreen;
-    }
-
     private int iconsWidth(Font f, List<Line> ls) {
         int w = 0;
         for (Line l : ls) w = Math.max(w, Math.max(Theme.width(f, l.name()), showTime.on() ? Theme.width(f, l.time()) : 0));
@@ -93,7 +87,7 @@ public final class PotionEffects extends HudModule {
     @Override public int height(Font f) { return tall(lines(inMenu()).size()); }
 
     /** In the middle of the screen the first one stays put, and more go under it. */
-    @Override protected int centredHeight(Font f) { return tall(Math.min(3, maxShown.i())) + padding.i() * 2; }
+    @Override protected int centredHeight(Font f) { return tall(Math.min(3, maxShown.i())) + padY() * 2; }
 
     @Override public boolean active() {
         var pl = Minecraft.getInstance().player;

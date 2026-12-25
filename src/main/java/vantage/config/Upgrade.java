@@ -24,6 +24,7 @@ public final class Upgrade {
         brackets(j);
         place(j);
         bars(j);
+        boxes(j);
         return j;
     }
 
@@ -120,6 +121,27 @@ public final class Upgrade {
         for (String id : new java.util.ArrayList<>(j.keySet())) if (id.startsWith("hud.") && id.endsWith(".accentBar")) j.remove(id);
         drop(j, "hud.hit.", "bar", "barSide");
         drop(j, "hud.coach.", "bar");
+    }
+
+    /** 1.3.14-beta.25: brackets are for when there's no background, with their own switch, and every box can fit its text. */
+    private static void boxes(JsonObject j) {
+        for (String id : new java.util.ArrayList<>(j.keySet())) {
+            if (!id.startsWith("hud.")) continue;
+            if (id.endsWith(".padding")) {
+                int pad = number(j, id, 0) * 2;
+                String el = id.substring(0, id.length() - "padding".length());
+                j.remove(id);
+                if (pad == 0) continue;
+                if (!j.has(el + "bgWidth")) j.addProperty(el + "bgWidth", pad);
+                if (!j.has(el + "bgHeight")) j.addProperty(el + "bgHeight", pad);
+            } else if (id.endsWith(".wrapForPanel")) j.remove(id);
+            else if (id.endsWith(".wrap") && j.get(id).toString().equals("\"None\"")) j.remove(id);
+        }
+        for (String id : new String[]{"speed", "clock", "day", "memory", "server", "playtime"}) j.remove("hud." + id + ".fit");
+        // Armour status starts in its Clean style: the number of uses, left of each piece. Whoever had the slots keeps them
+        JsonElement style = j.remove("hud.armor.style");
+        if (style != null && style.toString().equals("\"Hotbar slots\"") && !j.has("hud.armor.look")) j.add("hud.armor.look", style);
+        drop(j, "hud.armor.", "percent", "side");
     }
 
     /** 1.3.14-beta.11: there's no watermark any more. */

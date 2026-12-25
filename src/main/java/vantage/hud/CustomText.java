@@ -28,7 +28,7 @@ public final class CustomText extends HudModule {
 
     CustomText(int slot) {
         super("custom" + (slot + 1), "Custom text " + (slot + 1), "A line of text from the Vantage team", true, 2, -6, 6, true, 0);
-        textLook(false);
+        textLook();
         this.slot = slot;
         String p = "hud.custom" + (slot + 1) + ".";
         align = own(new vantage.config.ChoiceOption(p + "align", "Text position", "Where the lines sit in the panel", 0, "Left", "Centre", "Right"));
@@ -71,7 +71,7 @@ public final class CustomText extends HudModule {
             for (String[] p : parts(line, true)) lw += Theme.width(f, p[1]);
             w = Math.max(w, lw);
         }
-        return Math.max(20, w + 12);
+        return Math.max(20, w + 12 + bracketsWidth(f));
     }
 
     @Override public void draw(Gfx g, Font f, boolean preview) {
@@ -79,20 +79,23 @@ public final class CustomText extends HudModule {
         if (ls.isEmpty()) return;
         int w = width(f);
         for (String line : ls) {
-            int lw = 12;
+            int lw = 12 + bracketsWidth(f);
             for (String[] p : parts(line, preview)) lw += Theme.width(f, p[1]);
             w = Math.max(w, lw);
         }
         panel(g, w, height(f), ls.size() > 1);
         int y = 3;
         for (String line : ls) {
-            int lw = 0;
+            int lw = bracketsWidth(f);
             for (String[] p : parts(line, preview)) lw += Theme.width(f, p[1]);
             int x = align.i() == 0 ? 7 : align.i() == 1 ? (w - lw) / 2 : w - 6 - lw;
+            int edge = oneColour.on() ? highlight() : textColor.argb();
+            x = piece(g, f, open(), x, y, edge);
             for (String[] p : parts(line, preview)) {
                 text(g, f, p[1], x, y, !oneColour.on() && (p[0] == null || !colourValues.on()) ? textColor.argb() : highlight());
                 x += Theme.width(f, p[1]);
             }
+            piece(g, f, close(), x, y, edge);
             y += spacing.i();
         }
     }

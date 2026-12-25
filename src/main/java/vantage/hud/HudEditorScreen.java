@@ -403,6 +403,7 @@ public class HudEditorScreen extends VScreen {
     @Override
     protected boolean onKey(int key) {
         if (pop != null) { if (key == 256) { pop = null; Widgets.TextBox.focused = null; return true; } return pop.key(ctx, key); }
+        if (key == 256 && net.minecraft.client.Minecraft.getInstance().level != null) { Settings.save(); Mc.setScreen(null); return true; }   // straight back to the game
         if (armed && vantage.Vantage.isOpenKey(key)) { onClose(); return true; }
         // Shift+R resets every layout (1.3.6-beta.16: R alone did, so one stray key press lost your whole layout).
         // Left Shift only: right Shift opens and closes this

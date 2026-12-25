@@ -25,7 +25,7 @@ public final class PingHud extends HudModule {
 
     PingHud() {
         super("ping", "Ping", "Your ping to the server, coloured by how good it is", false, 0, 6, 176, true, 0);
-        textLook(true);
+        textLook();
         textPlace();
     }
 
@@ -58,7 +58,13 @@ public final class PingHud extends HudModule {
 
     private String lab() { return format.i() == 0 ? word.text() + " " : ""; }
 
-    @Override public int width(Font f) { return Theme.width(f, lab() + value(888)) + bracketsWidth(f) + 10 + (bars.on() ? 12 : 0); }
+    /** The ping drawn last: working it out again would smooth it twice. */
+    private int shown = -1;
+
+    @Override public int width(Font f) {
+        boolean p = inMenu();
+        return Theme.width(f, lab() + (fits() ? value(p ? 32 : shown) + their(p) : value(888))) + bracketsWidth(f) + 10 + (bars.on() ? 12 : 0);
+    }
 
     @Override public int height(Font f) { return 14; }
 
@@ -85,8 +91,9 @@ public final class PingHud extends HudModule {
 
     @Override public void draw(Gfx g, Font f, boolean p) {
         int ping = p ? 32 : current();
+        if (!p) shown = ping;
         String l = lab(), v = value(ping) + their(p);
-        int w = Math.max(width(f), Theme.width(f, l + v) + bracketsWidth(f) + 10 + (bars.on() ? 12 : 0));
+        int w = Math.max(fits() ? 0 : width(f), Theme.width(f, l + v) + bracketsWidth(f) + 10 + (bars.on() ? 12 : 0));
         panel(g, w, 14, false);
         int col = colourFor(ping);
         int x = piece(g, f, open(), textX(w - (bars.on() ? 12 : 0), Theme.width(f, l + v) + bracketsWidth(f), 5), 3, col);

@@ -233,6 +233,19 @@ public final class Settings {
         save();
     }
 
+    /** Puts one option back to what it is in {@code defaults} (already upgraded, may be null), or to how it ships. */
+    public static void reset(Option<?> o, JsonObject defaults) {
+        o.reset();
+        JsonElement v = defaults == null || !shared(o) ? null : defaults.get(o.id);
+        if (v == null) return;
+        try {
+            o.fromJson(v);
+        } catch (RuntimeException e) {
+            o.reset();
+        }
+        markDirty();
+    }
+
     static String toJson(JsonObject j) { return GSON.toJson(j); }
 
     /** Resets every option whose id starts with the prefix ("" = everything). */

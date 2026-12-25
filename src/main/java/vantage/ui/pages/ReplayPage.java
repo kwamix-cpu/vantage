@@ -20,7 +20,7 @@ public final class ReplayPage extends Page {
 
     @Override public void build(MenuScreen s, Layout l) {
         // two columns: replays, recording settings, recordings and folders on the left; the 3D replay and videos on the right
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         a.card("Recording", null);
         a.add(Widgets.option(Prefs.Replay.CAPTURE_CHUNKS));

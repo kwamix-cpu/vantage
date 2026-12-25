@@ -54,7 +54,7 @@ public final class WaypointsPage extends Page {
         List<Point> all = Waypoints.list();
         boolean world = Minecraft.getInstance().level != null;
         if (!all.contains(open)) open = null;
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
 
         a.card("Your waypoints", all.isEmpty() ? null : String.valueOf(all.size()));

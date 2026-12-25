@@ -44,4 +44,18 @@ class DefaultProfileTest {
         Settings.resetAll("");
         Hud.resetAllLayouts();
     }
+
+    @Test void resetLayoutGoesToTheOwnersPlaces() {
+        Prefs.init();
+        Hud.init();
+        Hud.CPS.offX.set(77);
+        Hud.FPS.offX.set(77);
+        JsonObject layout = new JsonObject();
+        layout.addProperty("hud.cps.x", 5);
+        for (var m : java.util.List.of(Hud.CPS, Hud.FPS)) Settings.reset(m.offX, layout);
+        assertEquals(5, Hud.CPS.offX.i());
+        assertTrue(Hud.FPS.offX.isDefault());   // not in it: where it ships
+        Settings.reset(Hud.CPS.offX, null);
+        assertTrue(Hud.CPS.offX.isDefault());
+    }
 }

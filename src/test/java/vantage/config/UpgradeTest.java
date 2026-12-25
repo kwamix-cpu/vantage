@@ -95,4 +95,15 @@ class UpgradeTest {
     @Test void coloredBarsAreGone() {
         assertEquals("{\"hud.fps.border\":true}", run("{'hud.fps.accentBar':true,'hud.hit.bar':true,'hud.hit.barSide':'Top','hud.coach.bar':true,'hud.fps.border':true}").toString());
     }
+
+    @Test void noBracketsBecomesTheSwitch() {
+        JsonObject j = run("{'hud.cps.wrap':'None','hud.fps.wrap':'( text )','hud.cps.wrapForPanel':true,'hud.speed.fit':true}");
+        assertEquals("{\"hud.fps.wrap\":\"( text )\"}", j.toString());
+    }
+
+    @Test void paddingBecomesWidthAndHeight() {
+        assertEquals("{\"hud.fps.bgWidth\":8,\"hud.fps.bgHeight\":8}", run("{'hud.fps.padding':4,'hud.cps.padding':0}").toString());
+        assertEquals("{\"hud.armor.look\":\"Hotbar slots\"}", run("{'hud.armor.style':'Hotbar slots','hud.armor.percent':true}").toString());
+        assertEquals("{}", run("{'hud.armor.style':'Only items'}").toString());
+    }
 }

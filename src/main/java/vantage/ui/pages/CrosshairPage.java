@@ -30,7 +30,7 @@ public final class CrosshairPage extends Page {
 
         // below: three columns when the menu is wide enough, else two
         boolean three = l.width() >= 600;
-        Layout[] cols = l.split(three ? 0.34f : 0.5f);
+        Layout[] cols = l.tight().split(three ? 0.34f : 0.5f);
         Layout draw = cols[0], look, shape;
         if (three) {
             Layout[] rest = cols[1].split(0.5f);

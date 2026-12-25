@@ -15,7 +15,7 @@ import vantage.compat.Gfx;
 
 /** The standard menu widgets. Every row is the same height family so pages line up. */
 public final class Widgets {
-    public static final int ROW = 30, SLIDER = 34, PAD = 8, COMPACT = 22;
+    public static final int ROW = 30, SLIDER = 34, PAD = 8, COMPACT = 22, DENSE = 18;
 
     private Widgets() {}
 
@@ -155,16 +155,35 @@ public final class Widgets {
         /** Whether {@link #desc} shows when you point at a compact row (1.3.14: only Connection and locked settings). */
         boolean described;
 
+        /** A low row without its own outline, for {@link Layout#options}. */
+        boolean dense;
+
+        /** Whether it can be a low row: everything it says is on one line. */
+        boolean low() { return compact || desc.isEmpty(); }
+
+        /** How wide a dense row has to be to show its whole name and its control. */
+        int needs(Font f) {
+            sizeControl(f);
+            return Theme.width(f, label) + PAD * 2 + controlW + 18;
+        }
+
+        /** The row behind the text. */
+        void back(Ctx c, boolean hot) {
+            int fill = hoverColor(c, Theme.ROW, Theme.ROW_HOVER);
+            if (dense) Theme.box(c.g, x, y, w, h, fill);
+            else Theme.card(c.g, x, y, w, h, fill, hot);
+        }
+
         /** Width of the control on the right, known once the font is. */
         void sizeControl(Font f) {}
 
-        int textW() { return w - PAD * 2 - controlW - 22; }
+        int textW() { return w - PAD * 2 - controlW - (dense ? 18 : 22); }
 
         @Override public void measure(Font f) {
             sizeControl(f);
             if (compact) {
                 lines = java.util.List.of();
-                h = COMPACT;
+                h = dense ? DENSE : COMPACT;
                 return;
             }
             lines = Theme.wrap(f, desc, textW());
@@ -178,7 +197,7 @@ public final class Widgets {
         }
 
         void drawFrame(Ctx c) {
-            Theme.card(c.g, x, y, w, h, hoverColor(c, Theme.ROW, Theme.ROW_HOVER), hover > 0.5f);
+            back(c, hover > 0.5f);
             MenuEdits.key(editKey);
             Theme.text(c.g, c.font, Theme.fit(c.font, label, textW()), x + PAD, y + (lines.isEmpty() ? (h - 8) / 2 : 6), Theme.TEXT);
             MenuEdits.key(null);
@@ -257,28 +276,44 @@ public final class Widgets {
         @Override public void measure(Font f) {
             lines = compact ? java.util.List.of() : Theme.wrap(f, desc, w - PAD * 2 - 60);
             h = trackY0() + (compact ? 9 : 12);
+            if (!dense) return;
+            // all on one line: the name, the track, the value
+            h = DENSE;
+            valueW = valueWidth(f);
+            denseTrack = Math.max(TRACK, Math.min(110, w - Theme.width(f, label) - valueW - PAD * 2 - 30));
         }
 
-        int trackY0() { return compact ? 18 : 17 + lines.size() * 10 + (lines.isEmpty() ? 5 : 6); }
+        private static final int TRACK = 40;
+        private int valueW, denseTrack;
 
-        int trackX() { return x + PAD; }
-        int trackW() { return w - PAD * 2; }
+        private int valueWidth(Font f) {
+            return Math.max(Theme.width(f, o.text()), Math.max(Theme.width(f, o.text(o.min)), Theme.width(f, o.text(o.max))));
+        }
 
-        @Override int resetX() { return x + w - PAD - 12 - 6 - lastValueW; }
+        @Override int needs(Font f) { return Theme.width(f, label) + PAD * 2 + 30 + TRACK + valueWidth(f); }
+
+        int trackY0() { return dense ? DENSE / 2 - 2 : compact ? 18 : 17 + lines.size() * 10 + (lines.isEmpty() ? 5 : 6); }
+
+        int trackX() { return dense ? x + w - PAD - valueW - 8 - denseTrack : x + PAD; }
+        int trackW() { return dense ? denseTrack : w - PAD * 2; }
+
+        @Override int resetX() { return dense ? trackX() - 20 : x + w - PAD - 12 - 6 - lastValueW; }
+
+        private int textY() { return y + (dense ? (h - 8) / 2 : 6); }
         int lastValueW;
 
         @Override boolean overReset(Ctx c) {
-            return !o.isDefault() && Theme.inside(c.mx, c.my, resetX(), y + 4, 12, 12);
+            return !o.isDefault() && Theme.inside(c.mx, c.my, resetX(), textY() - 2, 12, 12);
         }
 
         @Override public void render(Ctx c) {
-            Theme.card(c.g, x, y, w, h, hoverColor(c, Theme.ROW, Theme.ROW_HOVER), hover > 0.5f || dragging);
+            back(c, hover > 0.5f || dragging);
             String v = o.text();
             lastValueW = Theme.width(c.font, v);
-            Theme.text(c.g, c.font, label, x + PAD, y + 6, Theme.TEXT);
+            Theme.text(c.g, c.font, label, x + PAD, textY(), Theme.TEXT);
             for (int i = 0; i < lines.size(); i++) Theme.text(c.g, c.font, lines.get(i), x + PAD, y + 17 + i * 10, Theme.DIM);
-            Theme.right(c.g, c.font, v, x + w - PAD, y + 6, Theme.TEXT);
-            if (!o.isDefault()) Theme.icon(c.g, Theme.Icon.RESET, resetX() + 2, y + 6, overReset(c) ? Theme.TEXT : Theme.DIM);
+            Theme.right(c.g, c.font, v, x + w - PAD, textY(), Theme.TEXT);
+            if (!o.isDefault()) Theme.icon(c.g, Theme.Icon.RESET, resetX() + 2, textY(), overReset(c) ? Theme.TEXT : Theme.DIM);
             int ty = y + trackY0();
             track(c.g, trackX(), ty, trackW(), (o.i() - o.min) / (float) Math.max(1, o.max - o.min), dragging || over(c));
         }
@@ -286,7 +321,7 @@ public final class Widgets {
         @Override public boolean click(Ctx c, int button) {
             if (button != 0) return false;
             if (handleReset(c)) return true;
-            if (c.my < y + trackY0() - 6) return true;
+            if (dense ? c.mx < trackX() - 6 : c.my < y + trackY0() - 6) return true;
             dragging = true;
             drag(c);
             return true;

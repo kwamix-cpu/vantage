@@ -32,7 +32,7 @@ public final class Coordinates extends HudModule {
 
     Coordinates() {
         super("coords", "Coordinates", "Your X, Y and Z, the way you're facing and the biome", false, 2, -6, 6, true, 0);
-        textLook(true);
+        textLook();
         textPlace();
     }
 
@@ -47,6 +47,7 @@ public final class Coordinates extends HudModule {
     }
 
     @Override public int width(Font f) {
+        if (fits()) return widest(f, written(f, inMenu())) + 10;
         // room for six digits, or for as many as you have out there
         var pl = Minecraft.getInstance().player;
         double far = pl == null ? 0 : Math.max(Math.abs(pl.getX()), Math.abs(pl.getZ()));
@@ -75,12 +76,11 @@ public final class Coordinates extends HudModule {
         };
     }
 
-    @Override public void draw(Gfx g, Font f, boolean p) {
+    /** What's written, line by line. */
+    private List<Line> written(Font f, boolean p) {
         Minecraft mc = Minecraft.getInstance();
         var pl = mc.player;
         double x = p || pl == null ? 128.5 : pl.getX(), y = p || pl == null ? 64 : pl.getY(), z = p || pl == null ? -342.3 : pl.getZ();
-        int w = width(f);
-        panel(g, w, height(f), false);
         List<Line> lines = new ArrayList<>();
         String[] axis = {"X", "Y", "Z"};
         double[] val = {x, y, z};
@@ -106,11 +106,24 @@ public final class Coordinates extends HudModule {
         if (biome.on()) {
             String b = "Plains";
             if (!p && pl != null && mc.level != null) b = biomeName(mc, pl.blockPosition());
-            lines.add(new Line("", 0, Theme.fit(f, b, w - 10 - bracketsWidth(f)), plain()));
+            lines.add(new Line("", 0, Theme.fit(f, b, Theme.width(f, "Windswept Gravelly Hills")), plain()));
         }
+        return lines;
+    }
+
+    private int gap(Font f) { return Theme.width(f, open().isEmpty() ? "X  " : "X "); }
+
+    private int widest(Font f, List<Line> lines) {
+        int gap = gap(f), w = 0;
+        for (Line l : lines) w = Math.max(w, (l.axis.isEmpty() ? 0 : gap) + Theme.width(f, l.text));
+        return w + bracketsWidth(f);
+    }
+
+    @Override public void draw(Gfx g, Font f, boolean p) {
+        List<Line> lines = written(f, p);
         // the lines start under each other, and all of them together sit in the middle of the panel
-        int gap = Theme.width(f, open().isEmpty() ? "X  " : "X "), widest = 0;
-        for (Line l : lines) widest = Math.max(widest, (l.axis.isEmpty() ? 0 : gap) + Theme.width(f, l.text) + bracketsWidth(f));
+        int gap = gap(f), widest = widest(f, lines), w = fits() ? widest + 10 : width(f);
+        panel(g, w, height(f), false);
         int left = textX(w, widest, 5), ty = 3;
         for (Line l : lines) {
             int tx = piece(g, f, open(), left, ty, l.color);

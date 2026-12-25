@@ -22,13 +22,30 @@ public final class HitRegDisplay extends HudModule {
 
     HitRegDisplay() {
         super("hitreg", "Hit registration", "Share of your hits the server accepted (Settings, Performance)", false, 0, 6, 156, true, 0);
-        textLook(true);
+        textLook();
         textPlace();
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.BOLT; }
 
-    @Override public int width(Font f) { return (word.on() ? Theme.width(f, "Reg") + 8 : 2) + Theme.width(f, count(888, 888) + (delay.on() ? " · 999ms" : "")) + bracketsWidth(f) + 8; }
+    private int ok(boolean p) { return p ? 18 : fight() ? HitReg.ok : HitReg.sOk; }
+
+    private int tried(boolean p) { return p ? 20 : fight() ? HitReg.ok + HitReg.fail : HitReg.sOk + HitReg.sFail; }
+
+    private String value(boolean p) {
+        int d = p ? 84 : fight() ? HitReg.delayAvg() : HitReg.sDelayAvg();
+        return count(ok(p), tried(p)) + (delay.on() && d > 0 ? " · " + d + "ms" : "");
+    }
+
+    /** How wide "Reg " is, when it's on. */
+    private int lead(Font f) { return word.on() ? Theme.width(f, "Reg") + Theme.width(f, " ") : 0; }
+
+    private int textWidth(Font f, boolean p) { return lead(f) + Theme.width(f, value(p)) + bracketsWidth(f); }
+
+    @Override public int width(Font f) {
+        if (fits()) return textWidth(f, inMenu()) + 10;
+        return (word.on() ? Theme.width(f, "Reg") + 8 : 2) + Theme.width(f, count(888, 888) + (delay.on() ? " · 999ms" : "")) + bracketsWidth(f) + 8;
+    }
 
     private boolean fight() { return scope.i() == 1; }
 
@@ -46,14 +63,12 @@ public final class HitRegDisplay extends HudModule {
     @Override public boolean active() { return !onlyFights.on() || FightTracker.active(); }
 
     @Override public void draw(Gfx g, Font f, boolean p) {
-        int ok = p ? 18 : fight() ? HitReg.ok : HitReg.sOk, tried = p ? 20 : fight() ? HitReg.ok + HitReg.fail : HitReg.sOk + HitReg.sFail,
-                d = p ? 84 : fight() ? HitReg.delayAvg() : HitReg.sDelayAvg();
+        int ok = ok(p), tried = tried(p);
         int col = tried == 0 ? wordCol(highlight()) : !colourBy.on() ? highlight() : ok * 100 >= tried * good.i() ? Theme.GOOD : ok * 100 >= tried * bad.i() ? Theme.WARN : Theme.BAD;
-        String v = count(ok, tried) + (delay.on() && d > 0 ? " · " + d + "ms" : "");
-        int w = width(f);
+        String v = value(p);
+        int tw = textWidth(f, p), w = fits() ? tw + 10 : width(f);
         panel(g, w, 14, false);
-        int lead = word.on() ? Theme.width(f, "Reg") + Theme.width(f, " ") : 0;
-        int x = piece(g, f, open(), textX(w, lead + Theme.width(f, v) + bracketsWidth(f), 5), 3, col);
+        int x = piece(g, f, open(), textX(w, tw, 5), 3, col);
         if (word.on()) x = piece(g, f, "Reg", x, 3, wordCol(col)) + Theme.width(f, " ");
         x = piece(g, f, v, x, 3, col);
         piece(g, f, close(), x, 3, col);
