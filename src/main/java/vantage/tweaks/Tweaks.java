@@ -113,7 +113,7 @@ public final class Tweaks {
         if (p.getAbilities().flying) return p.isSprinting() ? "Flying (boost)" : "Flying";
         if (Prefs.Tweaks.TOGGLE_SNEAK.on() && heldSneak) return "Sneaking (toggled)";
         if (p.isShiftKeyDown()) return "Sneaking (key held)";
-        if (Prefs.Tweaks.TOGGLE_SPRINT.on() && heldSprint) return p.isSprinting() ? "Sprinting (toggled)" : "Sprint toggled";
+        if (Prefs.Tweaks.TOGGLE_SPRINT.on() && heldSprint) return "Sprinting (toggled)";
         if (p.isSprinting()) return mc.options.keySprint.isDown() ? "Sprinting (key held)" : "Sprinting (vanilla)";
         return null;
     }

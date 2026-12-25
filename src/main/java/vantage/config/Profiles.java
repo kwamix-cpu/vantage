@@ -94,6 +94,18 @@ public final class Profiles {
         for (int i = 2; ; i++) if (!exists(base + " " + i)) return base + " " + i;
     }
 
+    /** A profile's settings as saved (the active one's as they are now), or null when it can't be read. */
+    public static JsonObject read(String name) {
+        if (name.equals(active())) return Settings.snapshot();
+        try {
+            JsonElement e = JsonParser.parseString(Files.readString(file(name)));
+            return e.isJsonObject() ? e.getAsJsonObject() : null;
+        } catch (Exception e) {
+            Vantage.LOG.warn("Could not read profile " + name, e);
+            return null;
+        }
+    }
+
     /** Switches to another profile: its settings and HUD layout replace the current ones. */
     public static boolean use(String name) {
         try {

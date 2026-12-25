@@ -21,6 +21,7 @@ public final class Upgrade {
         shake(j);
         watermark(j);
         looks(j);
+        brackets(j);
         return j;
     }
 
@@ -92,6 +93,16 @@ public final class Upgrade {
             for (String kind : new String[]{"Mobs", "Crystals", "Thrown", "Other"}) j.addProperty("tweaks.hitboxOn" + kind, false);
         }
         j.remove("tweaks.hitboxPlayers");
+    }
+
+    /** 1.3.14-beta.22: brackets go around the whole text, on every text element. Whoever had picked a kind keeps it. */
+    private static void brackets(JsonObject j) {
+        for (String id : new String[]{"sprint", "speed", "clock", "day", "memory", "server", "playtime"}) {
+            JsonElement old = j.remove("hud." + id + ".brackets");
+            if (old == null || !old.isJsonPrimitive() || j.has("hud." + id + ".wrap")) continue;
+            String kind = old.getAsString();
+            if (kind.contains("value")) j.addProperty("hud." + id + ".wrap", kind.replace("value", "text"));
+        }
     }
 
     /** 1.3.14-beta.11: there's no watermark any more. */

@@ -195,6 +195,44 @@ public final class Settings {
         }
     }
 
+    // ------------------------------------------------------------------ the default profile (1.3.14-beta.22)
+
+    /** Settings that can be the default for everyone: not what you typed (nicks, words, paths), and not what only you own. */
+    private static boolean shared(Option<?> o) {
+        return copied(o) && (!(o instanceof TextOption) || o == Prefs.Crosshair.CUSTOM_GRID) && o != Prefs.Appearance.EXCLUSIVE_THEME
+                && !o.id.equals("crosshair.exclusive") && !o.id.equals("hud.fps.show");
+    }
+
+    /** What a profile changes from how Vantage ships, for the file on GitHub. */
+    public static JsonObject changes(JsonObject profile) {
+        JsonObject j = Upgrade.run(profile.deepCopy()), out = new JsonObject();
+        for (Option<?> o : OPTIONS.values()) {
+            JsonElement v = j.get(o.id);
+            if (shared(o) && v != null && !v.toString().equals(o.defaultJson().toString())) out.add(o.id, v);
+        }
+        return out;
+    }
+
+    /** True while nothing has been changed yet: someone new to Vantage. */
+    public static boolean untouched() { return changes(snapshot()).size() == 0; }
+
+    /** Starts from the owner's default profile; what it doesn't mention is as Vantage ships. Then saves. */
+    public static void start(JsonObject defaults) {
+        JsonObject j = Upgrade.run(defaults.deepCopy());
+        for (Option<?> o : OPTIONS.values()) {
+            if (!shared(o)) continue;
+            o.reset();
+            JsonElement v = j.get(o.id);
+            if (v == null) continue;
+            try {
+                o.fromJson(v);
+            } catch (RuntimeException e) {
+                o.reset();
+            }
+        }
+        save();
+    }
+
     static String toJson(JsonObject j) { return GSON.toJson(j); }
 
     /** Resets every option whose id starts with the prefix ("" = everything). */

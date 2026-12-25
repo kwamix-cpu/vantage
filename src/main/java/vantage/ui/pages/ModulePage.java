@@ -73,6 +73,14 @@ public final class ModulePage extends Page {
 
         b.card("Look");
         for (Option<?> o : m.lookOptions()) if (m.matters(o)) b.add(Widgets.option(o));
+        if (m.brackets != null) b.add(new Widgets.Button("Same brackets and colouring on all", Theme.Icon.BRUSH, false, () -> {
+            for (HudModule o : vantage.hud.Hud.MODULES) {
+                if (o.brackets == null) continue;
+                o.oneColour.set(m.oneColour.on());
+                o.brackets.set(m.brackets.i());
+            }
+            s.toast("Every text mod now has these brackets and colouring.");
+        }));
         b.end();
 
         b.card("When it shows");

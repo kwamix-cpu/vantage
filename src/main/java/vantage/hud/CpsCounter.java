@@ -28,6 +28,7 @@ public final class CpsCounter extends HudModule {
 
     CpsCounter() {
         super("cps", "CPS counter", "How many times you clicked to attack in the last second", false, 0, 6, 138, true, 0);
+        textLook(true);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.BOLT; }
@@ -82,7 +83,7 @@ public final class CpsCounter extends HudModule {
     @Override public int width(Font f) {
         int saved = best;
         best = 99;
-        int w = Theme.width(f, before() + value(20, 20) + after()) + 12;
+        int w = Theme.width(f, before() + value(20, 20) + after()) + bracketsWidth(f) + 12;
         best = saved;
         return w;
     }
@@ -108,13 +109,12 @@ public final class CpsCounter extends HudModule {
         int w = width(f);
         panel(g, w, 14, false);
         String v = value(l, r);
-        int x = 5;
-        if (!before().isEmpty()) {
-            text(g, f, before(), x, 3, labelCol());
-            x += Theme.width(f, before());
-        }
-        if (format.i() == 0) x = w - 5 - Theme.width(f, v); // the number keeps to the right, like before
-        text(g, f, v, x, 3, colourFor(buttons.i() == 2 ? r : l));
-        if (!after().isEmpty()) text(g, f, after(), x + Theme.width(f, v), 3, labelCol());
+        int col = colourFor(buttons.i() == 2 ? r : l), words = wordCol(col);
+        int x = piece(g, f, open(), 5, 3, col);
+        x = piece(g, f, before(), x, 3, words);
+        if (format.i() == 0 && open().isEmpty()) x = w - 5 - Theme.width(f, v); // without brackets the number keeps to the right
+        x = piece(g, f, v, x, 3, col);
+        x = piece(g, f, after(), x, 3, words);
+        piece(g, f, close(), x, 3, col);
     }
 }

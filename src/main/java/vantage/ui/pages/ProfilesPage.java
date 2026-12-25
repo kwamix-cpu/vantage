@@ -1,6 +1,9 @@
 package vantage.ui.pages;
 
+import vantage.badge.Roles;
 import vantage.config.Profiles;
+import vantage.remote.DefaultProfile;
+import vantage.remote.Hub;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
 import vantage.ui.Page;
@@ -41,7 +44,34 @@ public final class ProfilesPage extends Page {
                     else s.toast("That name is taken.");
                     s.requestRebuild();
                 }));
+        b.end();
+        if (Roles.mine() == Roles.Role.OWNER || Hub.owner()) everyone(s, b);
         l.join(a, b);
+    }
+
+    // ------------------------------------------------------------------ owner: what new players start with (1.3.14-beta.22)
+
+    /** The profile picked for everyone, and whether the button was pressed once already. */
+    private static String pick;
+    private static boolean sure;
+
+    private static void everyone(MenuScreen s, Layout b) {
+        java.util.List<String> all = Profiles.list();
+        if (pick == null || !all.contains(pick)) pick = Profiles.active();
+        b.card("Default for new players");
+        b.add(new Widgets.InfoRow("Default now", "", () -> DefaultProfile.name() == null ? "Vantage's own" : DefaultProfile.name()));
+        b.add(new Widgets.Chips(all.toArray(new String[0]), () -> all.indexOf(pick), i -> { pick = all.get(i); sure = false; s.requestRebuild(); }));
+        b.add(new Widgets.Button(() -> DefaultProfile.saving() ? "Saving..." : sure ? "Sure? Press again to save" : "Set " + pick + " for everyone", Theme.Icon.PEOPLE, true,
+                () -> !DefaultProfile.saving(), () -> {
+            if (!sure) { sure = true; return; }
+            sure = false;
+            DefaultProfile.save(pick, m -> { s.toast(m); s.requestRebuild(); });
+        }));
+        if (DefaultProfile.name() != null)
+            b.add(new Widgets.Button(() -> "Remove the default", Theme.Icon.RESET, false, () -> !DefaultProfile.saving(),
+                    () -> DefaultProfile.save(null, m -> { s.toast(m); s.requestRebuild(); })));
+        b.add(new Widgets.Note(() -> "Saves its settings, HUD layout and colours to GitHub. Players who already changed something keep their own."));
+        b.end();
     }
 
     /** A profile: its name, then Use (or Active) and Delete. */

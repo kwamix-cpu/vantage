@@ -30,6 +30,7 @@ public final class FpsPing extends HudModule {
 
     FpsPing() {
         super("fps", "FPS", "Frames per second, coloured by how smooth the game runs", false, 0, 6, 158, true, 0);
+        textLook(true);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.SIGNAL; }
@@ -78,7 +79,7 @@ public final class FpsPing extends HudModule {
         return sb.toString();
     }
 
-    @Override public int width(Font f) { return Theme.width(f, main(888) + extra(888, 888)) + 10; }
+    @Override public int width(Font f) { return Theme.width(f, main(888) + extra(888, 888)) + bracketsWidth(f) + 10; }
 
     @Override public int height(Font f) { return 14; }
 
@@ -93,23 +94,14 @@ public final class FpsPing extends HudModule {
         if (!p) sample();
         int fps = p ? 240 : shownFps, lo = p ? 141 : low;
         String m = main(fps), e = extra(fps, lo);
-        int w = Math.max(width(f), Theme.width(f, m + e) + 10);
+        int w = Math.max(width(f), Theme.width(f, m + e) + bracketsWidth(f) + 10);
         panel(g, w, 14, false);
-        int x = 5;
-        if (format.i() == 0) {
-            text(g, f, "FPS ", x, 3, labelCol());
-            x += Theme.width(f, "FPS ");
-            text(g, f, String.valueOf(fps), x, 3, colourFor(fps));
-            x += Theme.width(f, String.valueOf(fps));
-        } else if (format.i() == 1) {
-            text(g, f, String.valueOf(fps), x, 3, colourFor(fps));
-            x += Theme.width(f, String.valueOf(fps));
-            text(g, f, " FPS", x, 3, labelCol());
-            x += Theme.width(f, " FPS");
-        } else {
-            text(g, f, m, x, 3, colourFor(fps));
-            x += Theme.width(f, m);
-        }
-        if (!e.isEmpty()) text(g, f, e, x, 3, dimCol());
+        int col = colourFor(fps), words = wordCol(col), space = Theme.width(f, " ");
+        int x = piece(g, f, open(), 5, 3, col);
+        if (format.i() == 0) x = piece(g, f, word.text(), x, 3, words) + space;
+        x = piece(g, f, String.valueOf(fps), x, 3, col);
+        if (format.i() == 1) x = piece(g, f, word.text(), x + space, 3, words);
+        x = piece(g, f, e, x, 3, dimWordCol(col));
+        piece(g, f, close(), x, 3, col);
     }
 }

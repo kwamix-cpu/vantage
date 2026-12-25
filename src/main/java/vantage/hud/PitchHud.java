@@ -60,6 +60,7 @@ public final class PitchHud extends HudModule {
 
     PitchHud() {
         super("pitch", "Aim HUD", "The angle you look at, and your angle to their hitbox", false, 4, 0, 82, false, 0xFFFFFFFF);
+        textLook(false);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.CROSSHAIR; }
@@ -85,7 +86,7 @@ public final class PitchHud extends HudModule {
         };
         String s = (arrow.on() ? (Math.abs(pitch) < 0.005f ? "\u2022 " : (pitch < 0) != upPositive.on() ? "\u25b2 " : "\u25bc ") : "") + lab + num(pf, pitch);
         if (showYaw.on()) s += (labelStyle.i() == 2 ? "  Y " : labelStyle.i() == 1 ? "  Yaw " : "  ") + num(yf, net.minecraft.util.Mth.wrapDegrees(yaw));
-        return s;
+        return open() + s + close();
     }
 
     private int angleWidth(Font f) { return Theme.width(f, text(-88.888f, -179.999f)) + (background.on() ? 10 : 2); }

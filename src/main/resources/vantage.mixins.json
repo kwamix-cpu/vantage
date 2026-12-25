@@ -33,6 +33,7 @@
     "WeatherMixin",
     "ConnectionMixin",
     "CrosshairMixin",
+    "EffectIconsMixin",
     "FovMixin",
     "LivingEntityMixin",
     "MinecraftAttackMixin",

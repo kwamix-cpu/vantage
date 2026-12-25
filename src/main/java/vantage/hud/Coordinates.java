@@ -30,6 +30,7 @@ public final class Coordinates extends HudModule {
 
     Coordinates() {
         super("coords", "Coordinates", "Your X, Y and Z, the way you're facing and the biome", false, 2, -6, 6, true, 0);
+        textLook(true);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.MAP; }
@@ -50,7 +51,7 @@ public final class Coordinates extends HudModule {
         if (chunk.on()) w = Math.max(w, Theme.width(f, "Chunk -1875000 -1875000 (15, 15)"));
         if (facing.on()) w = Math.max(w, Theme.width(f, "North (-Z)"));
         if (biome.on()) w = Math.max(w, Theme.width(f, "Windswept Gravelly Hills"));
-        return w + 10;
+        return w + bracketsWidth(f) + 10;
     }
 
     @Override public int height(Font f) { return lines() * lineGap.i() + 4; }
@@ -78,39 +79,48 @@ public final class Coordinates extends HudModule {
         String[] axis = {"X", "Y", "Z"};
         double[] val = {x, y, z};
         if (layout.i() == 1) {
-            text(g, f, xyz(x, y, z), 5, ty, highlight());
+            line(g, f, xyz(x, y, z), ty, highlight());
             ty += lineGap.i();
         } else for (int i = 0; i < 3; i++) {
-            if (axisLabels.on()) text(g, f, axis[i], 5, ty, colourAxes.on() ? AXES[i] : labelCol());
-            text(g, f, num(val[i]), axisLabels.on() ? 5 + Theme.width(f, "X  ") : 5, ty, highlight());
+            int tx = piece(g, f, open(), 5, ty, highlight());
+            if (axisLabels.on()) {
+                text(g, f, axis[i], tx, ty, colourAxes.on() ? AXES[i] : wordCol(highlight()));
+                tx += Theme.width(f, open().isEmpty() ? "X  " : "X ");
+            }
+            tx = piece(g, f, num(val[i]), tx, ty, highlight());
+            piece(g, f, close(), tx, ty, highlight());
             ty += lineGap.i();
         }
         if (angles.on()) {
             float yaw = p || pl == null ? 37.5f : net.minecraft.util.Mth.wrapDegrees(pl.getYRot()), pitch = p || pl == null ? 4.2f : pl.getXRot();
-            text(g, f, String.format("Yaw %.1f  Pitch %.1f", yaw, pitch), 5, ty, Theme.TEXT);
+            line(g, f, String.format("Yaw %.1f  Pitch %.1f", yaw, pitch), ty, plain());
             ty += lineGap.i();
         }
         if (other.on() && !hideNumbers.on()) {
             boolean nether = !p && mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.NETHER;
             double k = nether ? 8 : 1 / 8.0;
-            text(g, f, (nether ? "Overworld X " : "Nether X ") + (int) Math.floor(x * k) + " Z " + (int) Math.floor(z * k), 5, ty, labelCol());
+            line(g, f, (nether ? "Overworld X " : "Nether X ") + (int) Math.floor(x * k) + " Z " + (int) Math.floor(z * k), ty, wordCol(highlight()));
             ty += lineGap.i();
         }
         if (chunk.on() && !hideNumbers.on()) {
             int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-            text(g, f, "Chunk " + (bx >> 4) + " " + (bz >> 4) + " (" + (bx & 15) + ", " + (bz & 15) + ")", 5, ty, labelCol());
+            line(g, f, "Chunk " + (bx >> 4) + " " + (bz >> 4) + " (" + (bx & 15) + ", " + (bz & 15) + ")", ty, wordCol(highlight()));
             ty += lineGap.i();
         }
         if (facing.on()) {
-            text(g, f, face(p || pl == null ? 180f : pl.getYRot()), 5, ty, Theme.TEXT);
+            line(g, f, face(p || pl == null ? 180f : pl.getYRot()), ty, plain());
             ty += lineGap.i();
         }
         if (biome.on()) {
             String b = "Plains";
             if (!p && pl != null && mc.level != null) b = biomeName(mc, pl.blockPosition());
-            text(g, f, Theme.fit(f, b, w - 10), 5, ty, Theme.TEXT);
+            line(g, f, Theme.fit(f, b, w - 10 - bracketsWidth(f)), ty, plain());
         }
     }
+
+    private int plain() { return oneColour.on() ? highlight() : Theme.TEXT; }
+
+    private void line(Gfx g, Font f, String s, int y, int color) { text(g, f, open() + s + close(), 5, y, color); }
 
     private static final int[] AXES = {0xFFFF6B6B, 0xFF69DB7C, 0xFF74C0FC};
 
