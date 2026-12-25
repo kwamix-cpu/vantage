@@ -12,6 +12,64 @@ public final class MoreWidgets {
     /** "#RRGGBB" from hue, saturation and brightness. */
     public static String color(float hue, float sat, float val) { return Widgets.hex(Widgets.ColorPopover.fromHsv(hue, sat, val)); }
 
+    /** Tiles under a heading (none for ""), three beside each other, or four when that fills the lines. */
+    public static void tiles(Layout l, String heading, java.util.List<Widget> tiles) {
+        if (tiles.isEmpty()) return;
+        if (!heading.isEmpty()) l.add(new Widgets.Heading(heading, null));
+        l.grid(tiles.size() % 4 == 0 && l.width() >= 400 ? 4 : 3, tiles);
+        l.gap(4);
+    }
+
+    /** A big button for a place in the menu: icon, name, and small what's there. */
+    public static final class Tile extends Widget {
+        private final String name, what, key;
+        private final Theme.Icon icon;
+        private final Runnable click;
+        private java.util.List<String> lines = java.util.List.of();
+
+        public String key() { return key; }
+
+        /** key is what the owner's menu edit mode hides it by ("page:Coach"), or null. */
+        public Tile(String name, String what, Theme.Icon icon, String key, Runnable click) {
+            super(48);
+            this.name = name;
+            this.what = what;
+            this.icon = icon;
+            this.key = key;
+            this.click = click;
+        }
+
+        @Override public void measure(Font f) {
+            java.util.List<String> out = new java.util.ArrayList<>();
+            StringBuilder line = new StringBuilder();
+            int room = (int) ((w - 18) / 0.76f);
+            for (String word : MenuEdits.t(what).split(" ")) {
+                if (!line.isEmpty() && Theme.width(f, line + " " + word) > room) { out.add(line.toString()); line.setLength(0); }
+                line.append(line.isEmpty() ? "" : " ").append(word);
+            }
+            out.add(line.toString());
+            lines = out.size() > 2 ? java.util.List.of(out.get(0), out.get(1) + "...") : out;
+        }
+
+        @Override public void render(Ctx c) {
+            Theme.card(c.g, x, y, w, h, hoverColor(c, Theme.ROW, Theme.ROW_HOVER), over(c));
+            Theme.icon(c.g, icon, x + 9, y + 9, Theme.accentSoft());
+            MenuEdits.key(key);
+            Theme.text(c.g, c.font, Theme.fit(c.font, name, w - 30), x + 22, y + 9, Theme.TEXT);
+            MenuEdits.key(null);
+            for (int i = 0; i < lines.size(); i++) Theme.small(c.g, c.font, lines.get(i), x + 9, y + 24 + i * 9, Theme.LABEL);
+            if (key != null && MenuEdits.hidden(key)) Theme.small(c.g, c.font, "HIDDEN", x + w - 34, y + h - 9, Theme.WARN);
+            else if (key != null && vantage.remote.Locks.marked(key)) Theme.small(c.g, c.font, "LOCKED", x + w - 34, y + h - 9, Theme.WARN);
+        }
+
+        @Override public boolean click(Ctx c, int b) {
+            if (b != 0) return false;
+            clickSound();
+            click.run();
+            return true;
+        }
+    }
+
     /** A picture from the Vantage repo, as wide as fits; nothing until it's loaded. */
     public static final class Picture extends Widget {
         private final String path;
@@ -120,15 +178,36 @@ public final class MoreWidgets {
     public static final class CapePreview extends Widget {
         private static final int DOT = 2, CARD = 16 * Capes.S * DOT + 12;
         private final JsonObject item;
+        private final java.util.List<Widgets.Button> buttons;
         private String drawn = "";
         private int[] px;
 
-        public CapePreview(JsonObject item) { super(CARD); this.item = item; }
+        /** The buttons go under the cape and move with it. */
+        public CapePreview(JsonObject item, java.util.List<Widgets.Button> buttons) {
+            super(CARD + buttons.size() * 24);
+            this.item = item;
+            this.buttons = buttons;
+        }
+
+        private int top(Ctx c) { return y + Math.max(0, Math.min(h - CARD - buttons.size() * 24, c.screen.pageTop() + 4 - y)); }
+
+        private void place(Ctx c) {
+            int at = top(c) + CARD + 6;
+            for (Widgets.Button b : buttons) { b.x = x; b.y = at; b.w = w; b.h = 18; at += 24; }
+        }
+
+        @Override public boolean click(Ctx c, int b) {
+            place(c);
+            for (Widgets.Button x : buttons) if (x.over(c)) return x.click(c, b);
+            return false;
+        }
 
         @Override public void render(Ctx c) {
             String now = item.toString();
             if (px == null || !now.equals(drawn)) { px = Capes.back(item); drawn = now; }
-            int top = y + Math.max(0, Math.min(h - CARD, c.screen.pageTop() + 4 - y));
+            int top = top(c);
+            place(c);
+            for (Widgets.Button b : buttons) b.render(c);
             Theme.card(c.g, x, top, w, CARD, 0xFF2A3442, false);
             int cols = 10 * Capes.S, rows = 16 * Capes.S, x0 = x + (w - cols * DOT) / 2, y0 = top + 6;
             for (int r = 0; r < rows; r++) for (int i = 0; i < cols; ) {   // a run of one colour at a time

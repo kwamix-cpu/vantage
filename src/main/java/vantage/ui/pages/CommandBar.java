@@ -151,7 +151,7 @@ public final class CommandBar extends VScreen {
     private static Runnable player(String action, String name, String ok) { return () -> Live.act(action, Hub.args("player", name), r -> { did(r, ok); if (action.equals("party_invite") && !r.has("error")) Community.joined(); }); }
 
     static Runnable look(String name) {
-        return () -> { StaffTools.selected = name; StaffTools.stale("lookup"); StaffPage.showTab(StaffPage.T_PLAYERS); Mc.setScreen(new MenuScreen(Pages.STAFF)); };
+        return () -> { StaffTools.selected = name; StaffTools.stale("lookup"); StaffPage.show(StaffPage.PLAYERS, "Find a player"); Mc.setScreen(new MenuScreen(Pages.STAFF)); };
     }
 
     private List<Row> quick() {
@@ -167,7 +167,7 @@ public final class CommandBar extends VScreen {
         if (staff) {
             out.add(new Row(Prefs.Updates.MOD_MODE.on() ? "Mod Mode off" : "Mod Mode on", "Staff", () -> ModMode.set(!Prefs.Updates.MOD_MODE.on())));
             if (Hub.can("vanish")) out.add(new Row(Prefs.Updates.VANISH.on() ? "Reappear" : "Vanish", "Staff", () -> { flip(Prefs.Updates.VANISH).run(); vantage.badge.Presence.soon(); }));
-            if (Hub.can("reports")) out.add(new Row("Open reports", "Staff", () -> { StaffPage.showTab(StaffPage.T_REPORTS); Mc.setScreen(new MenuScreen(Pages.STAFF)); }));
+            if (Hub.can("reports")) out.add(new Row("Open reports", "Staff", () -> { StaffPage.show(StaffPage.REPORTS_AREA, "Reports"); Mc.setScreen(new MenuScreen(Pages.STAFF)); }));
         }
         out.add(new Row(Hud.hidden ? "Show the Vantage HUD" : "Hide the Vantage HUD", "", () -> Hud.hidden = !Hud.hidden));
         out.add(new Row("Edit HUD layout", "", () -> Mc.setScreen(new HudEditorScreen(null))));

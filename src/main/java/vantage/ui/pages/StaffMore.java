@@ -92,6 +92,7 @@ final class StaffMore {
     private static String openTicket = "", reply = "", task = "", taskTo = "";
 
     static void support(MenuScreen s, Layout l) {
+        if (StaffTools.needSignIn(s, l)) return;
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         if (Hub.can("reports")) {
@@ -167,6 +168,7 @@ final class StaffMore {
     // ------------------------------------------------------------------ Dashboard: health, the week, growth, staff
 
     static void growth(MenuScreen s, Layout l) {
+        if (StaffTools.needSignIn(s, l)) return;
         if (!Hub.owner()) return;
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
@@ -315,7 +317,7 @@ final class StaffMore {
     private static final String[] MANY_ACT = {"dm", "cos_give", "warn", "note_add"};
 
     static void bulk(MenuScreen s, Layout l) {
-        if (!Hub.owner()) return;
+        if (StaffTools.needSignIn(s, l) || !Hub.owner()) return;
         l.card("Many players at once", null);
         l.add(box("many", "Names, with commas", () -> many, v -> many = v, 900, Theme.Icon.PEOPLE));
         l.add(new Widgets.Chips(MANY, () -> manyWhat, i -> { manyWhat = i; s.requestRebuild(); }));
@@ -345,7 +347,7 @@ final class StaffMore {
     private static final String[][] HOOKS = {{"announce", "Popups"}, {"news", "News"}, {"release", "Releases"}, {"reports", "Reports and tickets"}, {"weekly", "Weekly report"}};
 
     static void safety(MenuScreen s, Layout l) {
-        if (!Hub.owner()) return;
+        if (StaffTools.needSignIn(s, l) || !Hub.owner()) return;
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         JsonObject r = get("safety", null, 30_000);

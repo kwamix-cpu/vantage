@@ -43,6 +43,7 @@ final class SearchPage extends Page {
             List<String> names = p.tabs();
             for (int i = 0; i < tabs.size(); i++) {
                 Page t = tabs.get(i);
+                if (t.gone()) continue;
                 int tab = i;
                 String name = names != null && i < names.size() ? names.get(i) : t.title();
                 out.add(new Source(p.title() + " › " + name, p.title() + " " + name, () -> t, s -> { p.selectTab(tab); s.open(p); }));
@@ -60,6 +61,7 @@ final class SearchPage extends Page {
         List<String[]> words = words(query);
         found = 0;
         if (words.isEmpty()) return;
+        places(s, l, words);
         java.util.Set<Object> seen = new java.util.HashSet<>();
         for (Source src : sources()) {
             List<Widget> rows = new ArrayList<>();
@@ -102,6 +104,24 @@ final class SearchPage extends Page {
         if (found == 0) {
             l.card(null);
             l.add(new Widgets.Note(() -> "Nothing in Vantage matches that. Try a shorter word."));
+            l.end();
+        }
+    }
+
+    /** The tools behind the tiles of Community and Staff that match by name, each with a button that goes there. */
+    private void places(MenuScreen s, Layout l, List<String[]> words) {
+        for (Page p : Pages.main()) {
+            List<String> names = p.tabs();
+            if (names == null || p.path() == null || p.tabPages() != null) continue;
+            List<Widget> rows = new ArrayList<>();
+            for (int i = 0; i < names.size(); i++) {
+                int at = i;
+                if (matches(words, names.get(i))) rows.add(new Widgets.ActionRow(names.get(i), "", "Open", rows.isEmpty(), () -> { p.selectTab(at); s.open(p); }));
+            }
+            if (rows.isEmpty()) continue;
+            found += rows.size();
+            l.card(p.title(), rows.size() + (rows.size() == 1 ? " match" : " matches"));
+            for (Widget w : rows) l.add(w);
             l.end();
         }
     }

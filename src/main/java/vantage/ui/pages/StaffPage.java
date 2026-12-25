@@ -41,16 +41,135 @@ import java.util.UUID;
 public final class StaffPage extends Page {
     private static final Roles.Role[] ROLES = Roles.Role.values();
     private static final String[] ROLE_NAMES = {"Owner", "Manager", "Dev", "Admin", "Mod", "Creator", "Tester", "Partner", "Member"};
-    static final int T_MOD = 0, T_LIVE = 1, T_PLAYERS = 2, T_REPORTS = 3, T_CONTENT = 4, T_BOARD = 5, T_OWNER = 6, T_UPDATES = 7, T_CREATE = 8;
-    private static final String[] TAB_NAMES = {"You", "Dashboard", "Players", "Reports", "Content", "Board", "Safety", "Updates", "Create"};
     private static final String[] MC = {"All versions", "1.21.11", "26.2", "26.3"};
     private static final String[] EXPIRES = {"Never", "1 hour", "1 day", "7 days", "30 days"};
     private static final long[] EXPIRES_MS = {0, 3_600_000L, 86_400_000L, 7 * 86_400_000L, 30 * 86_400_000L};
     private static final String[] TAG_COLORS = {"Role colour", "Red", "Gold", "Green", "Aqua", "Purple", "White"};
     private static final int[] TAG_COLOR_RGB = {-1, 0xFF5555, 0xFFAA00, 0x55FF55, 0x55FFFF, 0xAA55FF, 0xFFFFFF};
 
-    /** The tab shown (one of T_...). Static, so another tab can send you here. */
-    private static int tabId;
+    /** What opens a tool: it puts its cards on the page. */
+    private interface Build { void on(StaffPage p, MenuScreen s, Layout l); }
+
+    /**
+     * One tool, on a screen of its own. can: the permissions that open it ("" for all staff, "owner" for only the owner).
+     * cards: which of the cards {@code build} makes belong to it, all when there are none.
+     */
+    private record Tool(String name, String what, Theme.Icon icon, String can, Build build, String... cards) {
+        boolean open() {
+            if (can.isEmpty() || owner()) return true;
+            for (String c : can.split(",")) if (!c.equals("owner") && Hub.can(c)) return true;
+            return false;
+        }
+    }
+
+    /** A tile on the Staff page, with the tools behind it. */
+    private record Area(String group, String name, String what, Theme.Icon icon, Tool... tools) {
+        List<Tool> shown() {
+            List<Tool> out = new ArrayList<>();
+            for (Tool t : tools) if (t.open()) out.add(t);
+            return out;
+        }
+    }
+
+    /** A tool that edits one of the lists in {@link StaffCreate}. */
+    private static Tool list(String id, Theme.Icon icon) {
+        return new Tool(StaffCreate.name(id), StaffCreate.what(id), icon, "owner", (p, s, l) -> StaffCreate.build(s, l, id));
+    }
+
+    /** A tool that edits roles.json or client.json, under the GitHub buttons. */
+    private static Tool file(String name, String what, Theme.Icon icon, Build build, String... cards) {
+        return new Tool(name, what, icon, "owner", (p, s, l) -> {
+            l.only();
+            githubBar(s, l);
+            if (needLoad(l, name)) return;
+            build.on(p, s, l.only(cards));
+        });
+    }
+
+    private static final Build LIVE = (p, s, l) -> StaffTools.live(s, l), GROWTH = (p, s, l) -> StaffMore.growth(s, l), REPORTS = (p, s, l) -> StaffTools.reports(s, l),
+            SUPPORT = (p, s, l) -> StaffMore.support(s, l), BOARD = (p, s, l) -> StaffTools.boardTab(s, l), SAFETY = (p, s, l) -> StaffMore.safety(s, l), OWNER = (p, s, l) -> StaffTools.owner(s, l),
+            UPDATES = (p, s, l) -> p.updates(s, l);
+
+    /** The areas other pages open. */
+    static final String PLAYERS = "Players", REPORTS_AREA = "Reports";
+
+    /** Everything staff can do, by what you want to do (1.3.15-beta.7; nine tabs before). */
+    private static final Area[] AREAS = {
+            new Area("Players", "Live", "Who's online, chat and popups", Theme.Icon.SIGNAL,
+                    new Tool("Right now", "Players online and what's waiting for you", Theme.Icon.SIGNAL, "dashboard", LIVE, "Dashboard"),
+                    new Tool("Staff chat", "Talk with your team", Theme.Icon.CHAT, "chat", LIVE, "Staff chat"),
+                    new Tool("Popups", "A message for everyone, now or later", Theme.Icon.NOTE, "announce", LIVE, "Popup now"),
+                    new Tool("Growth", "Players per day and per week", Theme.Icon.SORT, "owner", GROWTH, "Players per day", "Last 7 days"),
+                    new Tool("What players use", "The mods and settings they have on", Theme.Icon.HUD, "owner", GROWTH, "What players use"),
+                    new Tool("Server and team", "How busy the server is, and what staff did", Theme.Icon.GLOBE, "owner", GROWTH, "Server", "What staff did"),
+                    new Tool("Crash reports", "Crashes players' games sent", Theme.Icon.BOLT, "dashboard", REPORTS, "Crash reports"),
+                    new Tool("Feedback", "What players told you", Theme.Icon.BULB, "dashboard", REPORTS, "Feedback"),
+                    new Tool("Export stats", "A file with every day's numbers", Theme.Icon.PAGE, "stats", LIVE, "Stats export")),
+            new Area(null, PLAYERS, "Find, help or block someone", Theme.Icon.PEOPLE,
+                    new Tool("Find a player", "Look someone up, message, give or block", Theme.Icon.SEARCH, "players", (p, s, l) -> StaffTools.players(s, l)),
+                    new Tool("Many at once", "Do one thing for a list of players", Theme.Icon.LIST, "owner", (p, s, l) -> StaffMore.bulk(s, l))),
+            new Area(null, REPORTS_AREA, "Reports, tickets and blocks", Theme.Icon.SHIELD,
+                    new Tool("Reports", "Players reported by others", Theme.Icon.SHIELD, "reports", REPORTS, "Reports"),
+                    new Tool("Tickets", "Questions and appeals from players", Theme.Icon.CHAT, "reports", SUPPORT, "Tickets"),
+                    new Tool("Blocked players", "Who's blocked, and blocks to approve", Theme.Icon.POWER, "moderate", REPORTS, "Blocks to approve", "Blocked players"),
+                    new Tool("Shared replays", "Replays players shared", Theme.Icon.FILM, "replays", REPORTS, "Shared replays"),
+                    new Tool("To-do list", "Jobs for the staff team", Theme.Icon.LIST, "reports,chat,owner", SUPPORT, "Staff to-do list"),
+                    list("words", Theme.Icon.SEARCH), list("fixes", Theme.Icon.BOLT), list("replies", Theme.Icon.NOTE)),
+            new Area(null, "Leaderboard", "Seasons, points and tiers", Theme.Icon.LIST,
+                    new Tool("The board", "The leaderboard, with pins", Theme.Icon.LIST, "events,board,tiers", BOARD, Layout.FIRST, "Seasons"),
+                    new Tool("Season", "Start, end or name a season", Theme.Icon.SUN, "board", BOARD, "Season"),
+                    new Tool("Leaderboard events", "An event with its own board", Theme.Icon.STAR, "events", BOARD, "Events"),
+                    new Tool("Points rules", "What a win and a streak give", Theme.Icon.SORT, "board", BOARD, "Points rules"),
+                    new Tool("Fix stats", "Strange stats, and changing a player's", Theme.Icon.BRUSH, "board", BOARD, "Stats to check", "Fix a player's stats"),
+                    new Tool("Tier tests", "Players waiting for a test", Theme.Icon.SWORD, "tiers", BOARD, "Tier test queue"),
+                    new Tool("Tiers set by hand", "Tiers you gave yourself", Theme.Icon.SHIELD, "tiers", BOARD, "Tiers set by hand"),
+                    new Tool("Clans", "Every clan", Theme.Icon.PEOPLE, "board", BOARD, "Clans")),
+            new Area("Make something", "Posts", "News, guides and your own pages", Theme.Icon.PAGE,
+                    list("news", Theme.Icon.STAR), list("welcome", Theme.Icon.HOME), list("guides", Theme.Icon.BULB), list("sections", Theme.Icon.PAGE), list("servers", Theme.Icon.GLOBE), list("training", Theme.Icon.SHIELD), list("langs", Theme.Icon.CHAT),
+                    file("Announcement", "A message in chat or on screen", Theme.Icon.NOTE, (p, s, l) -> p.news(s, l), "Announcement")),
+            new Area(null, "Events", "Votes, giveaways and rewards", Theme.Icon.STAR,
+                    list("polls", Theme.Icon.CHAT), list("giveaways", Theme.Icon.STAR), list("tours", Theme.Icon.SWORD), list("challenges", Theme.Icon.SUN), list("achievements", Theme.Icon.SHIELD), list("codes", Theme.Icon.KEYS), list("week", Theme.Icon.PEOPLE), list("fight", Theme.Icon.FILM)),
+            new Area(null, "Looks", "Capes, themes and sounds", Theme.Icon.BRUSH,
+                    list("capes", Theme.Icon.SHIELD), list("themes", Theme.Icon.BRUSH), list("looks", Theme.Icon.SUN), list("sounds", Theme.Icon.NOTE),
+                    file("Give cosmetics", "Give one to a player, or hold a giveaway", Theme.Icon.STAR, (p, s, l) -> p.cosmetics(s, l))),
+            new Area(null, "Game settings", "Lock or turn off settings", Theme.Icon.GEAR,
+                    file("Locks", "Lock a setting for everyone", Theme.Icon.SHIELD, (p, s, l) -> p.locks(s, l)),
+                    list("presets", Theme.Icon.LIST), list("flags", Theme.Icon.POWER), list("rules", Theme.Icon.GLOBE), list("notices", Theme.Icon.CHAT), list("library", Theme.Icon.STAR), list("kits", Theme.Icon.SWORD), list("coach", Theme.Icon.BULB), list("tips", Theme.Icon.NOTE),
+                    new Tool("Menu and HUD", "Rename, move and hide things, or add your own HUD text", Theme.Icon.HUD, "owner", (p, s, l) -> p.menuAndHud(s, l))),
+            new Area("Your team and Vantage", "Team", "Roles, permissions and tags", Theme.Icon.PEOPLE,
+                    file("Roles", "Who's owner, admin, mod or tester", Theme.Icon.PEOPLE, (p, s, l) -> { p.roles(s, l); p.players(s, l); }),
+                    new Tool("Permissions", "What each role can do", Theme.Icon.KEYS, "owner", OWNER, "What each role can do"),
+                    list("roles", Theme.Icon.STAR), list("temp", Theme.Icon.SUN), list("people", Theme.Icon.BRUSH), list("groups", Theme.Icon.LIST), list("verified", Theme.Icon.SHIELD),
+                    file("Tags and flair", "Name tags, titles and banners", Theme.Icon.BRUSH, (p, s, l) -> p.tagsAndFlair(s, l)),
+                    file("Partners", "Servers that work with you", Theme.Icon.GLOBE, (p, s, l) -> p.partners(s, l)),
+                    new Tool("Staff log", "Everything staff did", Theme.Icon.PAGE, "audit", OWNER, "Audit log")),
+            new Area(null, "Updates", "Releases, betas and going back", Theme.Icon.RESET,
+                    new Tool("Release", "Your version, and sending a new one", Theme.Icon.STAR, "owner", UPDATES, "GitHub", "Updates", "Release"),
+                    new Tool("Betas", "The betas testers can get", Theme.Icon.POTION, "owner", UPDATES, "Betas"),
+                    new Tool("Go back a version", "Take back a version with a problem", Theme.Icon.BACK, "owner", UPDATES, "Go back a version"),
+                    new Tool("Slow rollout", "Give an update to some players first", Theme.Icon.SIGNAL, "owner", UPDATES, "Slow rollout"),
+                    new Tool("Planned release", "Pick when an update opens", Theme.Icon.SUN, "owner", UPDATES, "Planned release"),
+                    file("Beta testers", "Who can get betas", Theme.Icon.PEOPLE, (p, s, l) -> p.betas(s, l), "Beta testers"),
+                    file("Maintenance", "Close Vantage's online parts for a while", Theme.Icon.POWER, (p, s, l) -> p.betas(s, l), "Maintenance mode"),
+                    file("Ask to update", "Tell players on an old version", Theme.Icon.NOTE, (p, s, l) -> p.news(s, l), "Ask old versions to update"),
+                    file("History", "Every change, and undoing one", Theme.Icon.FILM, (p, s, l) -> history(s, l))),
+            new Area(null, "Safety", "PIN, backups and alerts", Theme.Icon.SHIELD,
+                    new Tool("Pause staff tools", "Turn them off in an emergency", Theme.Icon.POWER, "owner", SAFETY, "Staff tools"),
+                    new Tool("Your PIN", "Asked before the big things", Theme.Icon.KEYS, "owner", SAFETY, "Your PIN"),
+                    new Tool("Alerts", "What you get told about", Theme.Icon.BULB, "owner", SAFETY, "Alerts"),
+                    new Tool("Backups", "Put everything back as it was", Theme.Icon.RESET, "owner", SAFETY, "Backups"),
+                    new Tool("Phone page", "Your tools on your phone", Theme.Icon.GLOBE, "owner", SAFETY, "Phone page"),
+                    new Tool("Discord", "Posts in your Discord", Theme.Icon.CHAT, "owner", SAFETY, "Discord posts"),
+                    new Tool("Owner chat", "Only for owners", Theme.Icon.NOTE, "owner", SAFETY, "Owner chat"),
+                    new Tool("Applications and invites", "Staff applications, and a prize for inviting", Theme.Icon.PEOPLE, "owner", SAFETY, "Players"),
+                    new Tool("See it as a player", "Hide your tools for a moment", Theme.Icon.EYE, "owner", SAFETY, "Try it as a player")),
+            new Area(null, "Mod Mode", "Your own staff switches", Theme.Icon.POWER,
+                    new Tool("Mod Mode", "", Theme.Icon.POWER, "", (p, s, l) -> p.modMode(s, l))),
+    };
+
+    /** What's open: an area, and one of its tools. Null for the tiles. Static, so another page can send you here. */
+    private static Area area;
+    private static Tool tool;
 
     // what's loaded from GitHub and being edited (game thread, except where the worker hands results back)
     private static JsonObject roles, client;
@@ -84,81 +203,97 @@ public final class StaffPage extends Page {
 
     @Override public String subtitle() { return owner() ? "Owner tools: live control of every Vantage client" : "Mod Mode and staff tools"; }
 
-    /** The tabs you can open, by your role and what the owner lets it do. */
-    private static List<Integer> shown() {
-        List<Integer> t = new ArrayList<>();
-        boolean o = owner();
-        t.add(T_MOD);
-        if (o || Hub.can("dashboard") || Hub.can("chat") || Hub.can("announce") || Hub.can("stats")) t.add(T_LIVE);
-        if (o || Hub.can("players")) t.add(T_PLAYERS);
-        if (o || Hub.can("reports") || Hub.can("moderate") || Hub.can("replays") || Hub.can("dashboard")) t.add(T_REPORTS);
-        if (o) t.add(T_CREATE);
-        if (o) t.add(T_CONTENT);
-        if (o || Hub.can("events") || Hub.can("board") || Hub.can("tiers")) t.add(T_BOARD);
-        if (o || Hub.can("audit")) t.add(T_OWNER);
-        if (o) t.add(T_UPDATES);
-        return t;
-    }
+    /** Every tool you can open, so the command bar finds them by name. */
+    private static List<Runnable> opens = List.of();
 
     @Override public List<String> tabs() {
-        List<Integer> t = shown();
-        if (t.size() <= 1) return null;
+        List<String> names = new ArrayList<>();
+        List<Runnable> run = new ArrayList<>();
+        for (Area a : AREAS) for (Tool t : a.shown()) {
+            names.add(t.name);
+            run.add(() -> { area = a; tool = t; });
+        }
+        opens = run;
+        return names;
+    }
+
+    @Override public int selectedTab() { return -1; }
+
+    @Override public void selectTab(int i) {
+        StaffCreate.close();
+        if (i >= 0 && i < opens.size()) opens.get(i).run();
+    }
+
+    /** Opens an area; on the tool with this name, or its tiles when that's null. */
+    static void show(String areaName, String toolName) {
+        StaffCreate.close();
+        for (Area a : AREAS) if (a.name.equals(areaName)) {
+            area = a;
+            tool = null;
+            for (Tool t : a.shown()) if (t.name.equals(toolName)) tool = t;
+        }
+    }
+
+    @Override public List<String> path() {
+        settle();
         List<String> out = new ArrayList<>();
-        for (int i : t) out.add(TAB_NAMES[i]);
+        if (area == null) return out;
+        out.add(area.name);
+        if (tool == null || area.shown().size() == 1) return out;
+        out.add(tool.name);
+        String deeper = tool.name.equals("Find a player") ? StaffTools.selected : StaffCreate.editingName();
+        if (deeper != null && !deeper.isEmpty()) out.add(deeper);
         return out;
     }
 
-    @Override public int selectedTab() { return Math.max(0, shown().indexOf(tabId)); }
-
-    @Override public void selectTab(int i) {
-        List<Integer> t = shown();
-        tabId = t.get(Math.max(0, Math.min(t.size() - 1, i)));
+    @Override public void up(int keep) {
+        StaffTools.selected = "";
+        StaffCreate.close();
+        if (keep < 2) tool = null;
+        if (keep < 1) area = null;
+        Hub.chatOpen = false;
     }
 
-    static void showTab(int id) { tabId = id; }
+    /** Closes what you may not open any more, and opens the only tool of an area. */
+    private static void settle() {
+        if (area == null) return;
+        List<Tool> t = area.shown();
+        if (t.isEmpty()) { area = null; tool = null; return; }
+        if (t.size() == 1) tool = t.get(0);
+        else if (tool != null && !t.contains(tool)) tool = null;
+    }
 
     static boolean visible() { return Hub.isStaff(); }
 
     private static boolean owner() { return Roles.mine() == Roles.Role.OWNER && !Hub.asPlayer || Hub.owner(); }
 
     @Override public void build(MenuScreen s, Layout l) {
-        if (!shown().contains(tabId)) tabId = T_MOD;
-        Hub.chatOpen = tabId == T_LIVE;
+        settle();
+        Hub.chatOpen = tool != null && tool.name.equals("Staff chat");
         StaffMore.top(s, l);
-        switch (tabId) {
-            case T_CREATE -> StaffCreate.build(s, l);
-            case T_LIVE -> StaffTools.live(s, l);
-            case T_PLAYERS -> StaffTools.players(s, l);
-            case T_REPORTS -> StaffTools.reports(s, l);
-            case T_CONTENT -> content(s, l);
-            case T_BOARD -> StaffTools.boardTab(s, l);
-            case T_OWNER -> StaffTools.owner(s, l);
-            case T_UPDATES -> updates(s, l);
-            default -> modMode(s, l);
+        if (tool != null) {
+            tool.build.on(this, s, l.only(tool.cards));
+            l.end();
+            l.only();
+            return;
         }
-    }
-
-    // ------------------------------------------------------------------ Content (GitHub: roles.json and client.json)
-
-    private static final String[] CONTENT = {"Roles", "Tags & flair", "Menu & HUD", "Cosmetics", "Partners", "Locks", "News", "Betas & maintenance", "History"};
-    private static int contentTab;
-
-    private void content(MenuScreen s, Layout l) {
-        githubBar(s, l);
-        l.card("Edit", null);
-        l.add(new Widgets.Chips(CONTENT, () -> contentTab, i -> { contentTab = i; Widgets.TextBox.focused = null; s.requestRebuild(); }));
-        l.end();
-        switch (contentTab) {
-            case 1 -> tagsAndFlair(s, l);
-            case 2 -> menuAndHud(s, l);
-            case 3 -> cosmetics(s, l);
-            case 4 -> partners(s, l);
-            case 5 -> locks(s, l);
-            case 6 -> news(s, l);
-            case 7 -> betas(s, l);
-            case 8 -> history(s, l);
-            default -> { roles(s, l); players(s, l); }
+        if (area != null) {
+            List<Widget> tiles = new ArrayList<>();
+            for (Tool t : area.shown()) tiles.add(new vantage.ui.MoreWidgets.Tile(t.name, t.what, t.icon, null, () -> { tool = t; s.fresh(); }));
+            vantage.ui.MoreWidgets.tiles(l, "", tiles);
+            return;
         }
+        String group = "";
+        List<Widget> tiles = new ArrayList<>();
+        for (Area a : AREAS) {
+            if (a.group != null) {
+                vantage.ui.MoreWidgets.tiles(l, group, tiles);
+                tiles = new ArrayList<>();
+                group = a.group;
+            }
+            if (!a.shown().isEmpty()) tiles.add(new vantage.ui.MoreWidgets.Tile(a.name, a.what, a.icon, null, () -> { area = a; tool = null; s.fresh(); }));
+        }
+        vantage.ui.MoreWidgets.tiles(l, group, tiles);
     }
 
     // ------------------------------------------------------------------ Mod Mode

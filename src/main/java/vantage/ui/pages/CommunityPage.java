@@ -49,7 +49,27 @@ final class CommunityPage extends Page {
 
     @Override public void selectTab(int i) { tab = Math.max(0, Math.min(TABS.length - 1, i)); }
 
+    private static final String[] WHAT = {"", "Friends, your party and duels", "Your clan, or join one", "Tournaments and giveaways", "Challenges and codes", "Capes and themes", "Servers that work with Vantage", "Guides, and asking the team"};
+    private static final Theme.Icon[] ICONS = {Theme.Icon.HOME, Theme.Icon.PEOPLE, Theme.Icon.SHIELD, Theme.Icon.SWORD, Theme.Icon.STAR, Theme.Icon.BRUSH, Theme.Icon.GLOBE, Theme.Icon.BULB};
+
+    @Override public List<String> path() { return tab == 0 ? List.of() : List.of(TABS[tab]); }
+
+    @Override public void up(int keep) { if (keep == 0) tab = 0; }
+
     @Override public void build(MenuScreen s, Layout l) {
+        if (tab == 0) {
+            List<Widget> tiles = new ArrayList<>();
+            for (int i = 1; i < TABS.length; i++) {
+                int at = i;
+                tiles.add(new MoreWidgets.Tile(TABS[i], WHAT[i], ICONS[i], null, () -> { tab = at; s.fresh(); }));
+            }
+            for (JsonObject o : Live.all("sections")) {   // the owner's own pages
+                NewsPage p = new NewsPage(o, Theme.Icon.PAGE, false);
+                tiles.add(new MoreWidgets.Tile(p.title(), "From the Vantage team", Theme.Icon.PAGE, "page:" + p.title(), () -> s.open(p)));
+            }
+            tiles.removeIf(t -> t instanceof MoreWidgets.Tile x && vantage.ui.MenuEdits.gone(x.key()));
+            MoreWidgets.tiles(l, "", tiles);
+        }
         Layout[] c = l.tight().columns();
         switch (tab) {
             case 1 -> friends(s, l, c[0], c[1]);

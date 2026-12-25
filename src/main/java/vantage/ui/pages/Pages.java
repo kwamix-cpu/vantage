@@ -4,7 +4,7 @@ import vantage.ui.Page;
 
 import java.util.List;
 
-/** The sidebar, top to bottom, in groups. */
+/** The pages, and the side menu made of them. */
 public final class Pages {
     // the HUD
     /** The HUD elements, the crosshair and the game tweaks as cards (1.3.4-beta.13). Crosshair opens from its card. */
@@ -17,8 +17,11 @@ public final class Pages {
     public static final Page PROFILE = new ProfilePage();
     /** Points for wins this season, from every signed-in Vantage player (1.3.11). */
     public static final Page LEADERBOARD = new LeaderboardPage();
-    /** Replays, fights, opponents, recordings and the replay settings (Fight Logs before 1.3.4-beta.12). */
-    public static final Page FIGHT_LOGS = new FightLogsPage();
+    /** Your replays. A lock on it also covers the fights, opponents and recordings. */
+    public static final Page FIGHT_LOGS = new StatsPage.Replays();
+    static final Page FIGHTS = new FightsPage(), OPPONENTS = new OpponentsPage(), RECORDINGS = new RecordingsPage();
+    /** The pages above from Coach on, as one page of tiles. */
+    static final StatsPage STATS = new StatsPage();
     /** Friends, clans, events, rewards, servers and help (1.3.15-beta.4). */
     public static final Page COMMUNITY = new CommunityPage();
     // the mod itself: profiles, look, optimizer, general
@@ -27,30 +30,34 @@ public final class Pages {
     /** Mod Mode, and for the owner live control of every client. Only in the sidebar for staff in roles.json. */
     public static final Page STAFF = new StaffPage();
 
-    /** The sidebar section label shown above the page that starts each group. */
-    private static final java.util.Map<Page, String> GROUP_LABELS = java.util.Map.of(
-            HUD, "HUD", COACH, "PLAY", OVERVIEW, "STATS", COMMUNITY, "COMMUNITY", SETTINGS, "CLIENT", STAFF, "STAFF");
-
     private Pages() {}
 
     /** Pages the Vantage team can lock: Staff is only there for staff anyway. */
     static final List<Page> LOCKABLE = List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, COMMUNITY, SETTINGS);
 
-    /** The pages this client has, without the ones locked for it. Settings stays if everything is locked. */
+    /** What's under Stats. */
+    private static final List<Page> IN_STATS = List.of(OVERVIEW, COACH, PROFILE, LEADERBOARD, FIGHT_LOGS, FIGHTS, OPPONENTS, RECORDINGS);
+
+    /** The side menu, without the pages locked for this client. Settings stays if everything is locked. */
     public static List<Page> main() {
         List<Page> out = new java.util.ArrayList<>();
-        for (Page p : LOCKABLE) if (!gone(p)) {
-            if (p == SETTINGS)   // the owner's own pages come before Settings
-                for (com.google.gson.JsonObject o : vantage.remote.Live.all("sections")) out.add(new NewsPage(o, vantage.ui.Theme.Icon.PAGE, false));
-            out.add(p);
-        }
+        if (!gone(HUD)) out.add(HUD);
+        for (Page p : IN_STATS) if (!gone(p)) { out.add(STATS); break; }
+        if (!gone(COMMUNITY)) out.add(COMMUNITY);
+        if (!gone(SETTINGS)) out.add(SETTINGS);
         if (out.isEmpty()) out.add(SETTINGS);
         if (StaffPage.visible()) out.add(STAFF);
         return List.copyOf(out);
     }
 
+    /** The side menu page to show for a page: Stats, turned to it, for the ones that are in there. */
+    public static Page home(Page p) { return STATS.show(p) ? STATS : p; }
+
     /** Locked for you: no button, command or search result opens it. */
-    public static boolean gone(Page p) { return LOCKABLE.contains(p) && vantage.remote.Locks.pageGone(p.title()); }
+    public static boolean gone(Page p) {
+        if (p == FIGHTS || p == OPPONENTS || p == RECORDINGS) p = FIGHT_LOGS;
+        return LOCKABLE.contains(p) && vantage.remote.Locks.pageGone(p.title());
+    }
 
     /**
      * Pages that open from a card on the HUD page (each HUD element, Nametags, Time & Weather and the rest), for search:
@@ -64,21 +71,4 @@ public final class Pages {
         }
         return out;
     }
-
-    /** The group a page ships in (the label above the first page of it), whatever order the owner put the sidebar in. */
-    public static String groupOf(Page p) {
-        if (p instanceof NewsPage) return GROUP_LABELS.get(COMMUNITY);
-        String g = null;
-        for (Page x : List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, COMMUNITY, SETTINGS, STAFF)) {
-            String l = GROUP_LABELS.get(x);
-            if (l != null) g = l;
-            if (x == p) return g;
-        }
-        return null;
-    }
-
-    public static boolean startsGroup(Page p) { return GROUP_LABELS.containsKey(p); }
-
-    /** The label above this page's group, or null when it doesn't start one. */
-    public static String groupLabel(Page p) { return GROUP_LABELS.get(p); }
 }

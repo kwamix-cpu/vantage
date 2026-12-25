@@ -111,7 +111,7 @@ public final class CoachPage extends Page {
                 if (why != null) s.toast(why);
             }));
         }
-        l.add(new Widgets.ActionRow("All replays", "", "Open", false, () -> FightLogsPage.open(s, FightLogsPage.REPLAYS)));
+        l.add(new Widgets.ActionRow("All replays", "", "Open", false, () -> s.open(Pages.FIGHT_LOGS)));
         l.end();
 
         // what's live for this mode, and how much there is to read

@@ -151,13 +151,9 @@ public final class ModsPage extends Page {
 
     @Override public List<String> tabs() {
         List<String> t = new ArrayList<>();
-        t.add("All [" + total() + "]");
-        t.add("Enabled [" + enabledCount() + "]");
-        for (String c : CATS) {
-            int n = 0;
-            for (Mod m : mods()) if (m.cat.equals(c) && listed(m)) n++;
-            t.add(c + " [" + n + "]");
-        }
+        t.add("All");
+        t.add("Turned on");
+        t.addAll(List.of(CATS));
         return t;
     }
 
@@ -201,15 +197,27 @@ public final class ModsPage extends Page {
             sortedFor = s;
         }
         int how = vantage.ui.MenuEdits.editing() ? DEFAULT : Prefs.Appearance.HUD_SORT.i();
-        List<Widget> cards = new ArrayList<>();
+        // everything in its default order goes under a heading for each kind; any other order is one list
+        boolean grouped = tab <= 1 && how == DEFAULT && !vantage.ui.MenuEdits.editing();
+        java.util.Map<String, List<Widget>> kinds = new java.util.LinkedHashMap<>();
+        if (grouped) for (String c : CATS) kinds.put(c, new ArrayList<>());
         for (Mod m : sorted(vantage.ui.MenuEdits.sort("hud", mods(), x -> x.name), how, x -> vantage.ui.MenuEdits.t(x.shownName()), onFirst::contains))
-            if (shows(m) && !vantage.ui.MenuEdits.gone("hud:" + m.name) && listed(m)) cards.add(new Card(m, s));
+            if (shows(m) && !vantage.ui.MenuEdits.gone("hud:" + m.name) && listed(m)) kinds.computeIfAbsent(grouped ? m.cat : "", k -> new ArrayList<>()).add(new Card(m, s));
         if (selected == null && !mods().isEmpty()) selected = mods().get(0);
-        if (cards.isEmpty()) {
+        kinds.values().removeIf(List::isEmpty);
+        if (kinds.isEmpty()) {
             l.add(new Widgets.Note(() -> "Nothing is on yet."));
             return;
         }
-        l.grid(l.width() >= 380 ? 3 : 2, cards);
+        int cols = l.width() >= 380 ? 3 : 2;
+        for (var e : kinds.entrySet()) {
+            if (grouped) l.add(new Widgets.Heading(e.getKey(), null));
+            for (int i = 0; i < e.getValue().size(); i += cols) {
+                l.grid(cols, e.getValue().subList(i, Math.min(e.getValue().size(), i + cols)));
+                l.gap(2);
+            }
+            l.gap(6);
+        }
     }
 
     @Override public int sideWidth() { return 0; }
