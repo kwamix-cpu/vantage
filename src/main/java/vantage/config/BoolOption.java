@@ -10,7 +10,7 @@ public final class BoolOption extends Option<Boolean> {
 
     public boolean on() { return get(); }
 
-    public void toggle() { set(!value); }
+    public void toggle() { set(resting() ? !get() : !value); }
 
     @Override public JsonElement toJson() { return new JsonPrimitive(value); }
 

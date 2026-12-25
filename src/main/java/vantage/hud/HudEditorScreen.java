@@ -13,6 +13,9 @@ import vantage.compat.Gfx;
 import vantage.compat.Mc;
 import vantage.compat.VScreen;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * What the Open Vantage key shows (1.3.14-beta.3): the live game with your HUD on it, the logo in the middle and a Mods
  * button under it that opens the menu. Only mods that are on are here, with sample data where they need some.
@@ -63,7 +66,41 @@ public class HudEditorScreen extends VScreen {
 
     private int modsX() { return (width - MODS_W) / 2; }
 
-    private int modsY() { return height / 2 + 10; }
+    private int homeY = -1;
+
+    private int modsY() { return homeY >= 0 ? homeY : height / 2 + 10; }
+
+    /** Puts the logo and the button in the middle, or as near to it as they fit without covering the crosshair or a mod. */
+    private void placeHome() {
+        if (dragging != null && homeY >= 0) return;   // stays put while something is being moved
+        List<HudModule.Box> taken = new ArrayList<>();
+        for (HudModule m : Hud.MODULES) if (shown(m)) taken.add(box(m));
+        int logoW = vantage.ui.Logo.widthFor(LOGO);
+        homeY = freeY(taken, width, height, logoW);
+    }
+
+    /** The button's top: where both it and the logo above it are clear, else where only the button is, else the middle. */
+    static int freeY(List<HudModule.Box> taken, int width, int height, int logoW) {
+        int middle = height / 2 + 10, top = LOGO + 16, bottom = height - MODS_H - 30;
+        List<HudModule.Box> all = new ArrayList<>(taken);
+        all.add(new HudModule.Box(width / 2 - 8, height / 2 - 8, 16, 16));
+        for (boolean logo : new boolean[]{true, false}) {
+            for (int d = 0; d <= height; d += 2) {
+                for (int y : new int[]{middle - d, middle + d}) {
+                    if (y < top || y > bottom || !clear(all, (width - MODS_W) / 2, y, MODS_W, MODS_H)) continue;
+                    if (!logo || clear(all, (width - logoW) / 2, y - LOGO - 12, logoW, LOGO)) return y;
+                }
+            }
+        }
+        return middle;
+    }
+
+    private static boolean clear(List<HudModule.Box> taken, int x, int y, int w, int h) {
+        for (HudModule.Box b : taken) {
+            if (x < b.x() + b.w() + 3 && b.x() < x + w + 3 && y < b.y() + b.h() + 3 && b.y() < y + h + 3) return false;
+        }
+        return true;
+    }
 
     private boolean overMods(double mx, double my) { return dragging == null && selected == null && Theme.inside(mx, my, modsX(), modsY(), MODS_W, MODS_H); }
 
@@ -172,6 +209,7 @@ public class HudEditorScreen extends VScreen {
         }
 
         Hud.stack(font, width, height, true);
+        placeHome();
         HudModule hover = moduleAt(mx, my);
         for (HudModule m : Hud.MODULES) {
             if (!shown(m)) continue;

@@ -8,6 +8,7 @@ import vantage.config.Prefs;
 import vantage.hud.Hud;
 import vantage.hud.HudModule;
 import vantage.remote.Locks;
+import vantage.tweaks.OldAnimations;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
 import vantage.ui.Page;
@@ -16,7 +17,12 @@ import vantage.ui.Widget;
 import vantage.ui.Widgets;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -28,11 +34,16 @@ public final class ModsPage extends Page {
     public static final class Mod {
         final String name, desc, cat;
         final Theme.Icon icon;
-        final BoolOption on;
+        final BoolOption on;                    // null for Old Animations
         final HudModule module;                 // null for a feature
         final Supplier<Page> page;              // its full settings
         final List<Option<?>> options;          // what the config panel shows
         final Supplier<String> key;             // its keybind, or null
+
+        /** On or off. Old Animations keeps its own switch, in the mod that does it. */
+        boolean isOn() { return on != null ? on.on() : OldAnimations.on(); }
+
+        void flip() { if (on != null) on.toggle(); else OldAnimations.set(!OldAnimations.on()); }
 
         /** The owner's name for a custom element, else the built-in one. */
         String shownName() { return module != null ? module.displayName() : name; }
@@ -67,7 +78,7 @@ public final class ModsPage extends Page {
         for (HudModule h : Hud.MODULES) m.add(hud(h, combat.contains(h) ? COMBAT : coaching.contains(h) ? COACHING : INFO));
         // 1.3.4-beta.13: what changes how the game looks, each with its own card (the Tweaks page before)
         m.add(game("Crosshair", "Your own crosshair, coloured by what you aim at", Theme.Icon.CROSSHAIR, Prefs.Crosshair.ENABLED, () -> Pages.CROSSHAIR));
-        m.add(game("Nametags", "Size, background, health and ping, badges, tiers, nick hider", Theme.Icon.PEOPLE, null,
+        m.add(game("Nametags", "Size, background, health and ping, badges, tiers, nick hider", Theme.Icon.PEOPLE, Prefs.Tweaks.TAGS,
                 NametagsPage::new));
         m.add(game("Old Animations", "1.7 and 1.8 animations, view and hand shake", Theme.Icon.RESET, null, OldAnimationsPage::new));
         m.add(game("Time & Weather", "The time and weather only you see", Theme.Icon.SUN, Prefs.Tweaks.TIME,
@@ -78,12 +89,12 @@ public final class ModsPage extends Page {
         m.add(game("Zoom", "Look closer with a key, scroll to go closer still", Theme.Icon.SEARCH, Extras.Zoom.ENABLED, ExtrasPage::zoom));
         m.add(game("Waypoints", "Places you save, shown on your screen", Theme.Icon.MAP, Extras.Points.ENABLED, WaypointsPage::new));
         m.add(game("Motion blur", "Fast turns leave a soft trail", Theme.Icon.FILM, Extras.Blur.ENABLED, ExtrasPage::blur));
-        m.add(game("Chat", "Stack repeats, timestamps, hide words", Theme.Icon.CHAT, null, ExtrasPage::chat));
+        m.add(game("Chat", "Stack repeats, timestamps, hide words", Theme.Icon.CHAT, Extras.Chat.ENABLED, ExtrasPage::chat));
         // 1.3.14-beta.7: the small mods Vantage has its own version of
         m.add(game("Light", "Fullbright and steady night vision", Theme.Icon.BULB, Extras.Light.FULLBRIGHT, ExtrasPage::light));
         m.add(game("Held items", "Move, turn and resize what you hold, swing time", Theme.Icon.SWORD, Extras.Hand.ENABLED, ExtrasPage::hand));
-        m.add(game("Screen overlays", "Fire, pumpkin, frost, portal, totem and vignette", Theme.Icon.EYE, null, ExtrasPage::overlays));
-        m.add(game("World", "Grass, lightning, fishing line and world border", Theme.Icon.GLOBE, null, ExtrasPage::world));
+        m.add(game("Screen overlays", "Fire, pumpkin, frost, portal, totem and vignette", Theme.Icon.EYE, Extras.Overlays.ENABLED, ExtrasPage::overlays));
+        m.add(game("World", "Grass, lightning, fishing line and world border", Theme.Icon.GLOBE, Extras.World.ENABLED, ExtrasPage::world));
         m.add(game("Slot locks", "Lock inventory slots so nothing leaves them", Theme.Icon.SHIELD, Extras.Slots.ENABLED, ExtrasPage::slots));
         m.add(game("Kill sounds", "A sound when you win or lose a fight", Theme.Icon.NOTE, Extras.Cues.ENABLED, ExtrasPage::cues));
         m.add(game("Stream mode", "Hides names, addresses and coordinates", Theme.Icon.FILM, Extras.Stream.ENABLED, ExtrasPage::stream));
@@ -106,7 +117,7 @@ public final class ModsPage extends Page {
 
     public static int enabledCount() {
         int n = 0;
-        for (Mod m : mods()) if (m.on != null && m.on.on() && listed(m)) n++;
+        for (Mod m : mods()) if (m.isOn() && listed(m)) n++;
         return n;
     }
 
@@ -150,17 +161,46 @@ public final class ModsPage extends Page {
 
     @Override public int selectedTab() { return tab; }
 
-    @Override public void selectTab(int i) { tab = i; }
+    @Override public void selectTab(int i) { tab = i; onFirst = null; }
+
+    static final int DEFAULT = 0, A_TO_Z = 1, Z_TO_A = 2, ON_FIRST = 3;
+
+    /** The mods that go first with "Enabled first", taken when the page opens so a card doesn't jump away as you switch it. */
+    private static Set<Mod> onFirst;
+    private static MenuScreen sortedFor;
+
+    @Override public String sortName() { return Prefs.Appearance.HUD_SORT.text(); }
+
+    @Override public void nextSort(boolean back) {
+        if (back) Prefs.Appearance.HUD_SORT.previous(); else Prefs.Appearance.HUD_SORT.next();
+        onFirst = null;
+    }
+
+    /** These in the order picked with the Sort button; ones that tie keep their default order. */
+    static <T> List<T> sorted(List<T> items, int how, Function<T, String> name, Predicate<T> first) {
+        Comparator<T> byName = Comparator.comparing(name, String.CASE_INSENSITIVE_ORDER);
+        List<T> out = new ArrayList<>(items);
+        if (how == A_TO_Z) out.sort(byName);
+        else if (how == Z_TO_A) out.sort(byName.reversed());
+        else if (how == ON_FIRST) out.sort(Comparator.comparing(x -> !first.test(x)));
+        return out;
+    }
 
     private static boolean shows(Mod m) {
         if (tab == 0) return true;
-        if (tab == 1) return m.on != null && m.on.on();
+        if (tab == 1) return m.isOn();
         return m.cat.equals(CATS[Math.min(CATS.length - 1, tab - 2)]);
     }
 
     @Override public void build(MenuScreen s, Layout l) {
+        if (onFirst == null || sortedFor != s) {
+            onFirst = new HashSet<>();
+            for (Mod m : mods()) if (m.isOn()) onFirst.add(m);
+            sortedFor = s;
+        }
+        int how = vantage.ui.MenuEdits.editing() ? DEFAULT : Prefs.Appearance.HUD_SORT.i();
         List<Widget> cards = new ArrayList<>();
-        for (Mod m : vantage.ui.MenuEdits.sort("hud", mods(), x -> x.name))
+        for (Mod m : sorted(vantage.ui.MenuEdits.sort("hud", mods(), x -> x.name), how, x -> vantage.ui.MenuEdits.t(x.shownName()), onFirst::contains))
             if (shows(m) && !vantage.ui.MenuEdits.gone("hud:" + m.name) && listed(m)) cards.add(new Card(m, s));
         if (selected == null && !mods().isEmpty()) selected = mods().get(0);
         if (cards.isEmpty()) {
@@ -176,7 +216,7 @@ public final class ModsPage extends Page {
         Mod m = selected != null ? selected : mods().get(0);
         l.add(new Widgets.Heading(m.shownName(), null));
         l.add(new Preview(m));
-        l.add(Widgets.compact(m.on));
+        if (m.on != null) l.add(Widgets.compact(m.on));
         for (Option<?> o : m.options) l.add(Widgets.compact(o));
     }
 
@@ -248,7 +288,7 @@ public final class ModsPage extends Page {
             super(58);
             this.m = m;
             this.s = s;
-            this.anim = ANIM.getOrDefault(m, m.on != null && m.on.on() ? 1f : 0f);
+            this.anim = ANIM.getOrDefault(m, m.isOn() ? 1f : 0f);
         }
 
         @Override public String moveGroup() { return "hud"; }
@@ -266,7 +306,7 @@ public final class ModsPage extends Page {
         boolean overOptions(Ctx c) { return Theme.inside(c.mx, c.my, optX(), optY(), 58, 14); }
 
         @Override public void render(Ctx c) {
-            boolean on = m.on == null || m.on.on(), hot = over(c);
+            boolean on = m.isOn(), hot = over(c);
             anim += ((on ? 1 : 0) - anim) * Math.min(1, c.dt * 14);
             ANIM.put(m, anim);
             Theme.frame(c.g, x, y, w, h, hot ? Theme.ROW_HOVER : Theme.ROW, hot ? Theme.BORDER_HOT : Theme.BORDER);
@@ -276,7 +316,7 @@ public final class ModsPage extends Page {
             Theme.icon(c.g, m.icon, x + 15, y + 14, on ? Theme.accentSoft() : Theme.DIM);
             vantage.ui.MenuEdits.key("hud:" + m.name);
             Theme.text(c.g, c.font, Theme.fit(c.font, m.shownName(), x + w - 10 - (x + 36)), x + 36, y + 14, on ? Theme.TEXT : Theme.LABEL);
-            if (m.on != null) Widgets.switchKnob(c.g, switchX(), optY() + 1, anim, true);
+            Widgets.switchKnob(c.g, switchX(), optY() + 1, anim, true);
             boolean oh = overOptions(c);
             Theme.frame(c.g, optX(), optY(), 58, 14, oh ? Theme.ROW_HOVER : Theme.CONTROL, oh ? Theme.BORDER_HOT : Theme.BORDER);
             Theme.icon(c.g, Theme.Icon.GEAR, optX() + 5, optY() + 3, oh ? Theme.accentSoft() : Theme.LABEL);
@@ -292,7 +332,8 @@ public final class ModsPage extends Page {
         @Override public boolean click(Ctx c, int b) {
             if (b != 0) return false;
             clickSound();
-            if (m.on != null && overSwitch(c)) { m.on.toggle(); s.requestRebuild(); return true; }
+            if (overSwitch(c)) { m.flip(); s.requestRebuild(); return true; }
+            onFirst = null;   // it may be switched on or off in there
             s.open(m.page.get());
             return true;
         }

@@ -922,6 +922,24 @@ public class MenuScreen extends VScreen {
     // ------------------------------------------------------------------ tabs or the page title
 
     private int[] tabX = new int[0], tabW = new int[0];
+    /** The Sort button at the end of the tabs; no width when the page has none. */
+    private int sortX, sortW;
+
+    private boolean overSort(double mx, double my) { return sortW > 0 && Theme.inside(mx, my, sortX, headY() + 2, sortW, HEAD_H - 9); }
+
+    private void drawSort(Gfx g, String name, int tabsEnd, int right, int mx, int my) {
+        String label = "Sort: " + name;
+        int w = Theme.width(font, label) + 24;
+        if (right - w < tabsEnd) { label = null; w = 18; }   // a small window: just the icon
+        sortX = right - w;
+        sortW = w;
+        int y = headY() + 2, h = HEAD_H - 9;
+        boolean hot = overSort(mx, my);
+        Theme.frame(g, sortX, y, w, h, hot ? Theme.ROW_HOVER : Theme.ROW, hot ? Theme.BORDER_HOT : Theme.BORDER);
+        Theme.icon(g, Theme.Icon.SORT, sortX + 5, y + (h - 8) / 2, hot ? Theme.accentSoft() : Theme.LABEL);
+        if (label != null) Theme.text(g, font, label, sortX + 18, y + (h - 8) / 2, Theme.TEXT);
+        if (hot) chromeTip = (label == null ? "Sort: " + name + ". " : "") + "Click for the next order, right-click to go back";
+    }
 
     private int headY() { return wy + TOP_H + 6; }
 
@@ -929,19 +947,25 @@ public class MenuScreen extends VScreen {
         Page p = shownPage != null ? shownPage : current();
         int y = headY(), x = cx, right = sw > 0 ? cx + cw : wx + ww - 16;
         List<String> tabs = query.isBlank() && stack.isEmpty() ? p.tabs() : null;
+        sortW = 0;
         if (tabs != null) {
             if (tabX.length != tabs.size()) { tabX = new int[tabs.size()]; tabW = new int[tabs.size()]; }
+            boolean sort = p.sortName() != null && !MenuEdits.editing();   // editing drags cards around in their default order
+            int pad = 8, gap = 6, need = sort ? 18 : 0;
+            for (String t : tabs) need += Theme.width(font, MenuEdits.upper(t)) + 2 * pad + gap;
+            if (need > right - x) { pad = 4; gap = 2; }   // a small window: closer together
             for (int i = 0; i < tabs.size(); i++) {
                 String t = MenuEdits.upper(tabs.get(i));
-                int w = Theme.width(font, t) + 16;
+                int w = Theme.width(font, t) + 2 * pad;
                 tabX[i] = x;
                 tabW[i] = w;
                 boolean sel = p.selectedTab() == i, hot = Theme.inside(mx, my, x, y, w, HEAD_H - 4);
                 if (hot && !sel) Theme.box(g, x, y, w, HEAD_H - 4, Theme.ROW_HOVER);
-                Theme.text(g, font, t, x + 8, y + 8, sel ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL);
+                Theme.text(g, font, t, x + pad, y + 8, sel ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL);
                 if (sel) Theme.pill(g, x + 4, y + HEAD_H - 6, w - 8, 2, Theme.accent());
-                x += w + 6;
+                x += w + gap;
             }
+            if (sort) drawSort(g, p.sortName(), x, right, mx, my);
         } else {
             tabX = new int[0];
             int ty = y + 6;
@@ -1054,6 +1078,14 @@ public class MenuScreen extends VScreen {
             query = "";
             MenuEdits.start();
             toast("Editing the menu. Right-click any text to rename it, drag pages, cards and HUD tiles to move them.");
+            return true;
+        }
+        if ((button == 0 || button == 1) && overSort(mx, my)) {
+            Widget.clickSound();
+            Widgets.TextBox.focused = null;
+            current().nextSort(button == 1);
+            scroll = scrollTarget = 0;
+            rebuild();
             return true;
         }
         if (button == 0) {

@@ -67,6 +67,7 @@ final class ExtrasPage extends Page {
 
     static Page overlays() {
         return new ExtrasPage("Screen overlays", Theme.Icon.EYE, (s, c) -> {
+            card(c[0], "Screen overlays", Overlays.ENABLED);
             card(c[0], "Fire", Overlays.FIRE, Overlays.FIRE_HEIGHT, Overlays.FIRE_RESISTANT);
             card(c[0], "Vignette", Overlays.VIGNETTE, Overlays.VIGNETTE_STRENGTH, Overlays.VIGNETTE_COLOR, Overlays.VIGNETTE_HEALTH);
             card(c[1], "Over your eyes", Overlays.WATER, Overlays.BLOCK, Overlays.PUMPKIN, Overlays.SNOW, Overlays.PORTAL);
@@ -76,6 +77,7 @@ final class ExtrasPage extends Page {
 
     static Page world() {
         return new ExtrasPage("World", Theme.Icon.GLOBE, (s, c) -> {
+            card(c[0], "World", World.ENABLED);
             card(c[0], "Left out", World.FOLIAGE, World.LIGHTNING);
             card(c[0], "Fishing", World.BOBBER, World.LINE);
             card(c[1], "World border", World.BORDER, World.BORDER_COLORED, World.BORDER_COLOR);
@@ -158,6 +160,7 @@ final class ExtrasPage extends Page {
 
     static Page chat() {
         return new ExtrasPage("Chat", Theme.Icon.CHAT, (s, c) -> {
+            card(c[0], "Chat", Extras.Chat.ENABLED);
             card(c[0], "Repeated messages", Prefs.Tweaks.STACK_CHAT, Prefs.Tweaks.STACK_STYLE, Prefs.Tweaks.STACK_COLOR);
             card(c[0], "Time", Prefs.Tweaks.CHAT_TIMESTAMPS, Prefs.Tweaks.CHAT_TIME_FORMAT, Prefs.Tweaks.CHAT_TIME_COLOR);
             c[1].card("Hide messages");
