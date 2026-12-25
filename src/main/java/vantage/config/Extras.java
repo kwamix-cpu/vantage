@@ -24,6 +24,11 @@ public final class Extras {
         Blur.ENABLED.get();
     }
 
+    /** Puts options whose defaults are Minecraft's own look under their card's switch. */
+    private static void card(BoolOption card, Option<?>... options) { for (Option<?> o : options) under(o, card); }
+
+    private static <T> void under(Option<T> o, BoolOption card) { o.under(card, o.defaultValue); }
+
     private static String pct(int v) { return v + "%"; }
 
     private static String off(int v) { return v == 0 ? "Hidden" : v + "%"; }
@@ -82,6 +87,7 @@ public final class Extras {
 
     /** After Overlay Tweaks and Vignette Tweaks. */
     public static final class Overlays {
+        public static final BoolOption ENABLED = new BoolOption("extra.overlays", "Screen overlays", "Off: they look like Minecraft's own. Your settings are kept", true);
         public static final IntOption FIRE_HEIGHT = new IntOption("extra.fireHeight", "Fire lower by", "Moves the fire on your screen down", 0, 0, 100, 5, Extras::pct);
         public static final IntOption FIRE = new IntOption("extra.fireOpacity", "Fire", "How strong the fire on your screen is", 100, 0, 100, 5, Extras::off);
         public static final BoolOption FIRE_RESISTANT = new BoolOption("extra.fireResistant", "No fire with Fire Resistance", "Hides the fire on your screen while it can't hurt you", false);
@@ -96,10 +102,16 @@ public final class Extras {
         public static final IntOption VIGNETTE_STRENGTH = new IntOption("extra.vignetteStrength", "Vignette strength", "How dark the edges are", 50, 0, 100, 5, Extras::pct);
         public static final ColorOption VIGNETTE_COLOR = new ColorOption("extra.vignetteColor", "Vignette colour", "The colour of the edges", 0xFF000000, false);
         public static final IntOption VIGNETTE_HEALTH = new IntOption("extra.vignetteHealth", "Red when low below", "The edges turn red under this much health", 0, 0, 20, 1, v -> v == 0 ? "Off" : v / 2f + " hearts");
+
+        static {
+            card(ENABLED, FIRE_HEIGHT, FIRE, FIRE_RESISTANT, WATER, BLOCK, PUMPKIN, SNOW, PORTAL, TOTEM, COOLDOWN, VIGNETTE, VIGNETTE_STRENGTH,
+                    VIGNETTE_COLOR, VIGNETTE_HEALTH);
+        }
     }
 
     /** After Render Tweaks. */
     public static final class World {
+        public static final BoolOption ENABLED = new BoolOption("extra.world", "World", "Off: the world looks like Minecraft's own. Your settings are kept", true);
         public static final BoolOption LIGHTNING = new BoolOption("extra.hideLightning", "Hide lightning bolts", "Lightning isn't drawn", false);
         public static final BoolOption FOLIAGE = new BoolOption("extra.hideFoliage", "Hide grass and ferns", "Short and tall grass, ferns and dead bushes aren't drawn", false);
         public static final ChoiceOption BOBBER = new ChoiceOption("extra.bobber", "Fishing bobbers", "Which bobbers are drawn", 0, "Shown", "Not when stuck on you", "Hidden");
@@ -107,6 +119,10 @@ public final class Extras {
         public static final BoolOption BORDER = new BoolOption("extra.hideBorder", "Hide the world border", "The border isn't drawn. It still stops you", false);
         public static final BoolOption BORDER_COLORED = new BoolOption("extra.borderColored", "Your own border colour", "Use the colour below for the world border", false);
         public static final ColorOption BORDER_COLOR = new ColorOption("extra.borderColor", "Border colour", "The colour of the world border", 0xFF20A0FF, false);
+
+        static {
+            card(ENABLED, LIGHTNING, FOLIAGE, BOBBER, LINE, BORDER, BORDER_COLORED, BORDER_COLOR);
+        }
     }
 
     /** After Shake Tweaks: how much of each of the game's shakes is left, on the Old Animations page. */
@@ -167,10 +183,18 @@ public final class Extras {
 
     /** After ChatBlock. */
     public static final class Chat {
+        public static final BoolOption ENABLED = new BoolOption("extra.chat", "Chat", "Off: chat works like Minecraft's own. Your settings are kept", true);
         public static final BoolOption FILTER = new BoolOption("extra.chatFilter", "Hide messages", "Chat messages with any of your words aren't shown", false);
         public static final TextOption WORDS = new TextOption("extra.chatWords", "Words", "Separated by commas", "");
         public static final BoolOption SEND_FILTER = new BoolOption("extra.sendFilter", "Stop my own messages", "A message with any of these words isn't sent", false);
         public static final TextOption SEND_WORDS = new TextOption("extra.sendWords", "Words", "Separated by commas", "");
+
+        static {
+            FILTER.under(ENABLED, false);
+            SEND_FILTER.under(ENABLED, false);
+            Prefs.Tweaks.STACK_CHAT.under(ENABLED, false);
+            Prefs.Tweaks.CHAT_TIMESTAMPS.under(ENABLED, false);
+        }
     }
 
     /** After Favorita. */

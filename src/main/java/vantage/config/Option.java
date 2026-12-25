@@ -28,9 +28,24 @@ public abstract class Option<T> {
         Settings.register(this);
     }
 
+    /** The switch of the card this option belongs to, and what it counts as while that's off; null for most options. */
+    private BoolOption card;
+    private T whenOff;
+
+    /** Puts this option under a card's switch: while that's off it counts as {@code whenOff}, and your own value is kept. */
+    public void under(BoolOption card, T whenOff) {
+        this.card = card;
+        this.whenOff = whenOff;
+    }
+
+    /** True while the switch of its card is off. */
+    protected boolean resting() { return card != null && !card.on(); }
+
     /** The value in use: the locked one while the Vantage team has locked this option, otherwise yours. */
     public T get() {
         T f = forced;
+        if (locked()) return f;
+        if (resting()) return whenOff;
         if (f == null) return value;
         return soft && !value.equals(defaultValue) ? value : f;
     }
@@ -73,6 +88,11 @@ public abstract class Option<T> {
     }
 
     public void set(T v) {
+        if (resting()) card.set(true);   // picking a value for something that's switched off switches it on
+        put(v);
+    }
+
+    private void put(T v) {
         T fixed = sanitize(v);
         if (!fixed.equals(value)) {
             value = fixed;
@@ -82,7 +102,7 @@ public abstract class Option<T> {
 
     public boolean isDefault() { return value.equals(defaultValue); }
 
-    public void reset() { set(defaultValue); }
+    public void reset() { put(defaultValue); }
 
     /** Brings a value into range (used for loaded and set values). */
     protected T sanitize(T v) { return v == null ? defaultValue : v; }

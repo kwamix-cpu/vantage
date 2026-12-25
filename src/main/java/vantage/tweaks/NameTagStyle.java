@@ -21,7 +21,7 @@ public final class NameTagStyle {
 
     /** The box colour behind a nametag, from the game's own (0 means the game draws none, so we don't either). */
     public static int background(int vanilla) {
-        if (vanilla == 0) return 0;
+        if (vanilla == 0 || !Prefs.Tweaks.TAGS.on()) return vanilla;
         int a = Math.round(Prefs.Tweaks.TAG_BG_OPACITY.pct() * 255f);
         if (a <= 0) return 0;
         return (a << 24) | (Prefs.Tweaks.TAG_BG_COLOR.argb() & 0xFFFFFF);

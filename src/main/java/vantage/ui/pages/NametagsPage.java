@@ -25,6 +25,9 @@ final class NametagsPage extends Page {
     @Override public String subtitle() { return "How names above players look, and what they show"; }
 
     @Override public void build(MenuScreen s, Layout l) {
+        l.card(null);
+        l.add(Widgets.option(Prefs.Tweaks.TAGS));
+        l.end();
         l.card("Preview", null);
         l.add(new Preview());
         l.end();

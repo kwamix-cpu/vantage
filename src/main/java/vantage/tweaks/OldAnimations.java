@@ -124,9 +124,13 @@ public final class OldAnimations {
         }
     }
 
+    private static final java.util.Map<String, Method> FOUND = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static Method find(String type, String name) throws ReflectiveOperationException {
+        Method known = FOUND.get(type + "." + name);
+        if (known != null) return known;
         for (Method m : Class.forName(ROOT + type).getMethods()) {
-            if (m.getName().equals(name) && java.lang.reflect.Modifier.isStatic(m.getModifiers())) return m;
+            if (m.getName().equals(name) && java.lang.reflect.Modifier.isStatic(m.getModifiers())) { FOUND.put(type + "." + name, m); return m; }
         }
         throw new NoSuchMethodException(type + "." + name);
     }

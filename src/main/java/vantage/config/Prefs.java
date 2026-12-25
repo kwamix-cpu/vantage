@@ -97,6 +97,9 @@ public final class Prefs {
         /** Keybinds with a star, and groups folded shut in the Keybinds menu, separated by |. Not shown anywhere. */
         public static final TextOption KEY_STARS = new TextOption("app.keyStars", "", "", "");
         public static final TextOption KEY_FOLDED = new TextOption("app.keyFolded", "", "", "");
+        /** How the HUD page sorts its cards: the Sort button there. Not in the settings lists. */
+        public static final ChoiceOption HUD_SORT = new ChoiceOption("app.hudSort", "", "", 0,
+                "Default", "A to Z", "Z to A", "Enabled first");
         public static final IntOption RADIUS = new IntOption("app.radius", "Corner radius",
                 "How round the corners are when Rounded corners is on", 6, 2, 8, 1, v -> v + " px");
     }
@@ -399,6 +402,8 @@ public final class Prefs {
         public static final ColorOption TINT_OTHER = new ColorOption("tweaks.tintOther", "Everything else", "Fire, poison, falling and drowning", 0xFFFF922B, false);
 
         // nametags
+        public static final BoolOption TAGS = new BoolOption("tweaks.nametags", "Nametags",
+                "Off: names look like Minecraft's own, without badges and tiers. Your settings are kept", true);
         public static final BoolOption OWN_NAMETAG = new BoolOption("tweaks.ownNametag", "Your own nametag",
                 "Show your nametag above you in third person (F5)", false);
         public static final BoolOption HIDE_NAMETAGS = new BoolOption("tweaks.hideNametags", "Hide all nametags",
@@ -504,6 +509,13 @@ public final class Prefs {
                 "The hurt flash cycles through every colour", false);
         public static final IntOption TINT_RAINBOW_SPEED = new IntOption("tweaks.tintRainbowSpeed", "Rainbow speed",
                 "How fast the rainbow tint changes colour", 5, 1, 20, 1, String::valueOf);
+
+        static {
+            // off means Minecraft's own nametags. The nick hider and what you share have their own switches
+            for (BoolOption o : new BoolOption[]{OWN_NAMETAG, HIDE_NAMETAGS, TAG_SHADOW, TAG_HEALTH, TAG_PING, ROLE_BADGES, TAB_BADGES, SHOW_TIERS}) o.under(TAGS, false);
+            TAG_THROUGH_WALLS.under(TAGS, true);
+            TAG_SCALE.under(TAGS, 100);
+        }
 
         /** 0..1439 minutes as "06:30". */
         static String clock(int minutes) { return String.format("%02d:%02d", minutes / 60, minutes % 60); }

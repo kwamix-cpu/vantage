@@ -33,6 +33,12 @@ public abstract class Page {
 
     public void selectTab(int i) {}
 
+    /** How the page's cards are sorted, for the Sort button at the end of the tabs; null for no button. */
+    public String sortName() { return null; }
+
+    /** The Sort button was clicked: the next way to sort, or the one before it. */
+    public void nextSort(boolean back) {}
+
     /** The pages behind the tabs (Settings, Replays), for search; null when the tabs aren't separate pages. */
     public java.util.List<Page> tabPages() { return null; }
 
