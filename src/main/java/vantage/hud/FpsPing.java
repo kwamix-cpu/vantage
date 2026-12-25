@@ -31,6 +31,7 @@ public final class FpsPing extends HudModule {
     FpsPing() {
         super("fps", "FPS", "Frames per second, coloured by how smooth the game runs", false, 0, 6, 158, true, 0);
         textLook(true);
+        textPlace();
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.SIGNAL; }
@@ -97,7 +98,7 @@ public final class FpsPing extends HudModule {
         int w = Math.max(width(f), Theme.width(f, m + e) + bracketsWidth(f) + 10);
         panel(g, w, 14, false);
         int col = colourFor(fps), words = wordCol(col), space = Theme.width(f, " ");
-        int x = piece(g, f, open(), 5, 3, col);
+        int x = piece(g, f, open(), textX(w, Theme.width(f, m + e) + bracketsWidth(f), 5), 3, col);
         if (format.i() == 0) x = piece(g, f, word.text(), x, 3, words) + space;
         x = piece(g, f, String.valueOf(fps), x, 3, col);
         if (format.i() == 1) x = piece(g, f, word.text(), x + space, 3, words);

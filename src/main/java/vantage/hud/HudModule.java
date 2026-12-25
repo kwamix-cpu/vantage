@@ -53,6 +53,8 @@ public abstract class HudModule {
     /** 1.3.14-beta.22: for elements that are a line of text: one colour for all of it, and brackets around it. Null for the others. */
     public BoolOption oneColour;
     public ChoiceOption brackets;
+    /** 1.3.14-beta.23: where the text sits in the room kept for it, for the elements that keep some. Null for the others. */
+    public ChoiceOption textAlign;
     private final List<Option<?>> own = new ArrayList<>();
 
     /** 1.3.14-beta.11: this element's own settings in titled cards. */
@@ -99,6 +101,20 @@ public abstract class HudModule {
         String p = "hud." + id + ".";
         oneColour = new BoolOption(p + "oneColour", "One colour", "The whole text takes the highlight colour. Off: the words keep the label colour", true);
         brackets = new ChoiceOption(p + "wrap", "Brackets", "What goes around the text", bracketsOn ? 1 : 0, "None", "[ text ]", "( text )", "< text >");
+    }
+
+    /** The setting for where the text sits in its box. */
+    protected void textPlace() {
+        textAlign = new ChoiceOption("hud." + id + ".place", "Text position", "Where the text sits in its box", 0, "Centre", "Left", "Right");
+    }
+
+    /** Where text {@code tw} wide starts in a box {@code w} wide, keeping {@code edge} free on both sides. */
+    protected int textX(int w, int tw, int edge) {
+        return switch (textAlign == null ? 1 : textAlign.i()) {
+            case 0 -> Math.max(edge, (w - tw + 1) / 2);
+            case 2 -> Math.max(edge, w - edge - tw);
+            default -> edge;
+        };
     }
 
     protected String open() { return brackets == null ? "" : switch (brackets.i()) { case 1 -> "["; case 2 -> "("; case 3 -> "<"; default -> ""; }; }
@@ -150,6 +166,7 @@ public abstract class HudModule {
         if (oneColour != null) l.add(oneColour);
         l.add(labelColor);
         if (brackets != null) l.add(brackets);
+        if (textAlign != null) l.add(textAlign);
         l.addAll(List.of(shadow, background, bgColor, opacity, corners, border, borderColor, accentBar));
         return l;
     }

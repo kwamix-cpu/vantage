@@ -84,4 +84,11 @@ class UpgradeTest {
         assertFalse(j.has("hud.sprint.wrap"));
         assertFalse(j.has("hud.sprint.brackets"));
     }
+
+    @Test void textMovesToTheMiddleUnlessItWasOnTheRight() {
+        JsonObject j = run("{'hud.server.align':'Left','hud.speed.align':'Right'}");
+        assertFalse(j.has("hud.server.place"));
+        assertEquals("Right", j.get("hud.speed.place").getAsString());
+        assertFalse(j.has("hud.speed.align"));
+    }
 }

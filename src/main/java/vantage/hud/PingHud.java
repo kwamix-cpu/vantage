@@ -26,6 +26,7 @@ public final class PingHud extends HudModule {
     PingHud() {
         super("ping", "Ping", "Your ping to the server, coloured by how good it is", false, 0, 6, 176, true, 0);
         textLook(true);
+        textPlace();
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.SIGNAL; }
@@ -88,7 +89,7 @@ public final class PingHud extends HudModule {
         int w = Math.max(width(f), Theme.width(f, l + v) + bracketsWidth(f) + 10 + (bars.on() ? 12 : 0));
         panel(g, w, 14, false);
         int col = colourFor(ping);
-        int x = piece(g, f, open(), 5, 3, col);
+        int x = piece(g, f, open(), textX(w - (bars.on() ? 12 : 0), Theme.width(f, l + v) + bracketsWidth(f), 5), 3, col);
         x = piece(g, f, l, x, 3, wordCol(col));
         x = piece(g, f, v, x, 3, col);
         piece(g, f, close(), x, 3, col);

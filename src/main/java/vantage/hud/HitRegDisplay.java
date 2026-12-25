@@ -23,6 +23,7 @@ public final class HitRegDisplay extends HudModule {
     HitRegDisplay() {
         super("hitreg", "Hit registration", "Share of your hits the server accepted (Settings, Performance)", false, 0, 6, 156, true, 0);
         textLook(true);
+        textPlace();
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.BOLT; }
@@ -51,9 +52,9 @@ public final class HitRegDisplay extends HudModule {
         String v = count(ok, tried) + (delay.on() && d > 0 ? " · " + d + "ms" : "");
         int w = width(f);
         panel(g, w, 14, false);
-        int x = piece(g, f, open(), 5, 3, col);
+        int lead = word.on() ? Theme.width(f, "Reg") + Theme.width(f, " ") : 0;
+        int x = piece(g, f, open(), textX(w, lead + Theme.width(f, v) + bracketsWidth(f), 5), 3, col);
         if (word.on()) x = piece(g, f, "Reg", x, 3, wordCol(col)) + Theme.width(f, " ");
-        if (open().isEmpty()) x = w - 5 - Theme.width(f, v); // without brackets the number keeps to the right
         x = piece(g, f, v, x, 3, col);
         piece(g, f, close(), x, 3, col);
     }

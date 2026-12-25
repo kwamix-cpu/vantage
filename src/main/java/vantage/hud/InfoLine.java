@@ -15,7 +15,6 @@ abstract class InfoLine extends HudModule {
     // 1.3.14
     final vantage.config.ChoiceOption separator;
     final vantage.config.ChoiceOption labelSide;
-    final vantage.config.ChoiceOption align;
     final vantage.config.BoolOption fitText;
 
     InfoLine(String id, String name, String description, int anchor, int offY) {
@@ -29,7 +28,7 @@ abstract class InfoLine extends HudModule {
         textLook(true);
         separator = own(new vantage.config.ChoiceOption("hud." + id + ".separator", "After the label", "What goes between the label and the value", 0, "Space", ":", "|", "»", "-"));
         labelSide = own(new vantage.config.ChoiceOption("hud." + id + ".labelSide", "Label side", "The label before or after the value", 0, "Before", "After"));
-        align = own(new vantage.config.ChoiceOption("hud." + id + ".align", "Text position", "Where the text sits in the panel", 0, "Left", "Centre", "Right"));
+        textPlace();
         fitText = own(new vantage.config.BoolOption("hud." + id + ".fit", "Fit the text", "The panel follows the text's width instead of keeping room for the longest value", false));
     }
 
@@ -98,8 +97,7 @@ abstract class InfoLine extends HudModule {
         int tw = lw + Theme.width(f, v) + bracketsWidth(f);
         int w = Math.max(width(f), tw + 12 + inset());
         panel(g, w, 14, false);
-        int spare = Math.max(0, w - 12 - inset() - tw);
-        int x = 7 + inset() + (align.i() == 0 ? 0 : align.i() == 1 ? spare / 2 : spare);
+        int x = inset() + textX(w - inset(), tw, 6);
         boolean after = labelSide.i() == 1;
         int col = valueColor(p), words = dimWordCol(col);
         x = piece(g, f, open(), x, 3, col);

@@ -22,6 +22,7 @@ public final class SprintStatus extends HudModule {
     SprintStatus() {
         super("sprint", "Toggle Sprint", "Sprint and sneak without holding the key, and what you're doing on screen", false, 7, 0, -62, false, 0);
         textLook(true);
+        textPlace();
         own(Prefs.Tweaks.TOGGLE_SPRINT);
         own(Prefs.Tweaks.TOGGLE_SNEAK);
         own(Prefs.Tweaks.SNEAK_OFF_FLYING);
@@ -64,11 +65,12 @@ public final class SprintStatus extends HudModule {
         panel(g, w, 14, false);
         String mode = parts[1] == null ? "" : parts[1];
         int dotCol = mode.contains("toggled") ? highlight() : mode.contains("held") ? Theme.WARN : labelCol();
-        if (dot.on()) Theme.dot(g, 7, 7, 2, dotCol);
+        int lead = dot.on() ? 8 : 0, x = textX(w, lead + textWidth(f, parts[0], parts[1]), 5);
+        if (dot.on()) Theme.dot(g, x + 2, 7, 2, dotCol);
         boolean one = oneColour.on();
         int words = one ? highlight() : textColor.argb(), how = one ? words : Theme.mix(dotCol, 0xFFFFFFFF, 0.35f);
         boolean second = parts[1] != null && this.mode.on();
-        int x = piece(g, f, open(), dot.on() ? 13 : 6, 3, words);
+        x = piece(g, f, open(), x + lead, 3, words);
         x = piece(g, f, parts[0], x, 3, words);
         if (second) x = piece(g, f, cap(mode), x + Theme.width(f, " "), 3, how);
         piece(g, f, close(), x, 3, second ? how : words);
