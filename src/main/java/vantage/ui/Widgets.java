@@ -15,7 +15,7 @@ import vantage.compat.Gfx;
 
 /** The standard menu widgets. Every row is the same height family so pages line up. */
 public final class Widgets {
-    public static final int ROW = 30, SLIDER = 34, PAD = 8, COMPACT = 22, DENSE = 18;
+    public static final int ROW = 30, SLIDER = 34, PAD = 8, COMPACT = 22, DENSE = 20;
 
     private Widgets() {}
 
@@ -31,7 +31,7 @@ public final class Widgets {
         Theme.pill(g, kx, y + 2, 8, 8, enabled ? (anim > 0.5f ? 0xFFFFFFFF : Theme.LABEL) : Theme.DIM);
     }
 
-    static void button(Gfx g, Font f, int x, int y, int w, int h, String text, Theme.Icon icon,
+    public static void button(Gfx g, Font f, int x, int y, int w, int h, String text, Theme.Icon icon,
                        boolean primary, boolean hot, boolean enabled) {
         if (enabled && primary) {
             // the accent fading into its violet partner, like the mockup's highlighted buttons
@@ -43,16 +43,17 @@ public final class Widgets {
         }
         // never spill out of the button: drop the icon, then shorten the text with "..."
         int room = w - 8;
-        if (icon != null && Theme.width(f, text) + 11 > room) icon = null;
+        if (icon != null && !text.isEmpty() && Theme.width(f, text) + 11 > room) icon = null;
         if (Theme.width(f, text) > room) text = Theme.fit(f, text, room);
-        int tw = Theme.width(f, text) + (icon != null ? 11 : 0);
+        int tw = Theme.width(f, text) + (icon == null ? 0 : text.isEmpty() ? 8 : 11);
         int tx = x + (w - tw) / 2;
-        int col = enabled ? Theme.TEXT : Theme.DIM;
+        int col = !enabled ? Theme.DIM : primary && Theme.pale(Theme.accent()) ? 0xFF0B1018 : Theme.TEXT;
         if (icon != null) {
             Theme.icon(g, icon, tx, y + (h - 8) / 2, col);
             tx += 11;
         }
-        Theme.text(g, f, text, tx, y + (h - 8) / 2, col);
+        if (col == 0xFF0B1018) Theme.textFlat(g, f, text, tx, y + (h - 8) / 2, col);   // a shadow behind dark letters only smudges them
+        else Theme.text(g, f, text, tx, y + (h - 8) / 2, col);
     }
 
     private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<String> HEX = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
@@ -170,8 +171,10 @@ public final class Widgets {
         /** The row behind the text. */
         void back(Ctx c, boolean hot) {
             int fill = hoverColor(c, Theme.ROW, Theme.ROW_HOVER);
-            if (dense) Theme.box(c.g, x, y, w, h, fill);
-            else Theme.card(c.g, x, y, w, h, fill, hot);
+            if (dense) {
+                // no box of its own, so a page of settings isn't a wall of boxes; only the one you point at lights up
+                if (hover > 0.02f) Theme.box(c.g, x, y, w, h, Theme.alpha(0xFFFFFF, Math.round(16 * hover)));
+            } else Theme.card(c.g, x, y, w, h, fill, hot);
         }
 
         /** Width of the control on the right, known once the font is. */
@@ -190,10 +193,15 @@ public final class Widgets {
             h = Math.max(ROW, lines.isEmpty() ? ROW : 17 + lines.size() * 10 + 4);
         }
 
+        @Override public String words() { return label + " " + desc; }
+
+        /** Where the name starts: after a control on the left. */
+        int textAt() { return PAD; }
+
         void drawFrame(Ctx c) {
             back(c, hover > 0.5f);
             MenuEdits.key(editKey);
-            Theme.text(c.g, c.font, Theme.fit(c.font, label, textW()), x + PAD, y + (lines.isEmpty() ? (h - 8) / 2 : 6), Theme.TEXT);
+            Theme.text(c.g, c.font, Theme.fit(c.font, label, textW()), x + textAt(), y + (lines.isEmpty() ? (h - 8) / 2 : 6), Theme.TEXT);
             MenuEdits.key(null);
             for (int i = 0; i < lines.size(); i++) Theme.text(c.g, c.font, lines.get(i), x + PAD, y + 17 + i * 10, Theme.DIM);
         }
@@ -208,6 +216,19 @@ public final class Widgets {
         Runnable changed;
         float anim;
 
+        /** The settings that go with it are folded under it, with a gear on the right to show them. Null for none. */
+        Runnable unfold;
+        boolean open;
+
+        /** In a low row the switch is in front of the name. */
+        @Override int textAt() { return dense ? PAD + 32 : PAD; }
+
+        @Override int textW() { return dense ? w - textAt() - (unfold != null ? 26 : 4) : super.textW(); }
+
+        @Override int needs(Font f) { return dense ? PAD + 32 + Theme.width(f, label) + (unfold != null ? 26 : 4) : super.needs(f); }
+
+        private boolean overGear(Ctx c) { return unfold != null && o.on() && Theme.inside(c.mx, c.my, x + w - 24, y, 24, h); }
+
         BoolRow(BoolOption o) {
             super(o.label, o.description, o, ROW);
             this.o = o;
@@ -219,11 +240,13 @@ public final class Widgets {
             drawFrame(c);
             float target = o.on() ? 1 : 0;
             anim = Prefs.Appearance.ANIMATIONS.on() ? anim + (target - anim) * Math.min(1f, c.dt * 16f) : target;
-            switchKnob(c.g, x + w - PAD - 24, y + (h - 12) / 2, anim, true);
+            switchKnob(c.g, dense ? x + PAD : x + w - PAD - 24, y + (h - 12) / 2, anim, true);
+            if (unfold != null && o.on()) Theme.icon(c.g, open ? Theme.Icon.UP : Theme.Icon.GEAR, x + w - 16, y + (h - 8) / 2, overGear(c) || open ? Theme.TEXT : Theme.LABEL);
         }
 
         @Override public boolean click(Ctx c, int button) {
             if (button != 0) return false;
+            if (overGear(c)) { clickSound(); unfold.run(); return true; }
             boolean was = o.on();
             o.toggle();
             clickSound();
@@ -261,7 +284,7 @@ public final class Widgets {
             // all on one line: the name, the track, the value
             h = DENSE;
             valueW = valueWidth(f);
-            denseTrack = Math.max(TRACK, Math.min(110, w - Theme.width(f, label) - valueW - PAD * 2 - 22));
+            denseTrack = Math.max(TRACK, Math.min(w / 2, w - Theme.width(f, label) - valueW - PAD * 2 - 22));
         }
 
         private static final int TRACK = 40;
@@ -275,7 +298,7 @@ public final class Widgets {
 
         int trackY0() { return dense ? DENSE / 2 - 2 : compact ? 18 : 17 + lines.size() * 10 + (lines.isEmpty() ? 5 : 6); }
 
-        int trackX() { return dense ? x + w - PAD - valueW - 8 - denseTrack : x + PAD; }
+        int trackX() { return dense ? x + w - PAD - denseTrack : x + PAD; }
         int trackW() { return dense ? denseTrack : w - PAD * 2; }
 
         private int textY() { return y + (dense ? (h - 8) / 2 : 6); }
@@ -285,7 +308,7 @@ public final class Widgets {
             String v = o.text();
             Theme.text(c.g, c.font, label, x + PAD, textY(), Theme.TEXT);
             for (int i = 0; i < lines.size(); i++) Theme.text(c.g, c.font, lines.get(i), x + PAD, y + 17 + i * 10, Theme.DIM);
-            Theme.right(c.g, c.font, v, x + w - PAD, textY(), Theme.TEXT);
+            Theme.right(c.g, c.font, v, dense ? trackX() - 12 : x + w - PAD, textY(), dense ? Theme.LABEL : Theme.TEXT);
             int ty = y + trackY0();
             track(c.g, trackX(), ty, trackW(), (o.i() - o.min) / (float) Math.max(1, o.max - o.min), dragging || over(c));
         }
@@ -323,16 +346,17 @@ public final class Widgets {
         @Override void sizeControl(Font f) {
             int longest = 0;
             for (String n : o.names) longest = Math.max(longest, Theme.width(f, n));
-            controlW = Math.min(w / 2, longest + 30);
+            controlW = Math.min(w / 2, Math.max(dense ? 110 : 0, longest + 34));
         }
 
         @Override public void render(Ctx c) {
             drawFrame(c);
             int bx = x + w - PAD - controlW, by = y + (h - 16) / 2;
             boolean hot = Theme.inside(c.mx, c.my, bx, by, controlW, 16);
-            Theme.card(c.g, bx, by, controlW, 16, hot ? Theme.ROW_HOVER : Theme.CONTROL, hot);
-            Theme.text(c.g, c.font, "‹", bx + 5, by + 4, hot ? Theme.LABEL : Theme.DIM);
-            Theme.text(c.g, c.font, "›", bx + controlW - 9, by + 4, hot ? Theme.LABEL : Theme.DIM);
+            if (!dense) Theme.card(c.g, bx, by, controlW, 16, hot ? Theme.ROW_HOVER : Theme.CONTROL, hot);
+            boolean left = hot && c.mx < bx + controlW / 3.0;
+            Theme.icon(c.g, Theme.Icon.LEFT, bx + 3, by + 4, left ? Theme.TEXT : Theme.accentSoft());
+            Theme.icon(c.g, Theme.Icon.RIGHT, bx + controlW - 11, by + 4, hot && !left ? Theme.TEXT : Theme.accentSoft());
             Theme.centered(c.g, c.font, Theme.fit(c.font, o.text(), controlW - 24), bx + controlW / 2, by + 4, Theme.TEXT);
         }
 
@@ -359,7 +383,9 @@ public final class Widgets {
             drawFrame(c);
             int bx = x + w - PAD - controlW, by = y + (h - 16) / 2;
             boolean hot = Theme.inside(c.mx, c.my, bx, by, controlW, 16);
-            Theme.card(c.g, bx, by, controlW, 16, hot ? Theme.ROW_HOVER : Theme.CONTROL, hot);
+            if (!dense) Theme.card(c.g, bx, by, controlW, 16, hot ? Theme.ROW_HOVER : Theme.CONTROL, hot);
+            else if (hot) Theme.box(c.g, bx, by, controlW, 16, 0x14FFFFFF);
+            if (dense) Theme.box(c.g, bx + 2, by + 2, 12, 12, 0x60FFFFFF);
             Theme.box(c.g, bx + 3, by + 3, 10, 10, o.argb());
             String name = o.get() == ColorOption.ACCENT ? "Accent" : ColorNames.of(o.argb());
             Theme.text(c.g, c.font, name, bx + 17, by + 4, Theme.LABEL);
@@ -576,11 +602,15 @@ public final class Widgets {
             anim = on.getAsBoolean() ? 1 : 0;
         }
 
+        @Override int textAt() { return dense ? PAD + 32 : PAD; }
+
+        @Override int textW() { return dense ? w - textAt() - 4 : super.textW(); }
+
         @Override public void render(Ctx c) {
             drawFrame(c);
             float target = on.getAsBoolean() ? 1 : 0;
             anim = Prefs.Appearance.ANIMATIONS.on() ? anim + (target - anim) * Math.min(1f, c.dt * 16f) : target;
-            switchKnob(c.g, x + w - PAD - 24, y + (h - 12) / 2, anim, true);
+            switchKnob(c.g, dense ? x + PAD : x + w - PAD - 24, y + (h - 12) / 2, anim, true);
         }
 
         @Override public boolean click(Ctx c, int button) {
@@ -774,7 +804,7 @@ public final class Widgets {
             MenuEdits.key(MenuEdits.page == null ? null : "card:" + MenuEdits.page + "/" + text);
             Theme.text(c.g, c.font, t, x + 1, y + 4, Theme.TEXT);
             MenuEdits.key(null);
-            Theme.gradientBox(c.g, x + 1, y + 14, Math.min(tw, 24), 1, Theme.accent(), Theme.alpha(Theme.accent2(), 0));
+            if (!Face.smooth()) Theme.gradientBox(c.g, x + 1, y + 14, Math.min(tw, 24), 1, Theme.accent(), Theme.alpha(Theme.accent2(), 0));
         }
     }
 
@@ -812,10 +842,20 @@ public final class Widgets {
 
         @Override public void render(Ctx c) {
             // each section is a card on the page, like the cards in the replay viewer's panels
-            Theme.frame(c.g, x, y, w, h, CARD_FILL, CARD_BORDER);
+            if (!plain) Theme.box(c.g, x, y, w, h, CARD_FILL);
         }
 
-        static final int CARD_FILL = 0x5A141C28, CARD_BORDER = 0x229FB8D0;
+        /** On pages of settings a section has no box: its name and the space around it are enough. */
+        boolean plain;
+
+        static final int CARD_FILL = 0x46141C28;
+    }
+
+    /** Behind the settings folded out under a switch. */
+    static final class Inset extends Widget {
+        Inset() { super(0); }
+
+        @Override public void render(Ctx c) { Theme.box(c.g, x, y, w, h, 0x10FFFFFF); }
     }
 
     /** A 3 x 2 grid of label / value cells with a title, like the fight summary. */
@@ -977,7 +1017,7 @@ public final class Widgets {
             if (icon != null) Theme.icon(c.g, icon, x + 6, y + (h - 8) / 2, on ? Theme.accentSoft() : Theme.LABEL);
             int ty = y + (h - 8) / 2, tx = icon != null ? x + 18 : x + 6;
             if (t.isEmpty() && !on) {
-                Theme.text(c.g, c.font, Theme.fit(c.font, placeholder, w - 24), tx, ty, Theme.DIM);
+                if (w > 40) Theme.text(c.g, c.font, Theme.fit(c.font, placeholder, w - 24), tx, ty, Theme.DIM);
             } else {
                 String shown = Theme.fitLeft(c.font, t, w - 28);
                 Theme.text(c.g, c.font, shown, tx, ty, Theme.TEXT);

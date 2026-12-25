@@ -213,6 +213,17 @@ public final class Settings {
         return out;
     }
 
+    /** Your settings now, with everything that can be shared as in {@code from}, or as Vantage ships where it says nothing. */
+    static JsonObject withShared(JsonObject from) {
+        JsonObject j = Upgrade.run(from.deepCopy()), out = snapshot();
+        for (Option<?> o : OPTIONS.values()) {
+            if (!shared(o)) continue;
+            JsonElement v = j.get(o.id);
+            out.add(o.id, v == null || !v.isJsonPrimitive() ? o.defaultJson() : v);
+        }
+        return out;
+    }
+
     /** True while nothing has been changed yet: someone new to Vantage. */
     public static boolean untouched() { return changes(snapshot()).size() == 0; }
 

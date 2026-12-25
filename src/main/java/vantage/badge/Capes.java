@@ -60,11 +60,25 @@ public final class Capes {
         Identifier tex = texture(c);
         Worn w = WORN.get(id);
         if (w != null && w.from == skin && w.tex == tex) return w.skin;
-        var t = new ClientAsset.ResourceTexture(tex, tex);
-        PlayerSkin out = new PlayerSkin(skin.body(), t, t, skin.model(), skin.secure());
+        PlayerSkin out = dress(skin, tex);
         if (WORN.size() > 500) WORN.clear();
         WORN.put(id, new Worn(skin, tex, out));
         return out;
+    }
+
+    /** The skin with this picture as its cape and wings. */
+    private static PlayerSkin dress(PlayerSkin skin, Identifier tex) {
+        var t = new ClientAsset.ResourceTexture(tex, tex);
+        return new PlayerSkin(skin.body(), t, t, skin.model(), skin.secure());
+    }
+
+    private static Look trying;
+
+    /** The skin with a cape on that may still be changing: it has one picture that's painted again, so trying colours keeps nothing. */
+    public static PlayerSkin tryOn(PlayerSkin skin, JsonObject c) {
+        Look k = Look.of(c);
+        if (!k.equals(trying)) { Gfx.texture("cape_trying", 64 * S, 32 * S, paint(k)); trying = k; }
+        return dress(skin, vantage.compat.Mc.id("cape_trying"));
     }
 
     /** Everything the owner can pick for a cape. A cape made before 1.3.15-beta.6 has only the first two colours and a pattern. */

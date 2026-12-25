@@ -34,7 +34,7 @@ import static vantage.ui.pages.StaffTools.str;
 
 /** Everything players share: news, friends, parties, duels, clans, events, rewards, looks, servers and help (1.3.15-beta.4). */
 final class CommunityPage extends Page {
-    private static final String[] TABS = {"Home", "Friends", "Clan", "Events", "Rewards", "Looks", "Servers", "Help"};
+    private static final String[] TABS = {"Home", "Friends", "Clan", "Events", "Rewards", "Extras", "Servers", "Help"};
     private int tab;
 
     @Override public String title() { return "Community"; }
@@ -49,7 +49,7 @@ final class CommunityPage extends Page {
 
     @Override public void selectTab(int i) { tab = Math.max(0, Math.min(TABS.length - 1, i)); }
 
-    private static final String[] WHAT = {"", "Friends, your party and duels", "Your clan, or join one", "Tournaments and giveaways", "Challenges and codes", "Capes and themes", "Servers that work with Vantage", "Guides, and asking the team"};
+    private static final String[] WHAT = {"", "Friends, your party and duels", "Your clan, or join one", "Tournaments and giveaways", "Challenges and codes", "Language and ready-made settings", "Servers that work with Vantage", "Guides, and asking the team"};
     private static final Theme.Icon[] ICONS = {Theme.Icon.HOME, Theme.Icon.PEOPLE, Theme.Icon.SHIELD, Theme.Icon.SWORD, Theme.Icon.STAR, Theme.Icon.BRUSH, Theme.Icon.GLOBE, Theme.Icon.BULB};
 
     @Override public List<String> path() { return tab == 0 ? List.of() : List.of(TABS[tab]); }
@@ -76,7 +76,7 @@ final class CommunityPage extends Page {
             case 2 -> clan(s, l, c[0], c[1]);
             case 3 -> events(s, c[0], c[1]);
             case 4 -> rewards(s, l, c[0], c[1]);
-            case 5 -> looks(s, l, c[0], c[1]);
+            case 5 -> extras(s, c[0]);
             case 6 -> servers(s, c[0], c[1]);
             case 7 -> help(s, c[0], c[1]);
             default -> home(s, c[0], c[1]);
@@ -514,7 +514,7 @@ final class CommunityPage extends Page {
 
         b.card("Reward code", null);
         b.row(box("code", "Type a code", () -> code, v -> code = v.trim(), 24, Theme.Icon.STAR), new Widgets.Button(() -> "Use", Theme.Icon.PLAY, true, () -> !code.isEmpty(), () -> {
-            Community.run(s, "code", args("code", code), "It worked! Look on the Looks tab.", r -> Live.soon());
+            Community.run(s, "code", args("code", code), "It worked! Look in your Locker.", r -> Live.soon());
             code = "";
         }));
         b.end();
@@ -566,29 +566,10 @@ final class CommunityPage extends Page {
         return "the " + n + (kind.equals("crosshair") ? " crosshair colour" : " " + kind);
     }
 
-    // ------------------------------------------------------------------ Looks: capes, themes, sounds, languages, profile library
+    // ------------------------------------------------------------------ Extras: languages and ready-made settings
 
-    private static void looks(MenuScreen s, Layout l, Layout a, Layout b) {
-        List<Widget> capes = new ArrayList<>(), themes = new ArrayList<>();
-        for (JsonObject c : Live.all("capes")) capes.add(look(s, c, true, Prefs.Community.CAPE));
-        for (JsonObject c : Live.all("themes")) themes.add(look(s, c, false, Prefs.Community.THEME));
-        a.card("Capes", null);
-        if (capes.isEmpty()) none(a, "No Vantage capes yet.");
-        else a.grid(3, capes);
-        a.add(Widgets.option(Prefs.Community.CAPES));
-        a.end();
-        a.card("Themes", null);
-        if (themes.isEmpty()) none(a, "No extra themes yet. Your own colours are in Settings > Appearance.");
-        else a.grid(2, themes);
-        a.add(Widgets.option(Prefs.Community.LOOKS));
-        a.end();
-
-        List<JsonObject> sounds = Live.all("sounds"), langs = Live.all("langs");
-        b.card("Hit sounds", null);
-        pick(s, b, sounds, Prefs.Community.SOUND_PACK, "Vantage's own", () -> {});
-        if (sounds.isEmpty()) none(b, "No sound packs yet.");
-        else b.add(new Widgets.Button(() -> "Play it", Theme.Icon.NOTE, false, () -> !Prefs.Community.SOUND_PACK.get().isEmpty(), () -> vantage.remote.SoundPacks.hit(true)));
-        b.end();
+    private static void extras(MenuScreen s, Layout b) {
+        List<JsonObject> langs = Live.all("langs");
         b.card("Menu language", null);
         pick(s, b, langs, Prefs.Community.LANGUAGE, "English", Live::language);
         if (langs.isEmpty()) none(b, "Only English for now.");
@@ -603,17 +584,6 @@ final class CommunityPage extends Page {
             s.toast(n + " settings changed." + (had == null ? "" : " What you had is in Settings > General > Backup."));
         }));
         b.end();
-    }
-
-    private static Widget look(MenuScreen s, JsonObject c, boolean cape, TextOption o) {
-        boolean own = bool(c, "own"), on = str(c, "id").equals(o.get());
-        return new MoreWidgets.LookCard(c, cape, on, own, () -> {
-            if (!own) { s.toast("You don't have " + str(c, "name") + " yet."); return; }
-            o.set(on ? "" : str(c, "id"));
-            Settings.save();
-            if (cape) vantage.badge.Presence.soon();
-            s.requestRebuild();
-        });
     }
 
     private static void pick(MenuScreen s, Layout l, List<JsonObject> items, TextOption o, String none, Runnable then) {

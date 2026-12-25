@@ -1,0 +1,134 @@
+package vantage.ui.pages;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import vantage.badge.Roles;
+import vantage.remote.Hub;
+import vantage.remote.SoundPacks;
+import vantage.ui.Layout;
+import vantage.ui.MenuScreen;
+import vantage.ui.MoreWidgets;
+import vantage.ui.Page;
+import vantage.ui.Theme;
+import vantage.ui.Widget;
+import vantage.ui.Widgets;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static vantage.ui.pages.StaffTools.args;
+import static vantage.ui.pages.StaffTools.str;
+
+/**
+ * The owner's designer (1.3.15-beta.9): capes, themes, seasonal looks and sound packs. The list on the left has the kinds, or the
+ * parts of the one that's open; the right always shows how it looks, with Save under it.
+ */
+final class StudioPage extends Page {
+    private static final String[] KINDS = {"capes", "themes", "looks", "sounds"}, ONE = {"cape", "theme", "look", "sound pack"};
+    private static final Theme.Icon[] ICONS = {Theme.Icon.SHIRT, Theme.Icon.BRUSH, Theme.Icon.SUN, Theme.Icon.NOTE};
+    private static int kind;
+
+    static boolean makes(String id) { return List.of(KINDS).contains(id); }
+
+    /** The list with this name, or null when it isn't made here. */
+    static String kindNamed(String name) {
+        for (String k : KINDS) if (StaffCreate.name(k).equals(name)) return k;
+        return null;
+    }
+
+    /** This page on one of the kinds. */
+    StudioPage on(String id) {
+        StaffCreate.close();
+        kind = Math.max(0, List.of(KINDS).indexOf(id));
+        return this;
+    }
+
+    @Override public String title() { return "Designer"; }
+
+    @Override public Theme.Icon icon() { return Theme.Icon.BRUSH; }
+
+    @Override public boolean gone() { return !Hub.owner() && (Roles.mine() != Roles.Role.OWNER || Hub.asPlayer); }
+
+    private static boolean open() { return StaffCreate.isOpen(); }
+
+    @Override public List<String> path() {
+        if (!open()) return List.of();
+        String n = str(StaffCreate.draft(), "name");
+        return List.of(n.isEmpty() ? "New " + ONE[kind] : n);
+    }
+
+    @Override public void up(int keep) { if (keep == 0) StaffCreate.close(); }
+
+    @Override public List<Nav> nav(MenuScreen s) {
+        List<Nav> out = new ArrayList<>();
+        if (open()) {
+            String[] steps = StaffCreate.steps(KINDS[kind]);
+            for (int i = 0; i < steps.length; i++) {
+                int at = i;
+                out.add(new Nav(steps[i], null, null, StaffCreate.step() == i, () -> { StaffCreate.step(at); s.fresh(); }));
+            }
+        } else for (int i = 0; i < KINDS.length; i++) {
+            int at = i;
+            out.add(new Nav(StaffCreate.name(KINDS[i]), null, ICONS[i], kind == i, () -> { kind = at; s.fresh(); }));
+        }
+        return out;
+    }
+
+    @Override public Tool navButton() {
+        return open() ? new Tool(Theme.Icon.BACK, "All " + StaffCreate.name(KINDS[kind]).toLowerCase(java.util.Locale.ROOT), false, () -> { StaffCreate.close(); fresh(); })
+                : new Tool(Theme.Icon.PLUS, "New " + ONE[kind], false, StudioPage::create);
+    }
+
+    private static void create() {
+        StaffCreate.create();
+        MoreWidgets.Player.face(true);
+        fresh();
+    }
+
+    private static void fresh() { if (vantage.compat.Mc.screen() instanceof MenuScreen s) s.fresh(); }
+
+    @Override public void build(MenuScreen s, Layout l) {
+        l.tight();
+        if (StaffTools.needSignIn(s, l)) return;
+        String id = KINDS[kind];
+        if (open()) { StaffCreate.part(s, l, id); return; }
+        JsonObject r = StaffTools.get("col", args("c", id), 60_000);
+        l.add(new Widgets.Note(() -> StaffCreate.what(id) + ". Click one to change it."));
+        if (StaffTools.err(l, r)) return;
+        List<Widget> cards = new ArrayList<>();
+        for (JsonElement e : StaffTools.rows(r)) {
+            JsonObject o = e.getAsJsonObject();
+            String line = StaffCreate.line(id, o);
+            cards.add(new MoreWidgets.LookCard(id.equals("looks") && str(o, "text").isEmpty() ? named(o, str(o, "kind")) : id.equals("looks") ? named(o, str(o, "text")) : o, id, false, true, line.isEmpty() ? "Click to change it" : line,
+                    () -> { StaffCreate.edit(id, o); s.fresh(); }));
+        }
+        if (cards.isEmpty()) l.add(new MoreWidgets.Empty(ICONS[kind], "None made yet", "Press New " + ONE[kind] + " to make your first."));
+        else l.grid(4, cards);
+    }
+
+    private static JsonObject named(JsonObject o, String name) {
+        JsonObject c = o.deepCopy();
+        c.addProperty("name", name);
+        return c;
+    }
+
+    @Override public int sideWidth() { return open() ? 160 : 0; }
+
+    @Override public void buildSide(MenuScreen s, Layout l) {
+        JsonObject o = StaffCreate.draft();
+        if (o == null) return;
+        l.tight();
+        l.add(new Widgets.Heading("How it looks", null));
+        switch (kind) {
+            case 0 -> l.add(new MoreWidgets.Player(176, () -> o));
+            case 1 -> l.add(new MoreWidgets.ThemeView(o));
+            case 2 -> l.add(new MoreWidgets.LookView(o));
+            default -> {
+                for (String[] x : new String[][]{{"hit", "Play a hit"}, {"crit", "Play a critical hit"}, {"kill", "Play a kill"}})
+                    l.add(new Widgets.Button(() -> x[1], Theme.Icon.PLAY, false, () -> !str(o, x[0]).isEmpty(), () -> SoundPacks.play(o, str(o, x[0]))));
+            }
+        }
+        l.gap(4);
+        for (Widgets.Button b : StaffCreate.buttons(s, KINDS[kind])) l.add(b);
+    }
+}

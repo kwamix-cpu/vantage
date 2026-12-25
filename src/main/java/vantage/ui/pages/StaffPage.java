@@ -279,7 +279,7 @@ public final class StaffPage extends Page {
         }
         if (area != null) {
             List<Widget> tiles = new ArrayList<>();
-            for (Tool t : area.shown()) tiles.add(new vantage.ui.MoreWidgets.Tile(t.name, t.what, t.icon, null, () -> { tool = t; s.fresh(); }));
+            for (Tool t : area.shown()) tiles.add(new vantage.ui.MoreWidgets.Tile(t.name, t.what, t.icon, null, () -> { if (StudioPage.kindNamed(t.name) != null) s.open(Pages.STUDIO.on(StudioPage.kindNamed(t.name))); else { tool = t; s.fresh(); } }));
             vantage.ui.MoreWidgets.tiles(l, "", tiles);
             return;
         }

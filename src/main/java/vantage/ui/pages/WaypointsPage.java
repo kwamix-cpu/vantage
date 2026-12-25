@@ -8,30 +8,43 @@ import vantage.tweaks.Waypoints;
 import vantage.tweaks.Waypoints.Point;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
+import vantage.ui.MoreWidgets;
 import vantage.ui.Page;
 import vantage.ui.Theme;
 import vantage.ui.Widget;
 import vantage.ui.Widgets;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
-/** The places you saved in this world or on this server, the one you're changing, and how they all look. */
+/**
+ * The places you saved in this world or on this server (1.3.15-beta.9: a page of its own): the dimensions on the left, the places
+ * in the middle, and the one you're changing on the right. How they all look is behind the gear.
+ */
 public final class WaypointsPage extends Page {
-    private static final int SHOWN = 8;
     private static Point open;
     /** What's typed in each coordinate's box: it can be "" or "-" on the way to a number. */
     private static final String[] typed = new String[3];
-    private static int from;
+    /** The dimension whose places are listed, or null for all. */
+    private static String dimension;
+    private static boolean settings;
+    private static int sort;
+    private static final String[] SORTS = {"Newest", "Nearest", "A to Z"};
 
     /** Opens the menu on this place with its name ready to type. */
     public static void show(Point p) {
         if (p == null) return;
         select(p);
+        dimension = null;
+        settings = false;
+        Mc.setScreen(new MenuScreen(Pages.WAYPOINTS));
         Widgets.TextBox.focused = "points.name";
-        from = 0;
-        Mc.setScreen(new MenuScreen(new WaypointsPage()));
     }
 
     private static void select(Point p) {
@@ -50,43 +63,78 @@ public final class WaypointsPage extends Page {
 
     @Override public boolean gone() { return vantage.remote.Locks.gone(Points.ENABLED); }
 
-    @Override public void build(MenuScreen s, Layout l) {
+    @Override public boolean searchable() { return true; }
+
+    /** The gear's settings, with a step back to the places. */
+    @Override public List<String> path() { return settings ? List.of("Settings") : List.of(); }
+
+    @Override public void up(int keep) { settings = false; }
+
+    // ------------------------------------------------------------------ the left column
+
+    @Override public List<Nav> nav(MenuScreen s) {
         List<Point> all = Waypoints.list();
-        boolean world = Minecraft.getInstance().level != null;
-        if (!all.contains(open)) open = null;
-        Layout[] c = l.tight().columns();
-        Layout a = c[0], b = c[1];
+        List<Nav> out = new ArrayList<>();
+        out.add(at(s, "All", null, all.size()));
+        Set<String> dims = new LinkedHashSet<>(List.of(Waypoints.OVERWORLD, Waypoints.NETHER_ID, Waypoints.END));
+        for (Point p : all) dims.add(p.dimension);
+        for (String d : dims) out.add(at(s, Waypoints.dimensionName(d), d, (int) all.stream().filter(p -> p.dimension.equals(d)).count()));
+        return out;
+    }
 
-        a.card("Your waypoints", all.isEmpty() ? null : String.valueOf(all.size()));
-        if (!world) a.add(new Widgets.Note(() -> "Join a world or server to see and add its waypoints."));
-        else {
-            a.row(new Widgets.Button("Add this place", Theme.Icon.MAP, true, () -> {
-                select(Waypoints.addHere());
-                Widgets.TextBox.focused = "points.name";
-                from = 0;
-                s.requestRebuild();
-            }), new Widgets.Button("Paste one", Theme.Icon.PAGE, false, () -> {
-                Point p = Waypoints.read(Minecraft.getInstance().keyboardHandler.getClipboard(), Mc.dimension(Minecraft.getInstance().level));
-                if (p == null) { s.toast("Copy something like \"Base 120 64 -30\" first."); return; }
-                p.color = Theme.PALETTE[all.size() * 5 % Theme.PALETTE.length];
-                select(Waypoints.add(p));
-                from = 0;
-                s.requestRebuild();
-            }));
-            if (all.isEmpty()) a.add(new Widgets.Note(() -> "Nothing saved here yet. Press the Add a waypoint key anywhere to save where you stand."));
-            from = Math.max(0, Math.min(from, (all.size() - 1) / SHOWN * SHOWN));
-            for (int i = from; i < Math.min(all.size(), from + SHOWN); i++) a.add(new Row(all.get(i), s));
-            if (all.size() > SHOWN) a.row(
-                    new Widgets.Button("Newer", null, false, () -> { from -= SHOWN; s.requestRebuild(); }),
-                    new Widgets.Button("Older", null, false, () -> { if (from + SHOWN < all.size()) from += SHOWN; s.requestRebuild(); }));
+    private static Nav at(MenuScreen s, String name, String d, int n) {
+        return new Nav(name, n == 0 ? null : String.valueOf(n), null, !settings && Objects.equals(d, dimension), () -> { dimension = d; settings = false; s.fresh(); });
+    }
+
+    @Override public Tool navButton() {
+        return Minecraft.getInstance().level == null ? null : new Tool(Theme.Icon.PLUS, "Add this place", false, () -> {
+            select(Waypoints.addHere());
+            dimension = null;
+            settings = false;
+            if (Mc.screen() instanceof MenuScreen s) s.fresh();
+        });
+    }
+
+    @Override public List<Tool> tools(MenuScreen s) {
+        List<Tool> out = new ArrayList<>();
+        if (!settings && Minecraft.getInstance().level != null) {
+            out.add(new Tool(Theme.Icon.SORT, "Sort: " + SORTS[sort], false, () -> { sort = (sort + 1) % SORTS.length; s.requestRebuild(); }));
+            out.add(new Tool(Theme.Icon.PAGE, "Paste a waypoint someone sent you", false, () -> paste(s)));
         }
-        a.end();
+        if (!settings) out.add(new Tool(Theme.Icon.GEAR, "How waypoints look and when they show", false, () -> { settings = true; s.fresh(); }));
+        return out;
+    }
 
-        if (open != null) editor(s, b);
-        options(a, "Where they show", Points.EDGE, Points.NETHER, Points.NEAR, Points.FAR, Points.FIGHTS);
-        options(b, "Waypoints", Points.ENABLED, Points.DEATH);
-        options(b, "Look", Points.NAMES, Points.DISTANCE, Points.BEAM, Points.SIZE, Points.OPACITY);
-        l.join(a, b);
+    private static void paste(MenuScreen s) {
+        Point p = Waypoints.read(Minecraft.getInstance().keyboardHandler.getClipboard(), Mc.dimension(Minecraft.getInstance().level));
+        if (p == null) { s.toast("Copy something like \"Base 120 64 -30\" first."); return; }
+        p.color = Theme.PALETTE[Waypoints.list().size() * 5 % Theme.PALETTE.length];
+        select(Waypoints.add(p));
+        dimension = null;
+        s.fresh();
+    }
+
+    // ------------------------------------------------------------------ the places
+
+    @Override public void build(MenuScreen s, Layout l) {
+        l.tight();
+        if (settings) {
+            options(l, "Waypoints", Points.ENABLED, Points.DEATH);
+            options(l, "Where they show", Points.EDGE, Points.NETHER, Points.FIGHTS, Points.NEAR, Points.FAR);
+            options(l, "Look", Points.DISTANCE, Points.BEAM, Points.NAMES, Points.SIZE, Points.OPACITY);
+            return;
+        }
+        List<Point> all = Waypoints.list();
+        if (!all.contains(open)) open = null;
+        if (!Points.ENABLED.on()) l.add(new Widgets.ActionRow("Waypoints are off", "They don't show on your screen", "Turn on", true, () -> { Points.ENABLED.set(true); s.requestRebuild(); }));
+        List<Point> shown = new ArrayList<>(all);
+        if (dimension != null) shown.removeIf(p -> !p.dimension.equals(dimension));
+        if (sort == 1) shown.sort(Comparator.comparingDouble(p -> { Double d = Waypoints.away(p); return d == null ? Double.MAX_VALUE : d; }));
+        if (sort == 2) shown.sort(Comparator.comparing(p -> p.name, String.CASE_INSENSITIVE_ORDER));
+        for (Point p : shown) l.add(new Row(p, s));
+        if (shown.isEmpty()) l.add(Minecraft.getInstance().level == null
+                ? new MoreWidgets.Empty(Theme.Icon.MAP, "Join a world first", "Every world and server keeps its own waypoints.")
+                : new MoreWidgets.Empty(Theme.Icon.MAP, "No waypoints here yet", "Stand somewhere you want to find again and press Add this place."));
     }
 
     private static void options(Layout l, String title, Option<?>... options) {
@@ -95,30 +143,33 @@ public final class WaypointsPage extends Page {
         l.end();
     }
 
-    private static void editor(MenuScreen s, Layout l) {
+    /** The one you're changing, on the right. */
+    @Override public int sideWidth() { return settings || open == null || !Waypoints.list().contains(open) ? 0 : 176; }
+
+    @Override public void buildSide(MenuScreen s, Layout l) {
         Point p = open;
-        l.card("Edit " + p.name);
+        l.tight();
+        l.add(new Widgets.Heading("Edit waypoint", null));
         l.add(new Widgets.TextBox("points.name", "Name", () -> p.name, v -> { p.name = v; Waypoints.save(); }, 32, null));
-        l.add(new Widgets.Note(() -> "X, Y (height) and Z:"));
         l.row(number("X", 0, v -> p.x = v), number("Y", 1, v -> p.y = v), number("Z", 2, v -> p.z = v));
         l.add(new Swatches(() -> p.color, v -> { p.color = v; Waypoints.save(); }));
-        l.add(new Widgets.CycleRow("Dimension", () -> Waypoints.dimensionName(p.dimension), d -> { p.dimension = next(p.dimension, d); Waypoints.save(); }));
-        l.add(new Widgets.SwitchRow("Shown", "Turn off to keep it without seeing it", () -> !p.hidden, () -> { p.hidden = !p.hidden; Waypoints.save(); }));
-        l.row(new Widgets.Button("Move it here", Theme.Icon.MOVE, false, () -> {
+        l.add(new Widgets.CycleRow("", () -> Waypoints.dimensionName(p.dimension), d -> { p.dimension = next(p.dimension, d); Waypoints.save(); s.requestRebuild(); }));
+        l.add(new Widgets.Button("Move it here", Theme.Icon.MOVE, false, () -> {
             Waypoints.moveHere(p);
             Waypoints.save();
             select(p);
             s.requestRebuild();
-        }), new Widgets.Button("Copy", Theme.Icon.PAGE, false, () -> {
+        }));
+        l.add(new Widgets.Button("Copy to share", Theme.Icon.PAGE, false, () -> {
             Minecraft.getInstance().keyboardHandler.setClipboard(Waypoints.share(p));
             s.toast("Copied. Anyone with Vantage can paste it here.");
-        }), new Widgets.Button("Delete", null, false, () -> {
+        }));
+        l.row(new Widgets.Button("Delete", Theme.Icon.TRASH, false, () -> {
             Waypoints.remove(p);
             select(null);
             s.toast(p.name + " is gone.");
             s.requestRebuild();
-        }));
-        l.end();
+        }), new Widgets.Button("Done", Theme.Icon.CHECK, true, () -> { select(null); s.requestRebuild(); }));
     }
 
     private static String next(String dimension, int step) {
@@ -136,32 +187,43 @@ public final class WaypointsPage extends Page {
         }, 9, null);
     }
 
-    /** One saved place: its colour, name and where it is. Click to change it; the switch shows or hides it. */
+    /** One saved place: its colour, name, where it is and how far. Click to change it; the eye shows or hides it. */
     private static final class Row extends Widget {
         private final Point p;
         private final MenuScreen s;
 
         Row(Point p, MenuScreen s) {
-            super(26);
+            super(32);
             this.p = p;
             this.s = s;
         }
 
-        private boolean overSwitch(Ctx c) { return Theme.inside(c.mx, c.my, x + w - 36, y, 36, h); }
+        @Override public String words() { return p.name + " " + p.x + " " + p.y + " " + p.z + " " + Waypoints.dimensionName(p.dimension); }
+
+        private boolean overEye(Ctx c) { return Theme.inside(c.mx, c.my, x + w - 28, y, 28, h); }
 
         @Override public void render(Ctx c) {
             boolean on = p == open;
-            Theme.frame(c.g, x, y, w, h, hoverColor(c, Theme.ROW, Theme.ROW_HOVER), on ? Theme.alpha(Theme.accent(), 0xB0) : Theme.BORDER);
-            Theme.box(c.g, x + 8, y + 8, 10, 10, 0xFF000000 | p.color);
-            Theme.text(c.g, c.font, Theme.fit(c.font, p.name, w - 70), x + 26, y + 4, p.hidden ? Theme.LABEL : Theme.TEXT);
-            Theme.small(c.g, c.font, p.x + ", " + p.y + ", " + p.z + " · " + Waypoints.dimensionName(p.dimension), x + 26, y + 16, Theme.LABEL);
-            Widgets.switchKnob(c.g, x + w - 32, y + 7, p.hidden ? 0 : 1, true);
+            int fill = hoverColor(c, Theme.ROW, Theme.ROW_HOVER);
+            Theme.box(c.g, x, y, w, h, on ? Theme.alpha(Theme.accent(), 0x30) : fill);
+            Theme.box(c.g, x + 10, y + 9, 14, 14, Theme.fade(0xFF000000 | p.color, p.hidden ? 0.4f : 1f));
+            Theme.icon(c.g, Theme.Icon.MAP, x + 13, y + 12, 0xD0000000);
+            Double away = Waypoints.away(p);
+            String far = away == null ? "" : Waypoints.far(away);
+            int right = x + w - 36;
+            Theme.right(c.g, c.font, far, right, y + 12, Theme.LABEL);
+            int room = right - Theme.width(c.font, far) - 8 - (x + 34);
+            Theme.text(c.g, c.font, Theme.fit(c.font, p.name, room), x + 34, y + 7, p.hidden ? Theme.DIM : Theme.TEXT);
+            Theme.small(c.g, c.font, p.x + ", " + p.y + ", " + p.z + "  " + Waypoints.dimensionName(p.dimension), x + 34, y + 19, Theme.DIM);
+            Theme.icon(c.g, p.hidden ? Theme.Icon.EYE_OFF : Theme.Icon.EYE, x + w - 20, y + 12, overEye(c) ? Theme.TEXT : p.hidden ? Theme.DIM : Theme.LABEL);
         }
+
+        @Override public String tooltip(Ctx c) { return overEye(c) ? p.hidden ? "Hidden. Click to show it" : "Click to hide it" : null; }
 
         @Override public boolean click(Ctx c, int button) {
             if (button != 0) return false;
             clickSound();
-            if (overSwitch(c)) {
+            if (overEye(c)) {
                 p.hidden = !p.hidden;
                 Waypoints.save();
                 return true;

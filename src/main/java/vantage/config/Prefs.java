@@ -52,6 +52,9 @@ public final class Prefs {
             if (ACCENT.get() == OLD_ACCENT) ACCENT.reset();
             ACCENT_MOVED.set(true);
         }
+        // 1.3.15-beta.9
+        public static final ChoiceOption MENU_FONT = new ChoiceOption("app.menuFont", "Menu font", "The letters in Vantage's menus", 0, "Smooth", "Minecraft");
+        public static final ChoiceOption HUD_FONT = new ChoiceOption("app.hudFont", "HUD font", "The letters in your HUD mods", 0, "Minecraft", "Smooth");
         public static final BoolOption BLUR = new BoolOption("app.blur", "Blur behind menus",
                 "Blur the game behind Vantage's menu (off: just darken it)", true);
         public static final IntOption DIM = new IntOption("app.dim", "Background dim",
@@ -101,6 +104,8 @@ public final class Prefs {
         /** How the HUD page sorts its cards: the Sort button there. Not in the settings lists. */
         public static final ChoiceOption HUD_SORT = new ChoiceOption("app.hudSort", "", "", 0,
                 "Default", "A to Z", "Z to A", "Enabled first");
+        /** Whether the HUD page lists its mods as small rows or big tiles: the button beside Sort. Not in the settings lists. */
+        public static final ChoiceOption HUD_VIEW = new ChoiceOption("app.hudView", "", "", 0, "Small rows", "Big tiles");
         public static final IntOption RADIUS = new IntOption("app.radius", "Corner radius",
                 "How round the corners are when Rounded corners is on", 6, 2, 8, 1, v -> v + " px");
     }

@@ -59,9 +59,30 @@ public final class ModulePage extends Page {
 
     private boolean sure() { return System.currentTimeMillis() - sureAt < 4000; }
 
-    @Override public String headButton() { return sure() ? "Sure?" : "Reset settings"; }
+    @Override public boolean searchable() { return true; }
 
-    @Override public void headClicked(MenuScreen s) {
+    @Override public List<Tool> tools(MenuScreen s) {
+        List<Tool> t = new ArrayList<>();
+        if (m.brackets != null) t.add(new Tool(Theme.Icon.TYPE, "Give every text mod these brackets and this colouring", false, () -> sameText(s)));
+        t.add(new Tool(Theme.Icon.MOVE, "Move it on your screen", false, () -> {
+            m.enabled.set(true);
+            vantage.compat.Mc.setScreen(new vantage.hud.HudEditorScreen(s).select(m));
+        }));
+        t.add(new Tool(Theme.Icon.RESET, sure() ? "Click again to reset it" : "Reset its settings and place", sure(), () -> reset(s)));
+        return t;
+    }
+
+    private void sameText(MenuScreen s) {
+        for (HudModule o : vantage.hud.Hud.MODULES) {
+            if (o.brackets == null) continue;
+            o.oneColour.set(m.oneColour.on());
+            o.bracketed.set(m.bracketed.on());
+            o.brackets.set(m.brackets.i());
+        }
+        s.toast("Every text mod now has these brackets and colouring.");
+    }
+
+    private void reset(MenuScreen s) {
         if (!sure()) { sureAt = System.currentTimeMillis(); return; }
         sureAt = 0;
         // all of it as in the owner's default profile, its place on screen too
@@ -69,6 +90,16 @@ public final class ModulePage extends Page {
         m.resetLayout();
         s.toast(vantage.ui.MenuEdits.word(m.displayName()) + " is back to how it started.");
         s.requestRebuild();
+    }
+
+    /** Which switches have their settings folded out, by id. Kept while the game runs. */
+    private static final java.util.Set<String> OPEN = new java.util.HashSet<>();
+
+    private void fold(MenuScreen s, Layout l, vantage.config.BoolOption o, List<Option<?>> under) {
+        l.fold(o, rows(under), OPEN.contains(o.id), () -> {
+            if (!OPEN.remove(o.id)) OPEN.add(o.id);
+            s.requestRebuild();
+        });
     }
 
     private List<Option<?>> rows(List<Option<?>> all) {
@@ -91,19 +122,18 @@ public final class ModulePage extends Page {
             l.end();
         }
 
+        // the ones that go with a switch are folded under it
+        List<Option<?>> panel = new ArrayList<>(List.of(m.bgWidth, m.bgHeight, m.bgColor, m.opacity, m.corners, m.border, m.borderColor));
+        List<Option<?>> look = m.lookOptions();
+        panel.retainAll(look);
         l.card("Look");
-        List<Widget> look = new ArrayList<>();
-        for (Option<?> o : rows(m.lookOptions())) look.add(Widgets.option(o));
-        if (m.brackets != null) look.add(new Widgets.Button("Same text look on all", Theme.Icon.BRUSH, false, () -> {
-            for (HudModule o : vantage.hud.Hud.MODULES) {
-                if (o.brackets == null) continue;
-                o.oneColour.set(m.oneColour.on());
-                o.bracketed.set(m.bracketed.on());
-                o.brackets.set(m.brackets.i());
-            }
-            s.toast("Every text mod now has these brackets and colouring.");
-        }));
-        l.cells(look);
+        for (Option<?> o : rows(look)) {
+            if (panel.contains(o) || o == m.chromaSpeed || o == m.brackets) continue;
+            if (o == m.background) fold(s, l, m.background, panel);
+            else if (o == m.chroma) fold(s, l, m.chroma, List.of(m.chromaSpeed));
+            else if (o == m.bracketed) fold(s, l, m.bracketed, List.of(m.brackets));
+            else l.add(Widgets.option(o));
+        }
         l.end();
 
         l.card("When it shows");
