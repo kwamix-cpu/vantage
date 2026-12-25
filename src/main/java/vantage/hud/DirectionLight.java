@@ -21,7 +21,7 @@ public final class DirectionLight extends HudModule {
     final vantage.config.ColorOption stop = own(new vantage.config.ColorOption("hud.direction.stop", "Backing off colour", "Your opponent is moving away", STOP, false));
 
     DirectionLight() {
-        super("direction", "Direction light", "Whether your opponent is coming at you or backing off", true, 4, 0, 14, false, 0);
+        super("direction", "Direction light", "Whether your opponent is coming at you or backing off", true, 4, -44, 0, false, 0);
         own(vantage.config.Prefs.Combat.STOPLIGHT);
     }
 

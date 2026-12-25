@@ -42,7 +42,7 @@ public final class ScoreboardHud extends HudModule {
     final BoolOption hideLast = own(new BoolOption("hud.scoreboard.hideLast", "Hide the last line", "Usually the server's address", false));
 
     ScoreboardHud() {
-        super("scoreboard", "Scoreboard", "The server's sidebar scoreboard", true, 5, -4, 0, true, 0);
+        super("scoreboard", "Scoreboard", "The server's sidebar scoreboard", true, 5, -4, 54, true, 0);
         own(Prefs.Tweaks.HIDE_SCORES);
         own(Prefs.Tweaks.HIDE_SCOREBOARD_FIGHT);
         own(Prefs.Tweaks.HIDE_SCOREBOARD);

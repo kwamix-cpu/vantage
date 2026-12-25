@@ -13,11 +13,8 @@ import vantage.compat.Gfx;
 import vantage.compat.Mc;
 import vantage.compat.VScreen;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
- * What the Open Vantage key shows (1.3.14-beta.3): the live game with your HUD on it, the logo in the middle and a Mods
+ * What the Open Vantage key shows (1.3.14-beta.3): the live game with your HUD on it, the logo on the crosshair and a Mods
  * button under it that opens the menu. Only mods that are on are here, with sample data where they need some.
  * Drag to move (snaps to the centre lines and to other modules), drag the corner or scroll to resize, double-click
  * for a module's settings, right-click to turn it off, arrows nudge, left Shift+R resets.
@@ -59,57 +56,34 @@ public class HudEditorScreen extends VScreen {
 
     // ------------------------------------------------------------------ the logo and the Mods button
 
-    private static final int LOGO = 46, MODS_W = 132, MODS_H = 24;
+    private static final int LOGO = 46, MODS_W = 132, MODS_H = 24, NAME_W = 44;
     private float modsHover, homeAlpha = 1f;
     /** The Open Vantage key has been let go since this opened: pressing it again closes the editor. */
     private boolean armed;
 
     private int modsX() { return (width - MODS_W) / 2; }
 
-    private int homeY = -1;
+    private int modsY() { return height / 2 + LOGO / 2 + 7; }
 
-    private int modsY() { return homeY >= 0 ? homeY : height / 2 + 10; }
-
-    /** Puts the logo and the button in the middle, or as near to it as they fit without covering the crosshair or a mod. */
-    private void placeHome() {
-        if (dragging != null && homeY >= 0) return;   // stays put while something is being moved
-        List<HudModule.Box> taken = new ArrayList<>();
-        for (HudModule m : Hud.MODULES) if (shown(m)) taken.add(box(m));
-        int logoW = vantage.ui.Logo.widthFor(LOGO);
-        homeY = freeY(taken, width, height, logoW);
+    private boolean overMods(double mx, double my) {
+        if (dragging != null || selected != null) return false;
+        HudModule m = moduleAt(mx, my);
+        return onButton(mx, my, modsX(), modsY(), m == null ? null : box(m));
     }
 
-    /** The button's top: where both it and the logo above it are clear, else where only the button is, else the middle. */
-    static int freeY(List<HudModule.Box> taken, int width, int height, int logoW) {
-        int middle = height / 2 + 10, top = LOGO + 16, bottom = height - MODS_H - 30;
-        List<HudModule.Box> all = new ArrayList<>(taken);
-        all.add(new HudModule.Box(width / 2 - 8, height / 2 - 8, 16, 16));
-        for (boolean logo : new boolean[]{true, false}) {
-            for (int d = 0; d <= height; d += 2) {
-                for (int y : new int[]{middle - d, middle + d}) {
-                    if (y < top || y > bottom || !clear(all, (width - MODS_W) / 2, y, MODS_W, MODS_H)) continue;
-                    if (!logo || clear(all, (width - logoW) / 2, y - LOGO - 12, logoW, LOGO)) return y;
-                }
-            }
-        }
-        return middle;
+    /** Whether a click here is for the button: a mod lying on it takes its own clicks, but one that hides it all leaves its middle. */
+    static boolean onButton(double mx, double my, int x, int y, HudModule.Box mod) {
+        if (mod == null) return Theme.inside(mx, my, x, y, MODS_W, MODS_H);
+        boolean hidesIt = mod.contains(x, y) && mod.contains(x + MODS_W - 1, y + MODS_H - 1);
+        return hidesIt && Theme.inside(mx, my, x + (MODS_W - NAME_W) / 2, y, NAME_W, MODS_H);
     }
-
-    private static boolean clear(List<HudModule.Box> taken, int x, int y, int w, int h) {
-        for (HudModule.Box b : taken) {
-            if (x < b.x() + b.w() + 3 && b.x() < x + w + 3 && y < b.y() + b.h() + 3 && b.y() < y + h + 3) return false;
-        }
-        return true;
-    }
-
-    private boolean overMods(double mx, double my) { return dragging == null && selected == null && Theme.inside(mx, my, modsX(), modsY(), MODS_W, MODS_H); }
 
     private void drawHome(Gfx g, int mx, int my) {
         // out of the way while something is selected or moved, so what sits under it can be reached
         float to = dragging != null || selected != null ? 0.15f : 1f, step = vantage.config.Prefs.Appearance.ANIMATIONS.on() ? 0.25f : 1f;
         homeAlpha += (to - homeAlpha) * step;
         modsHover += ((overMods(mx, my) ? 1f : 0f) - modsHover) * step;
-        vantage.ui.Logo.draw(g, (width - vantage.ui.Logo.widthFor(LOGO)) / 2, modsY() - LOGO - 12, LOGO, homeAlpha);
+        vantage.ui.Logo.draw(g, (width - vantage.ui.Logo.widthFor(LOGO)) / 2, height / 2 - LOGO / 2, LOGO, homeAlpha);
         int x = modsX(), y = modsY();
         Theme.frame(g, x, y, MODS_W, MODS_H, Theme.fade(Theme.mix(0xE60C1219, 0xF21C2735, modsHover), homeAlpha),
                 Theme.fade(Theme.mix(0x40FFFFFF, Theme.accent(), modsHover), homeAlpha));
@@ -209,7 +183,7 @@ public class HudEditorScreen extends VScreen {
         }
 
         Hud.stack(font, width, height, true);
-        placeHome();
+        drawHome(g, mx, my);   // under the mods, so it never hides one
         HudModule hover = moduleAt(mx, my);
         for (HudModule m : Hud.MODULES) {
             if (!shown(m)) continue;
@@ -224,7 +198,6 @@ public class HudEditorScreen extends VScreen {
             g.fill(hx, hy, hx + HANDLE, hy + HANDLE, Theme.accent());
             g.fill(hx + 2, hy + 2, hx + HANDLE - 1, hy + HANDLE - 1, Theme.TEXT);
         }
-        drawHome(g, mx, my);
         // the name and size of the one you're pointing at or moving, and nothing for the rest
         HudModule named = dragging != null ? dragging : hover;
         if (named != null && !overMods(mx, my) && toolAt(mx, my) < 0) {

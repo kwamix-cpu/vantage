@@ -50,7 +50,7 @@ public final class ArmorStatus extends HudModule {
     private ItemStack[] sample;
 
     ArmorStatus() {
-        super("armor", "Armour status", "Your armour's durability, so you know when a piece is about to break", false, 5, -6, 0, true, 0);
+        super("armor", "Armour status", "Your armour's durability, so you know when a piece is about to break", false, 7, 149, -6, true, 0);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.SHIELD; }

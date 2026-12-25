@@ -23,7 +23,7 @@ public final class FightSummary extends HudModule {
     private FightRecord demo;
 
     FightSummary() {
-        super("summary", "Fight summary", "A card with the result and key stats when a fight ends", true, 1, 0, 34, true, 0);
+        super("summary", "Fight summary", "A card with the result and key stats when a fight ends", true, 1, -21, 34, true, 0);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.PAGE; }

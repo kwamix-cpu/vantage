@@ -59,7 +59,7 @@ public final class PitchHud extends HudModule {
     final ColorOption offColor = own(new ColorOption("hud.aimangle.offColor", "Off target", "Your crosshair is off their box", Theme.WARN, false), () -> theirs() && offsets.on());
 
     PitchHud() {
-        super("pitch", "Aim HUD", "The angle you look at, and your angle to their hitbox", false, 4, 0, 14, false, 0xFFFFFFFF);
+        super("pitch", "Aim HUD", "The angle you look at, and your angle to their hitbox", false, 4, 0, 82, false, 0xFFFFFFFF);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.CROSSHAIR; }

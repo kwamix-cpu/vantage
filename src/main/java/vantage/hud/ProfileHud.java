@@ -79,7 +79,8 @@ public final class ProfileHud extends HudModule {
     final vantage.config.BoolOption lines = own(new vantage.config.BoolOption("hud.profile.lines", "Lines", "The lines between the parts", true));
 
     ProfileHud() {
-        super("profile", "Skill Tier", "Your skill tier, kit tiers, skill grades and totals from the Skill Tier page", false, 2, -6, 30, true, 0);
+        super("profile", "Skill Tier", "Your skill tier, kit tiers, skill grades and totals from the Skill Tier page", false, 2, -6, 196, true, 0);
+        stackedAt(2, -6, 30);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.PEOPLE; }

@@ -41,7 +41,7 @@ public final class HitMap extends HudModule {
     private float su = Float.NaN, sv;
 
     HitMap() {
-        super("hitmap", "Hit map", "Their hitbox with a dot for each swing: green hits, red misses", false, 3, 6, -20, true, 0);
+        super("hitmap", "Hit map", "Their hitbox with a dot for each swing: green hits, red misses", false, 3, 178, 0, true, 0);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.CROSSHAIR; }
