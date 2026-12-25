@@ -245,7 +245,14 @@ public final class MenuEdits {
         bump();
     }
 
-    private static Data d() { return draft != null && allowed() ? draft : live; }
+    /** What's being saved: shown until it's saved, also after leaving edit mode. */
+    private static volatile Data onItsWay;
+
+    private static Data d() {
+        if (draft != null && allowed()) return draft;
+        Data w = onItsWay;
+        return w != null ? w : live;
+    }
 
     private static volatile boolean saving;
 
@@ -258,6 +265,7 @@ public final class MenuEdits {
         Data mine = draft.copy();
         Map<String, JsonElement> locks = new LinkedHashMap<>(lockChanges);
         saving = true;
+        onItsWay = mine;
         toast("Saving the menu for everyone...");
         Thread t = new Thread(() -> {
             String msg;
@@ -283,10 +291,12 @@ public final class MenuEdits {
             String m = msg;
             Minecraft.getInstance().execute(() -> {
                 saving = false;
+                onItsWay = null;
+                if (j == null) bump();
                 if (j != null) {
                     live = mine.copy();
                     locks.forEach((k, v) -> { if (lockChanges.get(k) == v) lockChanges.remove(k); });
-                    Remote.use(j);
+                    Remote.saved(j);
                     bump();
                 }
                 toast(m);
@@ -312,9 +322,26 @@ public final class MenuEdits {
     // ------------------------------------------------------------------ text
 
     /** True while the menu draws or lays out, so the new words show only there. */
-    private static boolean scope;
+    private static int scopeDepth;
 
-    static void scope(boolean on) { scope = on; }
+    /**
+     * Counted, because they nest: the menu is laid out again in the middle of a frame, and when that ended the
+     * scope the rest of the frame was drawn in the old words (1.3.14-beta.26).
+     */
+    static void scope(boolean on) { scopeDepth = Math.max(0, scopeDepth + (on ? 1 : -1)); }
+
+    /** The menu's word for this, from anywhere: for a name that's part of a longer text or on another screen. */
+    public static String word(String s) {
+        int hud = hudDepth;
+        hudDepth = 0;
+        scope(true);
+        try {
+            return t(s);
+        } finally {
+            scope(false);
+            hudDepth = hud;
+        }
+    }
 
     /** Inside a HUD element's drawing or sizing: its words come from the HUD map instead. */
     private static int hudDepth;
@@ -334,7 +361,7 @@ public final class MenuEdits {
             if (draft != null) SRC.put(r, s);
             return r;
         }
-        if (!scope) return s;
+        if (scopeDepth == 0) return s;
         Data d = d();
         if (d.text.isEmpty() || d.values.contains(s)) return s;
         String r = d.text.get(s);
@@ -346,7 +373,7 @@ public final class MenuEdits {
     /** t(s) in capitals (titles, card headings, tabs): the capitals still lead back to s for renaming. */
     public static String upper(String s) {
         String u = t(s).toUpperCase(java.util.Locale.ROOT);
-        if (scope && draft != null) SRC.put(u, s);
+        if (scopeDepth > 0 && draft != null) SRC.put(u, s);
         return u;
     }
 
@@ -357,7 +384,7 @@ public final class MenuEdits {
 
     /** A cut or wrapped piece of s was drawn as shown. */
     static void from(String shown, String s) {
-        if (scope && draft != null && shown != null && !shown.equals(s)) SRC.put(shown, SRC.getOrDefault(s, s));
+        if (scopeDepth > 0 && draft != null && shown != null && !shown.equals(s)) SRC.put(shown, SRC.getOrDefault(s, s));
     }
 
     public static String original(String s) { return SRC.getOrDefault(s, s); }

@@ -1139,7 +1139,7 @@ public final class StaffPage extends Page {
                 rolesSha = nr;
                 clientSha = nc;
                 if (r != null) { rolesChanged = false; Roles.useNow(r); }
-                if (c != null) { clientChanged = false; Remote.use(c); }
+                if (c != null) { clientChanged = false; Remote.saved(c); }
                 status = "Saved. Every Vantage player gets it within about 10 minutes.";
             });
         });

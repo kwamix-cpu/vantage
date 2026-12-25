@@ -61,6 +61,12 @@ public final class Remote {
             t.setDaemon(true);
             return t;
         });
+        try {
+            Kept.load();
+            vantage.ui.MenuEdits.useLive(Kept.menu);
+        } catch (Throwable t) {
+            Vantage.LOG.debug("couldn't read the kept menu words", t);
+        }
         ex.scheduleWithFixedDelay(Remote::fetch, 2, 5 * 60, TimeUnit.SECONDS);
     }
 
@@ -97,10 +103,79 @@ public final class Remote {
             if (res.statusCode() == 404) { use(new JsonObject()); return; } // no client.json: nothing locked
             if (res.statusCode() != 200) return;
             JsonElement j = JsonParser.parseString(res.body());
-            if (j.isJsonObject()) use(j.getAsJsonObject());
+            if (j.isJsonObject() && !Kept.outdated(j.getAsJsonObject(), System.currentTimeMillis())) use(j.getAsJsonObject());
         } catch (Throwable t) {
             Vantage.LOG.debug("couldn't fetch Vantage's client.json, keeping the last one", t);
         }
+    }
+
+    /**
+     * The menu's words from last time, so the old names don't show until GitHub answers, and the client.json files
+     * the owner just replaced: GitHub keeps handing those out for some minutes, which put the old names back for a
+     * while (1.3.14-beta.26).
+     */
+    static final class Kept {
+        private Kept() {}
+
+        static final long STALE_MS = 10 * 60_000;
+        static JsonElement menu;
+        /** Replaced versions, and until when they're not believed. */
+        static final java.util.List<JsonObject> replaced = new java.util.ArrayList<>();
+        static long until;
+
+        private static java.nio.file.Path file() { return Settings.dir().resolve("menu-words.json"); }
+
+        static synchronized boolean outdated(JsonObject j, long now) {
+            if (now >= until) replaced.clear();
+            return replaced.contains(j);
+        }
+
+        static synchronized void replace(JsonObject before, JsonObject after, long now) {
+            if (now >= until) replaced.clear();
+            if (before.size() > 0 && !replaced.contains(before)) replaced.add(before.deepCopy());
+            replaced.remove(after);   // put back to how it was: that one counts again
+            until = now + STALE_MS;
+        }
+
+        static synchronized void load() throws java.io.IOException {
+            if (!java.nio.file.Files.exists(file())) return;
+            if (!(JsonParser.parseString(java.nio.file.Files.readString(file())) instanceof JsonObject o)) return;
+            menu = o.get("menu");
+            until = o.get("until") instanceof JsonElement u && u.isJsonPrimitive() ? u.getAsLong() : 0;
+            if (o.get("replaced") instanceof com.google.gson.JsonArray a) for (JsonElement e : a) if (e instanceof JsonObject r) replaced.add(r);
+            if (System.currentTimeMillis() >= until) replaced.clear();
+        }
+
+        /** Writes it when the words changed or something was replaced. */
+        static synchronized void save(JsonElement now, boolean always) {
+            if (!always && java.util.Objects.equals(menu, now)) return;
+            menu = now;
+            JsonObject o = new JsonObject();
+            if (now != null) o.add("menu", now.deepCopy());
+            if (!replaced.isEmpty()) {
+                o.addProperty("until", until);
+                com.google.gson.JsonArray a = new com.google.gson.JsonArray();
+                replaced.forEach(a::add);
+                o.add("replaced", a);
+            }
+            String text = o.toString();
+            vantage.data.Io.run(() -> {
+                try {
+                    java.nio.file.Files.createDirectories(Settings.dir());
+                    java.nio.file.Files.writeString(file(), text);
+                } catch (java.io.IOException e) {
+                    Vantage.LOG.debug("couldn't keep the menu words", e);
+                }
+            });
+        }
+    }
+
+    /** Takes the client.json that was just saved to GitHub from this game. Game thread. */
+    public static void saved(JsonObject j) {
+        JsonObject p = pending;
+        Kept.replace(p != null ? p : current, j, System.currentTimeMillis());
+        Kept.save(j.get("menu"), true);
+        use(j);
     }
 
     /** Takes a new client.json; applied on the next game tick. */
@@ -120,6 +195,7 @@ public final class Remote {
             current = j;
             applyLocks(j);
             vantage.ui.MenuEdits.useLive(j.get("menu"));
+            Kept.save(j.get("menu"), false);
             appliedAt = now;
         } else if (now - appliedAt > 30_000) {
             applyLocks(current); // locks with an end time run out, and your role can change

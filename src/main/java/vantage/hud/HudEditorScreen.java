@@ -214,7 +214,7 @@ public class HudEditorScreen extends VScreen {
         HudModule named = dragging != null ? dragging : hover;
         if (named != null && !overMods(mx, my) && toolAt(mx, my) < 0) {
             HudModule.Box b = box(named);
-            label(g, named.displayName() + "  " + named.scale.i() + "%", b.x() + b.w() / 2,
+            label(g, vantage.ui.MenuEdits.word(named.displayName()) + "  " + named.scale.i() + "%", b.x() + b.w() / 2,
                     named == selected && dragging == null ? (toolsY(b) < b.y() ? Math.min(height - 14, b.y() + b.h() + 5) : Math.max(2, b.y() - 16))
                             : b.y() - 16 >= 2 ? b.y() - 16 : b.y() + b.h() + 5);
         }
