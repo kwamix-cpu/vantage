@@ -36,8 +36,6 @@ public final class BetterHitReg {
 
     public static String status() { return status; }
 
-    public static int color() { return color; }
-
     /** A connection just opened (game connection, server-list ping, or a LAN guest on your world). */
     public static void onChannelActive(Channel channel) {
         if (!Prefs.HitReg.TCP_NODELAY.on()) return;
@@ -57,19 +55,20 @@ public final class BetterHitReg {
         ticks = 0;
         lastPref = pref;
         try {
-            check(mc, pref == 1);
+            if (pref == 1) check(mc);
+            else set("Off", Theme.DIM);   // off means off: the connection isn't touched, not even to look
         } catch (Throwable t) {
             set("Check failed: " + t.getClass().getSimpleName(), Theme.BAD);
             vantage.Vantage.LOG.debug("Optimizer failed", t);
         }
     }
 
-    private static void check(Minecraft mc, boolean wanted) {
+    private static void check(Minecraft mc) {
         ClientPacketListener listener = mc.getConnection();
         Connection connection = listener == null ? null : listener.getConnection();
         Channel channel = connection instanceof ChannelHolder h ? h.vantage$channel() : null;
         if (channel == null || !channel.isOpen()) {
-            set(wanted ? "Not connected" : "Off", Theme.DIM);
+            set("Not connected", Theme.DIM);
             return;
         }
         if (!(channel.config() instanceof SocketChannelConfig socket)) {
@@ -79,10 +78,12 @@ public final class BetterHitReg {
         // Reading and setting the option are system calls on the socket: do them on the connection's own
         // network thread, so the game thread never waits on them. The status is volatile for this reason.
         if (!channel.eventLoop().inEventLoop()) {
+            long asked = System.nanoTime();
             try {
                 channel.eventLoop().execute(() -> {
                     try {
-                        if (channel.isOpen()) checkSocket(socket, wanted);
+                        vantage.net.LinkHealth.waited(System.nanoTime() - asked);
+                        if (channel.isOpen()) checkSocket(socket);
                     } catch (Throwable t) {
                         set("Check failed: " + t.getClass().getSimpleName(), Theme.BAD);
                         vantage.Vantage.LOG.debug("Optimizer failed", t);
@@ -93,28 +94,25 @@ public final class BetterHitReg {
                 return;   // the connection is shutting down; the next check sees it closed
             }
         }
-        checkSocket(socket, wanted);
+        checkSocket(socket);
     }
 
-    private static void checkSocket(SocketChannelConfig socket, boolean wanted) {
-        boolean noDelay = socket.isTcpNoDelay();
-        boolean fixed = false;
-        if (wanted && !noDelay) {
-            socket.setTcpNoDelay(true);
-            noDelay = socket.isTcpNoDelay();
-            fixed = noDelay;
-            if (fixed) vantage.Vantage.LOG.info("Optimizer: TCP_NODELAY was off on the game connection; turned it back on");
+    private static void checkSocket(SocketChannelConfig socket) {
+        if (socket.isTcpNoDelay()) {
+            set("On", Theme.GOOD);
+            return;
         }
-
-        if (!noDelay) {
-            set(wanted ? "Could not turn Nagle off on this connection" : "Off: Nagle is on for this connection",
-                    wanted ? Theme.BAD : Theme.WARN);
-        } else if (!wanted) {
-            set("Off (the game still keeps Nagle off)", Theme.DIM);
+        socket.setTcpNoDelay(true);
+        if (socket.isTcpNoDelay()) {
+            vantage.Vantage.LOG.info("Optimizer: TCP_NODELAY was off on the game connection; turned it back on");
+            set("On", Theme.GOOD);
         } else {
-            set(fixed ? "On (Vantage turned it back on)" : "On: hits are sent instantly", Theme.GOOD);
+            set("Can't send right away", Theme.BAD);
         }
     }
+
+    /** Whether it's on but couldn't do its job. */
+    public static boolean failed() { return color == Theme.BAD; }
 
     private static void set(String s, int c) {
         status = s;

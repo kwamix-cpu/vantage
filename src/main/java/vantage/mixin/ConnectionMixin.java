@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import vantage.combat.BetterHitReg;
 
-/** Keeps the Netty channel of each connection (Connection no longer exposes it), sets TCP_NODELAY early, and times incoming damage events. */
+/** Keeps the Netty channel of each connection (Connection no longer exposes it), sets TCP_NODELAY early, and times what arrives. */
 @Mixin(Connection.class)
 public abstract class ConnectionMixin implements BetterHitReg.ChannelHolder {
     @Unique
@@ -28,6 +28,7 @@ public abstract class ConnectionMixin implements BetterHitReg.ChannelHolder {
     private void vantage$onRead(ChannelHandlerContext ctx, Packet<?> packet, CallbackInfo ci) {
         // never let a Vantage error escape here: it would break the packet (position, knockback...) it rode in on
         try {
+            vantage.net.LinkHealth.onPacket((Connection) (Object) this, packet);
             vantage.combat.HitReg.onPacket(packet);
             vantage.combat.KitStats.onPacket(packet);
             vantage.combat.FightTracker.onPacket(packet);

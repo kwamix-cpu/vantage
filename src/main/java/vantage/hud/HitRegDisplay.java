@@ -20,6 +20,14 @@ public final class HitRegDisplay extends HudModule {
     final vantage.config.IntOption good = own(new vantage.config.IntOption("hud.hitreg.good", "Good from", "Share of hits that is green", 90, 50, 100, 5, v -> v + "%"));
     final vantage.config.IntOption bad = own(new vantage.config.IntOption("hud.hitreg.bad", "Bad below", "Share of hits that is red", 70, 10, 95, 5, v -> v + "%"));
 
+    // 1.3.15
+    final BoolOption reason = own(new BoolOption("hud.hitreg.reason", "Say why a hit didn't count", "Too early, Lag spike or Not taken, for a second", true));
+    private static final String[] WHY = {"", "Too early", "Lag spike", "Not taken"};
+    private static final long WHY_MS = 1000;
+
+    /** Why your last hit didn't count, while that's shown (0: nothing to say). */
+    private int why(boolean p) { return p || !reason.on() || System.currentTimeMillis() - HitReg.whyAt > WHY_MS ? 0 : HitReg.why; }
+
     HitRegDisplay() {
         super("hitreg", "Hit registration", "Share of your hits the server accepted (Settings, Performance)", false, 0, 6, 156, true, 0);
         textLook();
@@ -45,7 +53,9 @@ public final class HitRegDisplay extends HudModule {
     @Override public int width(Font f) {
         boolean p = inMenu(), lost = format.i() == 3;
         String room = count(lost ? 0 : Steady.eights(ok(p), 3), lost ? Steady.eights(tried(p) - ok(p), 2) : Steady.eights(tried(p), 3)) + (delay.on() ? " · 888ms" : "");
-        return Math.max(textWidth(f, p), lead(f) + Theme.width(f, room) + bracketsWidth(f)) + 10;
+        int w = Math.max(textWidth(f, p), lead(f) + Theme.width(f, room) + bracketsWidth(f));
+        if (reason.on()) for (String s : WHY) w = Math.max(w, Theme.width(f, s) + bracketsWidth(f));   // so the box never grows for it
+        return w + 10;
     }
 
     private boolean fight() { return scope.i() == 1; }
@@ -66,11 +76,13 @@ public final class HitRegDisplay extends HudModule {
     @Override public void draw(Gfx g, Font f, boolean p) {
         int ok = ok(p), tried = tried(p);
         int col = tried == 0 ? wordCol(highlight()) : !colourBy.on() ? highlight() : ok * 100 >= tried * good.i() ? Theme.GOOD : ok * 100 >= tried * bad.i() ? Theme.WARN : Theme.BAD;
-        String v = value(p);
-        int tw = textWidth(f, p), w = Math.max(tw + 10, width(f));
+        int why = why(p);
+        String v = why > 0 ? WHY[why] : value(p);
+        if (why > 0) col = !colourBy.on() ? highlight() : why == HitReg.WHY_EARLY ? Theme.WARN : Theme.BAD;
+        int tw = why > 0 ? Theme.width(f, v) + bracketsWidth(f) : textWidth(f, p), w = Math.max(tw + 10, width(f));
         panel(g, w, 14, false);
         int x = piece(g, f, open(), textX(w, tw, 5), 3, col);
-        if (word.on()) x = piece(g, f, "Reg", x, 3, wordCol(col)) + Theme.width(f, " ");
+        if (word.on() && why == 0) x = piece(g, f, "Reg", x, 3, wordCol(col)) + Theme.width(f, " ");
         x = piece(g, f, v, x, 3, col);
         piece(g, f, close(), x, 3, col);
     }

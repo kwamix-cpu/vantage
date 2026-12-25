@@ -26,6 +26,7 @@ public final class HitIndicator extends HudModule {
 
     { group("When and how long"); }
     final ChoiceOption which = own(new ChoiceOption("hud.hit.which", "Hits shown", "Which hits it appears for", 0, "Every hit", "Sprint hits and better", "Crits and 3-blocks", "Only 3-blocks"));
+    final BoolOption real = own(new BoolOption("hud.hit.real", "Only real hits", "Waits for the server to confirm the hit, so it shows about one ping later", false));
     final BoolOption stay = own(new BoolOption("hud.hit.stay", "Stay until the next hit", "Never hides on its own", false));
     final IntOption duration = own(new IntOption("hud.hit.duration", "Shown for", "How long it stays after a hit", 1200, 300, 30000, 100, v -> String.format("%.1f s", v / 1000.0)), () -> !stay.on());
     final BoolOption fadeOut = own(new BoolOption("hud.hit.fade", "Fade out", "Fade away at the end instead of vanishing", true), () -> !stay.on());
@@ -65,10 +66,13 @@ public final class HitIndicator extends HudModule {
     private long at;
 
     private void follow() {
-        if (HudEvents.lastTier == null || HudEvents.lastHitAt == at || !wanted(HudEvents.lastTier)) return;
-        tier = HudEvents.lastTier;
-        reach = HudEvents.lastReach;
-        at = HudEvents.lastHitAt;
+        boolean r = real.on();
+        HitQuality q = r ? HudEvents.realTier : HudEvents.lastTier;
+        long when = r ? HudEvents.realHitAt : HudEvents.lastHitAt;
+        if (q == null || when == at || !wanted(q)) return;
+        tier = q;
+        reach = r ? HudEvents.realReach : HudEvents.lastReach;
+        at = when;
     }
 
     private boolean wanted(HitQuality q) {

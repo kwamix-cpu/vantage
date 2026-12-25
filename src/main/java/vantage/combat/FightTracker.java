@@ -193,7 +193,10 @@ public final class FightTracker {
         int ev = tr != null ? tr.event((int) (now - start), 0, q.ordinal(), reach) : -1;
         // the server's answer comes up to 1.5 s later; it's written into the recording (and the saved
         // fight, if it has ended by then) so the replay can show ghost hits
-        HitReg.onHit(target, tr == null ? null : result -> tr.setReg(ev, result));
+        HitReg.onHit(target, result -> {
+            if (tr != null) tr.setReg(ev, result);
+            if (result == HitReg.REG_OK) vantage.hud.HudEvents.real(q, reach);
+        });
         Store.touch();
     }
 
