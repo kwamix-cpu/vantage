@@ -337,9 +337,9 @@ public final class Hub {
         }
         if (t != null) {
             int w = 0, l = 0;
-            long upTo = scoredUpTo;
+            long upTo = scoredUpTo, settled = System.currentTimeMillis() - 20_000;   // a late message can still change newer results
             for (FightRecord f : Store.fights()) {
-                if (f.start <= scoredUpTo) continue;
+                if (f.start <= scoredUpTo || f.start + f.durationMs > settled) continue;
                 if (f.result == FightRecord.WIN) w++;
                 else if (f.result == FightRecord.LOSS) l++;
                 upTo = Math.max(upTo, f.start);

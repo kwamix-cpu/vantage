@@ -462,6 +462,24 @@ public final class FightTracker {
     /** When either of you was last moved a long way at once, or they dropped out of sight. */
     private static long youMovedAt, theyMovedAt;
 
+    /**
+     * One of you was healed, respawned or made a spectator, which is how a server hides a death (1.3.14-beta.17). At the
+     * end of a duel it often happens to both, winner too, so this waits a moment to see if the other one gets the same.
+     */
+    private static FightJudge.Verdict claim = FightJudge.Verdict.NONE;
+    private static boolean claimYou;
+    private static long claimAt;
+    private static float claimMine, claimTheirs;
+    static final long CLAIM_MS = 300;
+
+    private static void claim(FightJudge.Verdict v, boolean you, long now, float mine) {
+        claim = v;
+        claimYou = you;
+        claimAt = now;
+        claimMine = mine;
+        claimTheirs = shownHp();
+    }
+
     private static float lowest(float[] hp) {
         float min = Float.MAX_VALUE;
         for (float v : hp) if (v >= 0) min = Math.min(min, v);
@@ -619,7 +637,8 @@ public final class FightTracker {
                 }
             }
             if (settled) continue;
-            for (Filed f : RECENT) {
+            for (var it = RECENT.descendingIterator(); it.hasNext(); ) {   // newest first: after a quick rematch it's about that one
+                Filed f = it.next();
                 if (f.record.result != FightRecord.ENDED && !f.record.weakEnd) continue;
                 FightJudge.Verdict v = judgeSign(s, f.judge, f.record.opponent, f.uuid.toString(), you, online, now);
                 if (v == FightJudge.Verdict.WIN || v == FightJudge.Verdict.LOSS) { correct(f.record, result(v)); break; }
@@ -713,9 +732,9 @@ public final class FightTracker {
                 boolean respawn = oppGoneDist < 40 && oppGoneAt - judge.lastYouHurtThem() <= 1500 && now - oppGoneAt <= 5000 && lowHealth();
                 targetEntity = back;
                 oppGoneAt = 0;
-                oppSeenAlive = false;
                 prevOppX = Double.NaN;
-                if (respawn) return judge.theyDied(now);
+                if (respawn && claim == FightJudge.Verdict.NONE) claim(judge.theyDied(now), false, now, lowest(MY_HP));
+                oppSeenAlive = false;
                 gone = false;
                 opp = back;
             }
@@ -737,13 +756,19 @@ public final class FightTracker {
 
         // spectator mode right after a hit is how duel servers hide a death
         boolean youWatch = me.isSpectator(), theyWatch = !gone && opp.isSpectator();
-        if (youWatch && theyWatch) return orOver(judge.roundReset(now, mine, shownHp()));
-        if (youWatch) return now - judge.lastTheyHurtYou() <= 3000 ? judge.youDied(now) : FightJudge.Verdict.OVER;
-        if (theyWatch) return now - judge.lastYouHurtThem() <= 3000 ? judge.theyDied(now) : FightJudge.Verdict.OVER;
-
-        // healed to full in the moment of a teleport: a death the server caught
-        if (youJumped && mine >= 0 && mine <= 8 && lastHealth >= mine + 8 && now - judge.lastTheyHurtYou() <= 1500) return judge.youDied(now);
-        if (oppJumped && lowHealth() && shownHp() >= 0 && oppHp - shownHp() >= 8 && now - judge.lastYouHurtThem() <= 1500) return judge.theyDied(now);
+        if (claim == FightJudge.Verdict.NONE) {
+            if (youWatch) claim(now - judge.lastTheyHurtYou() <= 3000 ? judge.youDied(now) : FightJudge.Verdict.OVER, true, now, mine);
+            else if (theyWatch) claim(now - judge.lastYouHurtThem() <= 3000 ? judge.theyDied(now) : FightJudge.Verdict.OVER, false, now, mine);
+            // healed to full in the moment of a teleport: a death the server caught
+            else if (youJumped && mine >= 0 && mine <= 8 && lastHealth >= mine + 8 && now - judge.lastTheyHurtYou() <= 1500) claim(judge.youDied(now), true, now, mine);
+            else if (oppJumped && lowHealth() && shownHp() >= 0 && oppHp - shownHp() >= 8 && now - judge.lastYouHurtThem() <= 1500) claim(judge.theyDied(now), false, now, mine);
+        }
+        if (claim != FightJudge.Verdict.NONE) {
+            boolean both = claimYou ? theyWatch || theyMovedAt >= claimAt - CLAIM_MS : youWatch || youMovedAt >= claimAt - CLAIM_MS;
+            if (!both && now - claimAt < CLAIM_MS) return FightJudge.Verdict.NONE;
+            endingWeak = true;   // a message that comes later knows better
+            return both ? orOver(judge.roundReset(claimAt, claimMine, claimTheirs)) : claim;
+        }
 
         // the rest are guesses, which wait to be confirmed: a pearl or running off looks the same. Both of you moved
         // within a second (not always the same tick) is a round that ended
@@ -790,7 +815,7 @@ public final class FightTracker {
         HitReg.resetFight();
         prevYouX = Double.NaN;
         prevOppX = Double.NaN;
-        pendingVerdict = FightJudge.Verdict.NONE;
+        pendingVerdict = claim = FightJudge.Verdict.NONE;
         judge = new FightJudge();
         startedByThem = false;
         lastHurtAt = 0;

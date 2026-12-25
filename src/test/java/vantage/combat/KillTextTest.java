@@ -32,6 +32,17 @@ class KillTextTest {
                 "Steve \u2620 Kwami", "You died to an attack, killed by Steve");
     }
 
+    /** Losses that were saved as wins before 1.3.14-beta.17. */
+    @Test
+    void lossesThatLookedLikeWins() {
+        says(Says.THEY_KILLED_YOU, "Killed by Steve", "\u00a7cKilled by \u00a7fSteve", "Killed by: Steve", "\u2620 Slain by Steve", "Eliminated by [VIP] Steve!",
+                "Defeated by Steve", "Killer: Steve", "Your killer: Steve (6.5 hearts)");
+        says(Says.YOU_LOST, "Bobby123 won the duel against Kwami", "Kwami vs Steve - Steve won!", "Winner: [VIP] Steve",
+                "Victory! Steve has won", "Steve is the winner", "Kwami lost to Bobby123");
+        says(Says.YOU_WON, "Winner: [VIP] Kwami", "Bobby123 lost to Kwami", "Steve vs Kwami - Kwami won!", "Kwami is victorious over Steve", "Victory for Kwami");
+        says(Says.NOTHING, "You have 5 wins", "Kwami now has 12 wins", "Winner of Kwami vs Steve soon");
+    }
+
     @Test
     void someoneElseGotTheKill() {
         says(Says.THEY_DIED_TO_OTHER, "Steve was slain by Bob", "Bob killed Steve");

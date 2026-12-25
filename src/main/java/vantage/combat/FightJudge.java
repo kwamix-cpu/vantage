@@ -83,21 +83,23 @@ public final class FightJudge {
 
     /**
      * Both of you were moved at once and nothing said who won (a round ended without a death). The last hit decides
-     * when only one of you was hit just before; when both were, the one with clearly less health lost.
+     * when only one of you was hit just before; when both were, the one with much less health lost, and else it's OVER
+     * until a message says more. Whoever hit last says nothing: a server that hides the death also hides the hit that
+     * killed you, so your own hit would always look like the last one.
      *
      * @param mine   your health just before, in half-hearts
      * @param theirs theirs, or -1 when the server hides it
      */
     public Verdict roundReset(long now, float mine, float theirs) {
         if (leftBefore(now)) return Verdict.OVER;
-        boolean youHit = now - youHurtThem <= LAST_HIT_MS, theyHit = now - theyHurtYou <= LAST_HIT_MS;
+        boolean youHit = now - youHurtThem <= LAST_HIT_MS, theyHit = now - theyHurtYou <= (mine <= 8 ? 2 * LAST_HIT_MS : LAST_HIT_MS);
         if (!youHit && !theyHit) return Verdict.NONE;
         // a hit that ended the round took most of what was left; nobody dies from 14 hearts
         boolean theyCould = youHit && (theirs < 0 || theirs <= 14), youCould = theyHit && mine <= 14;
         if (theyCould && !youCould) return Verdict.WIN;
         if (youCould && !theyCould) return Verdict.LOSS;
         if (!theyCould) return Verdict.OVER;
-        if (theirs >= 0 && Math.abs(mine - theirs) >= 2) return mine < theirs ? Verdict.LOSS : Verdict.WIN;
-        return youHurtThem >= theyHurtYou ? Verdict.WIN : Verdict.LOSS;
+        if (theirs >= 0 && Math.abs(mine - theirs) >= 5) return mine < theirs ? Verdict.LOSS : Verdict.WIN;
+        return Verdict.OVER;
     }
 }
