@@ -59,7 +59,7 @@ public final class Widgets {
     private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<String> HEX = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
 
     /** "#RRGGBB" for a colour, remembered: colour rows show the same few every frame. */
-    static String hex(int argb) {
+    public static String hex(int argb) {
         int rgb = argb & 0xFFFFFF;
         String s = HEX.get(rgb);
         if (s == null) {

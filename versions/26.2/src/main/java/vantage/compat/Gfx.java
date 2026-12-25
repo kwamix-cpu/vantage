@@ -117,10 +117,10 @@ public final class Gfx {
 
     /**
      * A standing player in this skin and its cape, as tall as fits in (x, y, w, h), turned by {@code turn} degrees: 0 faces you, 180
-     * shows the cape. Works without a world. The game draws it on top of the box, not through a scaled or moved drawing space, so
+     * shows the cape, or an elytra with {@code wings}. Works without a world. The game draws it on top of the box, not through a scaled or moved drawing space, so
      * the corners are worked out here.
      */
-    public void player(net.minecraft.world.entity.player.PlayerSkin skin, float turn, int x, int y, int w, int h) {
+    public void player(net.minecraft.world.entity.player.PlayerSkin skin, float turn, boolean wings, int x, int y, int w, int h) {
         var state = new net.minecraft.client.renderer.entity.state.AvatarRenderState();
         state.entityType = net.minecraft.world.entity.EntityTypes.PLAYER;
         state.skin = skin;
@@ -131,6 +131,11 @@ public final class Gfx {
         state.lightCoords = 0xF000F0;
         state.ageInTicks = net.minecraft.util.Util.getMillis() % 3_600_000L / 50f;
         state.showHat = state.showJacket = state.showLeftPants = state.showRightPants = state.showLeftSleeve = state.showRightSleeve = state.showCape = true;
+        if (wings) {
+            state.chestEquipment = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ELYTRA);
+            state.elytraRotX = 0.2617994f;   // folded, like on a player standing still
+            state.elytraRotZ = -0.2617994f;
+        }
         state.capeLean = 6 + 3 * (float) Math.sin(state.ageInTicks * 0.06);
         float[] a = new float[2], b = new float[2];
         toGui(x, y, a);

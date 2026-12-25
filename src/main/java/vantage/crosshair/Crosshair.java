@@ -157,7 +157,7 @@ public final class Crosshair {
     /** The configured colour of a state. */
     public static int colour(State s) {
         return switch (s == null ? State.DEFAULT : s) {
-            case DEFAULT -> { int ex = vantage.ui.Cosmetics.crosshairColor(); yield ex != 0 ? ex : Prefs.Crosshair.DEFAULT_COLOR.argb(); }
+            case DEFAULT -> Prefs.Crosshair.DEFAULT_COLOR.argb();
             case ON_PLAYER -> Prefs.Crosshair.ON_PLAYER_COLOR.argb();
             case CRIT_READY -> Prefs.Crosshair.CRIT_COLOR.argb();
             case CRIT_READY_ON_PLAYER -> Prefs.Crosshair.CRIT_ON_PLAYER_COLOR.argb();

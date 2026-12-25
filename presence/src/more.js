@@ -34,7 +34,9 @@ export const COLS = {
   langs: { f: { name: 30, words: "j" } },
   sounds: { f: { name: 30, hit: 80, crit: 80, kill: 80, pitch: "n" } },
   themes: { f: { name: 30, a: "c", b: "c", bg: "c", speed: "n" } },
-  capes: { f: { name: 30, a: "c", b: "c", c: "c", style: 16, size: 8, flip: "b", shade: "b", mark: 16, mc: "c", spot: 8, msize: 8, edge: 8, ec: "c" } },
+  capes: { f: { name: 30, a: "c", b: "c", c: "c", style: 16, size: 8, flip: "b", shade: "b", mark: 16, mc: "c", spot: 8, msize: 8, edge: 8, ec: "c",
+    // 1.3.15-beta.10: numbers for the words above, symbols and texts, a drawing (a letter for each square, and its colours), cloth
+    ps: "n", pt: "n", soft: "n", layers: "j", art: 640, pal: 200, es: 8, ew: "n", folds: "n", dark: "n", cloth: "n", shine: "n", wings: 8, inside: 8 } },
   kits: { f: { name: 24, items: 300, mode: 24 } },
   polls: { f: { text: 200, opts: 400, kind: 8 } },
   achievements: { f: { name: 40, text: 120, stat: 16, amount: "n", item: 50 } },
@@ -205,6 +207,8 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if ((c === "achievements") && !STATS.has(x.stat)) return "pick what it counts";
       if (c === "themes" && !(x.a && x.b)) return "pick two colours";
       if (c === "capes" && !(x.a && x.b)) return "pick two colours";
+      if (c === "capes" && x.layers && !(Array.isArray(x.layers) && x.layers.length <= 8 && JSON.stringify(x.layers).length <= 3000)) return "that's too many symbols and texts";
+      if (c === "capes" && x.art && !(/^[.a-x]{1,640}$/.test(x.art) && /^[0-9A-F]{6}(,[0-9A-F]{6}){0,23}$/.test(x.pal || ""))) return "that drawing can't be read";
       if (c === "giveaways" && !(x.draw > Date.now())) return "pick when the winner is drawn";
       return null;
     },

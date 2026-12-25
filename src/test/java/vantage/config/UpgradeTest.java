@@ -55,6 +55,11 @@ class UpgradeTest {
         assertEquals("Highlight colour", j.get("hud.hit.colour").getAsString());
     }
 
+    @Test void smoothMenuLettersFromBeta9AreForgotten() {
+        assertFalse(run("{'app.menuFont':'Smooth'}").has("app.menuFont"));
+        assertEquals("Minecraft", Prefs.Appearance.MENU_FONT.text());
+    }
+
     @Test void shakeSwitchesBecomeStrengths() {
         JsonObject j = run("{'extra.noWorldBob':true,'extra.noHandBob':false}");
         assertEquals(0, j.get("extra.shakeWorldBob").getAsInt());

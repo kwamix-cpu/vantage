@@ -949,7 +949,7 @@ public final class StaffPage extends Page {
         l.join(a, b);
     }
 
-    /** "theme:rainbow" as "Rainbow theme", for any kind of cosmetic (themes, crosshairs and wearables to come). */
+    /** "theme:rainbow" as "Rainbow theme", for any kind of cosmetic (themes and capes). */
     static String cosmeticName(String item) {
         int c = item.indexOf(':');
         if (c < 0) return item;

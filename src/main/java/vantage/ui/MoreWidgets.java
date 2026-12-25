@@ -201,6 +201,10 @@ public final class MoreWidgets {
         private int grabbed;
         private float from;
         private boolean broken;
+        private java.util.function.BooleanSupplier wings = () -> false;
+
+        /** Shows the cape as an elytra while this says so. */
+        public Player wings(java.util.function.BooleanSupplier on) { wings = on; return this; }
 
         public Player(int h, java.util.function.Supplier<JsonObject> cape) { super(h); this.cape = cape; }
 
@@ -212,7 +216,7 @@ public final class MoreWidgets {
             JsonObject on = cape.get();
             if (!broken) try {
                 var skin = You.skin();
-                c.g.player(on == null ? skin : Capes.tryOn(skin, on), turn, x, y + 6, w, h - 16);
+                c.g.player(on == null ? skin : Capes.tryOn(skin, on), turn, wings.getAsBoolean(), x, y + 6, w, h - 16);
             } catch (RuntimeException | LinkageError e) {
                 vantage.Vantage.LOG.warn("Couldn't draw you in 3D", e);
                 broken = true;
@@ -279,7 +283,7 @@ public final class MoreWidgets {
         private final Runnable click;
         private final String tip;
 
-        /** kind: "capes", "themes", "looks", "sounds" or "crosshair". tip: what clicking does, null to say it by itself, "" for nothing. */
+        /** kind: "capes", "themes", "looks" or "sounds". tip: what clicking does, null to say it by itself, "" for nothing. */
         public LookCard(JsonObject item, String kind, boolean on, boolean owned, String tip, Runnable click) {
             super(kind.equals("capes") ? 88 : 66);
             this.tip = tip;
@@ -299,7 +303,8 @@ public final class MoreWidgets {
                 case "capes" -> {
                     Theme.box(c.g, px, py, pw, ph, 0x30000000);
                     int ch = ph - 6, cw = ch * 10 / 16;
-                    c.g.blit(Capes.texture(item), x + (w - cw) / 2, py + 3, cw, ch, Capes.S, Capes.S, 10 * Capes.S, 16 * Capes.S, 64 * Capes.S, 32 * Capes.S, owned ? 0xFFFFFFFF : 0x80FFFFFF);
+                    var tex = Capes.texture(item);
+                    if (tex != null) c.g.blit(tex, x + (w - cw) / 2, py + 3, cw, ch, Capes.S, Capes.S, 10 * Capes.S, 16 * Capes.S, 64 * Capes.S, 32 * Capes.S, owned ? 0xFFFFFFFF : 0x80FFFFFF);
                 }
                 case "themes" -> theme(c.g, item, px, py, pw, ph);
                 case "looks" -> { Theme.box(c.g, px, py, pw, ph, 0xFF0F1620); Seasonal.box(c.g, item, px, py, pw, ph, 14); }
@@ -308,7 +313,7 @@ public final class MoreWidgets {
                     c.g.push();
                     c.g.translate(x + w / 2f - 8, py + ph / 2f - 8);
                     c.g.scale(2, 2);
-                    Theme.icon(c.g, kind.equals("sounds") ? Theme.Icon.NOTE : Theme.Icon.CROSSHAIR, 0, 0, 0xFF000000 | Live.color(item, "a", 0xE8EEF6));
+                    Theme.icon(c.g, Theme.Icon.NOTE, 0, 0, 0xFF000000 | Live.color(item, "a", 0xE8EEF6));
                     c.g.pop();
                 }
             }
