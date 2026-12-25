@@ -3,128 +3,101 @@ package vantage.ui;
 import vantage.compat.Gfx;
 
 /**
- * The Vantage logo: the pixel V with a plus above it, the same mark as the mod's icon and the name tag badge.
- * Drawn from the art below, so it's sharp at any size on every Minecraft version.
+ * The Vantage logo: a folded V with a four-pointed star above it, the same mark as the mod's icon and the name tag
+ * badge. It's drawn from its shape at the screen's real resolution, so its edges are smooth at any size (1.3.14-beta.19;
+ * pixel art before).
  */
 public final class Logo {
-    private static final String[] ART = {
-            ".....#.....",
-            "....###....",
-            ".....#.....",
-            "##.......##",
-            "###.....###",
-            ".###...###.",
-            "..###.###..",
-            "...#####...",
-            "....###....",
-            ".....#....."};
+    /** The board the shape is made on. The star fills the top 30, the V the rest. */
+    private static final int WIDTH = 110, HEIGHT = 100;
+    private static final double SLOPE = 70 / 55.0, NOTCH = 70.7;
+    private static final int LIGHT = 0xFFFFFF, FOLD = 0xC7CDE3;
 
-    public static final int WIDTH = 11, HEIGHT = 10;
+    private Logo() {}
 
-    /** The art as runs: x, y, length, colour. */
-    private static final int[] RUNS = runs();
-
-    private static int[] runs() {
-        java.util.List<Integer> out = new java.util.ArrayList<>();
-        for (int y = 0; y < HEIGHT; y++)
-            for (int x = 0; x < WIDTH; x++) {
-                if (ART[y].charAt(x) != '#') continue;
-                int from = x;
-                while (x < WIDTH && ART[y].charAt(x) == '#') x++;
-                java.util.Collections.addAll(out, from, y, x - from, 0xFFFFFFFF);
-            }
-        return out.stream().mapToInt(Integer::intValue).toArray();
+    /** The colour of the logo at a point of the board (without alpha), or -1 outside it. */
+    static int at(double x, double y) {
+        double side = Math.abs(x - WIDTH / 2.0);
+        if (y < 30) {
+            double up = Math.abs(y - 15);
+            return side < 15 && Math.pow(side / 15, 0.72) + Math.pow(up / 15, 0.72) <= 1 ? LIGHT : -1;
+        }
+        if (y > HEIGHT - SLOPE * side || y < NOTCH - SLOPE * side) return -1;
+        return x > WIDTH / 2.0 ? FOLD : LIGHT;
     }
 
     public static int widthFor(float size) { return Math.round(WIDTH * size / HEIGHT); }
 
     /** Draws the logo {@code size} pixels tall with its top-left corner at x, y. */
     public static void draw(Gfx g, int x, int y, float size, float alpha) {
-        // from a texture made once for this size at the screen's real resolution, so its edges stay even at any scale
         float p = g.pixelScale();
-        int W = Math.max(1, Math.round(widthFor(size) * p)), H = Math.max(1, Math.round(size * p));
-        net.minecraft.resources.Identifier id = texture(W, H);
-        if (id != null) {
-            int a = Math.round(255 * Math.max(0f, Math.min(1f, alpha)));
-            g.push();
-            g.translate(x, y);
-            g.scale(1 / p, 1 / p);
-            g.blit(id, 0, 0, W, H, 0, 0, W, H, W, H, a << 24 | 0xFFFFFF);
-            g.pop();
-            return;
-        }
-        drawRuns(g, x, y, size, alpha);
+        g.push();
+        g.translate(x, y);
+        g.scale(1 / p, 1 / p);
+        blit(g, 0, 0, Math.max(1, Math.round(widthFor(size) * p)), Math.max(1, Math.round(size * p)), alpha);
+        g.pop();
     }
 
     /**
-     * Draws the logo about {@code size} tall with its middle on a point given in half screen pixels. Every square
-     * of the art is a whole number of pixels, odd or even as the point needs, so the logo is exactly centred across.
+     * Draws the logo about {@code size} tall with its middle on a point given in half screen pixels. It's made an odd
+     * or even number of pixels wide and tall, as the point needs, so it's exactly centred.
      */
     public static void drawCentred(Gfx g, int x2, int y2, float size, float alpha) {
         float p = g.pixelScale();
-        int c = cell(size * p / HEIGHT, x2);
+        int h = matching(size * p, y2), w = matching(size * p * WIDTH / HEIGHT, x2);
         g.push();
         g.scale(1 / p, 1 / p);
-        g.translate((x2 - WIDTH * c) / 2, Math.floorDiv(y2 - HEIGHT * c, 2));
-        draw(g, 0, 0, HEIGHT * c, alpha);
+        blit(g, (x2 - w) / 2, (y2 - h) / 2, w, h, alpha);
         g.pop();
     }
 
     /** The whole number nearest to {@code want} that is odd when {@code x2} is odd and even when it is even. */
-    static int cell(float want, int x2) {
+    static int matching(float want, int x2) {
         int odd = x2 & 1;
         return Math.max(2 - odd, 2 * Math.round((want - odd) / 2) + odd);
     }
 
+    /** In screen pixels, from a texture made once for this size. */
+    private static void blit(Gfx g, int x, int y, int w, int h, float alpha) {
+        net.minecraft.resources.Identifier id = texture(w, h);
+        if (id == null) return;
+        int a = Math.round(255 * Math.max(0f, Math.min(1f, alpha)));
+        g.blit(id, x, y, w, h, 0, 0, w, h, w, h, a << 24 | 0xFFFFFF);
+    }
+
     private static final java.util.Map<Long, net.minecraft.resources.Identifier> TEXTURES = new java.util.HashMap<>();
 
-    /** The logo scaled to W x H screen pixels (each pixel the average of the art under it), or null if it can't be made. */
-    private static net.minecraft.resources.Identifier texture(int W, int H) {
-        long key = (long) W << 32 | H;
+    private static net.minecraft.resources.Identifier texture(int w, int h) {
+        long key = (long) w << 32 | h;
         net.minecraft.resources.Identifier id = TEXTURES.get(key);
         if (id != null || TEXTURES.containsKey(key)) return id;
         try {
-            int[] art = new int[WIDTH * HEIGHT];
-            for (int i = 0; i < RUNS.length; i += 4)
-                for (int dx = 0; dx < RUNS[i + 2]; dx++) {
-                    int px = RUNS[i] + dx, py = RUNS[i + 1];
-                    if (px >= 0 && px < WIDTH && py >= 0 && py < HEIGHT) art[py * WIDTH + px] = RUNS[i + 3];
-                }
-            int[] out = new int[W * H];
-            final int SS = 4;   // samples per output pixel, per axis
-            for (int oy = 0; oy < H; oy++)
-                for (int ox = 0; ox < W; ox++) {
-                    double sa = 0, sr = 0, sg = 0, sb = 0;
-                    for (int sy = 0; sy < SS; sy++)
-                        for (int sx = 0; sx < SS; sx++) {
-                            int ax = (int) ((ox + (sx + 0.5) / SS) * WIDTH / W), ay = (int) ((oy + (sy + 0.5) / SS) * HEIGHT / H);
-                            int c = art[Math.min(HEIGHT - 1, ay) * WIDTH + Math.min(WIDTH - 1, ax)];
-                            double ca = (c >>> 24) / 255.0;
-                            sa += ca; sr += ca * (c >> 16 & 0xFF); sg += ca * (c >> 8 & 0xFF); sb += ca * (c & 0xFF);
-                        }
-                    if (sa <= 0) continue;
-                    int a = (int) Math.round(sa / (SS * SS) * 255);
-                    out[oy * W + ox] = a << 24 | (int) Math.round(sr / sa) << 16 | (int) Math.round(sg / sa) << 8 | (int) Math.round(sb / sa);
-                }
-            id = Gfx.texture("logo_" + W + "x" + H, W, H, out);
+            id = Gfx.texture("logo_" + w + "x" + h, w, h, pixels(w, h));
         } catch (Throwable t) {
-            id = null;
+            vantage.Vantage.LOG.warn("The logo couldn't be made", t);
         }
         TEXTURES.put(key, id);
         return id;
     }
 
-    /** One fill per run: only if the texture couldn't be made. */
-    private static void drawRuns(Gfx g, int x, int y, float size, float alpha) {
-        float k = size / HEIGHT;
-        g.push();
-        g.translate(x, y);
-        g.scale(k, k);
-        for (int i = 0; i < RUNS.length; i += 4) {
-            int c = RUNS[i + 3];
-            if (alpha < 1f) c = Math.round((c >>> 24) * Math.max(0f, alpha)) << 24 | (c & 0xFFFFFF);
-            g.fill(RUNS[i], RUNS[i + 1], RUNS[i] + RUNS[i + 2], RUNS[i + 1] + 1, c);
-        }
-        g.pop();
+    /** The logo as w x h ARGB pixels: each one the average of the shape under it. */
+    static int[] pixels(int w, int h) {
+        final int n = h < 100 ? 8 : 5;   // samples per pixel, per axis
+        int[] out = new int[w * h];
+        for (int py = 0; py < h; py++)
+            for (int px = 0; px < w; px++) {
+                int hits = 0, r = 0, gr = 0, b = 0;
+                for (int sy = 0; sy < n; sy++)
+                    for (int sx = 0; sx < n; sx++) {
+                        int c = at((px + (sx + 0.5) / n) * WIDTH / w, (py + (sy + 0.5) / n) * HEIGHT / h);
+                        if (c < 0) continue;
+                        hits++;
+                        r += c >> 16 & 0xFF;
+                        gr += c >> 8 & 0xFF;
+                        b += c & 0xFF;
+                    }
+                if (hits > 0) out[py * w + px] = Math.round(255f * hits / (n * n)) << 24 | r / hits << 16 | gr / hits << 8 | b / hits;
+            }
+        return out;
     }
 }
