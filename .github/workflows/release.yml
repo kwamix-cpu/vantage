@@ -5,6 +5,8 @@
 #   (just the changes, no "by @user in #PR" and no New Contributors section).
 # - Every Minecraft version under versions/ is built and its jar attached to the same release
 #   (or only the ones named in the "mc" input, e.g. to add one version's jar to an existing release).
+# - A beta version (one with a "-", like 1.3.15-beta.2) becomes a pre-release: only people on the beta list with
+#   Beta updates turned on get it from the mod, and everyone else stays on the latest full release.
 # - Running it again with the same version replaces the jars on that version's release.
 name: release
 on:
@@ -68,7 +70,12 @@ jobs:
             echo "Updated the jars on $TAG"
           else
             notes=".github/release-notes/$TAG.md"
-            if [ ! -f "$notes" ]; then
+            beta=()
+            case "$VERSION" in *-*) beta=(--prerelease --latest=false) ;; esac
+            if [ ! -f "$notes" ] && [ ${#beta[@]} -gt 0 ]; then
+              notes=notes.md
+              echo "Test build for Vantage testers." > "$notes"
+            elif [ ! -f "$notes" ]; then
               # GitHub's generated notes, without "by @user in <PR link>" on each line
               # and without the New Contributors section
               notes=notes.md
@@ -77,7 +84,7 @@ jobs:
                 | sed -E -e 's# by @[^ ]+ in https://github\.com/[^ ]+/pull/[0-9]+[[:space:]]*$##' \
                          -e '/^## New Contributors/,/^[[:space:]]*$/d' > "$notes"
             fi
-            gh release create "$TAG" dist/*.jar \
+            gh release create "$TAG" dist/*.jar "${beta[@]}" \
               --target "$GITHUB_SHA" \
               --title "Vantage $VERSION for Minecraft $MCS" \
               --notes-file "$notes"

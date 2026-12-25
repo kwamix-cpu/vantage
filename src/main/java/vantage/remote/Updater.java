@@ -34,7 +34,8 @@ import java.util.zip.ZipFile;
 
 /**
  * Updates Vantage without anyone downloading a jar by hand. Looks at the latest published release of the Vantage repo
- * (never drafts or pre-releases, so only a release KwamiX publishes reaches players), downloads the jar for this
+ * (never drafts or pre-releases, so only a release KwamiX publishes reaches players; betas are pre-releases, and only
+ * people the owner lets in who turned on Beta updates get those), downloads the jar for this
  * Minecraft version into config/vantage/update, and when the game closes a small helper process ({@link Swapper})
  * swaps it into the mods folder. The next launch runs the new version.
  */
@@ -133,6 +134,20 @@ public final class Updater {
         return Remote.listed("betas", net.minecraft.client.Minecraft.getInstance().getUser().getName());
     }
 
+    /** The highest version among releases and betas (GitHub's order isn't always by version); null when there's none. */
+    static JsonObject newest(com.google.gson.JsonArray releases) {
+        JsonObject best = null;
+        String bestVersion = "0.0.0";
+        for (JsonElement e : releases) {
+            if (!e.isJsonObject()) continue;
+            JsonObject o = e.getAsJsonObject();
+            if (o.has("draft") && o.get("draft").getAsBoolean() || !o.has("tag_name")) continue;
+            String v = o.get("tag_name").getAsString().replaceFirst("^v", "");
+            if (newer(v, bestVersion)) { best = o; bestVersion = v; }
+        }
+        return best;
+    }
+
     private static void check(boolean manual) {
         int mode = Prefs.Updates.AUTO_UPDATE.i(); // 0 install, 1 tell me, 2 off
         if (!manual && mode == 2) return;
@@ -157,10 +172,7 @@ public final class Updater {
             JsonObject rel = null;
             JsonElement got = JsonParser.parseString(res.body());
             if (got.isJsonArray()) {
-                // the beta channel: the newest release or beta that isn't a draft
-                for (JsonElement e : got.getAsJsonArray()) {
-                    if (e.isJsonObject() && !(e.getAsJsonObject().has("draft") && e.getAsJsonObject().get("draft").getAsBoolean())) { rel = e.getAsJsonObject(); break; }
-                }
+                rel = newest(got.getAsJsonArray()); // the beta channel
                 if (rel == null) { state = State.UP_TO_DATE; return; }
             } else {
                 rel = got.getAsJsonObject();
