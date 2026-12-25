@@ -286,8 +286,8 @@ final class StaffMore {
             l.add(new Widgets.Heading("Give", null));
             List<String> items = StaffCreate.items();
             l.add(new Widgets.CycleRow("Cosmetic", "", () -> giveItem == 0 ? "None" : CommunityPage.pretty(items.get(Math.min(giveItem, items.size() - 1))), d -> giveItem = Math.floorMod(giveItem + d, items.size())));
-            l.row(box("giveTag", "Or a tag, like CHAMPION", () -> giveTag, v -> giveTag = v, 12, Theme.Icon.STAR), box("giveColor", "Tag colour, like #FFAA00", () -> giveColor, v -> giveColor = v.trim(), 7, Theme.Icon.BRUSH),
-                    box("giveDays", "Days (empty: forever)", () -> giveDays, v -> giveDays = v.replaceAll("\\D", ""), 4, Theme.Icon.BULB));
+            l.row(box("giveTag", "Or a tag, like CHAMPION", () -> giveTag, v -> { giveTag = v; s.requestRebuild(); }, 12, Theme.Icon.STAR),                     box("giveDays", "Days (empty: forever)", () -> giveDays, v -> giveDays = v.replaceAll("\\D", ""), 4, Theme.Icon.BULB));
+            if (!giveTag.isBlank()) l.add(new vantage.ui.MoreWidgets.ColorPick("Tag colour", () -> giveColor, v -> giveColor = v, false));
             l.add(new Widgets.Button(() -> "Give", Theme.Icon.STAR, true, () -> giveItem > 0 || !giveTag.isBlank(), () -> {
                 act(s, "cos_give", args("player", name, "days", giveDays.isEmpty() ? 0 : Integer.parseInt(giveDays), "tag", giveTag.isBlank() ? null : giveTag.trim(), "color", giveColor.isEmpty() ? null : giveColor,
                         "item", giveTag.isBlank() ? items.get(Math.min(giveItem, items.size() - 1)) : null), name + " got it.", "timeline");

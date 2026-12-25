@@ -9,6 +9,9 @@ import vantage.remote.Live;
 public final class MoreWidgets {
     private MoreWidgets() {}
 
+    /** "#RRGGBB" from hue, saturation and brightness. */
+    public static String color(float hue, float sat, float val) { return Widgets.hex(Widgets.ColorPopover.fromHsv(hue, sat, val)); }
+
     /** A picture from the Vantage repo, as wide as fits; nothing until it's loaded. */
     public static final class Picture extends Widget {
         private final String path;
@@ -30,14 +33,127 @@ public final class MoreWidgets {
         }
     }
 
+    /** A colour to pick by clicking: named swatches, and "More" for any other colour. No codes to type. */
+    public static final class ColorPick extends Widget {
+        private static final int CELL = 13, STEP = 15;
+        private final String label;
+        private final java.util.function.Supplier<String> get;
+        private final java.util.function.Consumer<String> set;
+        private final boolean canBeNone;
+
+        /** get and set use "#22C3E6", or "" for none. */
+        public ColorPick(String label, java.util.function.Supplier<String> get, java.util.function.Consumer<String> set, boolean canBeNone) {
+            super(34);
+            this.label = label;
+            this.get = get;
+            this.set = set;
+            this.canBeNone = canBeNone;
+        }
+
+        private int rgb() {
+            try {
+                return Integer.parseInt(get.get().replace("#", ""), 16) & 0xFFFFFF;
+            } catch (NumberFormatException e) {
+                return -1;
+            }
+        }
+
+        private int perLine() { return Math.max(4, (w - 12) / STEP); }
+
+        /** Swatches, then None when it's allowed. */
+        private int cells() { return ColorNames.QUICK.length + (canBeNone ? 1 : 0); }
+
+        @Override public void measure(Font f) { h = 21 + (cells() + perLine() - 1) / perLine() * STEP + 2; }
+
+        private int cx(int i) { return x + 6 + i % perLine() * STEP; }
+
+        private int cy(int i) { return y + 20 + i / perLine() * STEP; }
+
+        private int at(Ctx c) {
+            for (int i = 0; i < cells(); i++) if (Theme.inside(c.mx, c.my, cx(i), cy(i), CELL, CELL)) return i;
+            return -1;
+        }
+
+        private static final int MORE_W = 40;
+
+        private boolean overMore(Ctx c) { return Theme.inside(c.mx, c.my, x + w - MORE_W - 4, y + 3, MORE_W, 14); }
+
+        @Override public void render(Ctx c) {
+            int now = rgb();
+            Theme.card(c.g, x, y, w, h, Theme.ROW, false);
+            int lx = x + 6, room = w - MORE_W - 16;
+            if (now >= 0) Theme.box(c.g, lx, y + 5, 10, 10, 0xFF000000 | now);
+            String name = now < 0 ? canBeNone ? "None" : "Pick one" : ColorNames.of(now);
+            int nw = Theme.width(c.font, name);
+            String l = Theme.fit(c.font, label, room - 18 - nw - 6);
+            Theme.text(c.g, c.font, l, lx + (now >= 0 ? 14 : 0), y + 6, Theme.TEXT);
+            Theme.text(c.g, c.font, name, lx + (now >= 0 ? 14 : 0) + Theme.width(c.font, l) + 6, y + 6, Theme.LABEL);
+            boolean mh = overMore(c);
+            Theme.frame(c.g, x + w - MORE_W - 4, y + 3, MORE_W, 14, mh ? Theme.ROW_HOVER : Theme.CONTROL, mh ? Theme.BORDER_HOT : Theme.BORDER);
+            Theme.centered(c.g, c.font, "More", x + w - MORE_W / 2 - 4, y + 6, Theme.TEXT);
+            int over = at(c);
+            for (int i = 0; i < cells(); i++) {
+                boolean none = i >= ColorNames.QUICK.length, sel = none ? now < 0 : now == ColorNames.QUICK[i];
+                Theme.box(c.g, cx(i) - 1, cy(i) - 1, CELL + 2, CELL + 2, sel ? 0xFFFFFFFF : over == i ? Theme.LABEL : 0x30FFFFFF);
+                Theme.box(c.g, cx(i), cy(i), CELL, CELL, none ? 0xFF101722 : 0xFF000000 | ColorNames.QUICK[i]);
+                if (none) Theme.centered(c.g, c.font, "\u00d7", cx(i) + CELL / 2 + 1, cy(i) + 3, Theme.LABEL);
+            }
+        }
+
+        @Override public boolean click(Ctx c, int b) {
+            if (b != 0) return false;
+            int i = at(c);
+            if (overMore(c)) c.screen.openPopover(new Widgets.ColorPopover(() -> 0xFF000000 | Math.max(0, rgb()), v -> set.accept(Widgets.hex(v)), x + w - 4, c.screen.screenY(y + 19)));
+            else if (i >= 0) set.accept(i < ColorNames.QUICK.length ? Widgets.hex(ColorNames.QUICK[i]) : "");
+            else return false;
+            clickSound();
+            return true;
+        }
+
+        @Override public String tooltip(Ctx c) {
+            int i = at(c);
+            return i < 0 ? overMore(c) ? "Any other colour" : null : i < ColorNames.QUICK.length ? ColorNames.of(ColorNames.QUICK[i]) : "None";
+        }
+    }
+
+    /** The cape being made, big. It's as tall as the options beside it and the cape stays in view while you scroll them. */
+    public static final class CapePreview extends Widget {
+        private static final int DOT = 2, CARD = 16 * Capes.S * DOT + 12;
+        private final JsonObject item;
+        private String drawn = "";
+        private int[] px;
+
+        public CapePreview(JsonObject item) { super(CARD); this.item = item; }
+
+        @Override public void render(Ctx c) {
+            String now = item.toString();
+            if (px == null || !now.equals(drawn)) { px = Capes.back(item); drawn = now; }
+            int top = y + Math.max(0, Math.min(h - CARD, c.screen.pageTop() + 4 - y));
+            Theme.card(c.g, x, top, w, CARD, 0xFF2A3442, false);
+            int cols = 10 * Capes.S, rows = 16 * Capes.S, x0 = x + (w - cols * DOT) / 2, y0 = top + 6;
+            for (int r = 0; r < rows; r++) for (int i = 0; i < cols; ) {   // a run of one colour at a time
+                int from = i, col = px[r * cols + i];
+                while (i < cols && px[r * cols + i] == col) i++;
+                c.g.fill(x0 + from * DOT, y0 + r * DOT, x0 + i * DOT, y0 + (r + 1) * DOT, col);
+            }
+        }
+    }
+
     /** A theme or cape as a card: its look, its name, and a line; click to use it. */
     public static final class LookCard extends Widget {
         private final JsonObject item;
         private final boolean cape, on, owned;
         private final Runnable click;
+        private final String tip;
 
         public LookCard(JsonObject item, boolean cape, boolean on, boolean owned, Runnable click) {
+            this(item, cape, on, owned, null, click);
+        }
+
+        /** With what clicking does, for when you point at it ("" for nothing). */
+        public LookCard(JsonObject item, boolean cape, boolean on, boolean owned, String tip, Runnable click) {
             super(cape ? 62 : 40);
+            this.tip = tip;
             this.item = item;
             this.cape = cape;
             this.on = on;
@@ -47,7 +163,7 @@ public final class MoreWidgets {
 
         @Override public void render(Ctx c) {
             Theme.card(c.g, x, y, w, h, on ? Theme.mix(Theme.accent(), 0xFF0F1620, 0.7f) : hoverColor(c, Theme.ROW, Theme.ROW_HOVER), on || hover > 0.5f);
-            if (cape) c.g.blit(Capes.texture(item), x + (w - 25) / 2, y + 5, 25, 40, 1, 1, 10, 16, 64, 32, owned ? 0xFFFFFFFF : 0x80FFFFFF);
+            if (cape) c.g.blit(Capes.texture(item), x + (w - 25) / 2, y + 5, 25, 40, Capes.S, Capes.S, 10 * Capes.S, 16 * Capes.S, 64 * Capes.S, 32 * Capes.S, owned ? 0xFFFFFFFF : 0x80FFFFFF);
             else Theme.gradientBox(c.g, x + 6, y + 6, w - 12, 16, 0xFF000000 | Live.color(item, "a", 0x22C3E6), 0xFF000000 | Live.color(item, "b", 0x8B5CF6));
             String n = Theme.fit(c.font, Live.str(item, "name"), w - 8);
             Theme.text(c.g, c.font, n, x + (w - Theme.width(c.font, n)) / 2, y + h - 12, owned ? Theme.TEXT : Theme.DIM);
@@ -60,7 +176,7 @@ public final class MoreWidgets {
             return true;
         }
 
-        @Override public String tooltip(Ctx c) { return owned ? on ? "You're using this. Click to take it off" : "Click to use it" : "You don't have this one yet"; }
+        @Override public String tooltip(Ctx c) { return tip != null ? tip.isEmpty() ? null : tip : owned ? on ? "You're using this. Click to take it off" : "Click to use it" : "You don't have this one yet"; }
     }
 
     /** Bars for numbers over days, with the day and number when you point at one. */
