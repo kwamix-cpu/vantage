@@ -178,7 +178,7 @@ public final class CrosshairPage extends Page {
 
         @Override public void measure(net.minecraft.client.gui.Font f) { h = cell() * CustomGrid.N + 8; }
 
-        int cell() { return Math.max(4, Math.min(8, (w - 8) / CustomGrid.N)); }
+        int cell() { return Math.max(3, Math.min(8, (w - 8) / CustomGrid.N)); }
 
         int gx() { return x + (w - cell() * CustomGrid.N) / 2; }
 
@@ -187,8 +187,8 @@ public final class CrosshairPage extends Page {
         @Override public void render(Ctx c) {
             int n = CustomGrid.N, cs = cell(), gx = gx(), gy = gy();
             Theme.box(c.g, x, y, w, h, Theme.ROW);
-            // the empty board is one texture (441 separate squares every frame made the page stutter);
-            // only the filled squares are drawn on top
+            // the empty board is one texture (a separate square for every pixel each frame made the page stutter);
+            // only the filled squares are drawn on top, a row of them at a time
             int size = n * cs;
             c.g.blit(board(cs), gx, gy, size, size, 0, 0, size, size, size, size, 0xFFFFFFFF);
             boolean[] cells = CustomGrid.cells();
@@ -198,14 +198,28 @@ public final class CrosshairPage extends Page {
             for (int j = 0; j < n; j++) {
                 for (int i = 0; i < n; i++) {
                     if (!cells[j * n + i]) continue;
-                    int px = gx + i * cs, py = gy + j * cs;
-                    c.g.fill(px, py, px + cs - 1, py + cs - 1, col);
+                    int from = i;
+                    while (i < n && cells[j * n + i]) i++;
+                    int rw = (i - from) * cs;
+                    c.g.blit(squares(cs), gx + from * cs, gy + j * cs, rw, cs, 0, 0, rw, cs, size, cs, col);
                 }
             }
             if (hot) c.g.outline(gx + hx * cs - 1, gy + hy * cs - 1, cs + 1, cs + 1, Theme.accent());
         }
 
         private static final java.util.Map<Integer, net.minecraft.resources.Identifier> BOARDS = new java.util.HashMap<>();
+
+        private static final java.util.Map<Integer, net.minecraft.resources.Identifier> SQUARES = new java.util.HashMap<>();
+
+        /** One row of filled white squares cs pixels apart, with the 1 px gaps left clear. */
+        static net.minecraft.resources.Identifier squares(int cs) {
+            return SQUARES.computeIfAbsent(cs, k -> {
+                int size = CustomGrid.N * cs;
+                int[] argb = new int[size * cs];
+                for (int i = 0; i < argb.length; i++) argb[i] = i % size % cs == cs - 1 || i / size == cs - 1 ? 0 : 0xFFFFFFFF;
+                return vantage.compat.Gfx.texture("crosshair_squares_" + cs, size, cs, argb);
+            });
+        }
 
         /** The empty drawing board for squares cs pixels apart: checkered squares, centre lines, 1 px gaps. */
         static net.minecraft.resources.Identifier board(int cs) {

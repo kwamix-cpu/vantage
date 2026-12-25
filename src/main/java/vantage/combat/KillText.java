@@ -43,13 +43,22 @@ final class KillText {
             + "was fireballed|was pricked|was stung|was struck|was roasted|was obliterated|was doomed|was finished|was defeated|was murdered|was destroyed|was crushed|"
             + "was knocked|perished|withered away|froze to death|starved|suffocated|hit the ground|went up in flames|walked into|tried to swim|"
             + "discovered the floor|experienced kinetic energy|went off with a bang|left the confines|into the void|didn't want to live|was killed)\\b");
+    /** All that stands before their name in "Killed by Steve" or "Killer: Steve": nobody is named as the victim, so it's you. */
+    private static final Pattern BY_ALONE = Pattern.compile("[^a-z0-9]*(?:(?:killed|slain|eliminated|murdered|defeated|destroyed|finished|knocked out|beaten|"
+            + "obliterated|shot|blown up|death)[^a-z0-9]+by|(?:your )?killer)\\b[^a-z0-9]*(?:\\[[^\\]]*\\][^a-z0-9]*)*");
+    /** A win count in a line ("You have 5 wins", "Wins: 5"), which says nothing about this fight. */
+    private static final Pattern COUNT = Pattern.compile("\\b\\d+ (?:wins?|losses)\\b|\\bwins?: ?\\d");
+    private static final Pattern RESULT = Pattern.compile("\\b(?:(winner|winners|won|win|wins|victory|victorious)|loser|losers|lost|defeat|loses)\\b");
+    private static final String RANK = "[^a-z0-9_]*(?:\\[[^\\]]*\\][^a-z0-9_]*)*";
+    private static final Pattern WINNER = Pattern.compile("\\bwinners?\\b" + RANK + "(" + NAME + ")"),
+            LOSER = Pattern.compile("\\blosers?\\b" + RANK + "(" + NAME + ")");
     private static final Pattern WON = Pattern.compile("\\b(winner|winners|won|win|wins|victory|victorious)\\b");
     private static final Pattern LOST = Pattern.compile("\\b(loser|losers|lost|defeat|loses|game over)\\b");
     private static final Pattern LEFT = Pattern.compile(
             "\\b(left|disconnected|quit|logged out|logged off|surrendered|forfeited|forfeit|gave up|leaved|has fled)\\b");
     /** "Label: rest" lines that report a result instead of quoting a player. */
     private static final Set<String> LABELS = Set.of("winner", "winners", "loser", "losers", "victory", "defeat", "result", "results", "killed by",
-            "slain by", "killer", "kill", "death", "duel", "duels", "match", "round", "game", "victim");
+            "slain by", "killer", "your killer", "kill", "death", "duel", "duels", "match", "round", "game", "victim");
 
     static String plain(String raw) {
         StringBuilder b = new StringBuilder(raw.length() + 2).append(' ');
@@ -125,6 +134,9 @@ final class KillText {
 
         int yi = find(t, you, 0), oi = find(t, them, 0);
         if (yi < 0) yi = find(t, "you", 0);
+
+        // a title for you alone: "Killed by Steve", "Eliminated by [VIP] Steve"
+        if (yi < 0 && oi >= 0 && BY_ALONE.matcher(t.substring(0, oi)).matches()) return Says.THEY_KILLED_YOU;
 
         Says s = kill(t, yi, oi, you, them, online);
         if (s != Says.NOTHING) return s;
@@ -209,24 +221,46 @@ final class KillText {
             return Says.NOTHING;
         }
         // "Winner: A  Loser: B" in any order, or "A won against B"
-        Matcher label = Pattern.compile("\\bwinners?\\b[^a-z0-9_]*(" + NAME + ")").matcher(t);
+        Matcher label = WINNER.matcher(t);
         if (label.find()) {
             int at = label.start(1);
             if (at == yi) return Says.YOU_WON;
             if (at == oi) return Says.YOU_LOST;
         }
-        Matcher loser = Pattern.compile("\\blosers?\\b[^a-z0-9_]*(" + NAME + ")").matcher(t);
+        Matcher loser = LOSER.matcher(t);
         if (loser.find()) {
             int at = loser.start(1);
             if (at == yi) return Says.YOU_LOST;
             if (at == oi) return Says.YOU_WON;
         }
-        boolean youFirst = yi >= 0 && (oi < 0 || yi < oi);
         if (won == lost) return Says.NOTHING;
         // "Good game, you both won coins" style lines are longer; results are short
         if (t.length() > 90) return Says.NOTHING;
         if (t.contains("coins") || t.contains("points") || t.contains("reward") || t.contains("streak")) return Says.NOTHING;
-        return won == youFirst ? Says.YOU_WON : Says.YOU_LOST;
+        if (COUNT.matcher(t).find()) return Says.NOTHING;
+        // whoever is named right before the word did it: "Kwami vs Steve: Steve won"
+        Matcher m = RESULT.matcher(t);
+        while (m.find()) {
+            int y = last(t, yi, m.start()), o = last(t, oi, m.start());
+            if (y >= 0 || o >= 0) return won == y > o ? Says.YOU_WON : Says.YOU_LOST;
+        }
+        // nobody before it. "Bobby won against Kwami" (a nick): the one after lost; "Victory for Kwami": the one after won
+        if (yi >= 0 && oi >= 0) return Says.NOTHING;
+        boolean against = AGAINST.matcher(t.substring(0, Math.max(yi, oi))).find();
+        return won == (yi >= 0) != against ? Says.YOU_WON : Says.YOU_LOST;
+    }
+
+    private static final Pattern AGAINST = Pattern.compile("\\b(?:against|versus|vs\\.?|over|to|from|beating) " + RANK + "$");
+
+    /** Where the name (or "you") first seen at {@code first} last stands before {@code end}, or -1. */
+    private static int last(String t, int first, int end) {
+        if (first < 0 || first >= end) return -1;
+        int stop = first;
+        while (stop < t.length() && nameChar(t.charAt(stop))) stop++;
+        String name = t.substring(first, stop);
+        int at = -1;
+        for (int i = first; i >= 0 && i < end; i = find(t, name, i + 1)) at = i;
+        return at;
     }
 
     /** Your name, or "you", in s. */

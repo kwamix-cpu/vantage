@@ -230,7 +230,7 @@ public final class Crosshair {
                 | (Prefs.Crosshair.ARM_RIGHT.on() ? CrosshairShapes.ARM_RIGHT : 0);
         CrosshairShapes.CrosshairShape shape = CrosshairShapes.CrosshairShape.values()[Prefs.Crosshair.SHAPE.i()];
         boolean custom = shape == CrosshairShapes.CrosshairShape.CUSTOM;
-        Key key = new Key(shape, size * k, vsize * k, gap * k, Prefs.Crosshair.THICKNESS.i() * k,
+        Key key = new Key(shape, size * k, vsize * k, custom ? 0 : gap * k, Prefs.Crosshair.THICKNESS.i() * k,
                 Prefs.Crosshair.CENTER_DOT.i() * k, Prefs.Crosshair.OUTLINE.i() * k, arms, cx, cy,
                 custom ? Prefs.Crosshair.CUSTOM_GRID.get() : "", custom ? customPixel(k) : 0);
         for (int i = 0; i < CACHE_SLOTS; i++) if (key.equals(CACHE_KEYS[i])) return CACHE_SPANS[i];

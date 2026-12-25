@@ -70,5 +70,8 @@ class FightJudgeTest {
         assertEquals(Verdict.NONE, fight(4000, 4000).roundReset(T, 12, 3)); // moved long after the last hit
         assertEquals(Verdict.OVER, fight(100, 4000).roundReset(T, 20, 20)); // full health: stopped, not killed
         assertEquals(Verdict.WIN, fight(100, 4000).roundReset(T, 20, -1));  // their health is hidden
+        // the hit that killed you is hidden too, so your own hit looks like the last one: not a win
+        assertEquals(Verdict.OVER, fight(50, 600).roundReset(T, 5, -1));
+        assertEquals(Verdict.OVER, fight(50, 2500).roundReset(T, 4, 6));
     }
 }

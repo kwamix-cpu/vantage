@@ -3,11 +3,12 @@ package vantage.crosshair;
 import vantage.config.Prefs;
 
 /**
- * The crosshair you draw yourself: a 21 x 21 grid of pixels, saved in the settings as 441 characters
- * ('1' filled, '0' empty), row by row from the top left.
+ * The crosshair you draw yourself: a 41 x 41 grid of pixels, saved in the settings as 1681 characters
+ * ('1' filled, '0' empty), row by row from the top left. A drawing from the 21 x 21 grid (before
+ * 1.3.14-beta.17) is put in the middle, so it looks the same on screen.
  */
 public final class CustomGrid {
-    public static final int N = 21;
+    public static final int N = 41;
     /** A plain plus sign (centre pixel and 4-pixel arms), what the Custom shape starts as. */
     public static final String DEFAULT = plus();
 
@@ -20,12 +21,18 @@ public final class CustomGrid {
     public static boolean[] cells() {
         String s = Prefs.Crosshair.CUSTOM_GRID.get();
         if (!s.equals(parsedFrom)) {
-            boolean[] c = new boolean[N * N];
-            for (int i = 0; i < c.length && i < s.length(); i++) c[i] = s.charAt(i) == '1';
-            parsed = c;
+            parsed = parse(s);
             parsedFrom = s;
         }
         return parsed;
+    }
+
+    /** The cells of a saved drawing, centred when it's from a smaller grid. */
+    static boolean[] parse(String s) {
+        boolean[] c = new boolean[N * N];
+        int n = s.length() == 21 * 21 ? 21 : N, off = (N - n) / 2;
+        for (int i = 0; i < n * n && i < s.length(); i++) c[(i / n + off) * N + i % n + off] = s.charAt(i) == '1';
+        return c;
     }
 
     public static void save(boolean[] cells) {
