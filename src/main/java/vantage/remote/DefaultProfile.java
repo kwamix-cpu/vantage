@@ -13,7 +13,7 @@ import java.util.function.Consumer;
 /**
  * The settings new players start with (1.3.14-beta.22): one of the owner's profiles, HUD layout and colours included, saved
  * to default-profile.json on main from the Profiles page. Someone who hasn't changed a setting yet gets it once, and
- * "Reset everything" goes back to it. Nobody's own settings are ever replaced. Only what differs from how Vantage
+ * "Reset everything" and "Reset layout" go back to it. Nobody's own settings are ever replaced. Only what differs from how Vantage
  * ships is in the file, and values are read like a settings file, so it can only hold what the menu offers.
  */
 public final class DefaultProfile {
@@ -77,6 +77,18 @@ public final class DefaultProfile {
         Settings.start(s);
         Vantage.LOG.info("Started with the default profile {}", n);
         return true;
+    }
+
+    private static JsonObject startFrom, startOf;
+
+    /** Puts one setting back to how it starts: as in the default profile, or as Vantage ships when that doesn't say. Game thread. */
+    public static void reset(vantage.config.Option<?> o) {
+        JsonObject j = current;
+        if (j != startOf) {
+            startOf = j;
+            startFrom = j != null && j.get("settings") instanceof JsonObject s ? vantage.config.Upgrade.run(s.deepCopy()) : null;
+        }
+        Settings.reset(o, startFrom);
     }
 
     /** The file for a profile, or null when it can't be read. */

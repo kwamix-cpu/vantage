@@ -37,24 +37,30 @@ public abstract class HudModule {
     public final ColorOption bgColor;
     public final BoolOption border;
     public final ColorOption borderColor;
-    public final BoolOption accentBar;
     public final BoolOption hideF3;
     public final BoolOption hideChat;
     public final BoolOption hideScreens;
     // 1.3.14: corners, padding and colour cycling, and when it shows, for every element
     public final IntOption corners;
-    public final IntOption padding;
+    /** 1.3.14-beta.25: how much bigger the background is than what is in it, instead of one padding for both. */
+    public final IntOption bgWidth, bgHeight;
     public final BoolOption chroma;
     public final IntOption chromaSpeed;
     public final ChoiceOption fights;
     public final BoolOption hideTab;
     public final BoolOption hideThird;
     public final BoolOption hideSolo;
-    /** 1.3.14-beta.22: for elements that are a line of text: one colour for all of it, and brackets around it. Null for the others. */
+    /**
+     * 1.3.14-beta.22: for elements that are a line of text: one colour for all of it, and brackets around it. Null for the others.
+     * Since 1.3.14-beta.25 the brackets are there instead of the background: never both.
+     */
     public BoolOption oneColour;
+    public BoolOption bracketed;
     public ChoiceOption brackets;
     /** 1.3.14-beta.23: where the text sits in the room kept for it, for the elements that keep some. Null for the others. */
     public ChoiceOption textAlign;
+    /** 1.3.14-beta.25: for the same elements: the box is as wide as the text, instead of keeping that room. */
+    public BoolOption hug;
     private final List<Option<?>> own = new ArrayList<>();
 
     /** 1.3.14-beta.11: this element's own settings in titled cards. */
@@ -82,12 +88,12 @@ public abstract class HudModule {
         this.bgColor = new ColorOption(p + "bgColor", "Background colour", "The colour of the panel behind this element", SLAB, false);
         this.border = new BoolOption(p + "border", "Border", "A thin outline around the panel", false);
         this.borderColor = new ColorOption(p + "borderColor", "Border colour", "The colour of the outline", ColorOption.ACCENT, true);
-        this.accentBar = new BoolOption(p + "accentBar", "Accent bar", "The short coloured bar on the panel's left edge", true);
         this.hideF3 = new BoolOption(p + "hideF3", "Hide with F3", "Hide this element while the debug screen is open", false);
         this.hideChat = new BoolOption(p + "hideChat", "Hide while chatting", "Hide this element while chat is open", false);
         this.hideScreens = new BoolOption(p + "hideScreens", "Hide in menus", "Hide this element while your inventory or another menu is open", false);
         this.corners = new IntOption(p + "corners", "Corners", "How round the panel's corners are", -1, -1, 12, 1, v -> v < 0 ? "Same as menu" : v == 0 ? "Square" : v + " px");
-        this.padding = new IntOption(p + "padding", "Padding", "Extra space between the panel's edge and what's in it", 0, 0, 12, 1, v -> v + " px");
+        this.bgWidth = new IntOption(p + "bgWidth", "Background width", "How much wider the background is than usual", 0, -4, 80, 2, v -> v == 0 ? "Normal" : (v > 0 ? "+" : "") + v + " px");
+        this.bgHeight = new IntOption(p + "bgHeight", "Background height", "How much taller the background is than usual", 0, -2, 60, 2, v -> v == 0 ? "Normal" : (v > 0 ? "+" : "") + v + " px");
         this.chroma = new BoolOption(p + "chroma", "Rainbow", "The highlight colour moves through every colour", false);
         this.chromaSpeed = new IntOption(p + "chromaSpeed", "Rainbow speed", "How quickly the colours change", 4, 1, 10, 1, String::valueOf);
         this.fights = new ChoiceOption(p + "inFights", "Fights", "Show it all the time, only while you fight, or only while you don't", 0, "Always show", "Only during fights", "Hide during fights");
@@ -96,15 +102,17 @@ public abstract class HudModule {
         this.hideSolo = new BoolOption(p + "hideSolo", "Hide in singleplayer", "Hide this element in your own worlds", false);
     }
 
-    /** Gives this element the two text settings above. Called from its constructor. */
-    protected void textLook(boolean bracketsOn) {
+    /** Gives this element the text settings above. Called from its constructor. */
+    protected void textLook() {
         String p = "hud." + id + ".";
         oneColour = new BoolOption(p + "oneColour", "One colour", "The whole text takes the highlight colour. Off: the words keep the label colour", true);
-        brackets = new ChoiceOption(p + "wrap", "Brackets", "What goes around the text", bracketsOn ? 1 : 0, "None", "[ text ]", "( text )", "< text >");
+        bracketed = new BoolOption(p + "bracketed", "Brackets", "Brackets around the text while the background is off", true);
+        brackets = new ChoiceOption(p + "wrap", "Bracket style", "What goes around the text", 0, "[ text ]", "( text )", "< text >");
     }
 
     /** The setting for where the text sits in its box. */
     protected void textPlace() {
+        hug = new BoolOption("hud." + id + ".hug", "Fit the text", "The box is as wide as the text. Off: it keeps room for longer values, so its size never changes", true);
         textAlign = new ChoiceOption("hud." + id + ".place", "Text position", "Where the text sits in its box", 0, "Centre", "Left", "Right");
     }
 
@@ -117,9 +125,20 @@ public abstract class HudModule {
         };
     }
 
-    protected String open() { return brackets == null ? "" : switch (brackets.i()) { case 1 -> "["; case 2 -> "("; case 3 -> "<"; default -> ""; }; }
+    /** Whether the width is the text's own. */
+    protected boolean fits() { return hug != null && hug.on(); }
 
-    protected String close() { return brackets == null ? "" : switch (brackets.i()) { case 1 -> "]"; case 2 -> ")"; case 3 -> ">"; default -> ""; }; }
+    /** Whether the menu or the HUD editor is open, where elements show sample text. */
+    protected static boolean inMenu() {
+        var s = vantage.compat.Mc.screen();
+        return s instanceof HudEditorScreen || s instanceof vantage.ui.MenuScreen;
+    }
+
+    private boolean bracketsShown() { return bracketed != null && bracketed.on() && !background.on(); }
+
+    protected String open() { return !bracketsShown() ? "" : switch (brackets.i()) { case 1 -> "("; case 2 -> "<"; default -> "["; }; }
+
+    protected String close() { return !bracketsShown() ? "" : switch (brackets.i()) { case 1 -> ")"; case 2 -> ">"; default -> "]"; }; }
 
     /** How wide the brackets are together. */
     protected int bracketsWidth(Font f) { return Theme.width(f, open()) + Theme.width(f, close()); }
@@ -162,12 +181,14 @@ public abstract class HudModule {
 
     /** The shared Look and When-it-shows settings, in the order the settings page lists them. */
     public List<Option<?>> lookOptions() {
-        List<Option<?>> l = new ArrayList<>(List.of(scale, padding, color, chroma, chromaSpeed));
+        List<Option<?>> l = new ArrayList<>(List.of(scale, color, chroma, chromaSpeed));
         if (oneColour != null) l.add(oneColour);
         l.add(labelColor);
-        if (brackets != null) l.add(brackets);
-        if (textAlign != null) l.add(textAlign);
-        l.addAll(List.of(shadow, background, bgColor, opacity, corners, border, borderColor, accentBar));
+        l.addAll(List.of(shadow, background));
+        if (brackets != null) l.addAll(List.of(bracketed, brackets));
+        if (hug != null) l.addAll(List.of(hug, textAlign));
+        if (sizedBackground()) l.addAll(List.of(bgWidth, bgHeight));
+        l.addAll(List.of(bgColor, opacity, corners, border, borderColor));
         return l;
     }
 
@@ -196,7 +217,10 @@ public abstract class HudModule {
     public boolean matters(Option<?> o) {
         if (o == chromaSpeed) return chroma.on();
         if (o == labelColor) return oneColour == null || !oneColour.on();
-        if (o == bgColor || o == opacity || o == corners || o == border || o == accentBar || o == padding) return panelled();
+        if (o == bgColor || o == opacity || o == corners || o == border || o == bgWidth || o == bgHeight) return panelled();
+        if (o == bracketed) return !background.on();
+        if (o == brackets) return !background.on() && bracketed.on();
+        if (o == textAlign) return !hug.on();
         if (o == borderColor) return panelled() && border.on();
         var w = when.get(o);
         return w == null || w.getAsBoolean();
@@ -236,14 +260,22 @@ public abstract class HudModule {
     /** Whether there's a panel behind it. */
     protected boolean panelled() { return background.on(); }
 
+    /** The extra background on the left and on the right of what's in it. */
+    protected int padX() { return sizedBackground() ? bgWidth.i() / 2 : 0; }
+
+    /** The same above and below. */
+    protected int padY() { return sizedBackground() ? bgHeight.i() / 2 : 0; }
+
+    /** Whether it has one background around everything, so its size can be set. */
+    protected boolean sizedBackground() { return true; }
+
     /** The background panel (if switched on), with an optional coloured top edge. */
     protected void panel(Gfx g, int w, int h, boolean accentEdge) {
         if (!panelled()) return;
-        // the padding is room around what the module drew, so the panel grows outward from it
-        int pad = padding.i();
+        // it grows outward from what the module drew, evenly on both sides
         g.push();
-        g.translate(-pad, -pad);
-        slab(g, w + pad * 2, h + pad * 2, accentEdge);
+        g.translate(-padX(), -padY());
+        slab(g, w + padX() * 2, h + padY() * 2, accentEdge);
         g.pop();
     }
 
@@ -252,14 +284,11 @@ public abstract class HudModule {
 
     private void slab(Gfx g, int w, int h, boolean accentEdge) {
         int a = Math.round(opacity.i() * 2.55f * fade);
-        // 1.3.4-beta.10: a flat dark slab with a short accent bar on its left edge. Two draws, no border or
+        // 1.3.4-beta.10: a flat dark slab, without the accent bar on its left edge since 1.3.14-beta.24. No border or
         // shine, so a full HUD stays light; panels with a header (accentEdge) get a faint accent wash on top
         if (border.on()) Theme.frame(g, 0, 0, w, h, Theme.alpha(bgColor.get(), a), Theme.fade(borderColor.argb(), Math.min(1f, a / 255f + 0.3f * fade)));
         else Theme.box(g, 0, 0, w, h, Theme.alpha(bgColor.get(), a));
         if (accentEdge) Theme.topEdge(g, 0, 0, w, h, Math.min(12, h / 3), Theme.fade(highlight(), (a / 255f + 0.2f * fade) * 0.10f));
-        if (!accentBar.on()) return;
-        int bar = Math.min(h - 4, 10);
-        Theme.pill(g, 0, (h - bar) / 2, 2, bar, Theme.fade(highlight(), Math.min(1f, a / 255f + 0.35f * fade)));
     }
 
     /** The background colour, with this element's opacity, for modules that draw their own panels. */
@@ -282,14 +311,14 @@ public abstract class HudModule {
 
     /** The unscaled size with the padding around it. */
     public final int outerWidth(Font f) {
-        if (!Hud.drawing) return width(f) + padding.i() * 2;
-        if (widthPass != Hud.pass) { outerW = width(f) + padding.i() * 2; widthPass = Hud.pass; }
+        if (!Hud.drawing) return width(f) + padX() * 2;
+        if (widthPass != Hud.pass) { outerW = width(f) + padX() * 2; widthPass = Hud.pass; }
         return outerW;
     }
 
     public final int outerHeight(Font f) {
-        if (!Hud.drawing) return height(f) + padding.i() * 2;
-        if (heightPass != Hud.pass) { outerH = height(f) + padding.i() * 2; heightPass = Hud.pass; }
+        if (!Hud.drawing) return height(f) + padY() * 2;
+        if (heightPass != Hud.pass) { outerH = height(f) + padY() * 2; heightPass = Hud.pass; }
         return outerH;
     }
 
@@ -301,7 +330,7 @@ public abstract class HudModule {
         int before = Theme.hudRadius;
         Theme.hudRadius = corners.i();
         g.push();
-        g.translate(padding.i(), padding.i());
+        g.translate(padX(), padY());
         try {
             draw(g, f, preview);
         } finally {
@@ -398,11 +427,9 @@ public abstract class HudModule {
         moveTo(nx, ny, f, sw, sh);
     }
 
+    /** Back to where it starts: its place in the owner's default profile, or the one it ships with. */
     public void resetLayout() {
-        scale.reset();
-        anchor.reset();
-        offX.reset();
-        offY.reset();
+        for (Option<?> o : List.of(scale, anchor, offX, offY)) vantage.remote.DefaultProfile.reset(o);
     }
 
     /** Draws at its place on screen, scaled. */

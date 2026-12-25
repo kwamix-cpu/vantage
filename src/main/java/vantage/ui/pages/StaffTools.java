@@ -183,7 +183,7 @@ final class StaffTools {
 
     static void live(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         if (Hub.can("dashboard")) {
             JsonObject d = get("dash", null, 30_000);
@@ -482,7 +482,7 @@ final class StaffTools {
 
     static void reports(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         JsonObject bl = Hub.can("moderate") ? get("blocks", null, 30_000) : null;
         if (Hub.can("dashboard")) inbox(s, a, b);
@@ -591,7 +591,7 @@ final class StaffTools {
 
     static void boardTab(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         JsonObject bd = board(boardSeason);
         LeaderboardPage.table(s, a, bd, Hub.can("board") ? n -> act(s, "board_set", args("pin", n), "Pin changed.") : null);
@@ -700,7 +700,7 @@ final class StaffTools {
 
     static void owner(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         if (Hub.owner()) {
             JsonObject p = get("perms_get", null, 60_000);

@@ -161,7 +161,7 @@ public final class StaffPage extends Page {
     // ------------------------------------------------------------------ Mod Mode
 
     private void modMode(MenuScreen s, Layout l) {
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         a.card("Mod Mode", null);
         a.add(new Widgets.ActionRow("Mod Mode", "",
@@ -197,7 +197,7 @@ public final class StaffPage extends Page {
     // ------------------------------------------------------------------ Content > Menu & HUD (client.json)
 
     private void menuAndHud(MenuScreen s, Layout l) {
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         a.card("Edit the menu", null);
         a.add(new Widgets.ActionRow("Menu edit mode", "",
@@ -381,7 +381,7 @@ public final class StaffPage extends Page {
             s.requestRebuild();
         }));
         l.end();
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         int i = 0;
         for (Roles.Role r : ROLES) {
             if (!(roles.get(r.key) instanceof JsonArray arr) || arr.isEmpty()) continue;
@@ -611,7 +611,7 @@ public final class StaffPage extends Page {
 
     private void news(MenuScreen s, Layout l) {
         if (needLoad(l, "News")) return;
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         a.card("Announcement", null);
         String now = client.get("announcement") instanceof JsonObject an && an.has("text") ? an.get("text").getAsString() : null;
@@ -695,7 +695,7 @@ public final class StaffPage extends Page {
 
     private void tagsAndFlair(MenuScreen s, Layout l) {
         if (needLoad(l, "Tags & flair")) return;
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         a.card("Name tag badges", null);
         a.add(new Widgets.TextBox("staff.ntName", "Player name", () -> ntName, v -> ntName = v.trim(), 16, Theme.Icon.PEOPLE));
@@ -762,7 +762,7 @@ public final class StaffPage extends Page {
     private void cosmetics(MenuScreen s, Layout l) {
         if (needLoad(l, "Cosmetics")) return;
         String[] items = vantage.ui.Cosmetics.ITEMS;
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         a.card("Give a cosmetic", null);
         String[] names = new String[items.length];
@@ -863,7 +863,7 @@ public final class StaffPage extends Page {
 
     private void betas(MenuScreen s, Layout l) {
         if (needLoad(l, "Betas & maintenance")) return;
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         a.card("Beta testers", null);
         a.add(new Widgets.TextBox("staff.betaName", "Player name", () -> betaName, v -> betaName = v.trim(), 16, Theme.Icon.PEOPLE));
@@ -962,7 +962,7 @@ public final class StaffPage extends Page {
 
     private void updates(MenuScreen s, Layout l) {
         githubBar(s, l);
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         a.card("Updates", null);
         a.add(new Widgets.InfoRow("This client", "",

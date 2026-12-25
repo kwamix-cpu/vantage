@@ -22,7 +22,7 @@ final class ConnectionPage extends Page {
 
     /** The one part of the menu that explains itself: KwamiX kept its descriptions when the others went (1.3.14). */
     @Override public void build(MenuScreen s, Layout l) {
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         a.card("Connection", "your side only");
         a.add(Widgets.described(Prefs.HitReg.TCP_NODELAY));

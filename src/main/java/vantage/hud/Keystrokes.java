@@ -44,6 +44,9 @@ public final class Keystrokes extends HudModule {
         super("keys", "Keystrokes", "Your movement keys and mouse buttons, lit while you hold them", false, 6, 6, -40, true, 0);
     }
 
+    /** Every key has its own box. */
+    @Override protected boolean sizedBackground() { return false; }
+
     @Override public Theme.Icon icon() { return Theme.Icon.KEYS; }
 
     // 1.3.14

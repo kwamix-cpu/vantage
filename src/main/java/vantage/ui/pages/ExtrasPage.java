@@ -43,14 +43,14 @@ final class ExtrasPage extends Page {
     @Override public Theme.Icon icon() { return icon; }
 
     @Override public void build(MenuScreen s, Layout l) {
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         cards.accept(s, c);
         l.join(c);
     }
 
     private static void card(Layout l, String title, Option<?>... options) {
         l.card(title);
-        for (Option<?> o : options) l.add(Widgets.option(o));
+        l.options(java.util.List.of(options));
         l.end();
     }
 

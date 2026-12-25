@@ -142,13 +142,13 @@ public final class ScoreboardHud extends HudModule {
 
     @Override public void draw(Gfx g, Font f, boolean preview) {
         Board b = shown();
-        int w = width(f, b), h = headH() + b.lines().size() * spacing.i() + 1, pad = padding.i();
+        int w = width(f, b), h = headH() + b.lines().size() * spacing.i() + 1, px = padX(), py = padY();
         panel(g, w, h, false);
         if (title.on()) {
             if (titleBar.on() && background.on()) {
                 g.push();
-                g.translate(-pad, -pad);
-                Theme.topEdge(g, 0, 0, w + pad * 2, h + pad * 2, headH() + pad, Theme.alpha(0x000000, Math.round(titleBarOpacity.i() * 2.55f)));
+                g.translate(-px, -py);
+                Theme.topEdge(g, 0, 0, w + px * 2, h + py * 2, headH() + py, Theme.alpha(0x000000, Math.round(titleBarOpacity.i() * 2.55f)));
                 g.pop();
             }
             int tw = f.width(b.title());

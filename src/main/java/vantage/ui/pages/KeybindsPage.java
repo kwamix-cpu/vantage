@@ -113,7 +113,7 @@ public final class KeybindsPage extends Page {
             l.add(new Widgets.Note(() -> show == 1 ? "No key is used twice." : show == 2 ? "Click the star next to a keybind to keep it here." : "No keybind matches."));
             l.end();
         }
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         for (var g : groups.entrySet()) {
             // each group goes under the shorter column, so both stay about as long
             Layout at = sort != 0 ? (g.getKey().isEmpty() ? c[1] : c[0]) : c[0].y() <= c[1].y() ? c[0] : c[1];

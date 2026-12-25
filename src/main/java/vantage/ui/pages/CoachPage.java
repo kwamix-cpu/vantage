@@ -29,8 +29,8 @@ public final class CoachPage extends Page {
 
     /** n columns side by side; build into each, then call {@link #joinCols}. */
     private static Layout[] cols(Layout l, int n) {
-        if (n == 2) return l.split(0.5f);
-        Layout[] a = l.split(0.34f);
+        if (n == 2) return l.tight().split(0.5f);
+        Layout[] a = l.tight().split(0.34f);
         Layout[] b = a[1].split(0.5f);
         return new Layout[]{a[0], b[0], b[1], a[1]};
     }

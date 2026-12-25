@@ -21,7 +21,7 @@ public final class SprintStatus extends HudModule {
 
     SprintStatus() {
         super("sprint", "Toggle Sprint", "Sprint and sneak without holding the key, and what you're doing on screen", false, 7, 0, -62, false, 0);
-        textLook(true);
+        textLook();
         textPlace();
         own(Prefs.Tweaks.TOGGLE_SPRINT);
         own(Prefs.Tweaks.TOGGLE_SNEAK);
@@ -46,7 +46,14 @@ public final class SprintStatus extends HudModule {
         return w + bracketsWidth(f);
     }
 
-    @Override public int width(Font f) { return Math.max(textWidth(f, "Sprinting", "key held"), textWidth(f, "Sneaking", "toggled")) + pad(); }
+    @Override public int width(Font f) {
+        String s = inMenu() ? "Sprinting (toggled)" : Tweaks.movementState();
+        if (fits() && s != null) {
+            String[] parts = split(s);
+            return textWidth(f, parts[0], parts[1]) + pad();
+        }
+        return Math.max(textWidth(f, "Sprinting", "key held"), textWidth(f, "Sneaking", "toggled")) + pad();
+    }
 
     @Override public int height(Font f) { return 14; }
 
@@ -55,13 +62,13 @@ public final class SprintStatus extends HudModule {
         return s != null && (!hideSprint.on() || s.contains("toggled"));
     }
 
-    private int pad() { return dot.on() ? 20 : 12; }
+    private int pad() { return dot.on() ? 18 : 10; }
 
     @Override public void draw(Gfx g, Font f, boolean p) {
         String s = p ? "Sprinting (toggled)" : Tweaks.movementState();
         if (s == null) return;
         String[] parts = split(s);
-        int w = Math.max(width(f), textWidth(f, parts[0], parts[1]) + pad());
+        int w = Math.max(fits() ? 0 : width(f), textWidth(f, parts[0], parts[1]) + pad());
         panel(g, w, 14, false);
         String mode = parts[1] == null ? "" : parts[1];
         int dotCol = mode.contains("toggled") ? highlight() : mode.contains("held") ? Theme.WARN : labelCol();

@@ -28,7 +28,7 @@ final class OldAnimationsPage extends Page {
     @Override public int shape() { return OldAnimations.on() ? 1 : 0; }
 
     @Override public void build(MenuScreen s, Layout l) {
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         a.card("Old Animations");
         a.add(new Widgets.SwitchRow("Show old animations", "How Minecraft 1.7 and 1.8 looked", OldAnimations::on, () -> OldAnimations.set(!OldAnimations.on())));
@@ -50,7 +50,7 @@ final class OldAnimationsPage extends Page {
 
         b.card("View shake");
         b.add(new Widgets.Chips(Shake.PRESETS, Shake::preset, Shake::use));
-        for (var o : Shake.ALL) b.add(Widgets.option(o));
+        b.options(java.util.List.of(Shake.ALL));
         b.end();
 
         if (OldAnimations.on()) {
@@ -70,10 +70,12 @@ final class OldAnimationsPage extends Page {
 
     private static void toggles(Layout l, String title, OldAnimations.Toggle[] toggles) {
         l.card(title);
+        java.util.List<vantage.ui.Widget> rows = new java.util.ArrayList<>();
         for (OldAnimations.Toggle t : toggles) {
             if (OldAnimations.get(t) == null) continue; // the player's own copy of Animatium may not have it
-            l.add(new Widgets.SwitchRow(t.label(), t.description(), () -> Boolean.TRUE.equals(OldAnimations.get(t)), () -> OldAnimations.flip(t)));
+            rows.add(new Widgets.SwitchRow(t.label(), t.description(), () -> Boolean.TRUE.equals(OldAnimations.get(t)), () -> OldAnimations.flip(t)));
         }
+        l.cells(rows);
         l.end();
     }
 }

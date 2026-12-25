@@ -12,6 +12,9 @@ import vantage.ui.Widget;
 import vantage.ui.Widgets;
 import vantage.compat.Mc;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Settings for one HUD module: its own options, then size, look and placement. */
 public final class ModulePage extends Page {
     private final HudModule m;
@@ -40,9 +43,12 @@ public final class ModulePage extends Page {
         private final HudModule m;
 
         Preview(HudModule m) {
-            super(78);
+            super(44);
             this.m = m;
         }
+
+        /** Tall elements get a taller box, so they aren't tiny in it. */
+        @Override public void measure(net.minecraft.client.gui.Font f) { h = Math.max(44, Math.min(90, m.outerHeight(f) + 12)); }
 
         @Override public void render(Ctx c) {
             Theme.frame(c.g, x, y, w, h, 0x50000000, Theme.BORDER);
@@ -50,55 +56,67 @@ public final class ModulePage extends Page {
         }
     }
 
+    /** Asked once more: when, or 0. */
+    private long sureAt;
+
+    private boolean sure() { return System.currentTimeMillis() - sureAt < 4000; }
+
+    @Override public String headButton() { return sure() ? "Sure?" : "Reset settings"; }
+
+    @Override public void headClicked(MenuScreen s) {
+        if (!sure()) { sureAt = System.currentTimeMillis(); return; }
+        sureAt = 0;
+        for (Option<?> o : m.ownOptions()) o.reset();
+        for (Option<?> o : m.lookOptions()) o.reset();
+        for (Option<?> o : m.visibilityOptions()) o.reset();
+        m.resetLayout();
+        s.toast(m.displayName() + " is back to how it started.");
+        s.requestRebuild();
+    }
+
+    private List<Option<?>> rows(List<Option<?>> all) {
+        List<Option<?>> l = new ArrayList<>();
+        for (Option<?> o : all) if (m.matters(o)) l.add(o);
+        return l;
+    }
+
     @Override public void build(MenuScreen s, Layout l) {
-        // two columns: on/off and what it shows on the left, look and placement on the right
-        Layout[] c = l.columns();
-        Layout a = c[0], b = c[1];
-        a.card(null);
-        a.add(Widgets.option(m.enabled));
-        a.end();
+        l.tight();
+        l.card(null);
+        l.row(Widgets.option(m.enabled), new Preview(m));
+        l.end();
 
-        a.card("Preview");
-        a.add(new Preview(m));
-        a.end();
-
-        // in the left column, under the on/off switch: added to the page's own layout, these rows ran
-        // across both columns from the top and drew over the Look settings
         for (HudModule.Group g : m.groups()) {
-            if (g.options().stream().noneMatch(m::matters)) continue;
-            a.card(g.title());
-            for (Option<?> o : g.options()) if (m.matters(o)) a.add(Widgets.option(o));
-            a.end();
+            List<Option<?>> rows = rows(g.options());
+            if (rows.isEmpty()) continue;
+            l.card(g.title());
+            l.options(rows);
+            l.end();
         }
 
-        b.card("Look");
-        for (Option<?> o : m.lookOptions()) if (m.matters(o)) b.add(Widgets.option(o));
-        if (m.brackets != null) b.add(new Widgets.Button("Same brackets and colouring on all", Theme.Icon.BRUSH, false, () -> {
+        l.card("Look");
+        List<Widget> look = new ArrayList<>();
+        for (Option<?> o : rows(m.lookOptions())) look.add(Widgets.option(o));
+        if (m.brackets != null) look.add(new Widgets.Button("Same text look on all", Theme.Icon.BRUSH, false, () -> {
             for (HudModule o : vantage.hud.Hud.MODULES) {
                 if (o.brackets == null) continue;
                 o.oneColour.set(m.oneColour.on());
+                o.bracketed.set(m.bracketed.on());
                 o.brackets.set(m.brackets.i());
             }
             s.toast("Every text mod now has these brackets and colouring.");
         }));
-        b.end();
+        l.cells(look);
+        l.end();
 
-        b.card("When it shows");
-        for (Option<?> o : m.visibilityOptions()) b.add(Widgets.option(o));
-        b.end();
+        l.card("When it shows");
+        l.options(m.visibilityOptions());
+        l.end();
 
-        b.card("Placement");
-        b.add(Widgets.option(m.anchor));
-        b.row(new Widgets.Button("Move on screen", Theme.Icon.MOVE, true, () -> Mc.setScreen(new HudEditorScreen(s))),
-                new Widgets.Button("Reset placement", Theme.Icon.RESET, false, () -> { m.resetLayout(); s.toast(m.name + " is back in its starting place."); }));
-        b.add(new Widgets.Button("Reset every setting", Theme.Icon.RESET, false, () -> {
-            for (Option<?> o : m.ownOptions()) o.reset();
-            for (Option<?> o : m.lookOptions()) o.reset();
-            for (Option<?> o : m.visibilityOptions()) o.reset();
-            m.resetLayout();
-            s.toast(m.displayName() + " is back to how it started.");
-            s.requestRebuild();
-        }));
-        l.join(a, b);
+        l.card("Placement");
+        l.cells(List.of(Widgets.option(m.anchor),
+                new Widgets.Button("Move on screen", Theme.Icon.MOVE, true, () -> Mc.setScreen(new HudEditorScreen(s))),
+                new Widgets.Button("Reset placement", Theme.Icon.RESET, false, () -> { m.resetLayout(); s.toast(m.name + " is back in its starting place."); })));
+        l.end();
     }
 }

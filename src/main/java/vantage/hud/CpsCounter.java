@@ -28,7 +28,7 @@ public final class CpsCounter extends HudModule {
 
     CpsCounter() {
         super("cps", "CPS counter", "How many times you clicked to attack in the last second", false, 0, 6, 138, true, 0);
-        textLook(true);
+        textLook();
         textPlace();
     }
 
@@ -82,6 +82,10 @@ public final class CpsCounter extends HudModule {
     private String after() { return format.i() == 1 ? " " + word.text() : ""; }
 
     @Override public int width(Font f) {
+        if (fits()) {
+            boolean p = inMenu();
+            return Theme.width(f, before() + value(p ? 9 : HudEvents.cps(), p ? 3 : rightCps()) + after()) + bracketsWidth(f) + 10;
+        }
         int saved = best;
         best = 99;
         int w = Theme.width(f, before() + value(20, 20) + after()) + bracketsWidth(f) + 12;

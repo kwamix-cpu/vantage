@@ -15,7 +15,6 @@ abstract class InfoLine extends HudModule {
     // 1.3.14
     final vantage.config.ChoiceOption separator;
     final vantage.config.ChoiceOption labelSide;
-    final vantage.config.BoolOption fitText;
 
     InfoLine(String id, String name, String description, int anchor, int offY) {
         this(id, name, description, anchor, -6, offY);
@@ -25,11 +24,10 @@ abstract class InfoLine extends HudModule {
         super(id, name, description, false, anchor, offX, offY, true, 0);
         showLabel = own(new vantage.config.BoolOption("hud." + id + ".showLabel", "Show label", "The grey word in front of the value", true));
         labelCase = own(new vantage.config.ChoiceOption("hud." + id + ".labelCase", "Label style", "How the label is written", 0, "CAPITALS", "Normal", "lowercase"));
-        textLook(true);
+        textLook();
         separator = own(new vantage.config.ChoiceOption("hud." + id + ".separator", "After the label", "What goes between the label and the value", 0, "Space", ":", "|", "»", "-"));
         labelSide = own(new vantage.config.ChoiceOption("hud." + id + ".labelSide", "Label side", "The label before or after the value", 0, "Before", "After"));
         textPlace();
-        fitText = own(new vantage.config.BoolOption("hud." + id + ".fit", "Fit the text", "The panel follows the text's width instead of keeping room for the longest value", false));
     }
 
     /** The label as it's drawn, or "" for none. */
@@ -63,13 +61,8 @@ abstract class InfoLine extends HudModule {
 
     @Override public int width(Font f) {
         String l = shownLabel();
-        String v = fitText.on() ? shown(inMenu()) : template();
+        String v = fits() ? shown(inMenu()) : template();
         return (l.isEmpty() ? 0 : Theme.width(f, l) + 5) + Theme.width(f, v == null ? "-" : v) + bracketsWidth(f) + 12;
-    }
-
-    private static boolean inMenu() {
-        var s = vantage.compat.Mc.screen();
-        return s instanceof HudEditorScreen || s instanceof vantage.ui.MenuScreen;
     }
 
     @Override public int height(Font f) { return 14; }
@@ -95,7 +88,7 @@ abstract class InfoLine extends HudModule {
         if (v == null) v = "-";
         int lw = l.isEmpty() ? 0 : Theme.width(f, l) + 5;
         int tw = lw + Theme.width(f, v) + bracketsWidth(f);
-        int w = Math.max(width(f), tw + 12 + inset());
+        int w = Math.max(fits() ? 0 : width(f), tw + 12 + inset());
         panel(g, w, 14, false);
         int x = inset() + textX(w - inset(), tw, 6);
         boolean after = labelSide.i() == 1;

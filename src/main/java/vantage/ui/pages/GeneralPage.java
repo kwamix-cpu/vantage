@@ -25,7 +25,7 @@ public final class GeneralPage extends Page {
     private static String sureOf;
 
     @Override public void build(MenuScreen s, Layout l) {
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         a.card("Opening Vantage");
         options(a, Prefs.Appearance.OPENS);

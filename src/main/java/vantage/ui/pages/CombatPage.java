@@ -21,7 +21,7 @@ public final class CombatPage extends Page {
 
     @Override public void build(MenuScreen s, Layout l) {
         // two columns: fights and jump resets on the left, where stats show up on the right
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         a.card("Fights", null);
         a.add(Widgets.option(Prefs.Combat.FIGHT_END));

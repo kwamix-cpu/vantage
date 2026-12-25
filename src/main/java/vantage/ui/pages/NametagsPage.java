@@ -25,7 +25,7 @@ final class NametagsPage extends Page {
     @Override public String subtitle() { return "How names above players look, and what they show"; }
 
     @Override public void build(MenuScreen s, Layout l) {
-        l.card(null);
+        l.tight().card(null);
         l.add(Widgets.option(Prefs.Tweaks.TAGS));
         l.end();
         l.card("Preview", null);
@@ -46,7 +46,7 @@ final class NametagsPage extends Page {
 
     private static void card(Layout l, String title, String hint, Option<?>... options) {
         l.card(title, hint);
-        for (Option<?> o : options) l.add(Widgets.option(o));
+        l.options(java.util.List.of(options));
         l.end();
     }
 

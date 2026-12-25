@@ -25,7 +25,7 @@ final class OptionsPage extends Page {
     @Override public Theme.Icon icon() { return icon; }
 
     @Override public void build(MenuScreen s, Layout l) {
-        Layout[] c = l.columns();
+        Layout[] c = l.tight().columns();
         Layout a = c[0];
         a.card(title, hint);
         for (Option<?> o : options) a.add(Widgets.option(o));

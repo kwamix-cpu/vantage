@@ -39,6 +39,12 @@ public abstract class Page {
     /** The Sort button was clicked: the next way to sort, or the one before it. */
     public void nextSort(boolean back) {}
 
+    /** What the button at the end of the bar with the page's name says, or null for none (a mod's "Reset settings"). */
+    public String headButton() { return null; }
+
+    /** That button was clicked. */
+    public void headClicked(MenuScreen screen) {}
+
     /** The pages behind the tabs (Settings, Replays), for search; null when the tabs aren't separate pages. */
     public java.util.List<Page> tabPages() { return null; }
 

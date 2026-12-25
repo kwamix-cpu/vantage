@@ -30,7 +30,7 @@ public final class ComboCounter extends HudModule {
 
     ComboCounter() {
         super("combo", "Combo counter", "Your combo, beside the crosshair", true, 4, 43, 0, false, 0xFFFFD43B);
-        textLook(false);
+        textLook();
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.BOLT; }

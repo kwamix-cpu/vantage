@@ -60,7 +60,7 @@ public final class PitchHud extends HudModule {
 
     PitchHud() {
         super("pitch", "Aim HUD", "The angle you look at, and your angle to their hitbox", false, 4, 0, 82, false, 0xFFFFFFFF);
-        textLook(false);
+        textLook();
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.CROSSHAIR; }
@@ -210,7 +210,7 @@ public final class PitchHud extends HudModule {
     @Override public int height(Font f) { return (mine() ? angleHeight() : 0) + (theirs() ? targetHeight() : 0); }
 
     /** Your angle stays under the crosshair; the part about them hangs below it. */
-    @Override protected int centredHeight(Font f) { return mine() ? angleHeight() + padding.i() * 2 : super.centredHeight(f); }
+    @Override protected int centredHeight(Font f) { return mine() ? angleHeight() + padY() * 2 : super.centredHeight(f); }
 
     @Override public boolean active() { return Minecraft.getInstance().player != null && (mine() || seen()); }
 
