@@ -1,5 +1,7 @@
 package vantage.hud;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.core.BlockPos;
@@ -31,6 +33,7 @@ public final class Coordinates extends HudModule {
     Coordinates() {
         super("coords", "Coordinates", "Your X, Y and Z, the way you're facing and the biome", false, 2, -6, 6, true, 0);
         textLook(true);
+        textPlace();
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.MAP; }
@@ -44,8 +47,11 @@ public final class Coordinates extends HudModule {
     }
 
     @Override public int width(Font f) {
-        String num = "-30000000" + (decimals.i() == 0 ? "" : decimals.i() == 1 ? ".0" : ".00");
-        int w = layout.i() == 1 ? Theme.width(f, "X " + num + "  Y -64" + num.substring(9) + "  Z " + num) : Theme.width(f, "X  " + num);
+        // room for six digits, or for as many as you have out there
+        var pl = Minecraft.getInstance().player;
+        double far = pl == null ? 0 : Math.max(Math.abs(pl.getX()), Math.abs(pl.getZ()));
+        String num = (far >= 1_000_000 ? "-30000000" : far >= 100_000 ? "-300000" : "-30000") + (decimals.i() == 0 ? "" : decimals.i() == 1 ? ".0" : ".00");
+        int w = layout.i() == 1 ? Theme.width(f, "X " + num + "  Y -64" + (decimals.i() == 0 ? "" : decimals.i() == 1 ? ".0" : ".00") + "  Z " + num) : Theme.width(f, "X  " + num);
         if (other.on()) w = Math.max(w, Theme.width(f, "Nether X -3750000 Z -3750000"));
         if (angles.on()) w = Math.max(w, Theme.width(f, "Yaw -180.0  Pitch -90.0"));
         if (chunk.on()) w = Math.max(w, Theme.width(f, "Chunk -1875000 -1875000 (15, 15)"));
@@ -75,52 +81,52 @@ public final class Coordinates extends HudModule {
         double x = p || pl == null ? 128.5 : pl.getX(), y = p || pl == null ? 64 : pl.getY(), z = p || pl == null ? -342.3 : pl.getZ();
         int w = width(f);
         panel(g, w, height(f), false);
-        int ty = 3;
+        List<Line> lines = new ArrayList<>();
         String[] axis = {"X", "Y", "Z"};
         double[] val = {x, y, z};
         if (layout.i() == 1) {
-            line(g, f, xyz(x, y, z), ty, highlight());
-            ty += lineGap.i();
+            lines.add(new Line("", 0, xyz(x, y, z), highlight()));
         } else for (int i = 0; i < 3; i++) {
-            int tx = piece(g, f, open(), 5, ty, highlight());
-            if (axisLabels.on()) {
-                text(g, f, axis[i], tx, ty, colourAxes.on() ? AXES[i] : wordCol(highlight()));
-                tx += Theme.width(f, open().isEmpty() ? "X  " : "X ");
-            }
-            tx = piece(g, f, num(val[i]), tx, ty, highlight());
-            piece(g, f, close(), tx, ty, highlight());
-            ty += lineGap.i();
+            lines.add(new Line(axisLabels.on() ? axis[i] : "", colourAxes.on() ? AXES[i] : wordCol(highlight()), num(val[i]), highlight()));
         }
         if (angles.on()) {
             float yaw = p || pl == null ? 37.5f : net.minecraft.util.Mth.wrapDegrees(pl.getYRot()), pitch = p || pl == null ? 4.2f : pl.getXRot();
-            line(g, f, String.format("Yaw %.1f  Pitch %.1f", yaw, pitch), ty, plain());
-            ty += lineGap.i();
+            lines.add(new Line("", 0, String.format("Yaw %.1f  Pitch %.1f", yaw, pitch), plain()));
         }
         if (other.on() && !hideNumbers.on()) {
             boolean nether = !p && mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.NETHER;
             double k = nether ? 8 : 1 / 8.0;
-            line(g, f, (nether ? "Overworld X " : "Nether X ") + (int) Math.floor(x * k) + " Z " + (int) Math.floor(z * k), ty, wordCol(highlight()));
-            ty += lineGap.i();
+            lines.add(new Line("", 0, (nether ? "Overworld X " : "Nether X ") + (int) Math.floor(x * k) + " Z " + (int) Math.floor(z * k), wordCol(highlight())));
         }
         if (chunk.on() && !hideNumbers.on()) {
             int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-            line(g, f, "Chunk " + (bx >> 4) + " " + (bz >> 4) + " (" + (bx & 15) + ", " + (bz & 15) + ")", ty, wordCol(highlight()));
-            ty += lineGap.i();
+            lines.add(new Line("", 0, "Chunk " + (bx >> 4) + " " + (bz >> 4) + " (" + (bx & 15) + ", " + (bz & 15) + ")", wordCol(highlight())));
         }
-        if (facing.on()) {
-            line(g, f, face(p || pl == null ? 180f : pl.getYRot()), ty, plain());
-            ty += lineGap.i();
-        }
+        if (facing.on()) lines.add(new Line("", 0, face(p || pl == null ? 180f : pl.getYRot()), plain()));
         if (biome.on()) {
             String b = "Plains";
             if (!p && pl != null && mc.level != null) b = biomeName(mc, pl.blockPosition());
-            line(g, f, Theme.fit(f, b, w - 10 - bracketsWidth(f)), ty, plain());
+            lines.add(new Line("", 0, Theme.fit(f, b, w - 10 - bracketsWidth(f)), plain()));
+        }
+        // the lines start under each other, and all of them together sit in the middle of the panel
+        int gap = Theme.width(f, open().isEmpty() ? "X  " : "X "), widest = 0;
+        for (Line l : lines) widest = Math.max(widest, (l.axis.isEmpty() ? 0 : gap) + Theme.width(f, l.text) + bracketsWidth(f));
+        int left = textX(w, widest, 5), ty = 3;
+        for (Line l : lines) {
+            int tx = piece(g, f, open(), left, ty, l.color);
+            if (!l.axis.isEmpty()) {
+                text(g, f, l.axis, tx, ty, l.axisColor);
+                tx += gap;
+            }
+            tx = piece(g, f, l.text, tx, ty, l.color);
+            piece(g, f, close(), tx, ty, l.color);
+            ty += lineGap.i();
         }
     }
 
-    private int plain() { return oneColour.on() ? highlight() : Theme.TEXT; }
+    private record Line(String axis, int axisColor, String text, int color) {}
 
-    private void line(Gfx g, Font f, String s, int y, int color) { text(g, f, open() + s + close(), 5, y, color); }
+    private int plain() { return oneColour.on() ? highlight() : Theme.TEXT; }
 
     private static final int[] AXES = {0xFFFF6B6B, 0xFF69DB7C, 0xFF74C0FC};
 

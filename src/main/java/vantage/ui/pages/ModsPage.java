@@ -108,6 +108,7 @@ public final class ModsPage extends Page {
     private static Mod hud(HudModule h, String cat) {
         List<Option<?>> o = new ArrayList<>(List.of(h.scale, h.color, h.labelColor, h.background, h.bgColor, h.opacity, h.border));
         if (h.oneColour != null) o.addAll(List.of(h.oneColour, h.brackets));
+        if (h.textAlign != null) o.add(h.textAlign);
         o.addAll(h.ownOptions());
         return new Mod(h.name, h.description, cat, h.icon(), h.enabled, h, () -> new ModulePage(h), o, null);
     }

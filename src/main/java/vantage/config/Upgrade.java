@@ -22,6 +22,7 @@ public final class Upgrade {
         watermark(j);
         looks(j);
         brackets(j);
+        place(j);
         return j;
     }
 
@@ -102,6 +103,14 @@ public final class Upgrade {
             if (old == null || !old.isJsonPrimitive() || j.has("hud." + id + ".wrap")) continue;
             String kind = old.getAsString();
             if (kind.contains("value")) j.addProperty("hud." + id + ".wrap", kind.replace("value", "text"));
+        }
+    }
+
+    /** 1.3.14-beta.23: text sits in the middle of its box. It used to start at the left; whoever had picked the right keeps it. */
+    private static void place(JsonObject j) {
+        for (String id : new String[]{"speed", "clock", "day", "memory", "server", "playtime"}) {
+            JsonElement old = j.remove("hud." + id + ".align");
+            if (old != null && old.isJsonPrimitive() && old.getAsString().equals("Right") && !j.has("hud." + id + ".place")) j.addProperty("hud." + id + ".place", "Right");
         }
     }
 

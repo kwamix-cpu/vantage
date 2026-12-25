@@ -81,14 +81,16 @@ public final class ComboCounter extends HudModule {
         if (pop.on() && !p && age < 1f) s *= 1f + popSize.i() / 100f * (1f - age);
         boolean oneLine = label.on() && layout.i() == 1;
         int nw = Math.round(Theme.width(f, n) * s);
-        int nx = oneLine ? 2 : (w - nw) / 2;
+        int still = Math.round(Theme.width(f, n) * numScale());   // without the pop, so the label doesn't move
+        int start = oneLine ? Math.max(2, (w - still - 2 - Theme.width(f, wordText())) / 2) : 0;
+        int nx = oneLine ? start + (still - nw) / 2 : (w - nw) / 2;
         g.push();
         g.translate(nx + nw / 2f, 2 + 4.5f * numScale());
         g.scale(s, s);
         text(g, f, n, -Theme.width(f, n) / 2, -4, colourFor(c));
         g.pop();
         if (!label.on()) return;
-        if (oneLine) text(g, f, wordText(), 2 + Math.round(Theme.width(f, number(99, 99)) * numScale()) + 2, Math.round(2 + 4.5f * numScale()) - 4, dimWordCol(colourFor(c)));
+        if (oneLine) text(g, f, wordText(), start + still + 2, Math.round(2 + 4.5f * numScale()) - 4, dimWordCol(colourFor(c)));
         else centered(g, f, wordText(), w / 2, Math.round(9 * numScale()) + 2, dimWordCol(colourFor(c)));
     }
 }
