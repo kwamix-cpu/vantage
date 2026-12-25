@@ -89,7 +89,10 @@ public final class Roles {
             t.setDaemon(true);
             return t;
         });
-        ex.scheduleWithFixedDelay(Roles::fetch, 0, 10, TimeUnit.MINUTES);
+        ex.scheduleWithFixedDelay(() -> {
+            vantage.net.Quiet.waitForBreak(5 * 60_000);
+            fetch();
+        }, 0, 10, TimeUnit.MINUTES);
     }
 
     /** Staff roles: owner, manager, dev, admin and mod. They can turn on Mod Mode. */

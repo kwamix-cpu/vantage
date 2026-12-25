@@ -196,6 +196,13 @@ public final class Updater {
                 return;
             }
 
+            if (!manual && !vantage.net.Quiet.downloads()) {
+                state = State.AVAILABLE;   // it downloads once you leave the server (tick)
+                waiting = true;
+                return;
+            }
+            waiting = false;
+
             state = State.DOWNLOADING;
             Files.createDirectories(dir());
             Path part = dir().resolve(name + ".part");
@@ -238,6 +245,9 @@ public final class Updater {
 
     private static boolean wasInWorld;
 
+    /** An update is out and downloads once that can't slow your game down. */
+    private static volatile boolean waiting;
+
     /**
      * Called every tick: shows an update message once you're in a world, and (1.3.13) says it again each time you
      * join a world or server while an update waits for a restart, so nobody misses it.
@@ -249,6 +259,12 @@ public final class Updater {
             else if (state == State.AVAILABLE && latest != null) toSay = "Vantage " + latest + " is out! Open Vantage > General and press Check to download it, then restart Minecraft to install it.";
         }
         wasInWorld = inWorld;
+        if (waiting && vantage.net.Quiet.downloads()) {
+            waiting = false;
+            Thread t = new Thread(() -> check(false), "Vantage update check");
+            t.setDaemon(true);
+            t.start();
+        }
         String m = toSay;
         if (m == null || !inWorld) return;
         toSay = null;

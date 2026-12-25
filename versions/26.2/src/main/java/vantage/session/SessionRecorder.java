@@ -103,7 +103,15 @@ public final class SessionRecorder {
         Joined(Connection conn) { this.conn = conn; }
     }
 
-    private record Held(int t, int type, byte[] data) {}
+    private record Held(int t, int type, byte[] data, java.util.function.Supplier<byte[]> later) {
+        void into(SessionWriter w) {
+            if (later == null) w.add(t, type, data);
+            else w.add(t, type, later, BIG);
+        }
+    }
+
+    /** About how many bytes a chunk is. */
+    private static final int BIG = 32 * 1024;
 
     private static final class Session {
         final Connection conn;
@@ -135,15 +143,15 @@ public final class SessionRecorder {
 
         int now() { return (int) ((System.nanoTime() - startNanos) / 1_000_000L); }
 
-        void add(int type, byte[] data) {
-            int t = now();
+        void add(int type, byte[] data, java.util.function.Supplier<byte[]> later) {
+            Held h = new Held(now(), type, data, later);
             synchronized (this) {
                 if (held != null) {
-                    held.add(new Held(t, type, data));
+                    held.add(h);
                     return;
                 }
             }
-            writer.add(t, type, data);
+            h.into(writer);
         }
     }
 
@@ -291,7 +299,7 @@ public final class SessionRecorder {
             vantage.Vantage.LOG.warn("Session recording snapshot failed", t);
         }
         synchronized (s) {
-            for (Held h : s.held) s.writer.add(h.t, h.type, h.data);
+            for (Held h : s.held) h.into(s.writer);
             s.held = null;
         }
         vantage.Vantage.LOG.info("Recording to {}", s.writer.info.dir);
@@ -304,7 +312,7 @@ public final class SessionRecorder {
         if (s == null) return;
         synchronized (s) {
             if (s.held != null) {
-                for (Held h : s.held) s.writer.add(h.t, h.type, h.data);
+                for (Held h : s.held) h.into(s.writer);
                 s.held = null;
             }
         }
@@ -464,8 +472,15 @@ public final class SessionRecorder {
     private static void write(Session s, Packet<?> p) {
         if (skip(p)) return;
         int type = s.type;
-        byte[] data = encode(s.info, p);
-        if (data != null) s.add(type, data);
+        if (p instanceof ClientboundLevelChunkWithLightPacket || p instanceof net.minecraft.network.protocol.game.ClientboundLightUpdatePacket) {
+            // chunks are by far the biggest: writing them out here would make everything behind them wait, the
+            // server's ping included. Nothing changes these packets once they've arrived, so it can happen later
+            ProtocolInfo<?> info = s.info;
+            s.add(type, null, () -> encode(info, p));
+        } else {
+            byte[] data = encode(s.info, p);
+            if (data != null) s.add(type, data, null);
+        }
         if (type == T_PLAY) {
             if (p instanceof ClientboundLoginPacket l) {
                 s.self = null;

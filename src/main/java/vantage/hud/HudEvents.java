@@ -24,6 +24,17 @@ public final class HudEvents {
         lastHitAt = System.currentTimeMillis();
     }
 
+    /** The last hit the server confirmed (or that nothing confirms, like one on a mob): "Only real hits" shows these. */
+    public static HitQuality realTier;
+    public static double realReach;
+    public static long realHitAt;
+
+    public static void real(HitQuality q, double reach) {
+        realTier = q;
+        realReach = reach;
+        realHitAt = System.currentTimeMillis();
+    }
+
     public static void summary(FightRecord r) {
         summary = r;
         summaryAt = System.currentTimeMillis();

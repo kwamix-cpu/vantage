@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 import java.util.zip.Deflater;
 import java.util.zip.GZIPOutputStream;
 
@@ -22,9 +23,10 @@ public final class SessionWriter {
     private static final long MAX_PENDING = 256L * 1024 * 1024;
     private static final long PART_MS = 5 * 60_000L;
 
-    private record Rec(int t, byte type, byte[] data) {}
+    /** data, or for big packets what makes it: they're turned into bytes on this writer's thread, not the network's. */
+    private record Rec(int t, byte type, byte[] data, Supplier<byte[]> later, int size) {}
 
-    private static final Rec END = new Rec(0, (byte) 0, new byte[0]);
+    private static final Rec END = new Rec(0, (byte) 0, new byte[0], null, 0);
 
     public final SessionInfo info;
     private final LinkedBlockingQueue<Rec> queue = new LinkedBlockingQueue<>();
@@ -46,14 +48,19 @@ public final class SessionWriter {
     }
 
     /** Queues a record (any thread). */
-    public void add(int t, int type, byte[] data) {
+    public void add(int t, int type, byte[] data) { add(new Rec(t, (byte) type, data, null, data.length + 9)); }
+
+    /** Queues a record that is made when its turn comes (null then: left out). size: about how many bytes it will be. */
+    public void add(int t, int type, Supplier<byte[]> later, int size) { add(new Rec(t, (byte) type, null, later, size + 9)); }
+
+    private void add(Rec r) {
         if (closed) return;
         if (pending.get() > MAX_PENDING) {
             info.dropped++;
             return;
         }
-        pending.addAndGet(data.length + 9);
-        queue.add(new Rec(t, (byte) type, data));
+        pending.addAndGet(r.size);
+        queue.add(r);
     }
 
     public void close() {
@@ -91,7 +98,9 @@ public final class SessionWriter {
                 Rec r = queue.poll(500, TimeUnit.MILLISECONDS);
                 if (r == null) continue;
                 if (r == END) break;
-                pending.addAndGet(-(r.data.length + 9));
+                pending.addAndGet(-r.size);
+                byte[] data = r.data != null ? r.data : r.later.get();
+                if (data == null) continue;
                 if (out == null || r.t - partStartT >= PART_MS) {
                     closePartSize();
                     openPart();
@@ -99,8 +108,8 @@ public final class SessionWriter {
                 }
                 out.writeInt(r.t);
                 out.writeByte(r.type);
-                out.writeInt(r.data.length);
-                out.write(r.data);
+                out.writeInt(data.length);
+                out.write(data);
                 info.durationMs = Math.max(info.durationMs, r.t);
             }
         } catch (Exception e) {

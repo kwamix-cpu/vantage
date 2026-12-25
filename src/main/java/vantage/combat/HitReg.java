@@ -64,8 +64,8 @@ public final class HitReg {
     private static final ArrayDeque<Pending> pending = new ArrayDeque<>();
     /** Hits already called ghost hits that a late damage event may still confirm (server lag spikes). */
     private static final ArrayDeque<Pending> late = new ArrayDeque<>();
-    /** Of those, the ones counted as ghost hits (the rest were put down to the hit cooldown). */
-    private static final java.util.Set<Pending> lateGhost = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    /** Of those, the ones counted as ghost hits, and why (the rest were put down to the hit cooldown). */
+    private static final Map<Pending, Integer> lateGhost = new java.util.IdentityHashMap<>();
     /** The last few damage events on each player, by anyone (arrival times, newest first). */
     private static final Map<Integer, long[]> history = new HashMap<>();
     private static final Map<Integer, Integer> prevHurt = new HashMap<>();
@@ -88,8 +88,20 @@ public final class HitReg {
     public static long delaySum;
     // this session
     public static int sOk, sFail, sCooldown, sMiss;
+    /** Of {@link #sFail}, the ones a lag spike most likely ate; the rest the server didn't take. */
+    public static int sLag;
     public static long sDelaySum;
     public static int lastDelay = -1, sBest = -1;
+
+    /** Why the last hit that didn't count didn't (a best guess: the server never says). */
+    public static final int WHY_EARLY = 1, WHY_LAG = 2, WHY_REFUSED = 3;
+    public static int why;
+    public static long whyAt;
+
+    private static void because(int w) {
+        why = w;
+        whyAt = System.currentTimeMillis();
+    }
 
     private HitReg() {}
 
@@ -99,7 +111,8 @@ public final class HitReg {
     }
 
     public static void resetSession() {
-        sOk = sFail = sCooldown = sMiss = 0;
+        sOk = sFail = sLag = sCooldown = sMiss = 0;
+        why = 0;
         sDelaySum = 0;
         lastDelay = -1;
         sBest = -1;
@@ -243,9 +256,12 @@ public final class HitReg {
                     // nothing waiting: the server took a hit already called a ghost hit, just late (lag spike)
                     hit = take(late, d);
                     if (hit == null) continue;
-                    if (lateGhost.remove(hit)) {
+                    why = 0;   // it counted after all
+                    Integer ghost = lateGhost.remove(hit);
+                    if (ghost != null) {
                         if (fail > 0) fail--;
                         if (sFail > 0) sFail--;
+                        if (ghost == WHY_LAG && sLag > 0) sLag--;
                     } else {
                         if (cooldown > 0) cooldown--;
                         if (sCooldown > 0) sCooldown--;
@@ -284,12 +300,16 @@ public final class HitReg {
                     // the opponent's hit cooldown ate it, not the connection
                     cooldown++;
                     sCooldown++;
+                    because(WHY_EARLY);
                     report(p.done(), REG_COOLDOWN);
                 } else {
                     fail++;
                     sFail++;
+                    boolean lag = vantage.net.LinkHealth.spiked(p.sentNs(), nowNs);
+                    if (lag) sLag++;
+                    because(lag ? WHY_LAG : WHY_REFUSED);
                     report(p.done(), REG_GHOST);
-                    if (serverSendsEvents) lateGhost.add(p);
+                    if (serverSendsEvents) lateGhost.put(p, why);
                 }
                 if (serverSendsEvents) late.add(p);
             }

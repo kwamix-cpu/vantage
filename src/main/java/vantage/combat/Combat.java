@@ -74,7 +74,10 @@ public final class Combat {
         AttackQueue.later(() -> {
             HudEvents.hit(q, reach);
             HitSounds.play(q);
-            if (!real) return;
+            if (!real) {
+                HudEvents.real(q, reach);   // the server's answer is only followed for players
+                return;
+            }
             Player p = (Player) target;
             FightTracker.onHit(p, q, reach, zone);
             FightTracker.addDamage(dmg, charge);

@@ -231,6 +231,11 @@ public final class Prefs {
     public static final class HitReg {
         public static final BoolOption TCP_NODELAY = new BoolOption("hitreg.tcpNoDelay", "Send hits right away",
                 "Keeps vanilla's TCP_NODELAY setting on your own connection if something turns it off. Changes nothing the server sees.", true);
+        // 1.3.15
+        public static final BoolOption LOW_PING = new BoolOption("hitreg.lowPing", "Low ping mode",
+                "During a fight, asks the server for only 4 chunks around you, so slow internet has less to load. You see less far until 10 seconds after.", false);
+        public static final BoolOption FAST_ADDRESS = new BoolOption("hitreg.fastAddress", "Fastest server address",
+                "When a server has more than one address, joins the one that answers quickest. Most servers only have one.", true);
     }
 
     public static final class Opponents {

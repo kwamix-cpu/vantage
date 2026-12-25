@@ -85,6 +85,7 @@ public final class CombatPage extends Page {
             if (Theme.inside(c.mx, c.my, testX(), by, 44, 16)) {
                 HitSounds.play(q.sound(), q.pitch);
                 HudEvents.hit(q, q.threeBlock() ? 3.02 : 2.71);
+                HudEvents.real(q, q.threeBlock() ? 3.02 : 2.71);
                 return true;
             }
             return false;

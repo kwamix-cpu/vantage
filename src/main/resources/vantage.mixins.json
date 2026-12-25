@@ -32,6 +32,8 @@
     "TimeMixin",
     "WeatherMixin",
     "ConnectionMixin",
+    "FastAddressMixin",
+    "ClientInfoMixin",
     "CrosshairMixin",
     "EffectIconsMixin",
     "FovMixin",

@@ -125,6 +125,8 @@ public final class Presence {
             long[] a = asks.computeIfAbsent(id, k -> new long[] {0, now});
             if (a[0] < MAX_ASKS && now >= a[1] && !online.contains(id)) someoneDue = true;
         }
+        // not during a fight, unless it goes on so long that the server would forget you
+        if (vantage.net.Quiet.fighting() && now - lastSync < 2 * EVERY_MS) return;
         boolean heartbeat = now - lastSync >= EVERY_MS;
         boolean due = heartbeat || (someoneDue && now - lastSync >= MIN_GAP_MS);
         if (!due || !busy.compareAndSet(false, true)) return;

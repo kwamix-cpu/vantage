@@ -291,6 +291,8 @@ public class Vantage implements ModInitializer {
             LOG.debug("coach tick failed", t);
         }
         BetterHitReg.tick(mc);
+        vantage.net.LinkHealth.tick(mc);
+        vantage.net.Quiet.tick(mc);
         try {
             vantage.tweaks.Tweaks.endTick(mc);
         } catch (Throwable t) {

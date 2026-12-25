@@ -67,7 +67,10 @@ public final class Remote {
         } catch (Throwable t) {
             Vantage.LOG.debug("couldn't read the kept menu words", t);
         }
-        ex.scheduleWithFixedDelay(Remote::fetch, 2, 5 * 60, TimeUnit.SECONDS);
+        ex.scheduleWithFixedDelay(() -> {
+            vantage.net.Quiet.waitForBreak(5 * 60_000);
+            fetch();
+        }, 2, 5 * 60, TimeUnit.SECONDS);
     }
 
     /** Fetch again now (after the Staff page saved, say). */
