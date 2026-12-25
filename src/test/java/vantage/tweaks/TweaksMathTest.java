@@ -24,6 +24,23 @@ class TweaksMathTest {
         assertTrue(MotionBlur.keep(16f, 100) > one && one > MotionBlur.keep(16f, 5));
     }
 
+    @Test void turningRightMovesThePictureLeft() {
+        // looking along -z, then a little to the right (a negative turn around up)
+        org.joml.Quaternionf from = new org.joml.Quaternionf(), to = new org.joml.Quaternionf().rotateY(-0.1f);
+        org.joml.Vector3f turn = MotionBlur.turn(from, to);
+        assertEquals(0.1f, turn.length(), 1e-4);
+        assertTrue(new org.joml.Vector3f(turn).cross(0, 0, -1).x < 0);
+        assertEquals(0, MotionBlur.turn(to, to).length(), 1e-6);
+    }
+
+    @Test void blurStartsWhereYouSaid() {
+        assertEquals(1, MotionBlur.turnShare(0, 0));
+        assertEquals(0, MotionBlur.turnShare(100, 120));
+        assertEquals(1, MotionBlur.turnShare(200, 120), 1e-6);
+        assertEquals(0, MotionBlur.rush(4.3f, 5));
+        assertEquals(1, MotionBlur.rush(-40, 5));
+    }
+
     @Test void tintStepsEachHaveTheirRow() {
         Set<Integer> rows = new HashSet<>();
         for (int i = 0; i < 8; i++) rows.add(DamageTint.row(i));

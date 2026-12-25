@@ -15,51 +15,45 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Map;
 
-/** Runs the motion blur shader (post_effect/motion_blur.json) over the world, telling it how much of the last picture to keep. */
+/** Runs the motion blur shaders (post_effect/) over the world, with the numbers {@link MotionBlur} has for this frame. */
 public final class BlurPass {
-    private static final int USAGE_UNIFORM = 128, STEPS = 128;
+    /** What Minecraft clears the depth to before it draws your hand. */
+    private static final float EMPTY = 0;
 
     private BlurPass() {}
 
-    private static PostChain chain;
-    /** The shader's settings with each share to keep, made when first needed. They belong to this chain: a resource reload makes a new one. */
-    private static GpuBuffer[] settings = new GpuBuffer[STEPS];
+    /** The numbers for the shaders, shared by all of them. A resource reload closes it along with the shaders. */
+    private static GpuBuffer settings;
+    private static final ByteBuffer DATA = ByteBuffer.allocateDirect(MotionBlur.NUMBERS * 4).order(ByteOrder.nativeOrder());
     private static boolean failed;
 
     public static void run(GraphicsResourceAllocator pool) {
         if (failed) return;
-        float keep = MotionBlur.keep();
-        if (keep < 0) return;
         try {
             Minecraft mc = Minecraft.getInstance();
-            PostChain now = mc.getShaderManager().getPostChain(Mc.id("motion_blur"), LevelTargetBundle.MAIN_TARGETS);
-            if (now == null) return;
-            if (now != chain) {
-                for (GpuBuffer b : settings) if (b != null && !b.isClosed()) b.close();
-                settings = new GpuBuffer[STEPS];
-                chain = now;
+            float[] numbers = MotionBlur.frame(mc.gameRenderer.mainCamera().rotation(), EMPTY);
+            if (numbers == null) return;
+            for (int i = 0; i < numbers.length; i++) DATA.putFloat(i * 4, numbers[i]);
+            if (settings == null || settings.isClosed()) {
+                settings = RenderSystem.getDevice().createBuffer(() -> "Vantage motion blur", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, DATA);
+            } else {
+                RenderSystem.getDevice().createCommandEncoder().writeToBuffer(settings.slice(), DATA);
             }
-            int step = Math.min(STEPS - 1, Math.round(keep * STEPS));
-            for (PostPass pass : ((PostChainAccessor) now).vantage$passes()) {
-                Map<String, GpuBuffer> uniforms = ((PostPassAccessor) pass).vantage$uniforms();
-                GpuBuffer was = uniforms.get("BlurConfig");
-                if (was == null) continue;
-                if (settings[step] == null) settings[step] = make(step / (float) STEPS);
-                uniforms.put("BlurConfig", settings[step]);
-                boolean ours = false;
-                for (GpuBuffer b : settings) ours |= b == was;
-                if (!ours) was.close(); // the one made from the json file
+            for (String name : MotionBlur.shaders()) {
+                PostChain chain = mc.getShaderManager().getPostChain(Mc.id(name), LevelTargetBundle.MAIN_TARGETS);
+                if (chain == null) continue;
+                for (PostPass pass : ((PostChainAccessor) chain).vantage$passes()) {
+                    Map<String, GpuBuffer> uniforms = ((PostPassAccessor) pass).vantage$uniforms();
+                    GpuBuffer was = uniforms.get("BlurConfig");
+                    if (was == null || was == settings) continue;
+                    uniforms.put("BlurConfig", settings);
+                    if (!was.isClosed()) was.close(); // the one made from the json file
+                }
+                chain.process(mc.gameRenderer.mainRenderTarget(), pool);
             }
-            now.process(mc.gameRenderer.mainRenderTarget(), pool);
         } catch (Throwable t) {
             failed = true; // not again every frame
             vantage.Vantage.LOG.warn("Motion blur doesn't work here", t);
         }
-    }
-
-    private static GpuBuffer make(float keep) {
-        ByteBuffer data = ByteBuffer.allocateDirect(16).order(ByteOrder.nativeOrder());
-        data.putFloat(0, keep);
-        return RenderSystem.getDevice().createBuffer(() -> "Vantage motion blur", USAGE_UNIFORM, data);
     }
 }

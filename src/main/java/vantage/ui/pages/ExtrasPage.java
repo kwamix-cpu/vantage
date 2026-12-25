@@ -22,10 +22,10 @@ final class ExtrasPage extends Page {
     private final Theme.Icon icon;
     private final BiConsumer<MenuScreen, Layout[]> cards;
 
-    /** The switches that bring up more settings: the page is built again when one of them changes. */
-    private final BoolOption[] openers;
+    /** The settings that bring up others: the page is built again when one of them changes. */
+    private final Option<?>[] openers;
 
-    private ExtrasPage(String title, Theme.Icon icon, BiConsumer<MenuScreen, Layout[]> cards, BoolOption... openers) {
+    private ExtrasPage(String title, Theme.Icon icon, BiConsumer<MenuScreen, Layout[]> cards, Option<?>... openers) {
         this.title = title;
         this.icon = icon;
         this.cards = cards;
@@ -33,9 +33,9 @@ final class ExtrasPage extends Page {
     }
 
     @Override public int shape() {
-        int bits = 0;
-        for (BoolOption o : openers) bits = bits << 1 | (o.on() ? 1 : 0);
-        return bits;
+        int shape = 0;
+        for (Option<?> o : openers) shape = shape * 31 + o.get().hashCode();
+        return shape;
     }
 
     @Override public String title() { return title; }
@@ -100,9 +100,31 @@ final class ExtrasPage extends Page {
 
     static Page blur() {
         return new ExtrasPage("Motion blur", Theme.Icon.FILM, (s, c) -> {
-            card(c[0], "Motion blur", Blur.ENABLED, Blur.STRENGTH);
-            card(c[1], "Keep it clear", Blur.FIGHTS, Blur.ZOOM);
-        });
+            card(c[0], "Motion blur", Blur.ENABLED);
+            c[0].card("Quick looks");
+            c[0].add(new Widgets.Chips(Blur.LOOKS, Blur::look, Blur::use));
+            c[0].end();
+
+            int kind = Blur.KIND.i();
+            c[0].card("Kind");
+            c[0].add(new Widgets.Chips(Blur.KIND.names, Blur.KIND::i, Blur.KIND::set));
+            c[0].add(new Widgets.Note(() -> Blur.ABOUT[Blur.KIND.i()]));
+            c[0].add(Widgets.option(Blur.STRENGTH));
+            boolean smears = kind == Blur.CAMERA || kind == Blur.FILM;
+            if (smears || searching) c[0].add(Widgets.option(Blur.WAY));
+            if (kind == Blur.FILM || searching) c[0].add(Widgets.option(Blur.TRAIL));
+            if (kind == Blur.ECHO || searching) for (Option<?> o : new Option<?>[]{Blur.ECHO_GAP, Blur.ECHO_FADE}) c[0].add(Widgets.option(o));
+            if (kind == Blur.SPEED || searching) c[0].add(Widgets.option(Blur.SPEED_FROM));
+            if (smears || kind == Blur.SPEED || searching) for (Option<?> o : new Option<?>[]{Blur.LIMIT, Blur.QUALITY}) c[0].add(Widgets.option(o));
+            c[0].end();
+
+            card(c[1], "Where it's clear", Blur.MIDDLE, Blur.HAND);
+            if (kind == Blur.SPEED && !searching) card(c[1], "When it's clear", Blur.FIGHTS, Blur.ZOOM, Blur.LOW_FPS);
+            else card(c[1], "When it's clear", Blur.TURN_FROM, Blur.FIGHTS, Blur.ZOOM, Blur.LOW_FPS);
+            c[1].card("Good to know");
+            c[1].add(new Widgets.Note(() -> "You can put motion blur on a key in Settings, under Keybinds."));
+            c[1].end();
+        }, Blur.KIND);
     }
 
     static Page hitboxes() {
