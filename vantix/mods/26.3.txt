@@ -1,2 +1,0 @@
-# Mods Vantix is compiled against for Minecraft 26.3, not in its jar: Modrinth project, version id, SHA-1 of the file, version
-sodium WpLMZKBh 861d8a780378d6b4ee7aa0ec4b15a41ae8ef9d72 mc26.3-0.9.4-fabric

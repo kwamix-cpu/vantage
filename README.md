@@ -5,13 +5,9 @@ Vantage tracks every fight live, shows it on a HUD you can lay out however you l
 grades your skills per kit, checks your connection, and saves each fight so you can watch it
 again in 3D, export it as an MP4 or share it as a link.
 
-This repository is also the home of **[Vantix](#vantix)**, KwamiX's FPS mod. It's a mod of its own: use it with Vantage
-or without it.
-
 ## Downloads
 
-Every release has one Vantage jar per Minecraft version and, from Vantage 1.3.14 on, one Vantix jar per Minecraft version
-too. Get them from the [Releases](https://github.com/kwamix-cpu/Vantage/releases) page, and install either one or both.
+Every release has one jar per Minecraft version. Get them from the [Releases](https://github.com/kwamix-cpu/Vantage/releases) page.
 
 | Minecraft | Jar ends in | Java | Fabric Loader |
 |---|---|---|---|
@@ -43,7 +39,6 @@ titles, chat and scoreboard messages. It's saved automatically, and you can corr
 | **Leaderboard** | Points for wins this season, from every signed-in Vantage player |
 | **Replays** | Your 3D replays, saved fights in a folder per player, everyone you've fought, your recordings, and the replay settings |
 | **Settings** | Profiles, Combat, Look, Connection, General and Accounts |
-| **Vantix** | Opens Vantix's menu. Only there while Vantix is installed |
 
 **Edit layout** and **Reset layout** sit at the bottom of the sidebar on every page, and the search box finds any setting.
 
@@ -88,30 +83,6 @@ Cards on the **HUD** page. Only what you see changes; the server sees nothing di
 
 **Settings > Connection** keeps vanilla's network setting on, shows which of your hits the server registered, and has the
 settings for how Vantage's HUD is drawn.
-
-## Vantix
-
-**Vantix** is KwamiX's FPS mod: more FPS, and every video setting on one screen. It has its own jar, version and settings,
-and works with or without Vantage. Up to Vantage 1.3.13 the FPS boosts were part of Vantage. When you move to Vantix, it
-takes over your FPS settings from there.
-
-Open it from **Options > Video Settings**, or from Vantage's sidebar.
-
-| Page | What it's for |
-|---|---|
-| **Boost** | **Boost my FPS** in one click (and undo), or a preset, plus the boosts themselves |
-| **Screen**, **Quality**, **Details**, **Performance** | Minecraft's video settings and Vantix's own, sorted by what they change |
-| **Distances** | How far mobs, objects, chests, signs, nametags and particles are drawn |
-| **Advanced** | The engine's switches, and resetting Vantix |
-
-* **Hide what's behind walls:** mobs, objects, chests, signs, heads and banners you can't see aren't drawn. Players always are.
-* **Boost when FPS drops:** while you're under the FPS you want, far things stop drawing a step at a time.
-* **Fight boost:** with Vantage installed, mobs, objects and particles are drawn half as far while you fight.
-* **Quicker drawing:** still blocks, items, mobs, armour, text, maps and the HUD take less work to draw.
-* **Less input delay:** on Vulkan, clicks and mouse moves show sooner.
-* **Lower FPS when you don't need it:** in the background, when minimized, when idle and, if you want, in menus.
-* **Your own worlds:** eating, mining and cooldowns keep their time when the world lags.
-* **Looks:** connected and glowing textures from resource packs, and softer shadows on path and slabs.
 
 ## Accounts
 
@@ -181,9 +152,7 @@ these, and most can be switched off under **Settings > General**:
 
 ## Files
 
-Vantix keeps its settings in `config/vantix/settings.json`, and its engine's in `config/vantix.json`.
-
-Everything of Vantage's is stored in `config/vantage/` (the Old Animations settings are in `config/animatium3.json`):
+Everything is stored in `config/vantage/` (the Old Animations settings are in `config/animatium3.json`):
 `settings.json` (options and HUD layout), `profiles/`, `backups/`, `notebook.json` (fights and opponents), `arenas/` (recorded blocks),
 `pages/`, `videos/`.
 
@@ -193,8 +162,7 @@ Everything of Vantage's is stored in `config/vantage/` (the Old Animations setti
     ./gradlew build -Pmc=26.3        # Minecraft 26.3
     ./gradlew build -Pmc=1.21.11     # Minecraft 1.21.11
 
-Building needs Java 25 for every version. Vantage's jar is in `build/libs/` and
-Vantix's is in `vantix/build/libs/`. `./gradlew :vantix:build` builds only Vantix.
+Building needs Java 25 for every version. The jar is in `build/libs/`.
 
 All shared code is in `src/main`. Each Minecraft version has a folder under `versions/` with its own
 `gradle.properties` (Minecraft, Fabric Loader, Fabric API, Java and Loom versions) and its own `vantage.compat`
@@ -203,10 +171,9 @@ To add a Minecraft version, copy a folder under `versions/` and port its `vantag
 
 CI builds every version on each pull request and keeps the jars as downloads on the run.
 
-Releases are made only on request: Actions > **release** > **Run workflow** builds a Vantage and a Vantix jar for every
+Releases are made only on request: Actions > **release** > **Run workflow** builds the jar for every
 Minecraft version and publishes them together on one release (`.github/workflows/release.yml`). Its **mc** field (default
-`all`) can name just some versions, to add only those jars to an existing release. Bump `mod_version` (and
-`vantix_version` if Vantix changed) in `gradle.properties` first for a new release. Running it again with the same version replaces that release's jars.
+`all`) can name just some versions, to add only those jars to an existing release. Bump `mod_version` in `gradle.properties` first for a new release. Running it again with the same version replaces that release's jars.
 
 ## Code layout
 
@@ -229,7 +196,7 @@ Minecraft version and publishes them together on one release (`.github/workflows
 | `vantage.share` | Shareable stats links (`ShareCodec` packs a fight or your stats into the link) |
 | `vantage.mixin` | Hooks into the game |
 
-`vantix/` is Vantix, with its own code under the `vantix` package. `docs/` is the stats page, served by GitHub Pages.
+`docs/` is the stats page, served by GitHub Pages.
 `presence/` is the check-in server. `third_party/` has the mods included
 in Vantage's jar, with their sources and licences.
 
@@ -244,12 +211,8 @@ Ideas for the game tweaks and the info HUD elements come from
 Polyfrost's PolySprint, PolyTime, PolyWeather, DamageTint, PolyNametag, PolyHitbox, Chatting, VanillaHUD and
 EvergreenHUD; Vantage's versions are written from scratch and use none of their code.
 
-**Vantix** is made by **KwamiX** too. Work by others that's inside its jar is listed, with the licences, in
-[vantix/THIRD_PARTY_NOTICES.md](vantix/THIRD_PARTY_NOTICES.md).
-
 ## License
 
-Vantage and Vantix are source-available, not open source: all rights are reserved. You can use official builds for personal play and
+Vantage is source-available, not open source: all rights are reserved. You can use official builds for personal play and
 read the code, but not copy, change or share it without KwamiX's permission. See [LICENSE](LICENSE). The mods and code
-from others keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for Vantage and
-[vantix/THIRD_PARTY_NOTICES.md](vantix/THIRD_PARTY_NOTICES.md) for Vantix.
+from others keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

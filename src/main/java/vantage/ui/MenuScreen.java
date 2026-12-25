@@ -134,7 +134,6 @@ public class MenuScreen extends VScreen {
 
     public void open(Page p) {
         if (p.gone()) { toast("The Vantage team locked " + p.title() + " for now."); return; }
-        if (p.opens(this)) return;
         query = "";
         if (pages.contains(p)) {
             root = p;
