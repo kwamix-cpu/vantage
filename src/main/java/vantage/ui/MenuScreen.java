@@ -498,15 +498,18 @@ public class MenuScreen extends VScreen {
         if (navY.length != pages.size()) navY = new int[pages.size()];
         int groups = 0;
         for (int i = 1; i < pages.size(); i++) if (!java.util.Objects.equals(Pages.groupOf(pages.get(i)), Pages.groupOf(pages.get(i - 1)))) groups++;
-        int room = footY() - 4 - ny - groups * 8, n = Math.max(1, pages.size());
-        boolean labels = n * 18 + (groups + 1) * 12 <= room;
-        navH = Math.max(12, Math.min(21, (room - (labels ? (groups + 1) * 12 : 0)) / n - 2));
+        // Section names while they fit, with tighter rows on a low window. Without them every row is spaced the same:
+        // a gap with no name above it looks like a mistake.
+        int room = footY() - 4 - ny, n = Math.max(1, pages.size());
+        int gap = (groups + 1) * 12 + groups * 8 + n * 18 <= room ? 8 : 3, named = (groups + 1) * 12 + groups * gap;
+        boolean labels = named + n * 16 <= room;
+        navH = Math.max(12, Math.min(21, (room - (labels ? named : 0)) / n - 2));
         int in = (navH - 11) / 2;   // from the top of a row to its text
         for (int i = 0; i < pages.size(); i++) {
             Page p = pages.get(i);
             String group = Pages.groupOf(p);
             boolean starts = group != null && (i == 0 || !group.equals(Pages.groupOf(pages.get(i - 1))));
-            if (starts && i > 0) ny += 8;
+            if (starts && labels && i > 0) ny += gap;
             if (starts && labels) {
                 Theme.small(g, font, group, x + 2, ny + 1, Theme.DIM);
                 ny += 12;
