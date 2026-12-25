@@ -2,12 +2,6 @@
   "name": "Default",
   "version": "1.3.14-beta.22+26.2",
   "settings": {
-    "app.accent": "#FF7AB6",
-    "app.blur": false,
-    "app.menuOpacity": 20,
-    "app.rounded": false,
-    "app.glass": "#180D14",
-    "app.radius": 2,
     "combat.resetChat": true,
     "combat.hitSounds": false,
     "crosshair.enabled": false,
