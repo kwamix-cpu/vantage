@@ -21,6 +21,7 @@ public final class Prefs {
         Coach.FOCUS.get();
         Tweaks.TOGGLE_SPRINT.get();
         Performance.HUD_PICTURE.get();
+        Community.SHOW.get();
         Extras.init();
     }
 
@@ -319,6 +320,31 @@ public final class Prefs {
         public static final TextOption HUB_SEEN = new TextOption("updates.hubSeen", "", "", "");
         /** The last crash report looked at. Not on any page. */
         public static final TextOption CRASH_SENT = new TextOption("updates.crashSent", "", "", "");
+    }
+
+    /** The Community page and what the owner makes for players (1.3.15-beta.4). */
+    public static final class Community {
+        public static final ChoiceOption SHOW = new ChoiceOption("community.show", "Friends can see",
+                "What your Vantage friends see about you while you play", 1, "Nothing", "That I'm online", "My server too");
+        public static final BoolOption TIPS = new BoolOption("community.tips", "Tips after a loss",
+                "A tip from the Vantage team in chat after you lose a fight", true);
+        public static final BoolOption CAPES = new BoolOption("community.capes", "Vantage capes",
+                "Show the capes other Vantage players picked, and yours", true);
+        public static final BoolOption CLAN_TAGS = new BoolOption("community.clanTags", "Clan tags",
+                "Show the clan tag next to a Vantage player's name", true);
+        public static final BoolOption LOOKS = new BoolOption("community.looks", "Seasonal looks",
+                "Snow and other seasonal looks in the menu, when the Vantage team turns one on", true);
+        public static final BoolOption USAGE = new BoolOption("community.usage", "Count what I use",
+                "Once a week, adds which Vantage mods are on and which settings you changed to totals for the Vantage team. The totals don't say who", true);
+        /** Said once before anything is counted. Not on any page. */
+        public static final BoolOption USAGE_TOLD = new BoolOption("community.usageTold", "", "", false);
+        // ids of things the owner made, picked on the Community page
+        public static final TextOption CAPE = new TextOption("community.cape", "", "", "");
+        public static final TextOption THEME = new TextOption("community.theme", "", "", "");
+        public static final TextOption SOUND_PACK = new TextOption("community.soundPack", "", "", "");
+        public static final TextOption LANGUAGE = new TextOption("community.language", "", "", "");
+        /** A random name for this install, so your account can warn you when it signs in from a new PC. */
+        public static final TextOption INSTALL = new TextOption("community.install", "", "", "");
     }
 
     /** Live coaching (Coach page). Only reads what you could see or hear yourself. */

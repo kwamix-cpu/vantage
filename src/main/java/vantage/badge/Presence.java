@@ -219,6 +219,9 @@ public final class Presence {
         return id.toString().replace("-", "");
     }
 
+    /** The UUID written without dashes, or null. */
+    public static UUID id(String s) { return parse(s); }
+
     static UUID parseId(String s) { return parse(s); }
 
     private static UUID parse(String s) {

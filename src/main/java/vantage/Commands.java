@@ -227,6 +227,10 @@ final class Commands {
                         return 1;
                     }))));
 
+            // your party's and your clan's chat
+            root.then(lit("p").then(arg("text", StringArgumentType.greedyString()).executes(ctx -> { vantage.remote.Community.send(false, StringArgumentType.getString(ctx, "text")); return 1; })));
+            root.then(lit("c").then(arg("text", StringArgumentType.greedyString()).executes(ctx -> { vantage.remote.Community.send(true, StringArgumentType.getString(ctx, "text")); return 1; })));
+
             // ---- staff: staff chat, messages, vanish
             root.then(staff("sc").then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
                 if (!vantage.remote.Hub.can("chat")) { say(ctx, "Staff chat is for Vantage staff (signed in)."); return 0; }

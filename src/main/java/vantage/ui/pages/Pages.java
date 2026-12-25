@@ -19,6 +19,8 @@ public final class Pages {
     public static final Page LEADERBOARD = new LeaderboardPage();
     /** Replays, fights, opponents, recordings and the replay settings (Fight Logs before 1.3.4-beta.12). */
     public static final Page FIGHT_LOGS = new FightLogsPage();
+    /** Friends, clans, events, rewards, servers and help (1.3.15-beta.4). */
+    public static final Page COMMUNITY = new CommunityPage();
     // the mod itself: profiles, look, optimizer, general
     public static final SettingsPage SETTINGS = new SettingsPage();
 
@@ -27,17 +29,21 @@ public final class Pages {
 
     /** The sidebar section label shown above the page that starts each group. */
     private static final java.util.Map<Page, String> GROUP_LABELS = java.util.Map.of(
-            HUD, "HUD", COACH, "PLAY", OVERVIEW, "STATS", SETTINGS, "CLIENT", STAFF, "STAFF");
+            HUD, "HUD", COACH, "PLAY", OVERVIEW, "STATS", COMMUNITY, "COMMUNITY", SETTINGS, "CLIENT", STAFF, "STAFF");
 
     private Pages() {}
 
     /** Pages the Vantage team can lock: Staff is only there for staff anyway. */
-    static final List<Page> LOCKABLE = List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, SETTINGS);
+    static final List<Page> LOCKABLE = List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, COMMUNITY, SETTINGS);
 
     /** The pages this client has, without the ones locked for it. Settings stays if everything is locked. */
     public static List<Page> main() {
         List<Page> out = new java.util.ArrayList<>();
-        for (Page p : LOCKABLE) if (!gone(p)) out.add(p);
+        for (Page p : LOCKABLE) if (!gone(p)) {
+            if (p == SETTINGS)   // the owner's own pages come before Settings
+                for (com.google.gson.JsonObject o : vantage.remote.Live.all("sections")) out.add(new NewsPage(o, vantage.ui.Theme.Icon.PAGE, false));
+            out.add(p);
+        }
         if (out.isEmpty()) out.add(SETTINGS);
         if (StaffPage.visible()) out.add(STAFF);
         return List.copyOf(out);
@@ -61,8 +67,9 @@ public final class Pages {
 
     /** The group a page ships in (the label above the first page of it), whatever order the owner put the sidebar in. */
     public static String groupOf(Page p) {
+        if (p instanceof NewsPage) return GROUP_LABELS.get(COMMUNITY);
         String g = null;
-        for (Page x : List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, SETTINGS, STAFF)) {
+        for (Page x : List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, COMMUNITY, SETTINGS, STAFF)) {
             String l = GROUP_LABELS.get(x);
             if (l != null) g = l;
             if (x == p) return g;

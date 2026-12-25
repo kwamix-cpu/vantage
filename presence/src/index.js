@@ -26,6 +26,9 @@
 //
 // Everything but the beta jars is kept in one Durable Object so every request sees the same data.
 
+import { makeMore } from "./more.js";
+import { OWNER_PAGE } from "./page.js";
+
 const ONLINE_MS = 6 * 60 * 1000; // a client checks in every 2 minutes; a few missed check-ins and you drop off
 const MAX_SEE = 300;
 const UUID = /^[0-9a-f]{32}$/;
@@ -106,6 +109,10 @@ function json(body, status = 200) {
   });
 }
 
+function jarKeys(b) {
+  return Object.entries(b.jars).flatMap(([mc, j]) => Array.from({ length: j.parts }, (_, i) => "jar:" + b.v + ":" + mc + ":" + i));
+}
+
 function rid() {
   const b = new Uint8Array(16);
   crypto.getRandomValues(b);
@@ -163,10 +170,12 @@ async function beta(request, env, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/owner") return new Response(OWNER_PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store",
+      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", "referrer-policy": "no-referrer" } });
     if (url.pathname === "/") return new Response("Vantage check-in server", { status: 200 });
     if (["/beta/latest", "/beta/part", "/beta/up", "/beta/publish"].includes(url.pathname)) return beta(request, env, url);
     const paths = ["/sync", "/auth/start", "/auth/finish", "/auth/key", "/staff", "/report", "/reply", "/crash", "/board",
-      "/replay/share", "/spectate/push"];
+      "/replay/share", "/spectate/push", "/live", "/do", "/web/login"];
     if (!paths.includes(url.pathname)) return json({ error: "not found" }, 404);
     if (request.method !== "POST") return json({ error: "POST only" }, 405);
     const len = Number(request.headers.get("content-length") || 0);
@@ -184,6 +193,8 @@ const PERSIST_MS = 60 * 1000;
 export class Presence {
   constructor(state, env) {
     this.storage = state.storage;
+    this.env = env;
+    this.fresh = new Set(); // uuids whose cosmetics just changed
     this.seen = new Map(); // uuid -> last check-in time
     this.ranks = new Map(); // uuid -> shared tiers
     this.mods = new Set(); // uuids with Mod Mode on
@@ -223,6 +234,7 @@ export class Presence {
         }
         for (let i = 0; i < old.length; i += 128) await this.storage.delete(old.slice(i, i + 128));
         this.cfg = (await this.storage.get("cfg")) || {};
+        await this.loadMore();
         this.bans = new Map(Object.entries((await this.storage.get("bans")) || {}));
       })();
     }
@@ -273,8 +285,8 @@ export class Presence {
     if (typeof tok !== "string") return null;
     const t = this.tokens.get(tok);
     if (!t || t.exp < Date.now()) return null;
-    const role = t.member ? "member" : await this.roleOf(t.n);
-    return { u: t.u, n: t.n, role, perms: this.permsFor(role) };
+    if (t.member) return { u: t.u, n: t.n, role: "member", perms: [], staff: false };
+    return Object.assign({ u: t.u, n: t.n }, this.applyRole(t.u, t.n, await this.roleOf(t.n)));
   }
 
   banOf(u) {
@@ -300,7 +312,10 @@ export class Presence {
     if (path === "/beta/publish") return this.betaPublish(body);
     if (path === "/beta/latest") return this.betaLatest(body);
     if (path === "/beta/part") return this.betaPart(body);
+    if (path === "/beta/info") return this.betaInfo();
+    if (path === "/beta/pull") return this.betaPull(body);
     await this.load();
+    await this.countHit(false);
     try {
       switch (path) {
         case "/sync": return await this.sync(body);
@@ -315,8 +330,12 @@ export class Presence {
         case "/board": return await this.board(body);
         case "/replay/share": return await this.shareReplay(body);
         case "/spectate/push": return await this.spectatePush(body);
+        case "/live": return await this.live(body);
+        case "/do": return await this.doPlayer(body);
+        case "/web/login": return await this.webLogin(body);
       }
     } catch (e) {
+      await this.countHit(true);
       return json({ error: "server error: " + (e && e.message ? e.message : e) }, 500);
     }
     return json({ error: "not found" }, 404);
@@ -352,7 +371,7 @@ export class Presence {
     return json({ ok: true });
   }
 
-  // {"v", "jars": {"26.2": {"size", "sha", "parts"}}}: from now on this is the beta; the ones before it are deleted
+  // {"v", "jars": {"26.2": {"size", "sha", "parts"}}}: from now on this is the beta; the one before it is kept, older ones deleted
   async betaPublish(body) {
     if (typeof body.v !== "string" || !VER.test(body.v) || !body.jars || typeof body.jars !== "object") return json({ error: "bad beta" }, 400);
     const keep = new Set();
@@ -364,8 +383,14 @@ export class Presence {
       }
     }
     if (!keep.size) return json({ error: "no jars" }, 400);
-    const was = (await this.storage.get("betas")) || [];
+    // the beta before this one stays too, so the owner can pull a bad one back
+    const now = await this.storage.get("beta");
+    const prev = now && now.v !== body.v ? now : (await this.storage.get("betaprev")) || null;
+    if (prev) for (const [mc, j] of Object.entries(prev.jars)) for (let i = 0; i < j.parts; i++) keep.add("jar:" + prev.v + ":" + mc + ":" + i);
+    const was = (await this.storage.get("betas")) || (now ? jarKeys(now) : []);
     await this.storage.put("beta", { v: body.v, jars: body.jars });
+    if (prev) await this.storage.put("betaprev", prev);
+    await this.storage.put("betapulled", ((await this.storage.get("betapulled")) || []).filter((v) => v !== body.v));
     await this.storage.put("betas", [...keep]);
     const old = was.filter((k) => !keep.has(k));
     for (let i = 0; i < old.length; i += 128) await this.storage.delete(old.slice(i, i + 128));
@@ -375,7 +400,25 @@ export class Presence {
   async betaLatest(body) {
     const b = await this.storage.get("beta");
     const j = b && Object.hasOwn(b.jars, body.mc) ? b.jars[body.mc] : null;
-    return j ? json({ v: b.v, size: j.size, sha: j.sha, parts: j.parts }) : json({ none: true });
+    const pulled = (await this.storage.get("betapulled")) || [];
+    return json(j ? { v: b.v, size: j.size, sha: j.sha, parts: j.parts, pulled } : { none: true, pulled });
+  }
+
+  async betaInfo() {
+    const b = await this.storage.get("beta"), p = await this.storage.get("betaprev");
+    return json({ v: b ? b.v : null, prev: p ? p.v : null, pulled: (await this.storage.get("betapulled")) || [] });
+  }
+
+  // The owner takes the newest beta back: testers get the one before it again, or the last full release
+  async betaPull(body) {
+    const b = await this.storage.get("beta"), p = await this.storage.get("betaprev");
+    if (!b || b.v !== body.v) return json({ error: "that isn't the newest beta" });
+    if (p) await this.storage.put("beta", p); else await this.storage.delete("beta");
+    await this.storage.delete("betaprev");
+    await this.storage.put("betapulled", ((await this.storage.get("betapulled")) || []).concat([b.v]).slice(-20));
+    await this.storage.delete(jarKeys(b));
+    await this.storage.put("betas", p ? jarKeys(p) : []);
+    return json({ ok: true, now: p ? p.v : null });
   }
 
   async betaPart(body) {
@@ -413,14 +456,7 @@ export class Presence {
     const p = await res.json();
     const u = clean(p && p.id);
     if (!u || typeof p.name !== "string") return json({ error: "Mojang didn't confirm the account" }, 403);
-    const tok = rid() + rid();
-    const exp = Date.now() + TOKEN_MS;
-    const v = { u, n: p.name, exp };
-    this.tokens.set(tok, v);
-    await this.storage.put("tok:" + tok, v);
-    await this.storage.put("nm:" + p.name.toLowerCase(), u);
-    const role = await this.roleOf(p.name);
-    return json({ tok, exp, role, perms: this.permsFor(role), name: p.name, uuid: u });
+    return this.issue(u, p.name, false, body.pc);
   }
 
   // Sign-in with the game's chat signing key (Mojang blocks Cloudflare from its hasJoined check, so this is the
@@ -524,12 +560,12 @@ export class Presence {
     if (!name) {
       // the account is real, but its name can't be confirmed: a plain member, no staff tools
       name = c.n;
-      return this.issue(u, name, true);
+      return this.issue(u, name, true, body.pc);
     }
-    return this.issue(u, name, false);
+    return this.issue(u, name, false, body.pc);
   }
 
-  async issue(u, name, unverifiedName) {
+  async issue(u, name, unverifiedName, pc) {
     const tok = rid() + rid();
     const exp = Date.now() + TOKEN_MS;
     const v = { u, n: name, exp };
@@ -537,8 +573,11 @@ export class Presence {
     this.tokens.set(tok, v);
     await this.storage.put("tok:" + tok, v);
     if (!unverifiedName) await this.storage.put("nm:" + name.toLowerCase(), u);
-    const role = unverifiedName ? "member" : await this.roleOf(name);
-    return json({ tok, exp, role, perms: this.permsFor(role), name, uuid: u,
+    if (!(await this.storage.get("first:" + u))) await this.storage.put("first:" + u, Date.now());
+    const listed = unverifiedName ? "member" : await this.roleOf(name);
+    if (!unverifiedName) await this.signedIn(u, name, listed, pc);
+    const now = unverifiedName ? { role: "member", perms: [], staff: false } : this.applyRole(u, name, listed);
+    return json({ tok, exp, role: now.role, perms: now.perms, staff: now.staff, name, uuid: u,
       note: unverifiedName ? "signed in, but Mojang's name lookup couldn't be reached, so staff tools are off" : undefined });
   }
 
@@ -555,7 +594,7 @@ export class Presence {
     if (rank) this.ranks.set(me, rank);
     else this.ranks.delete(me);
     // Mod Mode and vanish need a signed-in staff account once the client can sign in; old clients still send "mod"
-    const staffOk = auth ? STAFF.has(auth.role) : true;
+    const staffOk = auth ? auth.staff : true;
     const mod = body.mod === true && staffOk;
     if (mod) this.mods.add(me);
     else this.mods.delete(me);
@@ -567,6 +606,14 @@ export class Presence {
     if (auth && body.vanish === true && auth.perms.includes("vanish")) info.van = true;
     if (auth) info.ok = true;
     if (body.st && typeof body.st === "object") info.st = { f: int(body.st.f, 0, 1e6), w: int(body.st.w, 0, 1e6), l: int(body.st.l, 0, 1e6) };
+    // what friends may see: 0 nothing, 1 that you're online, 2 your server too
+    if (auth) {
+      info.fs = int(body.fs, 0, 2);
+      if (info.fs === 2) info.srv = text(body.srv, 80);
+      await this.noteVersion(auth, info);
+    }
+    const viewer = await this.viewer(auth, info.mc);
+    if (auth && typeof body.cape === "string" && body.cape && (await this.owned(auth, viewer)).has(body.cape)) info.cape = body.cape;
     this.info.set(me, info);
 
     const was = this.saved.get(me);
@@ -590,6 +637,7 @@ export class Presence {
     const online = [];
     const tiers = {};
     const mods = [];
+    const clans = {}, capes = {};
     const see = Array.isArray(body.see) ? body.see.slice(0, MAX_SEE) : [];
     const ov = this.cfg.overrides || {};
     const hide = this.cfg.hidetier || {};
@@ -608,22 +656,28 @@ export class Presence {
       if (ov[id]) r = Object.assign({ k: {} }, r || {}, { o: ov[id].tier });
       if (r) tiers[id] = r;
       if (this.mods.has(id)) mods.push(id);
+      if (this.info.get(id) && this.info.get(id).cape) capes[id] = this.info.get(id).cape;
+      if (this.clanTags.has(id)) clans[id] = this.clanTags.get(id);
     }
-    const out = { online, tiers, mods };
+    const out = { online, tiers, mods, clans, capes, lv: this.cfg.lv || 0 };
     out.self = { tier: ov[me] ? ov[me].tier : null, hidetier: !!hide[me] };
     if (ban) out.ban = { scope: ban.scope, reason: ban.reason || "", until: ban.until || 0 };
     // broadcasts (popups to everyone) the client hasn't shown yet
-    const bc = (this.cfg.bc || []).filter((b) => (!b.until || b.until > now));
+    const bc = (this.cfg.bc || []).filter((b) => (!b.until || b.until > now) && (!b.from || b.from <= now) && this.fits(b.who, viewer));
     if (bc.length) out.bc = bc.slice(-5);
     // config pushed to everyone
-    if (this.cfg.pushAll) out.pushAll = this.cfg.pushAll;
+    if (this.cfg.pushAll && this.fits(this.cfg.pushAll.who, viewer)) out.pushAll = this.cfg.pushAll;
     if (auth) {
       const inbox = (await this.storage.get("in:" + me)) || [];
       if (inbox.length) {
         out.inbox = inbox;
         await this.storage.delete("in:" + me);
       }
-      if (STAFF.has(auth.role) && auth.perms.includes("chat")) {
+      if (this.fresh.delete(me)) out.fresh = true;
+      if (await this.storage.get("pm:" + me)) out.party = true;
+      out.staff = auth.staff;
+      if (auth.out) out.out = auth.out;
+      if (auth.staff && auth.perms.includes("chat")) {
         const chat = (await this.storage.get("chat")) || [];
         out.chat = chat.length ? chat[chat.length - 1].id : 0;
       }
@@ -648,6 +702,19 @@ export class Presence {
       await this.storage.delete("tok:" + k);
     }
     this.lastSweep = now;
+    await this.chores(now);
+  }
+
+  /** Which beta each tester runs (for the owner), and each player's stats kept for the versus page. */
+  async noteVersion(a, info) {
+    if (info.v && await this.tester(a)) {
+      const k = "bv:" + a.u, was = await this.storage.get(k);
+      if (!was || was.v !== info.v || was.n !== a.n) await this.storage.put(k, { n: a.n, v: info.v, mc: info.mc || "", at: Date.now() });
+    }
+    if (info.st) {
+      const k = "pf:" + a.u, was = await this.storage.get(k);
+      if (!was || Date.now() - was.at > 3600000 && JSON.stringify(was.st) !== JSON.stringify(info.st)) await this.storage.put(k, { st: info.st, at: Date.now() });
+    }
   }
 
   async countDay(me, info, now) {
@@ -664,6 +731,10 @@ export class Presence {
       if (!(await this.storage.get(k))) {
         await this.storage.put(k, 1);
         this.dayStats.uniq++;
+        if (!(await this.storage.get("known:" + me))) {
+          await this.storage.put("known:" + me, now);
+          this.dayStats.fresh = (this.dayStats.fresh || 0) + 1;
+        }
         if (info.v) this.dayStats.v[info.v] = (this.dayStats.v[info.v] || 0) + 1;
         if (info.mc) this.dayStats.mc[info.mc] = (this.dayStats.mc[info.mc] || 0) + 1;
         dirty = true;
@@ -693,15 +764,40 @@ export class Presence {
       if (e.kind === "double") mult = Math.max(mult, 2);
       if (e.kind === "tournament") boards.push(["ev:" + e.id + ":", 1]);
     }
+    const clan = await this.clan(auth.u);
+    if (clan) {
+      clan.w += w;
+      clan.l += l;
+      clan.pts += w * 3;
+      await this.storage.put("clan:" + clan.id, clan);
+    }
     const hide = this.cfg.hidetier || {};
     const ov = this.cfg.overrides || {};
+    const pt = this.points();
     for (const [prefix] of boards) {
       const k = prefix + auth.u;
       const row = (await this.storage.get(k)) || { n: auth.n, pts: 0, w: 0, l: 0 };
       row.n = auth.n;
       row.w += w;
       row.l += l;
-      row.pts += w * 3 * (prefix.startsWith("lb:") ? mult : 1);
+      let pts = w * pt.win * (prefix.startsWith("lb:") ? mult : 1) - l * pt.loss;
+      if (l) row.run = 0;
+      if (w && pt.streak) {   // every few wins in a row give extra
+        const run = (row.run || 0) + w;
+        pts += (Math.floor(run / pt.every) - Math.floor((row.run || 0) / pt.every)) * pt.streak;
+        row.run = run;
+      }
+      row.pts = Math.max(0, row.pts + pts);
+      // odd stats wait for staff: far too many wins in an hour, or almost no losses in a lot of fights
+      if (prefix.startsWith("lb:")) {
+        if (!row.h || now - row.h.t > 3600000) row.h = { t: now, w: 0 };
+        row.h.w += w;
+        const odd = row.h.w > 45 || (row.w - (row.okay || 0) >= 60 && row.l * 40 < row.w);
+        if (odd && !row.held) {
+          row.held = true;
+          await this.alert("stats", auth.n + "'s wins look odd (" + row.w + " wins, " + row.l + " losses). They're off the leaderboard until you check them.");
+        }
+      }
       row.tier = ov[auth.u] ? ov[auth.u].tier : hide[auth.u] ? null : rank && rank.o ? rank.o : row.tier || null;
       row.at = now;
       await this.storage.put(k, row);
@@ -721,7 +817,7 @@ export class Presence {
         start = k;
         const u = k.slice(prefix.length);
         const b = this.banOf(u);
-        if (b) continue;
+        if (b || v.held) continue;
         rows.push(Object.assign({ u }, v));
       }
       if (page.size < 1000) break;
@@ -775,12 +871,19 @@ export class Presence {
     const kind = ["cheat", "bug", "player", "feedback"].includes(body.kind) ? body.kind : "bug";
     const t = text(body.text, 500);
     if (!t) return json({ error: "write what happened" }, 400);
-    if (await this.limited("rep:" + a.u, 8, 86400000)) return json({ error: "too many reports today" }, 429);
+    const trusted = this.inGroup(a.n, "Trusted");
+    if (await this.limited("rep:" + a.u, trusted ? 40 : 8, 86400000)) return json({ error: "too many reports today" }, 429);
     const id = Date.now().toString(36) + rid().slice(0, 4);
     const r = { id, kind, by: a.n, bu: a.u, target: text(body.target, 16), text: t, at: Date.now(), open: true,
       v: text(body.v, 40), mc: text(body.mc, 20), server: text(body.server, 80) };
+    if (trusted) r.trusted = true;
+    if (typeof body.replay === "string" && /^[0-9a-z]{6,20}$/.test(body.replay)) {   // the reporter's own shared replay, as evidence
+      const m = await this.storage.get("rp:" + body.replay);
+      if (m && m.bu === a.u) r.replay = body.replay;
+    }
     await this.storage.put("rep:" + id, r);
     await this.trim("rep:", 300);
+    if (kind !== "feedback") await this.alert("report", a.n + " reported " + (r.target || "a bug") + ": " + t.slice(0, 120));
     return json({ ok: true, id });
   }
 
@@ -791,8 +894,10 @@ export class Presence {
     const t = text(body.text, 256);
     if (!to || !t) return json({ error: "nothing to send" }, 400);
     // players can only answer staff who wrote to them
-    const ok = (await this.storage.get("dmok:" + a.u + ":" + to)) || (STAFF.has(a.role) && a.perms.includes("dm"));
+    const ok = (await this.storage.get("dmok:" + a.u + ":" + to)) || (a.staff && a.perms.includes("dm"));
     if (!ok) return json({ error: "you can only reply to staff who messaged you" }, 403);
+    const no = await this.cantSay(a, t);
+    if (no) return json({ error: no }, 403);
     if (await this.limited("dm:" + a.u, 60, 3600000)) return json({ error: "slow down" }, 429);
     await this.deliver(to, { k: "dm", from: a.n, fu: a.u, text: t, at: Date.now() });
     return json({ ok: true });
@@ -809,7 +914,14 @@ export class Presence {
     c.at = Date.now();
     await this.storage.put(key, c);
     await this.trim("crash:", 200);
-    return json({ ok: true });
+    const now = Date.now();
+    this.crashTimes = this.crashTimes.filter((x) => now - x < 600000).concat([now]);
+    if (this.crashTimes.length >= 5 && now - (this.crashTold || 0) > 3600000) {
+      this.crashTold = now;
+      await this.alert("crash", this.crashTimes.length + " crashes in 10 minutes. Newest: " + first.split("\n")[0].slice(0, 100));
+    }
+    const fix = this.cols.fixes.find((f) => f.match && t.toLowerCase().includes(f.match.toLowerCase()));
+    return json(fix ? { ok: true, fix: fix.text } : { ok: true });
   }
 
   async hash(s) {
@@ -886,6 +998,7 @@ export class Presence {
     if (undo) e.undo = undo;
     await this.storage.put("aud:" + id, e);
     await this.trim("aud:", 500);
+    await this.activity(a.n.split(" ")[0], action);
     return id;
   }
 
@@ -935,12 +1048,18 @@ export class Presence {
   async staff(body) {
     const a = await this.who(body.tok);
     if (!a) return json({ error: "sign in again" }, 401);
-    if (!STAFF.has(a.role)) return json({ error: "staff only" }, 403);
-    const act = ACTIONS[body.do];
-    if (!act) return json({ error: "unknown action" }, 400);
-    if (act.perm && !a.perms.includes(act.perm)) return json({ error: "your role can't do that" }, 403);
-    if (act.counts && await this.overLimit(a)) return json({ error: "you've used your actions for today" }, 429);
-    return json(await act.run.call(this, a, body));
+    if (!a.staff) return json({ error: a.out || "staff only" }, 403);
+    const r = await this.staffAction(a, body);
+    return json(r, r.status || 200);
+  }
+
+  async staffAction(a, body) {
+    const act = Object.hasOwn(ACTIONS, body.do) ? ACTIONS[body.do] : null;
+    if (!act) return { error: "unknown action", status: 400 };
+    if (act.perm && !a.perms.includes(act.perm)) return { error: "your role can't do that", status: 403 };
+    if (await this.spamming(a, body.do)) return { error: "you're paused: too many actions in a minute", status: 429 };
+    if (act.counts && await this.overLimit(a)) return { error: "you've used your actions for today", status: 429 };
+    return act.run.call(this, a, body);
   }
 
   online() {
@@ -958,6 +1077,7 @@ export class Presence {
     this.boardCache.clear();
     await this.audit(a, ban ? "block" : "unblock", target.n, ban ? ban.scope + (ban.reason ? ": " + ban.reason : "") : "",
       { kind: "ban", u: target.u, n: target.n, prev });
+    if (a.role !== "owner") await this.alert("block", a.n + (ban ? " blocked " : " unblocked ") + target.n + (ban && ban.reason ? ": " + ban.reason : ""));
   }
 }
 
@@ -1076,13 +1196,10 @@ const ACTIONS = {
     async run(a, b) {
       const t = text(b.text, 240);
       if (!t) return { error: "empty" };
-      const bc = (this.cfg.bc || []).filter((x) => !x.until || x.until > Date.now());
-      const id = Date.now().toString(36);
-      bc.push({ id, text: t, style: b.style === "screen" ? "screen" : "chat", until: Date.now() + int(b.hours, 1, 720) * 3600000, by: a.n });
-      while (bc.length > 5) bc.shift();
-      this.cfg.bc = bc;
-      await this.saveCfg();
-      await this.audit(a, "announce", "everyone", t, { kind: "bc", id });
+      const from = b.from > Date.now() ? int(b.from, 0, Date.now() + 90 * 86400000) : 0, who = text(b.who, 40);
+      const id = await this.say(t, b.style === "screen" ? "screen" : "chat", int(b.hours, 1, 720), a.n, who === "everyone" ? "" : who, from);
+      if (!who && !from) await this.discord("announce", t);
+      await this.audit(a, "announce", who || "everyone", t, { kind: "bc", id });
       return { ok: true };
     },
   },
@@ -1263,6 +1380,9 @@ const ACTIONS = {
       const label = text(b.label, 80) || "Recommended settings";
       const msg = { k: "push", id: Date.now().toString(36), from: a.n, label, settings, at: Date.now() };
       if (b.player === "*") {
+        if (b.who) msg.who = text(b.who, 40);
+        const no = await this.pinWrong(a, b);
+        if (no) return no;
         const prev = this.cfg.pushAll || null;
         this.cfg.pushAll = msg;
         await this.saveCfg();
@@ -1330,7 +1450,9 @@ const ACTIONS = {
         const end = int(b.end, 0, 1e15);
         if (end <= start) return { error: "the end has to be after the start" };
         const kind = b.kind === "tournament" ? "tournament" : "double";
-        ev.push({ id: Date.now().toString(36), name: text(b.name, 40) || (kind === "double" ? "Double points" : "Tournament"), kind, start, end, by: a.n });
+        const every = int(b.every, 0, 30);
+        if (every && every * 86400000 < end - start) return { error: "it has to end before it starts again" };
+        ev.push({ ...(every ? { every } : {}), id: Date.now().toString(36), name: text(b.name, 40) || (kind === "double" ? "Double points" : "Tournament"), kind, start, end, by: a.n });
         this.cfg.events = ev.slice(-20);
       }
       await this.saveCfg();
@@ -1389,6 +1511,8 @@ const ACTIONS = {
     perm: "owner",
     async run(a, b) {
       if (!["manager", "dev", "admin", "mod"].includes(b.role)) return { error: "pick a staff role" };
+      const no = await this.pinWrong(a, b);
+      if (no) return no;
       const prev = { perms: JSON.parse(JSON.stringify(this.cfg.perms || {})), limits: JSON.parse(JSON.stringify(this.cfg.limits || {})) };
       if (Array.isArray(b.perms)) {
         this.cfg.perms = this.cfg.perms || {};
@@ -1450,6 +1574,13 @@ const ACTIONS = {
           this.cfg.perms = u.prev.perms;
           this.cfg.limits = u.prev.limits;
           break;
+        case "col":
+          this.cols[u.c] = u.prev;
+          await this.saveCol(u.c);
+          break;
+        case "score":
+          if (u.prev) await this.storage.put(u.k, u.prev); else await this.storage.delete(u.k);
+          break;
         case "report": {
           const r = await this.storage.get("rep:" + u.id);
           if (r) { r.open = !r.open; await this.storage.put("rep:" + u.id, r); }
@@ -1458,7 +1589,7 @@ const ACTIONS = {
         default:
           return { error: "that can't be undone" };
       }
-      await this.saveCfg();
+      await this.changed();
       this.boardCache.clear();
       e.undone = a.n;
       await this.storage.put("aud:" + e.id, e);
@@ -1467,3 +1598,7 @@ const ACTIONS = {
     },
   },
 };
+
+const more = makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF, ONLINE_MS, ROLE_ORDER });
+Object.assign(Presence.prototype, more.methods);
+Object.assign(ACTIONS, more.STAFF_DO);

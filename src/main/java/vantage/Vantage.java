@@ -43,7 +43,7 @@ public class Vantage implements ModInitializer {
     private static KeyMapping openKey;
     private static KeyMapping crosshairKey;
     private static KeyMapping recordKey;
-    private static KeyMapping editHudKey, hideHudKey, aimHudKey;
+    private static KeyMapping editHudKey, hideHudKey, aimHudKey, barKey, quickKey;
 
     public static KeyMapping crosshairKey() { return crosshairKey; }
 
@@ -84,8 +84,12 @@ public class Vantage implements ModInitializer {
         editHudKey = Binds.add("Edit HUD layout", "Opens the editor to move and resize HUD elements", -1);
         hideHudKey = Binds.add("Hide Vantage HUD", "Hides every Vantage HUD element until you press it again", -1);
         aimHudKey = Binds.add("Toggle Aim HUD", "Turns the Aim HUD on or off", -1);
+        // 1.3.15-beta.4
+        barKey = Binds.add("Command bar", "Type to open a page, change a setting or act on a player", -1);
+        quickKey = Binds.add("Quick actions", "A short list of actions, picked with the number keys", -1);
         vantage.tweaks.Tweaks.init();
         vantage.badge.Roles.init();
+        vantage.remote.Live.init();
         vantage.remote.Remote.init();
         vantage.remote.Updater.init();
         vantage.remote.Hub.sendCrashReports();
@@ -267,6 +271,8 @@ public class Vantage implements ModInitializer {
             vantage.remote.Remote.tick(mc);
             vantage.remote.Updater.tick(mc);
             vantage.remote.Hub.tick(mc);
+            vantage.remote.Live.tick(mc);
+            vantage.remote.Community.tick(mc);
         } catch (Throwable t) {
             LOG.debug("remote config tick failed", t);
         }
@@ -306,6 +312,8 @@ public class Vantage implements ModInitializer {
         while (editHudKey.consumeClick()) {
             if (Mc.screen() == null && mc.level != null) Mc.setScreen(new HudEditorScreen(null));
         }
+        while (barKey.consumeClick()) if (Mc.screen() == null && !blocked()) Mc.setScreen(new vantage.ui.pages.CommandBar(false));
+        while (quickKey.consumeClick()) if (Mc.screen() == null && !blocked()) Mc.setScreen(new vantage.ui.pages.CommandBar(true));
         while (recordKey.consumeClick()) {
             if (mc.level != null && vantage.session.SessionPlayer.active() == null) toggleRecording();
         }

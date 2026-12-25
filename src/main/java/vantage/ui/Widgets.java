@@ -944,11 +944,19 @@ public final class Widgets {
 
         boolean on() { return id.equals(focused); }
 
+        private boolean secret;
+
+        /** Shows dots instead of what's typed (a PIN). */
+        public TextBox secret() {
+            secret = true;
+            return this;
+        }
+
         @Override public void render(Ctx c) {
             boolean on = on();
             int fill = on ? Theme.ROW_HOVER : hoverColor(c, Theme.ROW, Theme.ROW_HOVER);
             Theme.frame(c.g, x, y, w, h, fill, on ? Theme.alpha(Theme.accent(), 0xB0) : hover > 0.5f ? Theme.BORDER_HOT : Theme.BORDER);
-            String t = get.get();
+            String t = secret ? "\u2022".repeat(get.get().length()) : get.get();
             if (icon != null) Theme.icon(c.g, icon, x + 6, y + (h - 8) / 2, on ? Theme.accentSoft() : Theme.LABEL);
             int ty = y + (h - 8) / 2, tx = icon != null ? x + 18 : x + 6;
             if (t.isEmpty() && !on) {
@@ -977,6 +985,11 @@ public final class Widgets {
 
         @Override public boolean key(Ctx c, int key) {
             if (!on()) return false;
+            if (key == 86 && (vantage.compat.Mc.keyDown(341) || vantage.compat.Mc.keyDown(345) || vantage.compat.Mc.keyDown(343) || vantage.compat.Mc.keyDown(347))) {   // Ctrl or Cmd + V
+                String t = get.get() + net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard().replace("\r", "").replace("\n", "\\n").replace('\t', ' ');
+                set.accept(t.length() > max ? t.substring(0, max) : t);
+                return true;
+            }
             if (key == 259) { String t = get.get(); if (!t.isEmpty()) set.accept(t.substring(0, t.length() - 1)); return true; }  // Backspace
             if (key == 256 || key == 257 || key == 335) { focused = null; return true; }  // Esc, Enter
             return key >= 32 && key <= 96;   // letters and numbers type here, not as keybinds

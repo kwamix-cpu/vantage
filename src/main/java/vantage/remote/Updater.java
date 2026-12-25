@@ -89,6 +89,29 @@ public final class Updater {
         ex.scheduleWithFixedDelay(() -> check(false), 20, EVERY_MINUTES * 60, TimeUnit.SECONDS);
     }
 
+    // ---- going back to an older version on purpose (the owner pulled a beta or a release)
+
+    private static Path backFile() { return dir().resolve("going-back.txt"); }
+
+    /** The older version that was downloaded on purpose, or null. */
+    private static String goingBack() {
+        try {
+            return Files.isRegularFile(backFile()) ? Files.readString(backFile()).trim() : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** "1.3.15-beta.4+26.2" as "1.3.15-beta.4". */
+    static String base(String version) { return version == null ? "" : version.replaceFirst("\\+.*$", ""); }
+
+    /** Whether this release isn't for you yet: planned for later, or only out for part of the players. Staff and testers get it right away. */
+    static boolean notYet(JsonObject upd, String version, String uuid, long now) {
+        JsonObject hold = upd.get("hold") instanceof JsonObject o ? o : null, pct = upd.get("pct") instanceof JsonObject o ? o : null;
+        if (hold != null && version.equals(Live.str(hold, "v")) && now < Live.num(hold, "at")) return true;
+        return pct != null && version.equals(Live.str(pct, "v")) && Math.floorMod((uuid + version).hashCode(), 100) >= Live.num(pct, "n");
+    }
+
     /** Checks now on a background thread; manual checks download even when auto-update only tells you. */
     public static void checkNow() {
         Thread t = new Thread(() -> check(true), "Vantage update check");
@@ -105,7 +128,7 @@ public final class Updater {
                     String n = p.getFileName().toString();
                     if (!n.startsWith("vantage-") || !n.endsWith(".jar")) continue;
                     String v = jarVersion(p);
-                    if (v != null && newer(v, Vantage.VERSION)) {
+                    if (v != null && (newer(v, Vantage.VERSION) || !v.equals(Vantage.VERSION) && v.equals(goingBack()))) {
                         downloaded = p;
                         targetName = n;
                         latest = v;
@@ -135,7 +158,12 @@ public final class Updater {
     private static void check(boolean manual) {
         int mode = Prefs.Updates.AUTO_UPDATE.i(); // 0 install, 1 tell me, 2 off
         if (!manual && mode == 2) return;
-        if (state == State.READY && downloaded != null) return;
+        JsonObject upd = Live.updates(), back = upd.get("back") instanceof JsonObject o ? o : null;
+        String bad = back == null ? "" : Live.str(back, "bad");
+        if (state == State.READY && downloaded != null) {
+            if (bad.isEmpty() || !base(latest).equals(bad)) return;
+            downloaded = null;   // the owner took that version back before it was installed
+        }
         if (!busy.compareAndSet(false, true)) return;
         try {
             Path mine = ownJar();
@@ -148,17 +176,22 @@ public final class Updater {
             HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
                     .followRedirects(HttpClient.Redirect.NORMAL).build();
             JsonObject beta = null;
-            String betaError = null;
+            String betaError = null, mineNow = base(Vantage.VERSION);
+            boolean older = !bad.isEmpty() && mineNow.equals(bad);   // going back is meant
+            boolean pulledMine = false;
             if (Prefs.Updates.BETA_CHANNEL.on() && betaAllowed()) {
                 try {
                     beta = Hub.beta();
+                    if (beta.has("pulled")) for (JsonElement p : beta.getAsJsonArray("pulled")) pulledMine |= p.getAsString().equals(mineNow);
+                    if (!beta.has("v")) beta = null;
                 } catch (Exception e) {
                     betaError = Hub.msg(e);   // full releases still work without the beta server
                     Vantage.LOG.debug("couldn't ask for betas", e);
                 }
             }
             String mc = mcBuild();
-            HttpResponse<String> res = http.send(HttpRequest.newBuilder(URI.create(LATEST)).timeout(Duration.ofSeconds(15))
+            String want = older ? "https://api.github.com/repos/" + REPO + "/releases/tags/v" + Live.str(back, "to") : LATEST;
+            HttpResponse<String> res = http.send(HttpRequest.newBuilder(URI.create(want)).timeout(Duration.ofSeconds(15))
                     .header("User-Agent", "Vantage").header("Accept", "application/vnd.github+json").GET().build(),
                     HttpResponse.BodyHandlers.ofString());
             if (res.statusCode() != 200 && res.statusCode() != 404) throw new IllegalStateException("GitHub said " + res.statusCode());
@@ -181,6 +214,10 @@ public final class Updater {
             String from = ("https://github.com/" + REPO + "/releases/download/").toLowerCase(java.util.Locale.ROOT);
             String version = null;
             if (name != null && url.toLowerCase(java.util.Locale.ROOT).startsWith(from)) version = name.substring("vantage-".length(), name.length() - ".jar".length());
+            if (version != null && !older && base(version).equals(bad)) version = null;   // broken: nobody else gets it
+            boolean soon = version != null && !older && !betaAllowed() && notYet(upd, base(version), String.valueOf(Minecraft.getInstance().getUser().getProfileId()), System.currentTimeMillis());
+            if (soon) version = null;
+            older |= pulledMine;
             if (beta != null && (version == null || newer(beta.get("v").getAsString() + "+" + mc, version))) {
                 version = beta.get("v").getAsString() + "+" + mc;
                 if (!version.matches("[0-9A-Za-z.+-]{1,60}")) throw new IllegalStateException("the beta has a strange version");
@@ -188,7 +225,7 @@ public final class Updater {
             } else {
                 beta = null;   // the full release is newer
             }
-            if (version == null || !newer(version, Vantage.VERSION)) {
+            if (version == null || !newer(version, Vantage.VERSION) && (!older || version.equals(Vantage.VERSION))) {
                 if (betaError != null && manual) throw new IllegalStateException(betaError);
                 state = State.UP_TO_DATE; // nothing newer for this Minecraft version
                 latest = version;
@@ -225,10 +262,12 @@ public final class Updater {
             }
             Path jar = dir().resolve(name);
             Files.move(part, jar, StandardCopyOption.REPLACE_EXISTING);
+            if (newer(version, Vantage.VERSION)) Files.deleteIfExists(backFile());
+            else Files.writeString(backFile(), version);
             downloaded = jar;
             targetName = name;
             state = State.READY;
-            tell("Vantage " + version + " is ready! Restart Minecraft to install the update.");
+            tell(!newer(version, Vantage.VERSION) ? "This version has a problem, so Vantage goes back to " + version + " when you restart Minecraft." : "Vantage " + version + " is ready! Restart Minecraft to install the update.");
         } catch (Throwable t) {
             state = State.FAILED;
             detail = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();

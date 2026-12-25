@@ -19,6 +19,7 @@ public abstract class NickSkinMixin {
     private PlayerSkin vantage$skin(Operation<PlayerSkin> original) {
         GameProfile p = getProfile();
         if (p != null && NickHider.hideSkin(p.id())) return DefaultPlayerSkin.get(p.id());
-        return original.call();
+        PlayerSkin skin = original.call();
+        return p == null ? skin : vantage.badge.Capes.wear(p.id(), skin);
     }
 }
