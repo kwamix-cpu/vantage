@@ -22,6 +22,8 @@ public final class ClockHud extends InfoLine {
 
     @Override public Theme.Icon icon() { return Theme.Icon.BULB; }
 
+    @Override boolean likeKeys() { return true; }
+
     @Override String label() { return timeLabel.on() ? "Time" : ""; }
 
     private String datePart(java.time.LocalDate d) {
@@ -34,7 +36,10 @@ public final class ClockHud extends InfoLine {
         };
     }
 
-    @Override String template() { return (date.i() == 0 ? "" : date.i() == 4 ? "00 Mmm " : date.i() == 1 ? "Www " : "00/00 ") + (seconds.on() ? "00:00:00" : "00:00") + (twelve.on() && ampm.on() ? " PM" : ""); }
+    /** The colon is there when it blinks, too. */
+    private String solid = "";
+
+    @Override String room(String v) { return Steady.room(solid, 2); }
 
     @Override String value(boolean p) {
         LocalTime t = p ? LocalTime.of(15, 45, 12) : (zone.i() == 1 ? LocalTime.now(java.time.ZoneOffset.UTC) : LocalTime.now());
@@ -42,7 +47,9 @@ public final class ClockHud extends InfoLine {
         int h = t.getHour();
         String hh = twelve.on() ? String.valueOf(h % 12 == 0 ? 12 : h % 12) : String.format("%02d", h);
         String s = hh + String.format(":%02d", t.getMinute()) + (seconds.on() ? String.format(":%02d", t.getSecond()) : "");
+        String ap = twelve.on() && ampm.on() ? h < 12 ? " AM" : " PM" : "";
+        solid = dp + s + ap;
         if (blink.on() && !p && t.getSecond() % 2 == 1) s = s.replace(':', ' ');
-        return dp + (twelve.on() && ampm.on() ? s + (h < 12 ? " AM" : " PM") : s);
+        return dp + s + ap;
     }
 }

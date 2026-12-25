@@ -28,7 +28,11 @@ public final class DayHud extends InfoLine {
     /** Leaves off the separator when the day number is hidden. */
     private String join(String s) { return showDay.on() ? s : s.startsWith(" \u00b7 ") ? s.substring(3) : s.isEmpty() ? "-" : s; }
 
-    @Override String template() { return join((showDay.on() ? "00000" : "") + (time.on() ? " · 00:00" + (twelve.on() ? " PM" : "") : "") + (dayWord.on() ? " · Night" : "") + (moon.on() ? " · Waning crescent" : "") + (until.on() ? " · night in 00:00" : "")); }
+    @Override String room(String v) {
+        int i = showDay.on() ? v.indexOf(' ') : 0;
+        if (i < 0) return Steady.room(v, 3);
+        return Steady.room(v.substring(0, i), 3) + Steady.room(v.substring(i), 2);
+    }
 
     @Override String value(boolean p) {
         long ticks;

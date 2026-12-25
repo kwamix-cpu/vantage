@@ -80,9 +80,15 @@ public final class FpsPing extends HudModule {
         return sb.toString();
     }
 
+    /** The widest {@link #extra} usually gets. */
+    private String extraRoom() {
+        return (frameTime.on() ? " \u00b7 88.8 ms" : "") + (lows.on() ? " \u00b7 low 8888" : "") + (average.on() ? " \u00b7 avg 8888" : "");
+    }
+
     @Override public int width(Font f) {
-        if (fits()) return Theme.width(f, inMenu() ? main(240) + extra(240, 141) : main(shownFps) + extra(shownFps, low)) + bracketsWidth(f) + 10;
-        return Theme.width(f, main(888) + extra(888, 888)) + bracketsWidth(f) + 10;
+        boolean p = inMenu();
+        int fps = p ? 240 : shownFps, lo = p ? 141 : low;
+        return keysWide(Math.max(Theme.width(f, main(Steady.eights(fps, 4)) + extraRoom()), Theme.width(f, main(fps) + extra(fps, lo))) + bracketsWidth(f), 0);
     }
 
     @Override public int height(Font f) { return 14; }
@@ -98,14 +104,15 @@ public final class FpsPing extends HudModule {
         if (!p) sample();
         int fps = p ? 240 : shownFps, lo = p ? 141 : low;
         String m = main(fps), e = extra(fps, lo);
-        int w = Math.max(fits() ? 0 : width(f), Theme.width(f, m + e) + bracketsWidth(f) + 10);
+        int w = width(f);
         panel(g, w, 14, false);
         int col = colourFor(fps), words = wordCol(col), space = Theme.width(f, " ");
-        int x = piece(g, f, open(), textX(w, Theme.width(f, m + e) + bracketsWidth(f), 5), 3, col);
+        int x = piece(g, f, open(), startLine(g, w, Theme.width(f, m + e) + bracketsWidth(f)), 3, col);
         if (format.i() == 0) x = piece(g, f, word.text(), x, 3, words) + space;
         x = piece(g, f, String.valueOf(fps), x, 3, col);
         if (format.i() == 1) x = piece(g, f, word.text(), x + space, 3, words);
         x = piece(g, f, e, x, 3, dimWordCol(col));
         piece(g, f, close(), x, 3, col);
+        g.pop();
     }
 }

@@ -72,7 +72,7 @@ public final class PotionEffects extends HudModule {
 
     private int iconsWidth(Font f, List<Line> ls) {
         int w = 0;
-        for (Line l : ls) w = Math.max(w, Math.max(Theme.width(f, l.name()), showTime.on() ? Theme.width(f, l.time()) : 0));
+        for (Line l : ls) w = Math.max(w, Math.max(Theme.width(f, l.name()), showTime.on() ? Theme.width(f, Steady.room(l.time(), 2)) : 0));
         return w + 5 + ICON + (behind.on() ? 10 : 0);
     }
 

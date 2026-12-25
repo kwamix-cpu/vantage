@@ -48,7 +48,7 @@ public final class SprintStatus extends HudModule {
 
     @Override public int width(Font f) {
         String s = inMenu() ? "Sprinting (toggled)" : Tweaks.movementState();
-        if (fits() && s != null) {
+        if (s != null) {
             String[] parts = split(s);
             return textWidth(f, parts[0], parts[1]) + pad();
         }
@@ -68,7 +68,7 @@ public final class SprintStatus extends HudModule {
         String s = p ? "Sprinting (toggled)" : Tweaks.movementState();
         if (s == null) return;
         String[] parts = split(s);
-        int w = Math.max(fits() ? 0 : width(f), textWidth(f, parts[0], parts[1]) + pad());
+        int w = Math.max(width(f), textWidth(f, parts[0], parts[1]) + pad());
         panel(g, w, 14, false);
         String mode = parts[1] == null ? "" : parts[1];
         int dotCol = mode.contains("toggled") ? highlight() : mode.contains("held") ? Theme.WARN : labelCol();

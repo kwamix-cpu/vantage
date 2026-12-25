@@ -59,8 +59,6 @@ public abstract class HudModule {
     public ChoiceOption brackets;
     /** 1.3.14-beta.23: where the text sits in the room kept for it, for the elements that keep some. Null for the others. */
     public ChoiceOption textAlign;
-    /** 1.3.14-beta.25: for the same elements: the box is as wide as the text, instead of keeping that room. */
-    public BoolOption hug;
     private final List<Option<?>> own = new ArrayList<>();
 
     /** 1.3.14-beta.11: this element's own settings in titled cards. */
@@ -112,7 +110,6 @@ public abstract class HudModule {
 
     /** The setting for where the text sits in its box. */
     protected void textPlace() {
-        hug = new BoolOption("hud." + id + ".hug", "Fit the text", "The box is as wide as the text. Off: it keeps room for longer values, so its size never changes", true);
         textAlign = new ChoiceOption("hud." + id + ".place", "Text position", "Where the text sits in its box", 0, "Centre", "Left", "Right");
     }
 
@@ -124,9 +121,6 @@ public abstract class HudModule {
             default -> edge;
         };
     }
-
-    /** Whether the width is the text's own. */
-    protected boolean fits() { return hug != null && hug.on(); }
 
     /** Whether the menu or the HUD editor is open, where elements show sample text. */
     protected static boolean inMenu() {
@@ -154,6 +148,32 @@ public abstract class HudModule {
         if (s.isEmpty()) return x;
         text(g, f, s, x, y, color);
         return x + Theme.width(f, s);
+    }
+
+    // ------------------------------------------------------------------ as wide as Keystrokes (1.3.14-beta.30)
+
+    /** Text gets no smaller than this to fit a box as wide as the space bar; anything longer has a box of its own width. */
+    private static final float SMALLEST = 0.6f;
+
+    /** The width of the box behind a line of text: the space bar's in Keystrokes, on screen, or {@code tw + extra + 10} without a background. */
+    protected int keysWide(int tw, int extra) {
+        int own = tw + extra + 10;
+        if (!panelled()) return own;
+        int bar = Math.max(20, Math.round(Hud.KEYS.width(null) * Hud.KEYS.scaleF() / scaleF()));
+        return bar - extra - 3 >= tw * SMALLEST ? bar : own;
+    }
+
+    /**
+     * Starts a line {@code tw} wide in a box {@code w} wide and 14 tall, a little smaller when it wouldn't fit. Draw it at y = 3
+     * from the x this gives back, then call {@code g.pop()}.
+     */
+    protected int startLine(Gfx g, int w, int tw) {
+        g.push();
+        if (tw <= w - 3) return textAlign == null ? (w - tw + 1) / 2 : textX(w, tw, Math.min(5, (w - tw) / 2));
+        float k = (w - 3) / (float) tw;
+        g.translate((w - tw * k) / 2f, 7 - 7 * k);
+        g.scale(k, k);
+        return 0;
     }
 
     /** The colour for labels (the grey words). Modules use this where they drew Theme.LABEL. */
@@ -186,7 +206,7 @@ public abstract class HudModule {
         l.add(labelColor);
         l.addAll(List.of(shadow, background));
         if (brackets != null) l.addAll(List.of(bracketed, brackets));
-        if (hug != null) l.addAll(List.of(hug, textAlign));
+        if (textAlign != null) l.add(textAlign);
         if (sizedBackground()) l.addAll(List.of(bgWidth, bgHeight));
         l.addAll(List.of(bgColor, opacity, corners, border, borderColor));
         return l;
@@ -220,7 +240,6 @@ public abstract class HudModule {
         if (o == bgColor || o == opacity || o == corners || o == border || o == bgWidth || o == bgHeight) return panelled();
         if (o == bracketed) return !background.on();
         if (o == brackets) return !background.on() && bracketed.on();
-        if (o == textAlign) return !hug.on();
         if (o == borderColor) return panelled() && border.on();
         var w = when.get(o);
         return w == null || w.getAsBoolean();

@@ -42,23 +42,37 @@ public final class Coordinates extends HudModule {
         return (layout.i() == 1 ? 1 : 3) + (facing.on() ? 1 : 0) + (biome.on() ? 1 : 0) + (angles.on() ? 1 : 0) + (hideNumbers.on() ? 0 : (other.on() ? 1 : 0) + (chunk.on() ? 1 : 0));
     }
 
-    private String xyz(double x, double y, double z) {
-        return axisLabels.on() ? "X " + num(x) + "  Y " + num(y) + "  Z " + num(z) : num(x) + sep() + num(y) + sep() + num(z);
+    private String xyz(double x, double y, double z) { return xyz(num(x), num(y), num(z)); }
+
+    private String xyz(String x, String y, String z) { return axisLabels.on() ? "X " + x + "  Y " + y + "  Z " + z : x + sep() + y + sep() + z; }
+
+    /** Room for a number and its minus. */
+    private String room(double v, int digits) {
+        if (hideNumbers.on()) return "???";
+        return "-" + Steady.eights((int) Math.floor(v), digits) + (decimals.i() == 0 ? "" : decimals.i() == 1 ? ".8" : ".88");
     }
 
     @Override public int width(Font f) {
-        if (fits()) return widest(f, written(f, inMenu())) + 10;
-        // room for six digits, or for as many as you have out there
-        var pl = Minecraft.getInstance().player;
-        double far = pl == null ? 0 : Math.max(Math.abs(pl.getX()), Math.abs(pl.getZ()));
-        String num = (far >= 1_000_000 ? "-30000000" : far >= 100_000 ? "-300000" : "-30000") + (decimals.i() == 0 ? "" : decimals.i() == 1 ? ".0" : ".00");
-        int w = layout.i() == 1 ? Theme.width(f, "X " + num + "  Y -64" + (decimals.i() == 0 ? "" : decimals.i() == 1 ? ".0" : ".00") + "  Z " + num) : Theme.width(f, "X  " + num);
-        if (other.on()) w = Math.max(w, Theme.width(f, "Nether X -3750000 Z -3750000"));
-        if (angles.on()) w = Math.max(w, Theme.width(f, "Yaw -180.0  Pitch -90.0"));
-        if (chunk.on()) w = Math.max(w, Theme.width(f, "Chunk -1875000 -1875000 (15, 15)"));
-        if (facing.on()) w = Math.max(w, Theme.width(f, "North (-Z)"));
-        if (biome.on()) w = Math.max(w, Theme.width(f, "Windswept Gravelly Hills"));
-        return w + bracketsWidth(f) + 10;
+        boolean p = inMenu();
+        var pl = p ? null : Minecraft.getInstance().player;
+        double x = pl == null ? 0 : pl.getX(), y = pl == null ? 0 : pl.getY(), z = pl == null ? 0 : pl.getZ();
+        int w;
+        if (layout.i() == 1) w = Theme.width(f, xyz(room(x, 4), room(y, 3), room(z, 4)));
+        else w = (axisLabels.on() ? gap(f) : 0) + Math.max(Theme.width(f, room(x, 4)), Math.max(Theme.width(f, room(y, 3)), Theme.width(f, room(z, 4))));
+        if (angles.on()) w = Math.max(w, Theme.width(f, "Yaw -888.8  Pitch -88.8"));
+        if (facing.on()) for (int turn = 0; turn < 360; turn += 90) w = Math.max(w, Theme.width(f, face(turn)));
+        if (!hideNumbers.on()) {
+            boolean nether = nether(p);
+            double k = nether ? 8 : 1 / 8.0;
+            if (other.on()) w = Math.max(w, Theme.width(f, (nether ? "Overworld X -" : "Nether X -") + Steady.eights((int) (x * k), 4) + " Z -" + Steady.eights((int) (z * k), 4)));
+            if (chunk.on()) w = Math.max(w, Theme.width(f, "Chunk -" + Steady.eights((int) (x / 16), 3) + " -" + Steady.eights((int) (z / 16), 3) + " (88, 88)"));
+        }
+        return Math.max(w + bracketsWidth(f), widest(f, written(f, p))) + 10;
+    }
+
+    private static boolean nether(boolean p) {
+        var level = Minecraft.getInstance().level;
+        return !p && level != null && level.dimension() == net.minecraft.world.level.Level.NETHER;
     }
 
     @Override public int height(Font f) { return lines() * lineGap.i() + 4; }
@@ -94,7 +108,7 @@ public final class Coordinates extends HudModule {
             lines.add(new Line("", 0, String.format("Yaw %.1f  Pitch %.1f", yaw, pitch), plain()));
         }
         if (other.on() && !hideNumbers.on()) {
-            boolean nether = !p && mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.NETHER;
+            boolean nether = nether(p);
             double k = nether ? 8 : 1 / 8.0;
             lines.add(new Line("", 0, (nether ? "Overworld X " : "Nether X ") + (int) Math.floor(x * k) + " Z " + (int) Math.floor(z * k), wordCol(highlight())));
         }
@@ -122,7 +136,7 @@ public final class Coordinates extends HudModule {
     @Override public void draw(Gfx g, Font f, boolean p) {
         List<Line> lines = written(f, p);
         // the lines start under each other, and all of them together sit in the middle of the panel
-        int gap = gap(f), widest = widest(f, lines), w = fits() ? widest + 10 : width(f);
+        int gap = gap(f), widest = widest(f, lines), w = Math.max(widest + 10, width(f));
         panel(g, w, height(f), false);
         int left = textX(w, widest, 5), ty = 3;
         for (Line l : lines) {

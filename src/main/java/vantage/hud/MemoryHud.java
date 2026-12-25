@@ -19,8 +19,16 @@ public final class MemoryHud extends InfoLine {
 
     @Override String label() { return "Memory"; }
 
-    @Override String template() {
-        return switch (format.i()) { case 1 -> "100%"; case 2 -> "00000/00000 MB"; case 3 -> "00.0/00.0 GB"; default -> "100% 00000/00000 MB"; };
+    /** As much as there is, so it never gets wider than this. */
+    private long total;
+
+    @Override String room(String v) {
+        return switch (format.i()) {
+            case 1 -> "88%";
+            case 2 -> Steady.room(total + "/" + total + " MB", 1);
+            case 3 -> Steady.room(String.format("%.1f/%.1f GB", total / 1024.0, total / 1024.0), 1);
+            default -> Steady.room("88% " + total + "/" + total + " MB", 2);
+        };
     }
 
     @Override int valueColor(boolean preview) {
@@ -37,6 +45,7 @@ public final class MemoryHud extends InfoLine {
     @Override String value(boolean p) {
         Runtime r = Runtime.getRuntime();
         long max = p ? 4096 : r.maxMemory() >> 20, used = p ? 1650 : (r.totalMemory() - r.freeMemory()) >> 20;
+        total = max;
         pct = max > 0 ? used * 100 / max : 0;
         return switch (format.i()) {
             case 1 -> pct + "%";

@@ -6,7 +6,7 @@ import vantage.ui.Theme;
 
 /**
  * A one-line HUD element: a label and a value, like "[SPEED 5.61 b/s]".
- * The width follows a template of the longest value, so the panel doesn't twitch as numbers change.
+ * The panel keeps room for longer numbers, so it doesn't twitch as they change.
  */
 abstract class InfoLine extends HudModule {
     // 1.3.13: the same three text settings on every one-line element
@@ -56,13 +56,15 @@ abstract class InfoLine extends HudModule {
     /** The value now, or sample text in the menu preview. */
     abstract String value(boolean preview);
 
-    /** The widest value this can show. */
-    abstract String template();
+    /** The value with room for longer numbers: how wide the panel is. */
+    String room(String v) { return Steady.room(v, 2); }
 
     @Override public int width(Font f) {
         String l = shownLabel();
-        String v = fits() ? shown(inMenu()) : template();
-        return (l.isEmpty() ? 0 : Theme.width(f, l) + 5) + Theme.width(f, v == null ? "-" : v) + bracketsWidth(f) + 12;
+        String v = shown(inMenu());
+        if (v == null) v = "-";
+        int tw = (l.isEmpty() ? 0 : Theme.width(f, l) + 5) + Math.max(Theme.width(f, v), Theme.width(f, room(v))) + bracketsWidth(f);
+        return likeKeys() ? keysWide(tw, 0) : tw + 12;
     }
 
     @Override public int height(Font f) { return 14; }
@@ -88,16 +90,20 @@ abstract class InfoLine extends HudModule {
         if (v == null) v = "-";
         int lw = l.isEmpty() ? 0 : Theme.width(f, l) + 5;
         int tw = lw + Theme.width(f, v) + bracketsWidth(f);
-        int w = Math.max(fits() ? 0 : width(f), tw + 12 + inset());
+        int w = likeKeys() ? width(f) : Math.max(width(f), tw + 12 + inset());
         panel(g, w, 14, false);
-        int x = inset() + textX(w - inset(), tw, 6);
+        int x = likeKeys() ? startLine(g, w, tw) : inset() + textX(w - inset(), tw, 6);
         boolean after = labelSide.i() == 1;
         int col = valueColor(p), words = dimWordCol(col);
         x = piece(g, f, open(), x, 3, col);
         if (!l.isEmpty()) text(g, f, l, after ? x + Theme.width(f, v) + 5 : x, 3, words);
         text(g, f, v, after ? x : x + lw, 3, col);
         piece(g, f, close(), x + lw + Theme.width(f, v), 3, col);
+        if (likeKeys()) g.pop();
     }
+
+    /** Whether its background is as wide as Keystrokes' space bar. */
+    boolean likeKeys() { return false; }
 
     /** Room kept free on the left, for a module that draws something there. */
     int inset() { return 0; }

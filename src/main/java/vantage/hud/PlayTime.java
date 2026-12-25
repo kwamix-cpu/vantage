@@ -18,7 +18,7 @@ public final class PlayTime extends InfoLine {
 
     @Override String label() { return word.text(); }
 
-    @Override String template() { return switch (format.i()) { case 1 -> "00h 00m"; case 2 -> "0000 min"; default -> secs.on() ? "00:00:00" : "00:00"; }; }
+    @Override String room(String v) { return Steady.room(v, format.i() == 2 ? 3 : 2); }
 
     @Override String value(boolean p) {
         long s;

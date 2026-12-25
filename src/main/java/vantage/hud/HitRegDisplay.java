@@ -43,8 +43,9 @@ public final class HitRegDisplay extends HudModule {
     private int textWidth(Font f, boolean p) { return lead(f) + Theme.width(f, value(p)) + bracketsWidth(f); }
 
     @Override public int width(Font f) {
-        if (fits()) return textWidth(f, inMenu()) + 10;
-        return (word.on() ? Theme.width(f, "Reg") + 8 : 2) + Theme.width(f, count(888, 888) + (delay.on() ? " · 999ms" : "")) + bracketsWidth(f) + 8;
+        boolean p = inMenu(), lost = format.i() == 3;
+        String room = count(lost ? 0 : Steady.eights(ok(p), 3), lost ? Steady.eights(tried(p) - ok(p), 2) : Steady.eights(tried(p), 3)) + (delay.on() ? " · 888ms" : "");
+        return Math.max(textWidth(f, p), lead(f) + Theme.width(f, room) + bracketsWidth(f)) + 10;
     }
 
     private boolean fight() { return scope.i() == 1; }
@@ -66,7 +67,7 @@ public final class HitRegDisplay extends HudModule {
         int ok = ok(p), tried = tried(p);
         int col = tried == 0 ? wordCol(highlight()) : !colourBy.on() ? highlight() : ok * 100 >= tried * good.i() ? Theme.GOOD : ok * 100 >= tried * bad.i() ? Theme.WARN : Theme.BAD;
         String v = value(p);
-        int tw = textWidth(f, p), w = fits() ? tw + 10 : width(f);
+        int tw = textWidth(f, p), w = Math.max(tw + 10, width(f));
         panel(g, w, 14, false);
         int x = piece(g, f, open(), textX(w, tw, 5), 3, col);
         if (word.on()) x = piece(g, f, "Reg", x, 3, wordCol(col)) + Theme.width(f, " ");
