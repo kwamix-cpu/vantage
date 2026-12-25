@@ -960,9 +960,10 @@ public class MenuScreen extends VScreen {
                 tabX[i] = x;
                 tabW[i] = w;
                 boolean sel = p.selectedTab() == i, hot = Theme.inside(mx, my, x, y, w, HEAD_H - 4);
-                if (hot && !sel) Theme.box(g, x, y, w, HEAD_H - 4, Theme.ROW_HOVER);
-                Theme.text(g, font, t, x + pad, y + 8, sel ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL);
-                if (sel) Theme.pill(g, x + 4, y + HEAD_H - 6, w - 8, 2, Theme.accent());
+                int th = HEAD_H - 9;   // a button like Sort's; the open tab is filled with the accent colour
+                if (sel) Theme.box(g, x, y + 2, w, th, Theme.mix(Theme.accent(), 0xFF0F1620, 0.25f));
+                else Theme.frame(g, x, y + 2, w, th, hot ? Theme.ROW_HOVER : Theme.ROW, hot ? Theme.BORDER_HOT : Theme.BORDER);
+                Theme.text(g, font, t, x + pad, y + 2 + (th - 8) / 2, sel ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL);
                 x += w + gap;
             }
             if (sort) drawSort(g, p.sortName(), x, right, mx, my);

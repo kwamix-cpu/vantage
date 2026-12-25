@@ -107,6 +107,33 @@ public final class Crosshair {
         return true;
     }
 
+    /**
+     * The middle of the crosshair on screen as {x, y} in half pixels: with an odd thickness it lies in the
+     * middle of a pixel, not on the edge between two. Allows for vanilla's crosshair when Vantage's is off.
+     */
+    public static int[] centre2() {
+        var w = Minecraft.getInstance().getWindow();
+        int gs = Math.max(1, (int) Math.round(w.getGuiScale()));
+        if (!Prefs.Crosshair.ENABLED.on()) return new int[] {vanilla2(w.getGuiScaledWidth(), gs), vanilla2(w.getGuiScaledHeight(), gs)};
+        int k = Prefs.Crosshair.SCALE_WITH_GUI.on() ? Math.max(1, Math.round(gs / 2f)) : 1;
+        int cx = w.getWidth() / 2, cy = w.getHeight() / 2, line = Prefs.Crosshair.THICKNESS.i() * k;
+        var fill = spans(k, Prefs.Crosshair.GAP.i(), cx, cy).fill();
+        return new int[] {middle2(fill, 0, cx, line), middle2(fill, 1, cy, line)};
+    }
+
+    /** Vanilla puts its 15 x 15 sprite at (size - 15) / 2, in GUI pixels. */
+    static int vanilla2(int guiSize, int gs) { return gs * ((guiSize - 15) / 2 * 2 + 15); }
+
+    /** Twice the middle of the fill along an axis (0 = x, 1 = y), or of its lines if one side is longer than the other. */
+    static int middle2(java.util.List<int[]> fill, int axis, int c, int line) {
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+        for (int[] r : fill) {
+            lo = Math.min(lo, r[axis]);
+            hi = Math.max(hi, r[axis + 2]);
+        }
+        return !fill.isEmpty() && Math.abs(lo + hi - 2 * c) <= 1 ? lo + hi : 2 * c + (line & 1);
+    }
+
     /** Paints spans (outline first, then fill) in the current pose's units. */
     public static void paint(Gfx g, CrosshairShapes.Spans spans, int colour) {
         int outline = outlineArgb();
