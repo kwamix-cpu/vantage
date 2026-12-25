@@ -20,10 +20,24 @@ final class Seasonal {
     static void draw(Gfx g, int w, int h) {
         JsonObject look = look();
         if (look == null || !Prefs.Appearance.ANIMATIONS.on()) return;
+        draw(g, look, w, h, COUNT);
+    }
+
+    /** The same in a box, to show what a look is. */
+    static void box(Gfx g, JsonObject look, int x, int y, int w, int h, int count) {
+        g.enableScissor(x, y, x + w, y + h);
+        g.push();
+        g.translate(x, y);
+        draw(g, look, w, h, count);
+        g.pop();
+        g.disableScissor();
+    }
+
+    private static void draw(Gfx g, JsonObject look, int w, int h, int count) {
         String kind = Live.str(look, "kind");
         int color = 0xFF000000 | Live.color(look, "color", 0xFFFFFF);
         double t = System.currentTimeMillis() % 3_600_000L / 1000.0;
-        for (int i = 0; i < COUNT; i++) {
+        for (int i = 0; i < count; i++) {
             // each one's place comes from its number and the clock, so nothing has to be kept
             double seed = i * 12.9898, speed = 12 + (i * 7 % 13);
             int x = (int) Math.floorMod((long) (frac(Math.sin(seed) * 43758.5453) * w + Math.sin(t * 0.7 + i) * 10), (long) Math.max(1, w));

@@ -22,6 +22,12 @@ public final class Pages {
     static final Page FIGHTS = new FightsPage(), OPPONENTS = new OpponentsPage(), RECORDINGS = new RecordingsPage();
     /** The pages above from Coach on, as one page of tiles. */
     static final StatsPage STATS = new StatsPage();
+    /** The places you saved, as a page of its own (1.3.15-beta.9; a mod's settings before). */
+    public static final WaypointsPage WAYPOINTS = new WaypointsPage();
+    /** Capes, themes, crosshair colours and sounds, with you wearing them (1.3.15-beta.9; in Community before). */
+    public static final LockerPage LOCKER = new LockerPage();
+    /** The owner makes capes, themes, seasonal looks and sound packs here (1.3.15-beta.9; lists under Staff before). */
+    static final StudioPage STUDIO = new StudioPage();
     /** Friends, clans, events, rewards, servers and help (1.3.15-beta.4). */
     public static final Page COMMUNITY = new CommunityPage();
     // the mod itself: profiles, look, optimizer, general
@@ -33,7 +39,7 @@ public final class Pages {
     private Pages() {}
 
     /** Pages the Vantage team can lock: Staff is only there for staff anyway. */
-    static final List<Page> LOCKABLE = List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, COMMUNITY, SETTINGS);
+    static final List<Page> LOCKABLE = List.of(HUD, COACH, OVERVIEW, PROFILE, LEADERBOARD, FIGHT_LOGS, COMMUNITY, LOCKER, SETTINGS);
 
     /** What's under Stats. */
     private static final List<Page> IN_STATS = List.of(OVERVIEW, COACH, PROFILE, LEADERBOARD, FIGHT_LOGS, FIGHTS, OPPONENTS, RECORDINGS);
@@ -43,6 +49,8 @@ public final class Pages {
         List<Page> out = new java.util.ArrayList<>();
         if (!gone(HUD)) out.add(HUD);
         for (Page p : IN_STATS) if (!gone(p)) { out.add(STATS); break; }
+        if (!WAYPOINTS.gone()) out.add(WAYPOINTS);
+        if (!gone(LOCKER)) out.add(LOCKER);
         if (!gone(COMMUNITY)) out.add(COMMUNITY);
         if (!gone(SETTINGS)) out.add(SETTINGS);
         if (out.isEmpty()) out.add(SETTINGS);

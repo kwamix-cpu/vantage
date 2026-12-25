@@ -603,6 +603,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
   }
 
   const ok = { ok: true };
+  const PROFILES = 10;   // how many one player can share
 
   /** What players can do. blocked: also for players blocked from online features. */
   const DO = {
@@ -957,6 +958,39 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       return ACT.replayData.call(this, m);
     } },
     usage: { async run(a, b) { return this.usage(a, b); } },
+
+    // ---- profiles shared with a code (1.3.15-beta.9): only what was changed from how Vantage ships, checked again by the game that uses it
+    profile_share: { async run(a, b) {
+      const set = b.set && typeof b.set === "object" && !Array.isArray(b.set) ? b.set : null, name = text(b.name, 20);
+      if (!set || !name) return { error: "that profile can't be shared" };
+      const ids = Object.keys(set);
+      if (ids.length > 2000 || ids.some((k) => !/^[A-Za-z0-9_.-]{1,80}$/.test(k)) || JSON.stringify(set).length > 36_000) return { error: "that profile is too big to share" };
+      const mine = (await this.storage.get("pfu:" + a.u)) || [];
+      if (mine.length >= PROFILES) return { error: "you're sharing " + PROFILES + " already. Stop one first" };
+      if (await this.limited("pf:" + a.u, 30, 86400000)) return { error: "that's a lot of sharing for one day" };
+      let code;
+      do code = [...crypto.getRandomValues(new Uint8Array(8))].map((x) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x & 31]).join(""); while (await this.storage.get("pf:" + code));
+      await this.storage.put("pf:" + code, { name, set, u: a.u, n: a.n, at: Date.now() });
+      mine.unshift({ code, name, at: Date.now() });
+      await this.storage.put("pfu:" + a.u, mine);
+      return { ok: true, code };
+    } },
+    profile_list: { async run(a) { return { rows: (await this.storage.get("pfu:" + a.u)) || [], max: PROFILES }; } },
+    profile_stop: { async run(a, b) {
+      const mine = (await this.storage.get("pfu:" + a.u)) || [], at = mine.findIndex((x) => x.code === b.code);
+      if (at < 0) return { error: "you aren't sharing that one" };
+      await this.storage.delete("pf:" + mine[at].code);
+      mine.splice(at, 1);
+      await this.storage.put("pfu:" + a.u, mine);
+      return ok;
+    } },
+    profile_get: { async run(a, b) {
+      if (await this.limited("pfg:" + a.u, 40, 3600000)) return { error: "slow down" };   // so codes can't be guessed
+      const code = String(b.code || "").toUpperCase();
+      const p = /^[A-Z2-9]{8}$/.test(code) ? await this.storage.get("pf:" + code) : null;
+      if (!p) return { error: "no profile has that code" };
+      return { ok: true, name: p.name, by: p.n, set: p.set };
+    } },
   };
 
   // ------------------------------------------------------------------ staff actions

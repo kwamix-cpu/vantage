@@ -87,6 +87,9 @@ public final class Theme {
         BUTTON_HOVER = alpha(0x1C2735, Math.round(255 * opacity));
     }
 
+    /** Text is measured for a screen drawn at the game's own GUI scale. The menu sets its own. */
+    public static void guiScale() { Face.base((float) net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale()); }
+
     /** A label or chip background drawn over the game, faded by the menu opacity setting. */
     public static int floating(int argb) { return fade(argb, opacity); }
 
@@ -115,6 +118,9 @@ public final class Theme {
     }
 
     public static int alpha(int argb, int alpha) { return (Math.max(0, Math.min(255, alpha)) << 24) | (argb & 0xFFFFFF); }
+
+    /** Too light for white letters on it. */
+    static boolean pale(int argb) { return (argb >> 16 & 255) * 0.3f + (argb >> 8 & 255) * 0.59f + (argb & 255) * 0.11f > 158; }
 
     public static int lighten(int argb) { return mix(argb, 0xFFFFFFFF, 0.18f) | (argb & 0xFF000000); }
 
@@ -635,7 +641,7 @@ public final class Theme {
     private static void draw(Gfx g, Font f, String s, int x, int y, int color, boolean shadow) {
         s = MenuEdits.t(s);
         if (MenuEdits.probing()) MenuEdits.probe(g, s, x, y, width(f, s), 8);
-        g.text(f, s, x, y, color, shadow);
+        g.text(f, s, x, y, color, shadow && (!Face.smooth() || MenuEdits.inHud()));
     }
 
     /** Text at about three quarters size, without a shadow: section labels and small print. */
@@ -655,7 +661,7 @@ public final class Theme {
      */
     public static float smallScale(Gfx g) {
         float p = g.pixelScale();
-        if (p < 2.5f) return 0.75f;
+        if (p < 2.5f || Face.smooth()) return 0.75f;
         return Math.round(0.75f * p) / p;
     }
 
@@ -667,6 +673,11 @@ public final class Theme {
             x = Math.round(x * p) / p;
         }
         float dy = p >= 2.5f ? Math.round((0.75f - k) * 4 * p) / p : 0;
+        if (Face.smooth()) {
+            // letters stand on a line 7 units down: put that line on a whole screen pixel, or a row of every letter is lost
+            x = Math.round(x * p) / p;
+            dy = Math.round(7 * k * p) / p - 7 * k;
+        }
         g.push();
         g.translate(x, y + dy);
         g.scale(k, k);
@@ -697,9 +708,9 @@ public final class Theme {
         @Override protected boolean removeEldestEntry(java.util.Map.Entry<K, V> e) { return size() > max; }
     }
 
-    private record TextKey(String s, int w) {}
+    private record TextKey(String s, int w, int face) {}
 
-    private static final Memo<String, Integer> WIDTHS = new Memo<>(1024);
+    private static final Memo<TextKey, Integer> WIDTHS = new Memo<>(1024);
     private static final Memo<TextKey, String> FITS = new Memo<>(512);
     private static final Memo<TextKey, java.util.List<String>> WRAPS = new Memo<>(256);
     private static final String PROBE = "The quick brown fox jumps over the lazy dog 0123456789 ·×‹›";
@@ -724,10 +735,11 @@ public final class Theme {
         if (s == null || s.isEmpty()) return 0;
         s = MenuEdits.t(s);
         memoCheck(f);
-        Integer w = WIDTHS.get(s);
+        TextKey key = new TextKey(s, 0, Face.measuring());
+        Integer w = WIDTHS.get(key);
         if (w == null) {
-            w = f.width(s);
-            WIDTHS.put(s, w);
+            w = Face.measure(f, s);
+            WIDTHS.put(key, w);
         }
         return w;
     }
@@ -747,7 +759,7 @@ public final class Theme {
         String orig = s;
         s = MenuEdits.t(s);
         if (width(f, s) <= maxW) return s;
-        TextKey key = new TextKey(s, maxW);
+        TextKey key = new TextKey(s, maxW, Face.measuring());
         String cut = FITS.get(key);
         if (cut == null) {
             cut = fitNow(f, s, maxW);
@@ -758,7 +770,7 @@ public final class Theme {
     }
 
     private static String fitNow(Font f, String s, int maxW) {
-        while (s.length() > 1 && f.width(s + "..") > maxW) s = s.substring(0, s.length() - 1);
+        while (s.length() > 1 && Face.measure(f, s + "..") > maxW) s = s.substring(0, s.length() - 1);
         return s + "..";
     }
 
@@ -768,7 +780,7 @@ public final class Theme {
         memoCheck(f);
         String orig = s;
         s = MenuEdits.t(s);
-        TextKey key = new TextKey(s, maxW);
+        TextKey key = new TextKey(s, maxW, Face.measuring());
         java.util.List<String> lines = WRAPS.get(key);
         if (lines == null) {
             lines = java.util.Collections.unmodifiableList(wrapNow(f, s, maxW));
@@ -784,13 +796,13 @@ public final class Theme {
         StringBuilder line = new StringBuilder();
         for (String word : s.split(" ")) {
             String next = line.length() == 0 ? word : line + " " + word;
-            if (f.width(next) <= maxW) { line.setLength(0); line.append(next); continue; }
+            if (Face.measure(f, next) <= maxW) { line.setLength(0); line.append(next); continue; }
             if (line.length() > 0) lines.add(line.toString());
             line.setLength(0);
             // a single word longer than the line: cut it
-            while (f.width(word) > maxW && word.length() > 1) {
+            while (Face.measure(f, word) > maxW && word.length() > 1) {
                 int n = word.length();
-                while (n > 1 && f.width(word.substring(0, n)) > maxW) n--;
+                while (n > 1 && Face.measure(f, word.substring(0, n)) > maxW) n--;
                 lines.add(word.substring(0, n));
                 word = word.substring(n);
             }
@@ -839,13 +851,84 @@ public final class Theme {
         EYE("........", "..####..", ".#....#.", "#..##..#", "#..##..#", ".#....#.", "..####..", "........"),
         STAR("...##...", "...##...", "########", ".######.", "..####..", ".######.", ".##..##.", "........"),
         SWAP(".....#..", "#######.", ".....#..", "........", "..#.....", ".#######", "..#.....", "........"),
-        SORT(".#....#.", "###...#.", ".#....#.", ".#....#.", ".#....#.", ".#....#.", ".#...###", ".#....#.");
+        SORT(".#....#.", "###...#.", ".#....#.", ".#....#.", ".#....#.", ".#....#.", ".#...###", ".#....#."),
+        PLUS("........", "...##...", "...##...", ".######.", ".######.", "...##...", "...##...", "........"),
+        SHIRT(".##..##.", "########", "########", "#.####.#", "..####..", "..####..", "..####..", "..####.."),
+        TYPE(".######.", ".#.##.#.", "...##...", "...##...", "...##...", "...##...", "..####..", "........"),
+        HELP("..####..", ".##..##.", ".....##.", "....##..", "...##...", "........", "...##...", "........"),
+        EYE_OFF("......#.", "..####..", ".#..#.#.", "#..#...#", "#.#....#", ".#....#.", "#.####..", "........"),
+        CHECK("........", ".......#", "......##", "#....##.", "##..##..", ".####...", "..##....", "........"),
+        CLOSE("........", ".#....#.", "..#..#..", "...##...", "...##...", "..#..#..", ".#....#.", "........"),
+        DOWN("........", "........", "#......#", ".#....#.", "..#..#..", "...##...", "........", "........"),
+        UP("........", "........", "...##...", "..#..#..", ".#....#.", "#......#", "........", "........"),
+        LEFT("....#...", "...#....", "..#.....", ".#......", ".#......", "..#.....", "...#....", "....#..."),
+        RIGHT("...#....", "....#...", ".....#..", "......#.", "......#.", ".....#..", "....#...", "...#....");
 
         final String[] rows;
-        Icon(String... rows) { this.rows = rows; }
+        /** The same picture in the smooth font. */
+        final String glyph;
+
+        Icon(String... rows) {
+            this.rows = rows;
+            this.glyph = String.valueOf((char) glyph(name()));
+        }
+
+        private static int glyph(String name) {
+            return switch (name) {
+                case "HOME" -> 0xE0F5;
+                case "HUD" -> 0xE1C1;
+                case "SWORD" -> 0xE2B3;
+                case "LIST" -> 0xE106;
+                case "PEOPLE" -> 0xE1A4;
+                case "BOLT" -> 0xE1B4;
+                case "FILM" -> 0xE0D0;
+                case "BRUSH" -> 0xE1D3;
+                case "GEAR" -> 0xE154;
+                case "PLAY" -> 0xE13C;
+                case "MAP" -> 0xE111;
+                case "PAGE" -> 0xE0CC;
+                case "REC" -> 0xE345;
+                case "BACK" -> 0xE048;
+                case "RESET" -> 0xE148;
+                case "TRASH" -> 0xE18E;
+                case "CROSSHAIR" -> 0xE0AC;
+                case "BULB" -> 0xE1C2;
+                case "MOVE" -> 0xE121;
+                case "SEARCH" -> 0xE151;
+                case "KEYS" -> 0xE284;
+                case "SHIELD" -> 0xE158;
+                case "POTION" -> 0xE0D5;
+                case "SUN" -> 0xE178;
+                case "POWER" -> 0xE140;
+                case "SIGNAL" -> 0xE06A;
+                case "NOTE" -> 0xE122;
+                case "GLOBE" -> 0xE0E8;
+                case "CHAT" -> 0xE117;
+                case "EYE" -> 0xE0BA;
+                case "STAR" -> 0xE176;
+                case "SWAP" -> 0xE24A;
+                case "SORT" -> 0xE37D;
+                case "SHIRT" -> 0xE1CA;
+                case "TYPE" -> 0xE198;
+                case "HELP" -> 0xE082;
+                case "EYE_OFF" -> 0xE0BB;
+                case "PLUS" -> 0xE13D;
+                case "CLOSE" -> 0xE1B2;
+                case "CHECK" -> 0xE06C;
+                case "DOWN" -> 0xE06D;
+                case "UP" -> 0xE070;
+                case "LEFT" -> 0xE06E;
+                case "RIGHT" -> 0xE06F;
+                default -> 0x25A1;
+            };
+        }
     }
 
     public static void icon(Gfx g, Icon icon, int x, int y, int color) {
+        if (Face.smooth()) {
+            g.text(net.minecraft.client.Minecraft.getInstance().font, icon.glyph, x - 1, y + 2, color, false);
+            return;
+        }
         for (int r = 0; r < 8; r++) {
             String row = icon.rows[r];
             int c = 0;

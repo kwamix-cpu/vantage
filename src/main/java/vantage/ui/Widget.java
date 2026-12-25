@@ -45,6 +45,9 @@ public abstract class Widget {
     /** A key press (GLFW key code), for a focused text box. True when it was used. */
     public boolean key(Ctx c, int key) { return false; }
 
+    /** What a page's search box finds this by; null hides it while something is typed there. */
+    public String words() { return null; }
+
     /** Text shown in a tooltip while hovered, or null. */
     public String tooltip(Ctx c) { return null; }
 

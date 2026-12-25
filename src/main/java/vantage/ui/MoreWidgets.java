@@ -3,6 +3,7 @@ package vantage.ui;
 import com.google.gson.JsonObject;
 import net.minecraft.client.gui.Font;
 import vantage.badge.Capes;
+import vantage.compat.Gfx;
 import vantage.remote.Live;
 
 /** Widgets for what the owner makes: pictures, colour swatches, capes, bars and brackets (1.3.15-beta.4). */
@@ -174,78 +175,148 @@ public final class MoreWidgets {
         }
     }
 
-    /** The cape being made, big. It's as tall as the options beside it and the cape stays in view while you scroll them. */
-    public static final class CapePreview extends Widget {
-        private static final int DOT = 2, CARD = 16 * Capes.S * DOT + 12;
-        private final JsonObject item;
-        private final java.util.List<Widgets.Button> buttons;
-        private String drawn = "";
-        private int[] px;
+    /** What a page says when it has nothing to list: a picture, what's missing, and what to do about it. */
+    public static final class Empty extends Widget {
+        private final Theme.Icon icon;
+        private final String title, what;
 
-        /** The buttons go under the cape and move with it. */
-        public CapePreview(JsonObject item, java.util.List<Widgets.Button> buttons) {
-            super(CARD + buttons.size() * 24);
-            this.item = item;
-            this.buttons = buttons;
-        }
-
-        private int top(Ctx c) { return y + Math.max(0, Math.min(h - CARD - buttons.size() * 24, c.screen.pageTop() + 4 - y)); }
-
-        private void place(Ctx c) {
-            int at = top(c) + CARD + 6;
-            for (Widgets.Button b : buttons) { b.x = x; b.y = at; b.w = w; b.h = 18; at += 24; }
-        }
-
-        @Override public boolean click(Ctx c, int b) {
-            place(c);
-            for (Widgets.Button x : buttons) if (x.over(c)) return x.click(c, b);
-            return false;
-        }
+        public Empty(Theme.Icon icon, String title, String what) { super(120); this.icon = icon; this.title = title; this.what = what; }
 
         @Override public void render(Ctx c) {
-            String now = item.toString();
-            if (px == null || !now.equals(drawn)) { px = Capes.back(item); drawn = now; }
-            int top = top(c);
-            place(c);
-            for (Widgets.Button b : buttons) b.render(c);
-            Theme.card(c.g, x, top, w, CARD, 0xFF2A3442, false);
-            int cols = 10 * Capes.S, rows = 16 * Capes.S, x0 = x + (w - cols * DOT) / 2, y0 = top + 6;
-            for (int r = 0; r < rows; r++) for (int i = 0; i < cols; ) {   // a run of one colour at a time
-                int from = i, col = px[r * cols + i];
-                while (i < cols && px[r * cols + i] == col) i++;
-                c.g.fill(x0 + from * DOT, y0 + r * DOT, x0 + i * DOT, y0 + (r + 1) * DOT, col);
-            }
+            c.g.push();
+            c.g.translate(x + w / 2f - 12, y + 26);
+            c.g.scale(3, 3);
+            Theme.icon(c.g, icon, 0, 0, Theme.DIM);
+            c.g.pop();
+            Theme.centered(c.g, c.font, title, x + w / 2, y + 66, Theme.TEXT);
+            java.util.List<String> lines = Theme.wrap(c.font, what, Math.min(w - 20, 280));
+            for (int i = 0; i < lines.size(); i++) Theme.centered(c.g, c.font, lines.get(i), x + w / 2, y + 82 + i * 11, Theme.LABEL);
         }
     }
 
-    /** A theme or cape as a card: its look, its name, and a line; click to use it. */
+    /** You in 3D, wearing a cape (null for what you have on in the game). Drag to turn. */
+    public static final class Player extends Widget {
+        private static float turn = 200;
+        private final java.util.function.Supplier<JsonObject> cape;
+        private int grabbed;
+        private float from;
+        private boolean broken;
+
+        public Player(int h, java.util.function.Supplier<JsonObject> cape) { super(h); this.cape = cape; }
+
+        /** Turns you to show the cape, or your face. */
+        public static void face(boolean back) { turn = back ? 200 : 25; }
+
+        @Override public void render(Ctx c) {
+            Theme.gradientBox(c.g, x, y, w, h, Theme.alpha(Theme.accent(), 0x30), Theme.alpha(Theme.accent2(), 0x14));
+            JsonObject on = cape.get();
+            if (!broken) try {
+                var skin = You.skin();
+                c.g.player(on == null ? skin : Capes.tryOn(skin, on), turn, x, y + 6, w, h - 16);
+            } catch (RuntimeException | LinkageError e) {
+                vantage.Vantage.LOG.warn("Couldn't draw you in 3D", e);
+                broken = true;
+            }
+            Theme.smallCentered(c.g, c.font, broken ? "No 3D view here" : "Drag to turn", x + w / 2, y + h - 10, Theme.DIM);
+        }
+
+        @Override public boolean click(Ctx c, int b) {
+            if (b != 0) return false;
+            grabbed = c.mx;
+            from = turn;
+            return true;
+        }
+
+        @Override public void drag(Ctx c) { turn = from - (c.mx - grabbed) * 1.6f; }
+    }
+
+    /** How a theme looks on the menu: a small window in its two colours, moving like the real one. */
+    static void theme(Gfx g, JsonObject t, int x, int y, int w, int h) {
+        int a = 0xFF000000 | Live.color(t, "a", 0x22C3E6), b = 0xFF000000 | Live.color(t, "b", 0x8B5CF6);
+        long period = Math.max(500, Math.min(60_000, (Live.num(t, "speed") <= 0 ? 4 : Live.num(t, "speed")) * 1000));
+        int now = Theme.mix(a, b, (float) (0.5 - 0.5 * Math.cos(System.currentTimeMillis() % period * 2 * Math.PI / period)));
+        Theme.box(g, x, y, w, h, t.has("bg") ? 0xFF000000 | Live.color(t, "bg", 0x0F1620) : 0xFF0F1620);
+        int side = Math.max(14, w / 4), bar = Math.max(6, h / 6);
+        g.fill(x + side, y + 2, x + side + 1, y + h - 2, 0x18FFFFFF);
+        Theme.box(g, x + 4, y + 4, side - 8, 3, 0x50FFFFFF);
+        Theme.gradientBox(g, x + 4, y + h - bar - 2, side - 8, bar - 2, now, Theme.mix(now, b, 0.5f));
+        int cols = 3, gap = 3, cw = (w - side - 5 - gap * cols) / cols, top = y + 4 + bar, ch = Math.max(5, (h - bar - 10) / 3 - gap);
+        Theme.box(g, x + side + 5, y + 4, cw, Math.max(3, bar - 3), now);
+        for (int i = 0; i < cols * 3; i++) {
+            boolean on = i % 4 == 0 || i == 5;
+            int bx = x + side + 5 + i % cols * (cw + gap), by = top + i / cols * (ch + gap);
+            if (by + ch > y + h - 2) break;
+            Theme.box(g, bx, by, cw, ch, on ? Theme.alpha(now, 0x70) : 0x18FFFFFF);
+        }
+    }
+
+    /** A picture of a theme, big, for the one being made. */
+    public static final class ThemeView extends Widget {
+        private final JsonObject item;
+
+        public ThemeView(JsonObject item) { super(104); this.item = item; }
+
+        @Override public void render(Ctx c) { theme(c.g, item, x, y, w, h); }
+    }
+
+    /** What falls behind the menu with a seasonal look, in a box. */
+    public static final class LookView extends Widget {
+        private final JsonObject item;
+
+        public LookView(JsonObject item) { super(150); this.item = item; }
+
+        @Override public void render(Ctx c) {
+            Theme.box(c.g, x, y, w, h, 0xFF0F1620);
+            Seasonal.box(c.g, item, x, y, w, h, 34);
+        }
+    }
+
+    /** A cosmetic as a card: how it looks, its name, and whether you have it on. Click to use it. */
     public static final class LookCard extends Widget {
         private final JsonObject item;
-        private final boolean cape, on, owned;
+        private final String kind;
+        private final boolean on, owned;
         private final Runnable click;
         private final String tip;
 
-        public LookCard(JsonObject item, boolean cape, boolean on, boolean owned, Runnable click) {
-            this(item, cape, on, owned, null, click);
-        }
-
-        /** With what clicking does, for when you point at it ("" for nothing). */
-        public LookCard(JsonObject item, boolean cape, boolean on, boolean owned, String tip, Runnable click) {
-            super(cape ? 62 : 40);
+        /** kind: "capes", "themes", "looks", "sounds" or "crosshair". tip: what clicking does, null to say it by itself, "" for nothing. */
+        public LookCard(JsonObject item, String kind, boolean on, boolean owned, String tip, Runnable click) {
+            super(kind.equals("capes") ? 88 : 66);
             this.tip = tip;
             this.item = item;
-            this.cape = cape;
+            this.kind = kind;
             this.on = on;
             this.owned = owned;
             this.click = click;
         }
 
+        @Override public String words() { return Live.str(item, "name"); }
+
         @Override public void render(Ctx c) {
-            Theme.card(c.g, x, y, w, h, on ? Theme.mix(Theme.accent(), 0xFF0F1620, 0.7f) : hoverColor(c, Theme.ROW, Theme.ROW_HOVER), on || hover > 0.5f);
-            if (cape) c.g.blit(Capes.texture(item), x + (w - 25) / 2, y + 5, 25, 40, Capes.S, Capes.S, 10 * Capes.S, 16 * Capes.S, 64 * Capes.S, 32 * Capes.S, owned ? 0xFFFFFFFF : 0x80FFFFFF);
-            else Theme.gradientBox(c.g, x + 6, y + 6, w - 12, 16, 0xFF000000 | Live.color(item, "a", 0x22C3E6), 0xFF000000 | Live.color(item, "b", 0x8B5CF6));
-            String n = Theme.fit(c.font, Live.str(item, "name"), w - 8);
-            Theme.text(c.g, c.font, n, x + (w - Theme.width(c.font, n)) / 2, y + h - 12, owned ? Theme.TEXT : Theme.DIM);
+            int fill = hoverColor(c, Theme.ROW, Theme.ROW_HOVER), px = x + 5, py = y + 5, pw = w - 10, ph = h - 25;
+            Theme.frame(c.g, x, y, w, h, on ? Theme.alpha(Theme.accent(), 0x30) : fill, on ? Theme.accent() : hover > 0.5f ? Theme.BORDER_HOT : 0);
+            switch (kind) {
+                case "capes" -> {
+                    Theme.box(c.g, px, py, pw, ph, 0x30000000);
+                    int ch = ph - 6, cw = ch * 10 / 16;
+                    c.g.blit(Capes.texture(item), x + (w - cw) / 2, py + 3, cw, ch, Capes.S, Capes.S, 10 * Capes.S, 16 * Capes.S, 64 * Capes.S, 32 * Capes.S, owned ? 0xFFFFFFFF : 0x80FFFFFF);
+                }
+                case "themes" -> theme(c.g, item, px, py, pw, ph);
+                case "looks" -> { Theme.box(c.g, px, py, pw, ph, 0xFF0F1620); Seasonal.box(c.g, item, px, py, pw, ph, 14); }
+                default -> {
+                    Theme.gradientBox(c.g, px, py, pw, ph, Theme.alpha(Live.color(item, "a", Theme.accent()), 0x38), Theme.alpha(Live.color(item, "b", Theme.accent2()), 0x18));
+                    c.g.push();
+                    c.g.translate(x + w / 2f - 8, py + ph / 2f - 8);
+                    c.g.scale(2, 2);
+                    Theme.icon(c.g, kind.equals("sounds") ? Theme.Icon.NOTE : Theme.Icon.CROSSHAIR, 0, 0, 0xFF000000 | Live.color(item, "a", 0xE8EEF6));
+                    c.g.pop();
+                }
+            }
+            if (!owned) Theme.box(c.g, px, py, pw, ph, 0x90000000);
+            int ty = y + h - 14, end = x + w - 7;
+            if (on) { Theme.icon(c.g, Theme.Icon.CHECK, end - 9, ty, Theme.accentSoft()); end -= 13; }
+            else if (!owned) { Theme.icon(c.g, Theme.Icon.SHIELD, end - 9, ty, Theme.DIM); end -= 13; }
+            Theme.text(c.g, c.font, Theme.fit(c.font, Live.str(item, "name"), end - x - 7), x + 7, ty, on ? 0xFFFFFFFF : owned ? Theme.TEXT : Theme.DIM);
         }
 
         @Override public boolean click(Ctx c, int b) {

@@ -87,7 +87,7 @@ public final class ModsPage extends Page {
         m.add(game("Hitboxes", "Your own hitboxes, with or without F3 + B", Theme.Icon.HUD, Prefs.Tweaks.HITBOX, ExtrasPage::hitboxes));
         // 1.3.14-beta.11
         m.add(game("Zoom", "Look closer with a key, scroll to go closer still", Theme.Icon.SEARCH, Extras.Zoom.ENABLED, ExtrasPage::zoom));
-        m.add(game("Waypoints", "Places you save, shown on your screen", Theme.Icon.MAP, Extras.Points.ENABLED, WaypointsPage::new));
+        m.add(game("Waypoints", "Places you save, shown on your screen", Theme.Icon.MAP, Extras.Points.ENABLED, () -> Pages.WAYPOINTS));
         m.add(game("Motion blur", "Camera, trail, film, echo or speed blur", Theme.Icon.FILM, Extras.Blur.ENABLED, ExtrasPage::blur));
         m.add(game("Chat", "Stack repeats, timestamps, hide words", Theme.Icon.CHAT, Extras.Chat.ENABLED, ExtrasPage::chat));
         // 1.3.14-beta.7: the small mods Vantage has its own version of
@@ -147,8 +147,6 @@ public final class ModsPage extends Page {
 
     @Override public Theme.Icon icon() { return Theme.Icon.HUD; }
 
-    @Override public String badge() { return String.valueOf(total()); }
-
     @Override public List<String> tabs() {
         List<String> t = new ArrayList<>();
         t.add("All [" + total() + "]");
@@ -176,6 +174,17 @@ public final class ModsPage extends Page {
     @Override public void nextSort(boolean back) {
         if (back) Prefs.Appearance.HUD_SORT.previous(); else Prefs.Appearance.HUD_SORT.next();
         onFirst = null;
+    }
+
+    private static boolean tiles() { return Prefs.Appearance.HUD_VIEW.i() == 1; }
+
+    @Override public List<Tool> tools(MenuScreen s) {
+        if (vantage.ui.MenuEdits.editing()) return List.of();
+        return List.of(new Tool(tiles() ? Theme.Icon.LIST : Theme.Icon.HUD, tiles() ? "Show small rows" : "Show big tiles", false, () -> {
+            Prefs.Appearance.HUD_VIEW.next();
+            vantage.config.Settings.save();
+            s.fresh();
+        }));
     }
 
     /** These in the order picked with the Sort button; ones that tie keep their default order. */
@@ -293,6 +302,13 @@ public final class ModsPage extends Page {
             this.anim = ANIM.getOrDefault(m, m.isOn() ? 1f : 0f);
         }
 
+        /** A tile has its picture on top, the name under it, and a strip along the bottom with On or Off and the gear. */
+        private final boolean tile = tiles();
+
+        private static final int TILE_H = 78, STRIP = 20;
+
+        @Override public void measure(Font f) { h = tile ? TILE_H : 24; }
+
         @Override public String moveGroup() { return "hud"; }
 
         @Override public String moveKey() { return m.name; }
@@ -301,7 +317,7 @@ public final class ModsPage extends Page {
 
         int gearX() { return x + w - GEAR_W; }
 
-        boolean overGear(Ctx c) { return Theme.inside(c.mx, c.my, gearX(), y, GEAR_W, h); }
+        boolean overGear(Ctx c) { return Theme.inside(c.mx, c.my, gearX(), tile ? y + h - STRIP : y, GEAR_W, tile ? STRIP : h); }
 
         @Override public void render(Ctx c) {
             boolean on = m.isOn(), hot = over(c);
@@ -312,6 +328,10 @@ public final class ModsPage extends Page {
             int accent = Theme.accent();
             Theme.frame(c.g, x, y, w, h, Theme.mix(hot ? Theme.ROW_HOVER : Theme.ROW, Theme.alpha(accent, hot ? 0x4C : 0x36), anim),
                     Theme.mix(hot ? Theme.BORDER_HOT : Theme.BORDER, accent, anim));
+            if (tile) {
+                tile(c, on, hot, gear);
+                return;
+            }
             int mid = y + (h - 8) / 2;
             Theme.icon(c.g, m.icon, x + 9, mid, Theme.mix(hot ? Theme.LABEL : Theme.DIM, Theme.accentSoft(), anim));
             boolean locked = marked(m);
@@ -331,6 +351,22 @@ public final class ModsPage extends Page {
                 Theme.box(c.g, x, y, w, h, 0xA0000000);
                 Theme.small(c.g, c.font, "HIDDEN", x + w - 34, y + (h - 6) / 2, Theme.WARN);
             }
+        }
+
+        private void tile(Ctx c, boolean on, boolean hot, boolean gear) {
+            int accent = Theme.accent(), sy = y + h - STRIP;
+            c.g.push();
+            c.g.translate(x + w / 2f - 10, y + 12);
+            c.g.scale(2.4f, 2.4f);
+            Theme.icon(c.g, m.icon, 0, 0, Theme.mix(hot ? Theme.LABEL : Theme.DIM, Theme.accentSoft(), anim));
+            c.g.pop();
+            vantage.ui.MenuEdits.key("hud:" + m.name);
+            Theme.centered(c.g, c.font, Theme.fit(c.font, m.shownName(), w - 12), x + w / 2, y + 40, Theme.mix(hot ? Theme.TEXT : Theme.LABEL, 0xFFFFFFFF, anim));
+            vantage.ui.MenuEdits.key(null);
+            c.g.fill(x + 1, sy, x + w - 1, sy + 1, Theme.mix(Theme.BORDER, Theme.alpha(accent, 0x70), anim));
+            boolean locked = marked(m), hidden = vantage.ui.MenuEdits.hidden("hud:" + m.name);
+            Theme.small(c.g, c.font, locked ? "LOCKED" : hidden ? "HIDDEN" : on ? "ON" : "OFF", x + 9, sy + 8, locked || hidden ? Theme.WARN : Theme.mix(Theme.DIM, Theme.accentSoft(), anim));
+            Theme.icon(c.g, Theme.Icon.GEAR, gearX() + 8, sy + 6, gear ? 0xFFFFFFFF : Theme.LABEL);
         }
 
         @Override public boolean click(Ctx c, int b) {

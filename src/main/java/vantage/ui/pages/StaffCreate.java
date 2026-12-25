@@ -67,7 +67,7 @@ final class StaffCreate {
                     new Col("rules", "Server rules", "Turns settings off while a player is on a server", true, true, new F("host", "Server address, like example.net", "text", 80), new F("off", "What's off there", "ids", 1500), text("text", "Message", 160)),
                     new Col("notices", "Server notices", "A message when a player joins a server", true, true, text("host", "Server address, like example.net", 80), text("text", "Message", 240)),
                     new Col("presets", "Lock presets", "Locks a set of settings with one switch", true, true, text("name", "Name", 40), text("text", "Message", 160), new F("set", "Locked to my values", "lock", 0), new F("on", "On", "on", 0)),
-                    new Col("library", "Ready-made settings", "Settings players can pick on Community > Looks", true, true, text("name", "Name", 40), text("text", "About it", 200), new F("set", "Settings", "set", 0)),
+                    new Col("library", "Ready-made settings", "Settings players can pick on Community > Extras", true, true, text("name", "Name", 40), text("text", "About it", 200), new F("set", "Settings", "set", 0)),
                     new Col("kits", "Kits", "Tells Vantage which gamemode a kit is", false, true, text("name", "Name", 24), text("items", "Items, like diamond_sword, golden_apple", 300), new F("mode", "Gamemode", "pick", 24, CoachMode.labels())),
                     new Col("coach", "Coach lines", "Advice the coach gives at the start of a fight", true, true, text("text", "Advice", 160)),
                     new Col("tips", "Tips", "Short tips for players", true, true, text("text", "Tip", 200), new F("when", "Where", "pick", 8, "menu", "loss")),
@@ -127,6 +127,10 @@ final class StaffCreate {
     static void build(MenuScreen s, Layout l, String id) {
         if (StaffTools.needSignIn(s, l)) return;
         Col c = col(id);
+        if (StudioPage.makes(id)) {
+            l.add(new Widgets.ActionRow(c.name, c.what, "Open the designer", true, () -> s.open(Pages.STUDIO.on(id))));
+            return;
+        }
         if (editing != null) { edit(s, l, c); return; }
         JsonObject r = StaffTools.get("col", args("c", c.id), 60_000);
         l.card(c.name, null);
@@ -135,11 +139,52 @@ final class StaffCreate {
         l.add(new Widgets.Button("New", Theme.Icon.PAGE, true, () -> { open("", new JsonObject()); s.fresh(); }));
         for (JsonElement e : StaffTools.rows(r)) {
             JsonObject o = e.getAsJsonObject();
-            l.add(new Widgets.ActionRow(head(c, o), line(c, o), "Edit", false, () -> { open(str(o, "id"), o.deepCopy()); name = head(c, o); s.fresh(); }));
+            l.add(new Widgets.ActionRow(head(c, o), line(c, o), "Edit", false, () -> { edit(c.id, o); s.fresh(); }));
         }
         if (StaffTools.rows(r).isEmpty()) l.add(new Widgets.Note(() -> "None yet."));
         l.end();
     }
+
+    // ------------------------------------------------------------------ for the designer page
+
+    static boolean isOpen() { return editing != null; }
+
+    static JsonObject draft() { return draft; }
+
+    static void create() { open("", new JsonObject()); }
+
+    static void edit(String id, JsonObject o) {
+        open(str(o, "id"), o.deepCopy());
+        name = head(col(id), o);
+    }
+
+    /** Who gets it and when, in one line. */
+    static String line(String id, JsonObject o) { return line(col(id), o); }
+
+    /** The parts an item is made in. */
+    static String[] steps(String id) { return id.equals("capes") ? STEPS : id.equals("themes") ? new String[]{"Start from", "Colours", "Who and when"} : new String[]{"Design", "Who and when"}; }
+
+    static int step() { return step; }
+
+    static void step(int i) { step = i; }
+
+    /** One part of the open item. */
+    static void part(MenuScreen s, Layout l, String id) {
+        Col c = col(id);
+        String[] steps = steps(id);
+        if (id.equals("capes")) capePart(s, l, c);
+        else if (step == steps.length - 1) { l.card(null, null); whoWhen(s, l, c); l.end(); }
+        else if (id.equals("themes") && step == 0) startTheme(s, l);
+        else {
+            l.card(steps[step], null);
+            for (F f : c.f) field(s, l, c, f);
+            if (id.equals("themes")) l.add(swap(s));
+            l.end();
+        }
+        if (step < steps.length - 1) l.add(new Widgets.Button("Next: " + steps[step + 1], Theme.Icon.RIGHT, false, () -> { step++; s.fresh(); }));
+    }
+
+    static List<Widgets.Button> buttons(MenuScreen s, String id) { return buttons(s, col(id)); }
 
     private static void open(String id, JsonObject o) {
         editing = id;
@@ -183,13 +228,8 @@ final class StaffCreate {
     private static boolean sure;
 
     private static void edit(MenuScreen s, Layout l, Col c) {
-        if (c.id.equals("capes")) { cape(s, l, c); return; }
-        boolean theme = c.id.equals("themes");
         l.card(editing.isEmpty() ? "New: " + c.name : c.name, null);
-        for (F f : c.f) {
-            if (theme && f.k.equals("a")) startTheme(s, l);
-            field(s, l, c, f);
-        }
+        for (F f : c.f) field(s, l, c, f);
         if (c.id.equals("temp")) whoWhen(s, l, c);
         else if (c.who || c.dates) {
             l.add(new Widgets.ActionRow("Who and when", whoWhenLine(c), whoOpen ? "Close" : "Change", false, () -> { whoOpen = !whoOpen; s.requestRebuild(); }));
@@ -203,7 +243,7 @@ final class StaffCreate {
     private static List<Widgets.Button> buttons(MenuScreen s, Col c) {
         List<Widgets.Button> row = new ArrayList<>();
         row.add(new Widgets.Button("Save", Theme.Icon.PAGE, true, () -> save(s, c)));
-        row.add(new Widgets.Button("Back", Theme.Icon.BACK, false, () -> { close(); s.fresh(); }));
+        if (!StudioPage.makes(c.id)) row.add(new Widgets.Button("Back", Theme.Icon.BACK, false, () -> { close(); s.fresh(); }));
         if (!editing.isEmpty()) row.add(new Widgets.Button(() -> sure ? "Sure?" : "Delete", Theme.Icon.TRASH, false, () -> true, () -> {
             if (!sure) { sure = true; s.requestRebuild(); return; }
             Hub.staff("col_set", args("c", c.id, "id", editing, "remove", true), r -> done(s, c, r, "Deleted."));
@@ -298,7 +338,7 @@ final class StaffCreate {
             }
             case "item" -> {
                 List<String> items = items();
-                l.add(new Widgets.CycleRow(f.label, "A theme, cape or crosshair colour. Make themes and capes under Looks", () -> str(draft, f.k).isEmpty() ? "None" : cap(CommunityPage.pretty(str(draft, f.k))), d -> {
+                l.add(new Widgets.CycleRow(f.label, "A theme, cape or crosshair colour. Make themes and capes in the designer", () -> str(draft, f.k).isEmpty() ? "None" : cap(CommunityPage.pretty(str(draft, f.k))), d -> {
                     int at = Math.max(0, items.indexOf(str(draft, f.k)));
                     put(f.k, items.get(Math.floorMod(at + d, items.size())));
                 }));
@@ -434,7 +474,7 @@ final class StaffCreate {
     private static void startCape(MenuScreen s, Layout l) {
         l.add(new Widgets.Heading("Start from", null));
         List<vantage.ui.Widget> cards = new ArrayList<>();
-        for (String[] x : CAPES) { JsonObject o = cape(x); cards.add(new MoreWidgets.LookCard(o, true, false, true, "Use this design", () -> use(s, o, "size", "flip", "shade", "spot", "msize"))); }
+        for (String[] x : CAPES) { JsonObject o = cape(x); cards.add(new MoreWidgets.LookCard(o, "capes", false, true, "Use this design", () -> use(s, o, "size", "flip", "shade", "spot", "msize"))); }
         l.grid(4, cards);
         l.add(new Widgets.Button("Surprise me", Theme.Icon.STAR, false, () -> surprise(s)));
     }
@@ -443,23 +483,14 @@ final class StaffCreate {
     private static final String[] STEPS = {"Design", "Colours", "Pattern", "Symbol", "Edge", "Who and when"};
     private static final List<List<String>> STEP_BOXES = List.of(List.of("name"), List.of("a", "b", "c"), List.of("style", "size", "flip", "shade"), List.of("mark", "mc", "spot", "msize"), List.of("edge", "ec"), List.of());
 
-    /** The cape with Save on the left, staying in view, and one part of it at a time on the right. */
-    private static void cape(MenuScreen s, Layout l, Col c) {
+    private static void capePart(MenuScreen s, Layout l, Col c) {
         for (String[] k : new String[][]{{"a", "#22C3E6"}, {"b", "#1E293B"}, {"c", "#FFFFFF"}, {"mc", "#FFFFFF"}, {"ec", "#FFFFFF"}}) if (str(draft, k[0]).isEmpty()) draft.addProperty(k[0], k[1]);
-        l.add(new Widgets.Chips(STEPS, () -> step, i -> { step = i; s.fresh(); }));
-        int top = l.y();
-        MoreWidgets.CapePreview pic = new MoreWidgets.CapePreview(draft, buttons(s, c));
-        Layout[] cols = l.split(0.27f);
-        cols[0].add(pic);
-        Layout r = cols[1];
-        r.card(step < 2 ? STEPS[step] : null, null);   // the other steps start with a heading of their own
-        for (F f : c.f) if (STEP_BOXES.get(step).contains(f.k) && used(f.k)) field(s, r, c, f);
-        if (step == 0) startCape(s, r);
-        if (step == 1) r.add(swap(s));
-        if (step == 5) whoWhen(s, r, c);
-        if (step < STEPS.length - 1) r.add(new Widgets.Button("Next: " + STEPS[step + 1], Theme.Icon.PLAY, false, () -> { step++; s.fresh(); }));
-        l.join(cols);
-        pic.h = Math.max(pic.h, l.y() - top - Layout.CARD_GAP);
+        l.card(step < 2 ? STEPS[step] : null, null);   // the other steps start with a heading of their own
+        for (F f : c.f) if (STEP_BOXES.get(step).contains(f.k) && used(f.k)) field(s, l, c, f);
+        if (step == 0) startCape(s, l);
+        if (step == 1) l.add(swap(s));
+        if (step == 5) whoWhen(s, l, c);
+        l.end();
     }
 
     private static void startTheme(MenuScreen s, Layout l) {
@@ -467,11 +498,8 @@ final class StaffCreate {
         if (str(draft, "b").isEmpty()) draft.addProperty("b", "#1D4ED8");
         l.add(new Widgets.Heading("Start from", null));
         List<vantage.ui.Widget> cards = new ArrayList<>();
-        for (String[] x : THEMES) { JsonObject o = args("name", x[0], "a", x[1], "b", x[2]); cards.add(new MoreWidgets.LookCard(o, false, false, true, "Use these colours", () -> use(s, o))); }
-        l.grid(4, cards);
-        l.add(new Widgets.Heading("Your theme", null));
-        l.add(new MoreWidgets.LookCard(draft, false, false, true, "", () -> {}));
-        l.add(swap(s));
+        for (String[] x : THEMES) { JsonObject o = args("name", x[0], "a", x[1], "b", x[2]); cards.add(new MoreWidgets.LookCard(o, "themes", false, true, "Use these colours", () -> use(s, o))); }
+        l.grid(3, cards);
     }
 
     private static Widgets.Button swap(MenuScreen s) {

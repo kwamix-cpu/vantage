@@ -240,7 +240,15 @@ public final class Waypoints {
         return null;
     }
 
-    static String far(double blocks) { return blocks < 1000 ? Math.round(blocks) + "m" : String.format(java.util.Locale.ROOT, "%.1fkm", blocks / 1000); }
+    /** How far away a place is, or null when it's in another dimension or you're in no world. */
+    public static Double away(Point p) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return null;
+        double[] at = spot(p, Mc.dimension(mc.level), false);
+        return at == null ? null : Math.sqrt(mc.player.distanceToSqr(at[0], at[1], at[2]));
+    }
+
+    public static String far(double blocks) { return blocks < 1000 ? Math.round(blocks) + "m" : String.format(java.util.Locale.ROOT, "%.1fkm", blocks / 1000); }
 
     /** A place on its way to the screen: where its marker goes, how far away it is, and others that fall on the same spot. */
     private static final class Mark {

@@ -138,6 +138,27 @@ public final class Profiles {
         return n;
     }
 
+    /** What to send when a profile is shared: its changes from how Vantage ships, without anything you typed. Null when it can't be read. */
+    public static JsonObject toShare(String name) {
+        JsonObject j = read(name);
+        return j == null ? null : Settings.changes(j);
+    }
+
+    /** A profile someone shared, as a new one of yours. It isn't switched to. Null when it couldn't be saved. */
+    public static String add(String name, JsonObject shared) {
+        String n = clean(name);
+        n = freeName(n.isEmpty() ? "Shared" : n);
+        try {
+            JsonObject file = Settings.withShared(shared);
+            Files.createDirectories(dir());
+            Files.writeString(file(n), Settings.toJson(file));
+            return n;
+        } catch (Exception e) {
+            Vantage.LOG.warn("Could not save the shared profile " + n, e);
+            return null;
+        }
+    }
+
     /** Renames a profile; false if the new name is empty or taken. */
     public static boolean rename(String from, String to) {
         String n = clean(to);

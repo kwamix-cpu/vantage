@@ -19,12 +19,9 @@ public abstract class Page {
     public abstract void build(MenuScreen screen, Layout l);
 
     /** The menu size, before it is fitted to the screen. Every page uses the same size so the window never jumps. */
-    public final int preferredWidth() { return 640; }
+    public final int preferredWidth() { return 700; }
 
-    public final int preferredHeight() { return 340; }
-
-    /** A count shown next to the page in the sidebar, or null. */
-    public String badge() { return null; }
+    public final int preferredHeight() { return 390; }
 
     /**
      * For a page made of tiles: the names of what's open in it, outermost first ("Looks", "Capes"); empty on the tiles.
@@ -48,11 +45,23 @@ public abstract class Page {
     /** The Sort button was clicked: the next way to sort, or the one before it. */
     public void nextSort(boolean back) {}
 
-    /** What the button at the end of the bar with the page's name says, or null for none (a mod's "Reset settings"). */
-    public String headButton() { return null; }
+    /** One line of the list on the left. */
+    public record Nav(String name, String count, Theme.Icon icon, boolean on, Runnable go) {}
 
-    /** That button was clicked. */
-    public void headClicked(MenuScreen screen) {}
+    /** A small button beside the search box: its picture, what it says when you point at it, and what it does. */
+    public record Tool(Theme.Icon icon, String tip, boolean warn, Runnable run) {}
+
+    /** What the left column lists while this page is open, or null for your profiles. */
+    public java.util.List<Nav> nav(MenuScreen screen) { return null; }
+
+    /** The button under that list, or null. */
+    public Tool navButton() { return null; }
+
+    /** The page's own buttons beside the search box. */
+    public java.util.List<Tool> tools(MenuScreen screen) { return java.util.List.of(); }
+
+    /** The search box looks through this page's settings instead of all of Vantage. */
+    public boolean searchable() { return false; }
 
     /** The pages behind the tabs (Settings, Replays), for search; null when the tabs aren't separate pages. */
     public java.util.List<Page> tabPages() { return null; }

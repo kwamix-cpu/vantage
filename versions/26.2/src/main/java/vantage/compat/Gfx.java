@@ -14,8 +14,12 @@ public final class Gfx {
 
     public void text(Font f, String s, int x, int y, int color, boolean shadow) {
         if (s == null) return;
+        if (vantage.ui.Face.smooth()) {
+            raw.text(f, visual(s, vantage.ui.Face.style(pixelScale())), x, y, color, shadow);
+            return;
+        }
         if (!vantage.config.Prefs.Performance.TEXT_CACHE.on()) { raw.text(f, s, x, y, color, shadow); return; }
-        net.minecraft.util.FormattedCharSequence seq = visual(s);
+        net.minecraft.util.FormattedCharSequence seq = visual(s, net.minecraft.network.chat.Style.EMPTY);
         raw.text(f, seq, x, y, color, shadow);
     }
 
@@ -24,11 +28,14 @@ public final class Gfx {
      * order (ICU bidi and Arabic shaping) each time it's drawn, and the HUD draws the same few dozen strings every
      * frame. Cleared each second, so a nick or language change shows within a second. Render thread only.
      */
-    private static final java.util.HashMap<String, net.minecraft.util.FormattedCharSequence> VISUAL = new java.util.HashMap<>();
+    private record Line(String s, net.minecraft.network.chat.Style style) {}
+
+    private static final java.util.HashMap<Line, net.minecraft.util.FormattedCharSequence> VISUAL = new java.util.HashMap<>();
     private static long visualAt;
     private static Object visualLang;
 
-    private static net.minecraft.util.FormattedCharSequence visual(String s) {
+    private static net.minecraft.util.FormattedCharSequence visual(String s, net.minecraft.network.chat.Style style) {
+        Line line = new Line(s, style);
         long now = System.currentTimeMillis();
         net.minecraft.locale.Language lang = net.minecraft.locale.Language.getInstance();
         if (now - visualAt > 1000 || lang != visualLang || VISUAL.size() > 1024) {
@@ -36,10 +43,10 @@ public final class Gfx {
             visualAt = now;
             visualLang = lang;
         }
-        net.minecraft.util.FormattedCharSequence seq = VISUAL.get(s);
+        net.minecraft.util.FormattedCharSequence seq = VISUAL.get(line);
         if (seq == null) {
-            seq = lang.getVisualOrder(net.minecraft.network.chat.FormattedText.of(s));
-            VISUAL.put(s, seq);
+            seq = lang.getVisualOrder(net.minecraft.network.chat.FormattedText.of(s, style));
+            VISUAL.put(line, seq);
         }
         return seq;
     }
@@ -107,4 +114,29 @@ public final class Gfx {
 
     /** A player's face (with the hat layer), size x size, at (x, y). */
     public void face(net.minecraft.world.entity.player.PlayerSkin skin, int x, int y, int size) { net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(raw, skin, x, y, size); }
+
+    /**
+     * A standing player in this skin and its cape, as tall as fits in (x, y, w, h), turned by {@code turn} degrees: 0 faces you, 180
+     * shows the cape. Works without a world. The game draws it on top of the box, not through a scaled or moved drawing space, so
+     * the corners are worked out here.
+     */
+    public void player(net.minecraft.world.entity.player.PlayerSkin skin, float turn, int x, int y, int w, int h) {
+        var state = new net.minecraft.client.renderer.entity.state.AvatarRenderState();
+        state.entityType = net.minecraft.world.entity.EntityTypes.PLAYER;
+        state.skin = skin;
+        state.bodyRot = 180 + turn;
+        state.scale = state.ageScale = 1;
+        state.boundingBoxWidth = 0.6f;
+        state.boundingBoxHeight = 1.8f;
+        state.lightCoords = 0xF000F0;
+        state.ageInTicks = net.minecraft.util.Util.getMillis() % 3_600_000L / 50f;
+        state.showHat = state.showJacket = state.showLeftPants = state.showRightPants = state.showLeftSleeve = state.showRightSleeve = state.showCape = true;
+        state.capeLean = 6 + 3 * (float) Math.sin(state.ageInTicks * 0.06);
+        float[] a = new float[2], b = new float[2];
+        toGui(x, y, a);
+        toGui(x + w, y + h, b);
+        var tilt = new org.joml.Quaternionf().rotateX((float) Math.toRadians(-6));
+        raw.entity(state, (b[1] - a[1]) / 2.25f, new org.joml.Vector3f(0, 0.95f, 0), new org.joml.Quaternionf().rotateZ((float) Math.PI).mul(tilt), tilt,
+                Math.round(a[0]), Math.round(a[1]), Math.round(b[0]), Math.round(b[1]));
+    }
 }

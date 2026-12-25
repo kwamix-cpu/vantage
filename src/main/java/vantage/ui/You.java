@@ -23,11 +23,16 @@ public final class You {
         }
     }
 
+    /** Your skin; one of the game's own until yours is loaded. */
+    public static PlayerSkin skin() {
+        Minecraft mc = Minecraft.getInstance();
+        return SKINS.computeIfAbsent(mc.getUser().getProfileId(), k -> mc.getSkinManager().createLookup(mc.getGameProfile(), false)).get();
+    }
+
     /** Your face, size x size. Falls back to a letter badge if the skin can't be drawn. */
     public static void face(Gfx g, net.minecraft.client.gui.Font font, int x, int y, int size) {
         try {
-            Minecraft mc = Minecraft.getInstance();
-            g.face(SKINS.computeIfAbsent(mc.getUser().getProfileId(), k -> mc.getSkinManager().createLookup(mc.getGameProfile(), false)).get(), x, y, size);
+            g.face(skin(), x, y, size);
             return;
         } catch (Throwable ignored) {
             // no skin system yet (very early) or a changed API: the letter badge below
