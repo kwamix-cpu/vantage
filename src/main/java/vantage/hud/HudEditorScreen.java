@@ -14,7 +14,7 @@ import vantage.compat.Mc;
 import vantage.compat.VScreen;
 
 /**
- * What the Open Vantage key shows (1.3.14-beta.3): the live game with your HUD on it, the logo on the crosshair and a Mods
+ * What the Open Vantage key shows (1.3.14-beta.3): the live game with your HUD on it, the logo in place of the crosshair and a Mods
  * button under it that opens the menu. Only mods that are on are here, with sample data where they need some.
  * Drag to move (snaps to the centre lines and to other modules), drag the corner or scroll to resize, double-click
  * for a module's settings, right-click to turn it off, arrows nudge, left Shift+R resets.
@@ -56,14 +56,14 @@ public class HudEditorScreen extends VScreen {
 
     // ------------------------------------------------------------------ the logo and the Mods button
 
-    private static final int LOGO = 46, MODS_W = 132, MODS_H = 24, NAME_W = 44;
+    private static final int LOGO = 34, MODS_DOWN = 30, MODS_W = 132, MODS_H = 24, NAME_W = 44;
     private float modsHover, homeAlpha = 1f;
     /** The Open Vantage key has been let go since this opened: pressing it again closes the editor. */
     private boolean armed;
 
     private int modsX() { return (width - MODS_W) / 2; }
 
-    private int modsY() { return height / 2 + LOGO / 2 + 7; }
+    private int modsY() { return height / 2 + MODS_DOWN; }
 
     private boolean overMods(double mx, double my) {
         if (dragging != null || selected != null) return false;

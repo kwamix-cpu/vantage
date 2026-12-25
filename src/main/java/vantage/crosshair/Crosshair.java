@@ -63,6 +63,7 @@ public final class Crosshair {
 
     public static boolean onVanillaSprite(Gfx g, Object sprite) {
         try {
+            if (vantage.compat.Mc.screen() instanceof vantage.hud.HudEditorScreen) return false; // the logo is there
             if (!Prefs.Crosshair.ENABLED.on() || sprite == null) return true;
             String id = idOf(sprite);
             if (CROSSHAIR.equals(id)) return !draw(g);
