@@ -53,7 +53,6 @@ public final class Updater {
     private static volatile String latest;      // the newest release's version, once known
     private static volatile String detail = "";
     private static volatile Path downloaded;    // the update jar, ready to swap in
-    private static volatile String targetName;  // its file name in the mods folder
     private static final AtomicBoolean busy = new AtomicBoolean();
     private static volatile boolean told;
     private static boolean swapStarted;
@@ -78,8 +77,31 @@ public final class Updater {
 
     private static Path dir() { return Settings.dir().resolve("update"); }
 
+    /** The jar's name in the mods folder: always the same, so an update takes the place of the one before it. */
+    static String jarName(String mc) { return "vantage-" + mc + ".jar"; }
+
+    /** Older Vantage jars beside the one that's running, from updates before 1.3.15-beta.8 or put there by hand. */
+    private static java.util.List<Path> oldJars() {
+        Path mine = ownJar();
+        if (mine == null) return List.of();
+        return Swapper.others(mine).stream().filter(p -> !newer(String.valueOf(Swapper.version(p)), Vantage.VERSION)).toList();
+    }
+
+    /** Removes those; one that Windows still holds goes when the game closes. */
+    private static void removeOldJars() {
+        for (Path p : oldJars()) {
+            try {
+                Files.deleteIfExists(p);
+                Vantage.LOG.info("Removed the old {}", p.getFileName());
+            } catch (Exception e) {
+                Vantage.LOG.debug("{} goes when the game closes", p.getFileName(), e);
+            }
+        }
+    }
+
     public static void init() {
         resumeDownloaded();
+        removeOldJars();
         ScheduledExecutorService ex = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "Vantage updates");
             t.setDaemon(true);
@@ -130,7 +152,6 @@ public final class Updater {
                     String v = jarVersion(p);
                     if (v != null && (newer(v, Vantage.VERSION) || !v.equals(Vantage.VERSION) && v.equals(goingBack()))) {
                         downloaded = p;
-                        targetName = n;
                         latest = v;
                         state = State.READY;
                         tell("Vantage " + v + " is ready! Restart Minecraft to install the update.");
@@ -265,7 +286,6 @@ public final class Updater {
             if (newer(version, Vantage.VERSION)) Files.deleteIfExists(backFile());
             else Files.writeString(backFile(), version);
             downloaded = jar;
-            targetName = name;
             state = State.READY;
             tell(!newer(version, Vantage.VERSION) ? "This version has a problem, so Vantage goes back to " + version + " when you restart Minecraft." : "Vantage " + version + " is ready! Restart Minecraft to install the update.");
         } catch (Throwable t) {
@@ -320,24 +340,26 @@ public final class Updater {
 
     /** When the game closes: start the helper that swaps the jar once Minecraft has let go of it. */
     public static void onStopping() {
-        if (swapStarted || state != State.READY || downloaded == null || targetName == null) return;
+        if (swapStarted) return;
         swapStarted = true;
         try {
-            Path mine = ownJar();
-            if (mine == null || !Files.isRegularFile(downloaded)) return;
-            Path target = mine.resolveSibling(targetName);
-            if (target.equals(mine)) return;
+            Path mine = ownJar(), update = state == State.READY ? downloaded : null;
+            if (mine == null) return;
+            if (update != null && !Files.isRegularFile(update)) update = null;
+            if (update == null && oldJars().isEmpty()) return;
+            Path target = update == null ? mine : mine.resolveSibling(jarName(mcBuild()));
+            Files.createDirectories(dir());
             // run the helper from a copy, so the jar being replaced isn't the one it runs from
             Path helper = dir().resolve("vantage-updater.jar.tmp");
             Files.copy(mine, helper, StandardCopyOption.REPLACE_EXISTING);
             String java = ProcessHandle.current().info().command().orElse(null);
             if (java == null) return;
             new ProcessBuilder(List.of(java, "-cp", helper.toString(), Swapper.class.getName(),
-                    String.valueOf(ProcessHandle.current().pid()), mine.toString(), downloaded.toString(), target.toString()))
+                    String.valueOf(ProcessHandle.current().pid()), mine.toString(), update == null ? "-" : update.toString(), target.toString()))
                     .redirectErrorStream(true)
                     .redirectOutput(dir().resolve("update.log").toFile())
                     .start();
-            Vantage.LOG.info("Vantage {} will be installed once the game has closed", latest);
+            if (update != null) Vantage.LOG.info("Vantage {} will be installed once the game has closed", latest);
         } catch (Throwable t) {
             Vantage.LOG.warn("Couldn't start the Vantage updater", t);
         }
