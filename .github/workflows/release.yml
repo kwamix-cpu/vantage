@@ -5,8 +5,8 @@
 #   (just the changes, no "by @user in #PR" and no New Contributors section).
 # - Every Minecraft version under versions/ is built and its jar attached to the same release
 #   (or only the ones named in the "mc" input, e.g. to add one version's jar to an existing release).
-# - A beta version (one with a "-", like 1.3.15-beta.2) becomes a pre-release: only people on the beta list with
-#   Beta updates turned on get it from the mod, and everyone else stays on the latest full release.
+# - A beta version (one with a "-", like 1.3.15-beta.2) never becomes a GitHub release. Its jars go to the check-in
+#   server (presence/), which only gives them to signed-in Vantage testers.
 # - Running it again with the same version replaces the jars on that version's release.
 name: release
 on:
@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write   # proves to the check-in server that a beta comes from this workflow
 
 concurrency:
   group: release
@@ -58,7 +59,12 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "mcs=$mcs" >> "$GITHUB_OUTPUT"
 
+      - name: Send a beta to the testers
+        if: contains(steps.v.outputs.version, '-')
+        run: python3 .github/scripts/send-beta.py "${{ steps.v.outputs.version }}" dist
+
       - name: Create or update the release
+        if: ${{ !contains(steps.v.outputs.version, '-') }}
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ steps.v.outputs.version }}
@@ -70,12 +76,7 @@ jobs:
             echo "Updated the jars on $TAG"
           else
             notes=".github/release-notes/$TAG.md"
-            beta=()
-            case "$VERSION" in *-*) beta=(--prerelease --latest=false) ;; esac
-            if [ ! -f "$notes" ] && [ ${#beta[@]} -gt 0 ]; then
-              notes=notes.md
-              echo "Test build for Vantage testers." > "$notes"
-            elif [ ! -f "$notes" ]; then
+            if [ ! -f "$notes" ]; then
               # GitHub's generated notes, without "by @user in <PR link>" on each line
               # and without the New Contributors section
               notes=notes.md
@@ -84,7 +85,7 @@ jobs:
                 | sed -E -e 's# by @[^ ]+ in https://github\.com/[^ ]+/pull/[0-9]+[[:space:]]*$##' \
                          -e '/^## New Contributors/,/^[[:space:]]*$/d' > "$notes"
             fi
-            gh release create "$TAG" dist/*.jar "${beta[@]}" \
+            gh release create "$TAG" dist/*.jar \
               --target "$GITHUB_SHA" \
               --title "Vantage $VERSION for Minecraft $MCS" \
               --notes-file "$notes"

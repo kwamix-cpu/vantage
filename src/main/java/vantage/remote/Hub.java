@@ -306,6 +306,46 @@ public final class Hub {
         t.start();
     }
 
+    // ------------------------------------------------------------------ betas (only the server decides who gets them)
+
+    /** The newest beta for this Minecraft version ({"v", "size", "sha", "parts"}), or null when there's none. Background threads only. */
+    static JsonObject beta() throws Exception {
+        JsonObject r = post(base() + "/beta/latest", betaAsk());
+        return r.has("v") ? r : null;
+    }
+
+    private static JsonObject betaAsk() {
+        if (base() == null) throw new IllegalStateException("no check-in server set in roles.json");
+        if (!signedIn()) signInNowBlocking();
+        if (!signedIn()) throw new IllegalStateException(signInStatus);
+        JsonObject o = new JsonObject();
+        o.addProperty("tok", token);
+        o.addProperty("mc", Updater.mcBuild());
+        return o;
+    }
+
+    /** Downloads that beta piece by piece and checks it's whole. */
+    static void betaJar(JsonObject beta, java.nio.file.Path to) throws Exception {
+        var sha = java.security.MessageDigest.getInstance("SHA-256");
+        try (var out = java.nio.file.Files.newOutputStream(to)) {
+            for (int i = 0; i < beta.get("parts").getAsInt(); i++) {
+                JsonObject ask = betaAsk();
+                ask.addProperty("v", beta.get("v").getAsString());
+                ask.addProperty("i", i);
+                HttpResponse<byte[]> res = HTTP.send(HttpRequest.newBuilder(URI.create(base() + "/beta/part")).timeout(Duration.ofSeconds(60))
+                        .header("content-type", "application/json").header("User-Agent", "Vantage")
+                        .POST(HttpRequest.BodyPublishers.ofString(ask.toString())).build(), HttpResponse.BodyHandlers.ofByteArray());
+                if (res.statusCode() != 200) throw new IllegalStateException("the beta download stopped (" + res.statusCode() + ")");
+                sha.update(res.body());
+                out.write(res.body());
+            }
+        }
+        if (!java.util.HexFormat.of().formatHex(sha.digest()).equals(beta.get("sha").getAsString())) {
+            java.nio.file.Files.deleteIfExists(to);
+            throw new IllegalStateException("the beta didn't arrive whole, try again");
+        }
+    }
+
     private static void signInNowBlocking() {
         nextTry = 0;
         signIn();

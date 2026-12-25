@@ -19,7 +19,12 @@
 //
 // Players: POST /report, /reply, /replay/share, /spectate/push (all need "tok"); POST /crash; POST /board.
 //
-// Everything is kept in one Durable Object so every request sees the same data.
+// Betas: POST /beta/latest {"tok", "mc"} -> {"v", "size", "sha", "parts"} or {"none": true}, and
+// POST /beta/part {"tok", "mc", "v", "i"} -> that piece of the jar. Only for signed-in owners, managers, devs and testers in
+// roles.json and the names under "betas" in client.json. The release workflow puts them here (POST /beta/up and
+// /beta/publish), proving itself with GitHub's own signed token. Only the newest beta is kept.
+//
+// Everything but the beta jars is kept in one Durable Object so every request sees the same data.
 
 const ONLINE_MS = 6 * 60 * 1000; // a client checks in every 2 minutes; a few missed check-ins and you drop off
 const MAX_SEE = 300;
@@ -31,6 +36,12 @@ const VER = /^[0-9A-Za-z.+\-]{1,40}$/;
 const MAX_KITS = 24;
 const TOKEN_MS = 12 * 60 * 60 * 1000;
 const ROLES_URL = "https://raw.githubusercontent.com/kwamix-cpu/vantage/main/roles.json";
+const CLIENT_URL = "https://raw.githubusercontent.com/kwamix-cpu/vantage/main/client.json";
+const BETA_ROLES = new Set(["owner", "manager", "dev", "tester"]);
+const BETA_PART = 1024 * 1024; // a stored value can be 2 MB at most
+const BETA_PARTS = 60;
+const GITHUB_ISS = "https://token.actions.githubusercontent.com";
+const BETA_REPO = "kwamix-cpu/vantage";
 const ROLE_ORDER = ["owner", "manager", "dev", "admin", "mod", "creator", "tester", "partner", "member"];
 const STAFF = new Set(["owner", "manager", "dev", "admin", "mod"]);
 
@@ -105,10 +116,55 @@ function day(t) {
   return new Date(t).toISOString().slice(0, 10);
 }
 
+function b64url(s) {
+  return b64(s.replace(/-/g, "+").replace(/_/g, "/"));
+}
+
+// Is this request from the repo's own release workflow, started by hand? GitHub signs a short-lived token for the run
+// that says which repo and workflow it is; nobody else can make one.
+async function fromReleaseWorkflow(request) {
+  try {
+    const jwt = (request.headers.get("authorization") || "").replace(/^Bearer /, "").split(".");
+    if (jwt.length !== 3) return false;
+    const read = (s) => JSON.parse(new TextDecoder().decode(b64url(s)));
+    const head = read(jwt[0]), c = read(jwt[1]), now = Date.now() / 1000;
+    if (head.alg !== "RS256" || c.iss !== GITHUB_ISS || c.aud !== "vantage-presence" || !(c.exp > now) || c.nbf > now + 60) return false;
+    if (String(c.repository).toLowerCase() !== BETA_REPO || c.event_name !== "workflow_dispatch") return false;
+    if (!String(c.workflow_ref).toLowerCase().startsWith(BETA_REPO + "/.github/workflows/release.yml@")) return false;
+    const res = await fetch(GITHUB_ISS + "/.well-known/jwks", { headers: { "User-Agent": "Vantage" } });
+    const jwk = (await res.json()).keys.find((k) => k.kid === head.kid);
+    if (!jwk) return false;
+    const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256" },
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    return await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64url(jwt[2]), new TextEncoder().encode(jwt[0] + "." + jwt[1]));
+  } catch {
+    return false;
+  }
+}
+
+// The beta jars live in a Durable Object of their own, so a download never slows check-ins down.
+async function beta(request, env, url) {
+  if (request.method !== "POST") return json({ error: "POST only" }, 405);
+  const len = Number(request.headers.get("content-length") || 0);
+  const jars = env.PRESENCE.get(env.PRESENCE.idFromName("betas"));
+  if (url.pathname === "/beta/up" || url.pathname === "/beta/publish") {
+    if (!(await fromReleaseWorkflow(request))) return json({ error: "only the release workflow can do this" }, 403);
+    if (!len || len > BETA_PART) return json({ error: "bad size" }, 413);
+    return jars.fetch(new Request(url, { method: "POST", body: await request.arrayBuffer() }));
+  }
+  if (len > 4000) return json({ error: "too big" }, 413);
+  const body = await request.text();
+  const send = { method: "POST", headers: { "content-type": "application/json" }, body };
+  const ok = await env.PRESENCE.get(env.PRESENCE.idFromName("global")).fetch("https://presence/beta/allowed", send);
+  if (!ok.ok) return ok;
+  return jars.fetch(url.toString(), send);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/") return new Response("Vantage check-in server", { status: 200 });
+    if (["/beta/latest", "/beta/part", "/beta/up", "/beta/publish"].includes(url.pathname)) return beta(request, env, url);
     const paths = ["/sync", "/auth/start", "/auth/finish", "/auth/key", "/staff", "/report", "/reply", "/crash", "/board",
       "/replay/share", "/spectate/push"];
     if (!paths.includes(url.pathname)) return json({ error: "not found" }, 404);
@@ -231,6 +287,8 @@ export class Presence {
   // ------------------------------------------------------------------ requests
 
   async fetch(request) {
+    const at = new URL(request.url);
+    if (at.pathname === "/beta/up") return this.betaUp(at.searchParams, await request.arrayBuffer());
     let body;
     try {
       body = await request.json();
@@ -238,11 +296,15 @@ export class Presence {
       return json({ error: "bad json" }, 400);
     }
     if (!body || typeof body !== "object") return json({ error: "bad json" }, 400);
+    const path = at.pathname;
+    if (path === "/beta/publish") return this.betaPublish(body);
+    if (path === "/beta/latest") return this.betaLatest(body);
+    if (path === "/beta/part") return this.betaPart(body);
     await this.load();
-    const path = new URL(request.url).pathname;
     try {
       switch (path) {
         case "/sync": return await this.sync(body);
+        case "/beta/allowed": return await this.betaAllowed(body);
         case "/auth/start": return await this.authStart(body);
         case "/auth/finish": return await this.authFinish(body);
         case "/auth/key": return await this.authKey(body);
@@ -258,6 +320,69 @@ export class Presence {
       return json({ error: "server error: " + (e && e.message ? e.message : e) }, 500);
     }
     return json({ error: "not found" }, 404);
+  }
+
+  // ------------------------------------------------------------------ betas
+
+  async betaNames() {
+    const now = Date.now();
+    if (this.betas && now - this.betas.at < 60_000) return this.betas.names;
+    try {
+      const res = await fetch(CLIENT_URL + "?b=" + Math.floor(now / 60000), { headers: { "User-Agent": "Vantage" } });
+      if (res.ok) {
+        const list = (await res.json()).betas;
+        this.betas = { at: now, names: new Set((Array.isArray(list) ? list : []).filter((n) => typeof n === "string").map((n) => n.trim().toLowerCase())) };
+      }
+    } catch {}
+    return this.betas ? this.betas.names : new Set();
+  }
+
+  async betaAllowed(body) {
+    const a = await this.who(body.tok);
+    if (!a) return json({ error: "sign in first" }, 401);
+    if (this.tokens.get(body.tok).member) return json({ error: "your account's name couldn't be checked, try again later" }, 403);
+    const ok = !this.banOf(a.u) && (BETA_ROLES.has(a.role) || (await this.betaNames()).has(a.n.toLowerCase()));
+    return ok ? json({ ok: true }) : json({ error: "betas are only for Vantage testers" }, 403);
+  }
+
+  async betaUp(q, data) {
+    const v = q.get("v") || "", mc = q.get("mc") || "", i = Number(q.get("i"));
+    if (!VER.test(v) || !VER.test(mc) || !Number.isInteger(i) || i < 0 || i >= BETA_PARTS) return json({ error: "bad part" }, 400);
+    await this.storage.put("jar:" + v + ":" + mc + ":" + i, new Uint8Array(data));
+    return json({ ok: true });
+  }
+
+  // {"v", "jars": {"26.2": {"size", "sha", "parts"}}}: from now on this is the beta; the ones before it are deleted
+  async betaPublish(body) {
+    if (typeof body.v !== "string" || !VER.test(body.v) || !body.jars || typeof body.jars !== "object") return json({ error: "bad beta" }, 400);
+    const keep = new Set();
+    for (const [mc, j] of Object.entries(body.jars)) {
+      for (let i = 0; i < j.parts; i++) {
+        const k = "jar:" + body.v + ":" + mc + ":" + i;
+        if (!(await this.storage.get(k))) return json({ error: "missing part " + i + " for " + mc }, 400);
+        keep.add(k);
+      }
+    }
+    if (!keep.size) return json({ error: "no jars" }, 400);
+    const was = (await this.storage.get("betas")) || [];
+    await this.storage.put("beta", { v: body.v, jars: body.jars });
+    await this.storage.put("betas", [...keep]);
+    const old = was.filter((k) => !keep.has(k));
+    for (let i = 0; i < old.length; i += 128) await this.storage.delete(old.slice(i, i + 128));
+    return json({ ok: true, v: body.v });
+  }
+
+  async betaLatest(body) {
+    const b = await this.storage.get("beta");
+    const j = b && Object.hasOwn(b.jars, body.mc) ? b.jars[body.mc] : null;
+    return j ? json({ v: b.v, size: j.size, sha: j.sha, parts: j.parts }) : json({ none: true });
+  }
+
+  async betaPart(body) {
+    const b = await this.storage.get("beta");
+    const data = b && b.v === body.v && Number.isInteger(body.i) ? await this.storage.get("jar:" + b.v + ":" + body.mc + ":" + body.i) : null;
+    if (!data) return json({ error: "that beta isn't here any more, check again" }, 404);
+    return new Response(data, { headers: { "content-type": "application/octet-stream", "cache-control": "no-store" } });
   }
 
   // ------------------------------------------------------------------ sign-in

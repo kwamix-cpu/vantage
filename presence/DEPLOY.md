@@ -38,3 +38,8 @@ Who is staff still comes from `roles.json`; what each staff role can do is set i
 What it keeps, besides who's online: reports and feedback (newest 300), crash reports (newest 200), shared replays
 (newest 150), staff chat (last 200 lines), the audit log (last 500 actions), blocks, the leaderboard per season, and
 daily player counts. Messages wait for their player for up to 30 per player.
+
+## Betas (1.3.15)
+
+The newest beta's jars are kept here too (about 50 MB), and only given to signed-in owners, managers, devs and testers in
+`roles.json` and the names under `"betas"` in `client.json`. Run the `release` workflow on a beta version to send one.

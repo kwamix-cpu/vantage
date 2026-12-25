@@ -34,8 +34,8 @@ import java.util.zip.ZipFile;
 
 /**
  * Updates Vantage without anyone downloading a jar by hand. Looks at the latest published release of the Vantage repo
- * (never drafts or pre-releases, so only a release KwamiX publishes reaches players; betas are pre-releases, and only
- * people the owner lets in who turned on Beta updates get those), downloads the jar for this
+ * (never drafts or pre-releases, so only a release KwamiX publishes reaches players) and, for testers with Beta updates on,
+ * the newest beta on the check-in server ({@link Hub#beta}); downloads the jar for this
  * Minecraft version into config/vantage/update, and when the game closes a small helper process ({@link Swapper})
  * swaps it into the mods folder. The next launch runs the new version.
  */
@@ -121,8 +121,6 @@ public final class Updater {
         }
     }
 
-    private static final String ALL_RELEASES = "https://api.github.com/repos/" + REPO + "/releases?per_page=10";
-
     /**
      * Who may turn on beta updates: the owner, managers, devs and testers in roles.json, and anyone the owner lists
      * under "betas" in client.json.
@@ -132,20 +130,6 @@ public final class Updater {
         if (r == vantage.badge.Roles.Role.OWNER || r == vantage.badge.Roles.Role.MANAGER || r == vantage.badge.Roles.Role.DEV
                 || r == vantage.badge.Roles.Role.TESTER) return true;
         return Remote.listed("betas", net.minecraft.client.Minecraft.getInstance().getUser().getName());
-    }
-
-    /** The highest version among releases and betas (GitHub's order isn't always by version); null when there's none. */
-    static JsonObject newest(com.google.gson.JsonArray releases) {
-        JsonObject best = null;
-        String bestVersion = "0.0.0";
-        for (JsonElement e : releases) {
-            if (!e.isJsonObject()) continue;
-            JsonObject o = e.getAsJsonObject();
-            if (o.has("draft") && o.get("draft").getAsBoolean() || !o.has("tag_name")) continue;
-            String v = o.get("tag_name").getAsString().replaceFirst("^v", "");
-            if (newer(v, bestVersion)) { best = o; bestVersion = v; }
-        }
-        return best;
     }
 
     private static void check(boolean manual) {
@@ -163,27 +147,27 @@ public final class Updater {
             state = State.CHECKING;
             HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
                     .followRedirects(HttpClient.Redirect.NORMAL).build();
-            boolean beta = Prefs.Updates.BETA_CHANNEL.on() && betaAllowed();
-            HttpResponse<String> res = http.send(HttpRequest.newBuilder(URI.create(beta ? ALL_RELEASES : LATEST)).timeout(Duration.ofSeconds(15))
+            JsonObject beta = null;
+            String betaError = null;
+            if (Prefs.Updates.BETA_CHANNEL.on() && betaAllowed()) {
+                try {
+                    beta = Hub.beta();
+                } catch (Exception e) {
+                    betaError = Hub.msg(e);   // full releases still work without the beta server
+                    Vantage.LOG.debug("couldn't ask for betas", e);
+                }
+            }
+            String mc = mcBuild();
+            HttpResponse<String> res = http.send(HttpRequest.newBuilder(URI.create(LATEST)).timeout(Duration.ofSeconds(15))
                     .header("User-Agent", "Vantage").header("Accept", "application/vnd.github+json").GET().build(),
                     HttpResponse.BodyHandlers.ofString());
-            if (res.statusCode() == 404) { state = State.UP_TO_DATE; return; } // no releases yet
-            if (res.statusCode() != 200) throw new IllegalStateException("GitHub said " + res.statusCode());
-            JsonObject rel = null;
-            JsonElement got = JsonParser.parseString(res.body());
-            if (got.isJsonArray()) {
-                rel = newest(got.getAsJsonArray()); // the beta channel
-                if (rel == null) { state = State.UP_TO_DATE; return; }
-            } else {
-                rel = got.getAsJsonObject();
-                if (rel.has("draft") && rel.get("draft").getAsBoolean()) { state = State.UP_TO_DATE; return; }
-                if (rel.has("prerelease") && rel.get("prerelease").getAsBoolean()) { state = State.UP_TO_DATE; return; }
-            }
+            if (res.statusCode() != 200 && res.statusCode() != 404) throw new IllegalStateException("GitHub said " + res.statusCode());
+            JsonObject rel = res.statusCode() == 200 ? JsonParser.parseString(res.body()).getAsJsonObject() : new JsonObject(); // 404: no releases yet
+            if (rel.has("draft") && rel.get("draft").getAsBoolean() || rel.has("prerelease") && rel.get("prerelease").getAsBoolean()) rel = new JsonObject();
 
             // the jar built for this Minecraft version: vantage-1.3.6+26.2.jar
-            String mc = mcBuild();
             String name = null, url = null;
-            for (JsonElement a : rel.getAsJsonArray("assets")) {
+            if (rel.has("assets")) for (JsonElement a : rel.getAsJsonArray("assets")) {
                 JsonObject o = a.getAsJsonObject();
                 String n = o.get("name").getAsString();
                 if (n.startsWith("vantage-") && n.endsWith("+" + mc + ".jar")) {
@@ -195,12 +179,21 @@ public final class Updater {
             // GitHub writes the repo's name as it is now ("Vantage" since the rename), so compare without case:
             // 1.3.6 and 1.3.7 compared it exactly, saw no jar, and said "up to date" to everyone
             String from = ("https://github.com/" + REPO + "/releases/download/").toLowerCase(java.util.Locale.ROOT);
-            if (name == null || !url.toLowerCase(java.util.Locale.ROOT).startsWith(from)) {
-                state = State.UP_TO_DATE; // this release has nothing for this Minecraft version
+            String version = null;
+            if (name != null && url.toLowerCase(java.util.Locale.ROOT).startsWith(from)) version = name.substring("vantage-".length(), name.length() - ".jar".length());
+            if (beta != null && (version == null || newer(beta.get("v").getAsString() + "+" + mc, version))) {
+                version = beta.get("v").getAsString() + "+" + mc;
+                if (!version.matches("[0-9A-Za-z.+-]{1,60}")) throw new IllegalStateException("the beta has a strange version");
+                name = "vantage-" + version + ".jar";
+            } else {
+                beta = null;   // the full release is newer
+            }
+            if (version == null || !newer(version, Vantage.VERSION)) {
+                if (betaError != null && manual) throw new IllegalStateException(betaError);
+                state = State.UP_TO_DATE; // nothing newer for this Minecraft version
+                latest = version;
                 return;
             }
-            String version = name.substring("vantage-".length(), name.length() - ".jar".length());
-            if (!newer(version, Vantage.VERSION)) { state = State.UP_TO_DATE; latest = version; return; }
             latest = version;
             if (mode != 0 && !manual) {
                 state = State.AVAILABLE;
@@ -218,9 +211,12 @@ public final class Updater {
             state = State.DOWNLOADING;
             Files.createDirectories(dir());
             Path part = dir().resolve(name + ".part");
-            HttpResponse<Path> dl = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(3))
-                    .header("User-Agent", "Vantage").GET().build(), HttpResponse.BodyHandlers.ofFile(part));
-            if (dl.statusCode() != 200) throw new IllegalStateException("download failed (" + dl.statusCode() + ")");
+            if (beta != null) Hub.betaJar(beta, part);
+            else {
+                HttpResponse<Path> dl = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(3))
+                        .header("User-Agent", "Vantage").GET().build(), HttpResponse.BodyHandlers.ofFile(part));
+                if (dl.statusCode() != 200) throw new IllegalStateException("download failed (" + dl.statusCode() + ")");
+            }
             // only swap in a real Vantage jar of the version the release says
             String inJar = jarVersion(part);
             if (inJar == null || !inJar.equals(version)) {
