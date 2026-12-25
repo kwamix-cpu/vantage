@@ -86,7 +86,7 @@ public class MenuScreen extends VScreen {
         opens++;
         // opening the menu starts on the Mods page; only a page asked for opens elsewhere
         root = open != null && !open.gone() ? Pages.home(open) : pages.get(0);
-        if (!pages.contains(root)) {
+        if (!isMain(root)) {
             stack.push(root);
             root = pages.get(0);
         }
@@ -105,9 +105,12 @@ public class MenuScreen extends VScreen {
     /** The sidebar in the owner's order, without hidden pages (they show, dimmed, while editing the menu). */
     private static List<Page> sidebarPages() {
         List<Page> all = MenuEdits.sort("sidebar", Pages.main(), Page::title), out = new ArrayList<>();
-        for (Page p : all) if (!MenuEdits.gone("page:" + p.title())) out.add(p);
+        for (Page p : all) if (p != Pages.SETTINGS && !MenuEdits.gone("page:" + p.title())) out.add(p);
         return out.isEmpty() ? all : out;
     }
+
+    /** Pages that open on their own instead of on top of another: the side menu's, and Settings (the gear on top). */
+    private boolean isMain(Page p) { return p == Pages.SETTINGS || pages.contains(p); }
 
     private int builtShape;
     private int builtEdits = Integer.MIN_VALUE, builtLocks = vantage.remote.Locks.revision();
@@ -118,7 +121,7 @@ public class MenuScreen extends VScreen {
         builtLocks = vantage.remote.Locks.revision();
         pages = sidebarPages();
         stack.removeIf(Page::gone);
-        if (!pages.contains(root)) root = pages.get(0);
+        if (!isMain(root) || root.gone()) root = pages.get(0);
         rebuildRequested = true;
     }
 
@@ -139,7 +142,7 @@ public class MenuScreen extends VScreen {
         if (p.gone()) { toast("The Vantage team locked " + p.title() + " for now."); return; }
         query = "";
         p = Pages.home(p);
-        if (pages.contains(p)) {
+        if (isMain(p)) {
             root = p;
             stack.clear();
         } else {
@@ -633,12 +636,13 @@ public class MenuScreen extends VScreen {
 
     private int keysX() { return cardX() - 8 - keysW(); }
 
-    
+    private int cogX() { return keysX() - 4 - BAR_H; }
+
     private int searchX() { return wx + SIDE_W + 16; }
 
-    private int editX() { return keysX() - 4 - BAR_H; }
+    private int editX() { return cogX() - 4 - BAR_H; }
 
-    private int searchW() { return Math.max(90, Math.min(260, (MenuEdits.allowed() ? editX() : keysX()) - 10 - searchX())); }
+    private int searchW() { return Math.max(90, Math.min(260, (MenuEdits.allowed() ? editX() : cogX()) - 10 - searchX())); }
 
     // ------------------------------------------------------------------ editing the menu (owner, Mod Mode)
 
@@ -926,6 +930,11 @@ public class MenuScreen extends VScreen {
             if (eHot) chromeTip = "Edit the menu for every Vantage player: rename, move and hide things";
         }
 
+        // Settings and Keybinds
+        boolean cogHot = Theme.inside(mx, my, cogX(), y, BAR_H, BAR_H), cogOn = root == Pages.SETTINGS && query.isBlank();
+        Theme.frame(g, cogX(), y, BAR_H, BAR_H, cogHot || cogOn ? Theme.ROW_HOVER : Theme.ROW, cogHot || cogOn ? Theme.BORDER_HOT : Theme.BORDER);
+        Theme.icon(g, Theme.Icon.GEAR, cogX() + 5, y + 5, cogHot || cogOn ? Theme.accentSoft() : Theme.LABEL);
+        if (cogHot) chromeTip = "Settings";
         Widgets.button(g, font, keysX(), y, keysW(), BAR_H, "Keybinds", Theme.Icon.KEYS, false, Theme.inside(mx, my, keysX(), y, keysW(), BAR_H), true);
 
         // you: your face and name
@@ -1186,6 +1195,7 @@ public class MenuScreen extends VScreen {
                 search.click(ctx, button);
                 return true;
             }
+            if (Theme.inside(mx, my, cogX(), y, BAR_H, BAR_H)) { Widget.clickSound(); openHome(Pages.SETTINGS); return true; }
             if (Theme.inside(mx, my, cardX(), y, cardW(), BAR_H)) { Widget.clickSound(); You.switchAccount(this); return true; }
             if (Theme.inside(mx, my, keysX(), y, keysW(), BAR_H)) {
                 Widget.clickSound();

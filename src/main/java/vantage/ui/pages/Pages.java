@@ -38,7 +38,7 @@ public final class Pages {
     /** What's under Stats. */
     private static final List<Page> IN_STATS = List.of(OVERVIEW, COACH, PROFILE, LEADERBOARD, FIGHT_LOGS, FIGHTS, OPPONENTS, RECORDINGS);
 
-    /** The side menu, without the pages locked for this client. Settings stays if everything is locked. */
+    /** The side menu and Settings (the gear on top), without the pages locked for this client. Settings stays if everything is locked. */
     public static List<Page> main() {
         List<Page> out = new java.util.ArrayList<>();
         if (!gone(HUD)) out.add(HUD);
