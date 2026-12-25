@@ -83,7 +83,8 @@ public class HudEditorScreen extends VScreen {
         float to = dragging != null || selected != null ? 0.15f : 1f, step = vantage.config.Prefs.Appearance.ANIMATIONS.on() ? 0.25f : 1f;
         homeAlpha += (to - homeAlpha) * step;
         modsHover += ((overMods(mx, my) ? 1f : 0f) - modsHover) * step;
-        vantage.ui.Logo.draw(g, (width - vantage.ui.Logo.widthFor(LOGO)) / 2, height / 2 - LOGO / 2, LOGO, homeAlpha);
+        int[] mid = vantage.crosshair.Crosshair.centre2();
+        vantage.ui.Logo.drawCentred(g, mid[0], mid[1], LOGO, homeAlpha);
         int x = modsX(), y = modsY();
         Theme.frame(g, x, y, MODS_W, MODS_H, Theme.fade(Theme.mix(0xE60C1219, 0xF21C2735, modsHover), homeAlpha),
                 Theme.fade(Theme.mix(0x40FFFFFF, Theme.accent(), modsHover), homeAlpha));

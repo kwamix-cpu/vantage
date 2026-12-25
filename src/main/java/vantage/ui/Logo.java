@@ -56,6 +56,26 @@ public final class Logo {
         drawRuns(g, x, y, size, alpha);
     }
 
+    /**
+     * Draws the logo about {@code size} tall with its middle on a point given in half screen pixels. Every square
+     * of the art is a whole number of pixels, odd or even as the point needs, so the logo is exactly centred across.
+     */
+    public static void drawCentred(Gfx g, int x2, int y2, float size, float alpha) {
+        float p = g.pixelScale();
+        int c = cell(size * p / HEIGHT, x2);
+        g.push();
+        g.scale(1 / p, 1 / p);
+        g.translate((x2 - WIDTH * c) / 2, Math.floorDiv(y2 - HEIGHT * c, 2));
+        draw(g, 0, 0, HEIGHT * c, alpha);
+        g.pop();
+    }
+
+    /** The whole number nearest to {@code want} that is odd when {@code x2} is odd and even when it is even. */
+    static int cell(float want, int x2) {
+        int odd = x2 & 1;
+        return Math.max(2 - odd, 2 * Math.round((want - odd) / 2) + odd);
+    }
+
     private static final java.util.Map<Long, net.minecraft.resources.Identifier> TEXTURES = new java.util.HashMap<>();
 
     /** The logo scaled to W x H screen pixels (each pixel the average of the art under it), or null if it can't be made. */
