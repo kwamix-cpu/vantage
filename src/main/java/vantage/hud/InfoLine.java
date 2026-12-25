@@ -5,14 +5,13 @@ import vantage.compat.Gfx;
 import vantage.ui.Theme;
 
 /**
- * A one-line HUD element: a grey label and a value in the highlight colour, like "Speed 5.61 b/s".
+ * A one-line HUD element: a label and a value, like "[SPEED 5.61 b/s]".
  * The width follows a template of the longest value, so the panel doesn't twitch as numbers change.
  */
 abstract class InfoLine extends HudModule {
     // 1.3.13: the same three text settings on every one-line element
     final vantage.config.BoolOption showLabel;
     final vantage.config.ChoiceOption labelCase;
-    final vantage.config.ChoiceOption brackets;
     // 1.3.14
     final vantage.config.ChoiceOption separator;
     final vantage.config.ChoiceOption labelSide;
@@ -27,7 +26,7 @@ abstract class InfoLine extends HudModule {
         super(id, name, description, false, anchor, offX, offY, true, 0);
         showLabel = own(new vantage.config.BoolOption("hud." + id + ".showLabel", "Show label", "The grey word in front of the value", true));
         labelCase = own(new vantage.config.ChoiceOption("hud." + id + ".labelCase", "Label style", "How the label is written", 0, "CAPITALS", "Normal", "lowercase"));
-        brackets = own(new vantage.config.ChoiceOption("hud." + id + ".brackets", "Brackets", "Put the value in brackets", 0, "None", "[ value ]", "( value )", "< value >"));
+        textLook(true);
         separator = own(new vantage.config.ChoiceOption("hud." + id + ".separator", "After the label", "What goes between the label and the value", 0, "Space", ":", "|", "»", "-"));
         labelSide = own(new vantage.config.ChoiceOption("hud." + id + ".labelSide", "Label side", "The label before or after the value", 0, "Before", "After"));
         align = own(new vantage.config.ChoiceOption("hud." + id + ".align", "Text position", "Where the text sits in the panel", 0, "Left", "Centre", "Right"));
@@ -54,15 +53,6 @@ abstract class InfoLine extends HudModule {
         };
     }
 
-    private String wrap(String v) {
-        return switch (brackets.i()) {
-            case 1 -> "[" + v + "]";
-            case 2 -> "(" + v + ")";
-            case 3 -> "<" + v + ">";
-            default -> v;
-        };
-    }
-
     /** The grey part in front, or "" for none. */
     abstract String label();
 
@@ -75,7 +65,7 @@ abstract class InfoLine extends HudModule {
     @Override public int width(Font f) {
         String l = shownLabel();
         String v = fitText.on() ? shown(inMenu()) : template();
-        return (l.isEmpty() ? 0 : Theme.width(f, l) + 5) + Theme.width(f, wrap(v == null ? "-" : v)) + 12;
+        return (l.isEmpty() ? 0 : Theme.width(f, l) + 5) + Theme.width(f, v == null ? "-" : v) + bracketsWidth(f) + 12;
     }
 
     private static boolean inMenu() {
@@ -104,15 +94,18 @@ abstract class InfoLine extends HudModule {
     @Override public void draw(Gfx g, Font f, boolean p) {
         String l = shownLabel(), v = shown(p);
         if (v == null) v = "-";
-        v = wrap(v);
         int lw = l.isEmpty() ? 0 : Theme.width(f, l) + 5;
-        int w = Math.max(width(f), lw + Theme.width(f, v) + 12 + inset());
+        int tw = lw + Theme.width(f, v) + bracketsWidth(f);
+        int w = Math.max(width(f), tw + 12 + inset());
         panel(g, w, 14, false);
-        int spare = Math.max(0, w - 12 - inset() - lw - Theme.width(f, v));
+        int spare = Math.max(0, w - 12 - inset() - tw);
         int x = 7 + inset() + (align.i() == 0 ? 0 : align.i() == 1 ? spare / 2 : spare);
         boolean after = labelSide.i() == 1;
-        if (!l.isEmpty()) text(g, f, l, after ? x + Theme.width(f, v) + 5 : x, 3, dimCol());
-        text(g, f, v, after ? x : x + lw, 3, valueColor(p));
+        int col = valueColor(p), words = dimWordCol(col);
+        x = piece(g, f, open(), x, 3, col);
+        if (!l.isEmpty()) text(g, f, l, after ? x + Theme.width(f, v) + 5 : x, 3, words);
+        text(g, f, v, after ? x : x + lw, 3, col);
+        piece(g, f, close(), x + lw + Theme.width(f, v), 3, col);
     }
 
     /** Room kept free on the left, for a module that draws something there. */

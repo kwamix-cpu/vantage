@@ -74,7 +74,22 @@ public final class Remote {
     /** One client for every fetch: each new one starts its own threads, which then hang around until collected. */
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
+    /** A JSON file on main as every player reads it; null when it isn't there (or says nothing). */
+    static JsonObject read(String file) throws Exception {
+        HttpRequest req = HttpRequest.newBuilder(URI.create("https://raw.githubusercontent.com/" + Updater.REPO + "/main/" + file + "?t=" + System.currentTimeMillis() / 60000))
+                .timeout(Duration.ofSeconds(15)).header("User-Agent", "Vantage").GET().build();
+        HttpResponse<String> res = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() == 404) return null;
+        if (res.statusCode() != 200) throw new java.io.IOException("GitHub said " + res.statusCode());
+        return JsonParser.parseString(res.body()) instanceof JsonObject o && o.size() > 0 ? o : null;
+    }
+
     private static void fetch() {
+        try {
+            DefaultProfile.fetch();
+        } catch (Throwable t) {
+            Vantage.LOG.debug("couldn't fetch the default profile, trying again later", t);
+        }
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(URL + "?t=" + System.currentTimeMillis() / 60000))
                     .timeout(Duration.ofSeconds(15)).header("User-Agent", "Vantage").GET().build();
@@ -110,6 +125,7 @@ public final class Remote {
             applyLocks(current); // locks with an end time run out, and your role can change
             appliedAt = now;
         }
+        DefaultProfile.tick();
         announce(mc);
         minVersion(mc);
         maintenanceNotice(mc);

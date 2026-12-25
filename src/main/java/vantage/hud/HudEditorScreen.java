@@ -16,11 +16,11 @@ import vantage.compat.VScreen;
 /**
  * What the Open Vantage key shows (1.3.14-beta.3): the live game with your HUD on it, the logo in place of the crosshair and a Mods
  * button under it that opens the menu. Only mods that are on are here, with sample data where they need some.
- * Drag to move (snaps to the centre lines and to other modules), drag the corner or scroll to resize, double-click
+ * Drag to move (snaps to the centre lines and to other modules' centres and edges; hold Ctrl to move freely), drag the corner or scroll to resize, double-click
  * for a module's settings, right-click to turn it off, arrows nudge, left Shift+R resets.
  */
 public class HudEditorScreen extends VScreen {
-    private static final int SNAP = 4, HANDLE = 6;
+    private static final int HANDLE = 6;
 
     private final Screen parent;
     private HudModule selected, dragging;
@@ -28,7 +28,8 @@ public class HudEditorScreen extends VScreen {
     private int offX, offY, resizeX0, resizeY0;
     private long lastClickAt;
     private HudModule lastClicked;
-    private int guideX = -1, guideY = -1;
+    /** What the dragged module is lined up with now, or null. */
+    private Snap.Hit snapX, snapY;
 
     public HudEditorScreen(Screen parent) {
         super(Component.literal("Edit HUD"));
@@ -179,8 +180,18 @@ public class HudEditorScreen extends VScreen {
             g.fill(0, height * i / 3, width, height * i / 3 + 1, 0x10FFFFFF);
         }
         if (dragging != null && !resizing) {
-            if (guideX >= 0) g.fill(guideX, 0, guideX + 1, height, Theme.fade(Theme.accent(), 0.7f));
-            if (guideY >= 0) g.fill(0, guideY, width, guideY + 1, Theme.fade(Theme.accent(), 0.7f));
+            HudModule.Box b = box(dragging);
+            int line = Theme.fade(Theme.accent(), 0.8f);
+            if (snapX != null) {
+                HudModule.Box o = snapX.with();
+                g.fill(snapX.line(), o == null ? 0 : Math.min(b.y(), o.y()) - 6, snapX.line() + 1, o == null ? height : Math.max(b.y() + b.h(), o.y() + o.h()) + 6, line);
+                partner(g, o);
+            }
+            if (snapY != null) {
+                HudModule.Box o = snapY.with();
+                g.fill(o == null ? 0 : Math.min(b.x(), o.x()) - 6, snapY.line(), o == null ? width : Math.max(b.x() + b.w(), o.x() + o.w()) + 6, snapY.line() + 1, line);
+                partner(g, o);
+            }
         }
 
         Hud.stack(font, width, height, true);
@@ -230,6 +241,11 @@ public class HudEditorScreen extends VScreen {
             Theme.centered(g, font, msg, width / 2, btnY() - 40, Theme.WARN);
         }
         if (pop != null) pop.render(ctx(g, mx, my));
+    }
+
+    /** The module the dragged one is lined up with. */
+    private static void partner(Gfx g, HudModule.Box o) {
+        if (o != null) g.outline(o.x() - 2, o.y() - 2, o.w() + 4, o.h() + 4, Theme.fade(Theme.accent(), 0.5f));
     }
 
     private void button(Gfx g, int x, String text, boolean primary, int mx, int my) {
@@ -347,21 +363,15 @@ public class HudEditorScreen extends VScreen {
         int x = (int) evX - offX, y = (int) evY - offY;
         x = Math.max(0, Math.min(width - b.w(), x));
         y = Math.max(0, Math.min(height - b.h(), y));
-        guideX = guideY = -1;
-        // snap: screen centre lines, then the edges of other modules
-        if (Math.abs(x + b.w() / 2 - width / 2) < SNAP) { x = width / 2 - b.w() / 2; guideX = width / 2; }
-        if (Math.abs(y + b.h() / 2 - height / 2) < SNAP) { y = height / 2 - b.h() / 2; guideY = height / 2; }
-        for (HudModule o : Hud.MODULES) {
-            if (o == dragging || !shown(o)) continue;
-            HudModule.Box ob = box(o);
-            if (guideX < 0) {
-                if (Math.abs(x - ob.x()) < SNAP) { x = ob.x(); guideX = x; }
-                else if (Math.abs(x + b.w() - (ob.x() + ob.w())) < SNAP) { x = ob.x() + ob.w() - b.w(); guideX = ob.x() + ob.w(); }
-            }
-            if (guideY < 0) {
-                if (Math.abs(y - (ob.y() + ob.h() + 2)) < SNAP) { y = ob.y() + ob.h() + 2; guideY = y; }
-                else if (Math.abs(y + b.h() + 2 - ob.y()) < SNAP) { y = ob.y() - b.h() - 2; guideY = ob.y(); }
-            }
+        snapX = snapY = null;
+        if (!vantage.replay.Replay3DScreen.phys(341) && !vantage.replay.Replay3DScreen.phys(345)) {
+            java.util.List<HudModule.Box> others = new java.util.ArrayList<>();
+            for (HudModule o : Hud.MODULES) if (o != dragging && shown(o)) others.add(box(o));
+            HudModule.Box at = new HudModule.Box(x, y, b.w(), b.h());
+            snapX = Snap.across(at, others, width);
+            snapY = Snap.down(at, others, height);
+            if (snapX != null) x = snapX.pos();
+            if (snapY != null) y = snapY.pos();
         }
         dragging.moveTo(x, y, font, width, height);
         return true;
@@ -372,7 +382,7 @@ public class HudEditorScreen extends VScreen {
         if (dragging != null) {
             dragging = null;
             resizing = false;
-            guideX = guideY = -1;
+            snapX = snapY = null;
             Settings.save();
             return true;
         }

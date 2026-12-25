@@ -30,6 +30,7 @@ public final class ComboCounter extends HudModule {
 
     ComboCounter() {
         super("combo", "Combo counter", "Your combo, beside the crosshair", true, 4, 43, 0, false, 0xFFFFD43B);
+        textLook(false);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.BOLT; }
@@ -39,7 +40,7 @@ public final class ComboCounter extends HudModule {
     private float numScale() { return bigNumber.on() ? 2f : 1f; }
 
     private String number(int c, int b) { String n = switch (prefix.i()) { case 1 -> "x" + c; case 2 -> c + "x"; case 3 -> "+" + c; default -> String.valueOf(c); };
-        return n + (best.on() ? " / " + b : ""); }
+        return open() + n + (best.on() ? " / " + b : "") + close(); }
 
     @Override public int width(Font f) {
         int nw = Math.round(Theme.width(f, number(99, 99)) * numScale());
@@ -87,7 +88,7 @@ public final class ComboCounter extends HudModule {
         text(g, f, n, -Theme.width(f, n) / 2, -4, colourFor(c));
         g.pop();
         if (!label.on()) return;
-        if (oneLine) text(g, f, wordText(), 2 + Math.round(Theme.width(f, number(99, 99)) * numScale()) + 2, Math.round(2 + 4.5f * numScale()) - 4, dimCol());
-        else centered(g, f, wordText(), w / 2, Math.round(9 * numScale()) + 2, dimCol());
+        if (oneLine) text(g, f, wordText(), 2 + Math.round(Theme.width(f, number(99, 99)) * numScale()) + 2, Math.round(2 + 4.5f * numScale()) - 4, dimWordCol(colourFor(c)));
+        else centered(g, f, wordText(), w / 2, Math.round(9 * numScale()) + 2, dimWordCol(colourFor(c)));
     }
 }

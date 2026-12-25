@@ -25,6 +25,7 @@ public final class PingHud extends HudModule {
 
     PingHud() {
         super("ping", "Ping", "Your ping to the server, coloured by how good it is", false, 0, 6, 176, true, 0);
+        textLook(true);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.SIGNAL; }
@@ -56,7 +57,7 @@ public final class PingHud extends HudModule {
 
     private String lab() { return format.i() == 0 ? word.text() + " " : ""; }
 
-    @Override public int width(Font f) { return Theme.width(f, lab() + value(888)) + 10 + (bars.on() ? 12 : 0); }
+    @Override public int width(Font f) { return Theme.width(f, lab() + value(888)) + bracketsWidth(f) + 10 + (bars.on() ? 12 : 0); }
 
     @Override public int height(Font f) { return 14; }
 
@@ -76,7 +77,7 @@ public final class PingHud extends HudModule {
     }
 
     int colourFor(int ping) {
-        if (ping < 0) return labelCol();
+        if (ping < 0) return wordCol(highlight());
         if (!colourBy.on()) return highlight();
         return ping < good.i() ? Theme.GOOD : ping < bad.i() ? Theme.WARN : Theme.BAD;
     }
@@ -84,15 +85,13 @@ public final class PingHud extends HudModule {
     @Override public void draw(Gfx g, Font f, boolean p) {
         int ping = p ? 32 : current();
         String l = lab(), v = value(ping) + their(p);
-        int w = Math.max(width(f), Theme.width(f, l + v) + 10 + (bars.on() ? 12 : 0));
+        int w = Math.max(width(f), Theme.width(f, l + v) + bracketsWidth(f) + 10 + (bars.on() ? 12 : 0));
         panel(g, w, 14, false);
-        int x = 5;
-        if (!l.isEmpty()) {
-            text(g, f, l, x, 3, labelCol());
-            x += Theme.width(f, l);
-        }
         int col = colourFor(ping);
-        text(g, f, v, x, 3, col);
+        int x = piece(g, f, open(), 5, 3, col);
+        x = piece(g, f, l, x, 3, wordCol(col));
+        x = piece(g, f, v, x, 3, col);
+        piece(g, f, close(), x, 3, col);
         if (bars.on()) {
             int n = ping < 0 ? 4 : ping < 80 ? 4 : ping < 150 ? 3 : ping < 300 ? 2 : 1;
             int bx = w - 13;

@@ -50,6 +50,7 @@ public final class HitIndicator extends HudModule {
 
     HitIndicator() {
         super("hit", "Hit indicator", "The reach and quality of your hits", true, 4, 0, 66, true, 0);
+        textLook(false);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.SWORD; }
@@ -128,7 +129,7 @@ public final class HitIndicator extends HudModule {
     // ------------------------------------------------------------------ drawing
 
     @Override public int width(Font f) {
-        if (!panelStyle()) return Theme.width(f, line(HitQuality.THREE_BLOCK_SPRINT, 2.97, true, sampleFmt)) + 12;
+        if (!panelStyle()) return Theme.width(f, line(HitQuality.THREE_BLOCK_SPRINT, 2.97, true, sampleFmt)) + bracketsWidth(f) + 12;
         int w = 0;
         String number = blocks(sampleFmt, 2.97, false), withUnit = blocks.on() ? number + " blocks" : number;
         if (reachShown()) w = Math.max(w, rowWidth(f, "Reach", withUnit));
@@ -165,7 +166,7 @@ public final class HitIndicator extends HudModule {
     }
 
     private void drawPill(Gfx g, Font f, int w, HitQuality q, double r, float a, boolean p) {
-        String s = line(q, r, p, fmt);
+        String s = open() + line(q, r, p, fmt) + close();
         int tw = Theme.width(f, s) + 12, x = (w - tw) / 2, col = Theme.fade(color(q, r), a);
         if (background.on()) {
             Theme.box(g, x, 0, tw, 13, Theme.fade(slab(), a));
@@ -199,7 +200,7 @@ public final class HitIndicator extends HudModule {
     }
 
     private int row(Gfx g, Font f, int w, int y, String word, String value, int col, float a) {
-        if (label.on()) text(g, f, word, 5, y, Theme.fade(labelCol(), a));
+        if (label.on()) text(g, f, word, 5, y, oneColour.on() ? col : Theme.fade(labelCol(), a));
         right(g, f, value, w - 5, y, col);
         return y + 11;
     }

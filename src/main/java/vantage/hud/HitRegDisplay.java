@@ -22,11 +22,12 @@ public final class HitRegDisplay extends HudModule {
 
     HitRegDisplay() {
         super("hitreg", "Hit registration", "Share of your hits the server accepted (Settings, Performance)", false, 0, 6, 156, true, 0);
+        textLook(true);
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.BOLT; }
 
-    @Override public int width(Font f) { return (word.on() ? Theme.width(f, "Reg") + 8 : 2) + Theme.width(f, count(888, 888) + (delay.on() ? " · 999ms" : "")) + 8; }
+    @Override public int width(Font f) { return (word.on() ? Theme.width(f, "Reg") + 8 : 2) + Theme.width(f, count(888, 888) + (delay.on() ? " · 999ms" : "")) + bracketsWidth(f) + 8; }
 
     private boolean fight() { return scope.i() == 1; }
 
@@ -46,11 +47,14 @@ public final class HitRegDisplay extends HudModule {
     @Override public void draw(Gfx g, Font f, boolean p) {
         int ok = p ? 18 : fight() ? HitReg.ok : HitReg.sOk, tried = p ? 20 : fight() ? HitReg.ok + HitReg.fail : HitReg.sOk + HitReg.sFail,
                 d = p ? 84 : fight() ? HitReg.delayAvg() : HitReg.sDelayAvg();
-        int col = tried == 0 ? labelCol() : !colourBy.on() ? highlight() : ok * 100 >= tried * good.i() ? Theme.GOOD : ok * 100 >= tried * bad.i() ? Theme.WARN : Theme.BAD;
+        int col = tried == 0 ? wordCol(highlight()) : !colourBy.on() ? highlight() : ok * 100 >= tried * good.i() ? Theme.GOOD : ok * 100 >= tried * bad.i() ? Theme.WARN : Theme.BAD;
         String v = count(ok, tried) + (delay.on() && d > 0 ? " · " + d + "ms" : "");
         int w = width(f);
         panel(g, w, 14, false);
-        if (word.on()) text(g, f, "Reg", 5, 3, labelCol());
-        right(g, f, v, w - 5, 3, col);
+        int x = piece(g, f, open(), 5, 3, col);
+        if (word.on()) x = piece(g, f, "Reg", x, 3, wordCol(col)) + Theme.width(f, " ");
+        if (open().isEmpty()) x = w - 5 - Theme.width(f, v); // without brackets the number keeps to the right
+        x = piece(g, f, v, x, 3, col);
+        piece(g, f, close(), x, 3, col);
     }
 }

@@ -50,6 +50,9 @@ public abstract class HudModule {
     public final BoolOption hideTab;
     public final BoolOption hideThird;
     public final BoolOption hideSolo;
+    /** 1.3.14-beta.22: for elements that are a line of text: one colour for all of it, and brackets around it. Null for the others. */
+    public BoolOption oneColour;
+    public ChoiceOption brackets;
     private final List<Option<?>> own = new ArrayList<>();
 
     /** 1.3.14-beta.11: this element's own settings in titled cards. */
@@ -91,6 +94,33 @@ public abstract class HudModule {
         this.hideSolo = new BoolOption(p + "hideSolo", "Hide in singleplayer", "Hide this element in your own worlds", false);
     }
 
+    /** Gives this element the two text settings above. Called from its constructor. */
+    protected void textLook(boolean bracketsOn) {
+        String p = "hud." + id + ".";
+        oneColour = new BoolOption(p + "oneColour", "One colour", "The whole text takes the highlight colour. Off: the words keep the label colour", true);
+        brackets = new ChoiceOption(p + "wrap", "Brackets", "What goes around the text", bracketsOn ? 1 : 0, "None", "[ text ]", "( text )", "< text >");
+    }
+
+    protected String open() { return brackets == null ? "" : switch (brackets.i()) { case 1 -> "["; case 2 -> "("; case 3 -> "<"; default -> ""; }; }
+
+    protected String close() { return brackets == null ? "" : switch (brackets.i()) { case 1 -> "]"; case 2 -> ")"; case 3 -> ">"; default -> ""; }; }
+
+    /** How wide the brackets are together. */
+    protected int bracketsWidth(Font f) { return Theme.width(f, open()) + Theme.width(f, close()); }
+
+    /** The colour of the words beside a value drawn in {@code value}: the same one, unless One colour is off. */
+    protected int wordCol(int value) { return oneColour != null && oneColour.on() ? value : labelCol(); }
+
+    /** The same for the dimmer words. */
+    protected int dimWordCol(int value) { return oneColour != null && oneColour.on() ? value : dimCol(); }
+
+    /** Draws a piece of a line and returns where the next one starts. */
+    protected int piece(Gfx g, Font f, String s, int x, int y, int color) {
+        if (s.isEmpty()) return x;
+        text(g, f, s, x, y, color);
+        return x + Theme.width(f, s);
+    }
+
     /** The colour for labels (the grey words). Modules use this where they drew Theme.LABEL. */
     public int labelCol() { return labelColor.argb(); }
 
@@ -116,7 +146,12 @@ public abstract class HudModule {
 
     /** The shared Look and When-it-shows settings, in the order the settings page lists them. */
     public List<Option<?>> lookOptions() {
-        return List.of(scale, padding, color, chroma, chromaSpeed, labelColor, shadow, background, bgColor, opacity, corners, border, borderColor, accentBar);
+        List<Option<?>> l = new ArrayList<>(List.of(scale, padding, color, chroma, chromaSpeed));
+        if (oneColour != null) l.add(oneColour);
+        l.add(labelColor);
+        if (brackets != null) l.add(brackets);
+        l.addAll(List.of(shadow, background, bgColor, opacity, corners, border, borderColor, accentBar));
+        return l;
     }
 
     public List<Option<?>> visibilityOptions() { return List.of(fights, hideF3, hideChat, hideScreens, hideTab, hideThird, hideSolo); }
@@ -143,8 +178,9 @@ public abstract class HudModule {
     /** Whether a setting changes anything right now (the rainbow's speed doesn't while the rainbow is off). */
     public boolean matters(Option<?> o) {
         if (o == chromaSpeed) return chroma.on();
-        if (o == bgColor || o == opacity || o == corners || o == border || o == accentBar || o == padding) return background.on();
-        if (o == borderColor) return background.on() && border.on();
+        if (o == labelColor) return oneColour == null || !oneColour.on();
+        if (o == bgColor || o == opacity || o == corners || o == border || o == accentBar || o == padding) return panelled();
+        if (o == borderColor) return panelled() && border.on();
         var w = when.get(o);
         return w == null || w.getAsBoolean();
     }
@@ -180,9 +216,12 @@ public abstract class HudModule {
         text(g, f, s, cx - Theme.width(f, s) / 2, y, color);
     }
 
+    /** Whether there's a panel behind it. */
+    protected boolean panelled() { return background.on(); }
+
     /** The background panel (if switched on), with an optional coloured top edge. */
     protected void panel(Gfx g, int w, int h, boolean accentEdge) {
-        if (!background.on()) return;
+        if (!panelled()) return;
         // the padding is room around what the module drew, so the panel grows outward from it
         int pad = padding.i();
         g.push();

@@ -107,6 +107,17 @@ public abstract class Option<T> {
     /** Brings a value into range (used for loaded and set values). */
     protected T sanitize(T v) { return v == null ? defaultValue : v; }
 
+    /** The default, written the way {@link #toJson} writes a value. */
+    JsonElement defaultJson() {
+        T mine = value;
+        value = defaultValue;
+        try {
+            return toJson();
+        } finally {
+            value = mine;
+        }
+    }
+
     public abstract JsonElement toJson();
 
     /** Reads a saved value; anything unreadable keeps the default. */

@@ -90,6 +90,7 @@ public final class GeneralPage extends Page {
             String had = Settings.backup();
             Settings.resetAll("");
             Hud.resetAllLayouts();
+            vantage.remote.DefaultProfile.apply();
             s.toast("Every setting is back to default." + (had == null ? "" : " What you had is under Backup."));
             s.requestRebuild();
         }));

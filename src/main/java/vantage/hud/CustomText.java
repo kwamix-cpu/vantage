@@ -28,12 +28,13 @@ public final class CustomText extends HudModule {
 
     CustomText(int slot) {
         super("custom" + (slot + 1), "Custom text " + (slot + 1), "A line of text from the Vantage team", true, 2, -6, 6, true, 0);
+        textLook(false);
         this.slot = slot;
         String p = "hud.custom" + (slot + 1) + ".";
         align = own(new vantage.config.ChoiceOption(p + "align", "Text position", "Where the lines sit in the panel", 0, "Left", "Centre", "Right"));
         spacing = own(new vantage.config.IntOption(p + "spacing", "Line spacing", "The height of each line", 10, 9, 16, 1, v -> v + " px"));
-        textColor = own(new vantage.config.ColorOption(p + "textColor", "Text colour", "The colour of the written words", 0xFFFFFFFF, true));
-        colourValues = own(new vantage.config.BoolOption(p + "values", "Colour the values", "Values like ping take the highlight colour", true));
+        textColor = own(new vantage.config.ColorOption(p + "textColor", "Text colour", "The colour of the written words", 0xFFFFFFFF, true), () -> !oneColour.on());
+        colourValues = own(new vantage.config.BoolOption(p + "values", "Colour the values", "Values like ping take the highlight colour", true), () -> !oneColour.on());
     }
 
     @Override public Theme.Icon icon() { return Theme.Icon.PAGE; }
@@ -89,7 +90,7 @@ public final class CustomText extends HudModule {
             for (String[] p : parts(line, preview)) lw += Theme.width(f, p[1]);
             int x = align.i() == 0 ? 7 : align.i() == 1 ? (w - lw) / 2 : w - 6 - lw;
             for (String[] p : parts(line, preview)) {
-                text(g, f, p[1], x, y, p[0] == null || !colourValues.on() ? textColor.argb() : highlight());
+                text(g, f, p[1], x, y, !oneColour.on() && (p[0] == null || !colourValues.on()) ? textColor.argb() : highlight());
                 x += Theme.width(f, p[1]);
             }
             y += spacing.i();

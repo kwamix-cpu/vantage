@@ -76,4 +76,12 @@ class UpgradeTest {
         String before = j.toString();
         assertEquals(before, Upgrade.run(j).toString());
     }
+
+    @Test void pickedBracketsGoAroundTheWholeText() {
+        JsonObject j = run("{'hud.server.brackets':'( value )','hud.speed.brackets':'None','hud.sprint.brackets':false}");
+        assertEquals("( text )", j.get("hud.server.wrap").getAsString());
+        assertFalse(j.has("hud.speed.wrap"));
+        assertFalse(j.has("hud.sprint.wrap"));
+        assertFalse(j.has("hud.sprint.brackets"));
+    }
 }
