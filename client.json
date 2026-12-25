@@ -16,7 +16,8 @@
       "Show cps counter": "Show cps",
       "Combo counter": "Combo",
       "Show combo counter": "Show combo",
-      "Show CPS counter": "Show CPS"
+      "Show CPS counter": "Show CPS",
+      "Hit indicator": "Reach"
     },
     "hud": {
       "Vantage": "Triggerbot"
