@@ -146,6 +146,41 @@ class CapesTest {
         assertEquals(0, all[25 * s * w + 50 * s] >>> 24);
     }
 
+    /** A cape file as people have them: saved bigger, with a background, or with see-through parts on the back. */
+    private static int[] capeFile(int w, int h, int behind, boolean holes) {
+        int[] px = new int[w * h];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int cx = x * 64 / w, cy = y * 32 / h;
+            px[y * w + x] = cx < 22 && cy < 17 && !(cy == 0 && (cx == 0 || cx == 21)) && !(holes && cy > 4) ? 0xFFD02020 : behind;
+        }
+        return px;
+    }
+
+    @Test void capeFilesAreKnownInAnySize() throws Exception {
+        for (int[] size : new int[][]{{64, 32}, {128, 64}, {2048, 1024}, {1000, 500}, {600, 300}, {355, 178}})
+            for (int behind : new int[]{0, 0xFFFFFFFF, 0xFF000000})
+                for (boolean holes : new boolean[]{false, true}) {
+                    String what = size[0] + "x" + size[1] + " on " + Integer.toHexString(behind) + (holes ? " with holes" : "");
+                    CapePictures.Taken t = CapePictures.take(Png.write(capeFile(size[0], size[1], behind, holes), size[0], size[1]));
+                    assertTrue(t.file(), what);
+                    JsonObject c = photo(t, "");
+                    c.addProperty("wings", "Same");
+                    int s = CapeArt.S, w = 64 * s;
+                    int[] all = CapeArt.paint(CapeArt.Look.of(c));
+                    assertEquals(0xFFD02020, all[3 * s * w + 5 * s], what);
+                    if (!holes) assertEquals(0xFFD02020, all[14 * s * w + 5 * s], what);
+                    if (!holes) assertEquals(0xFFD02020, all[8 * s * w + 40 * s], "the wings match when the file has none, " + what);
+                }
+    }
+
+    @Test void widePicturesAreNotCapeFiles() throws Exception {
+        int[] px = new int[400 * 200];
+        for (int y = 0; y < 200; y++) for (int x = 0; x < 400; x++) px[y * 400 + x] = 0xFF000000 | x * 255 / 400 << 16 | y;
+        assertFalse(CapePictures.take(Png.write(px, 400, 200)).file(), "a photo");
+        for (int y = 0; y < 200; y++) for (int x = 0; x < 400; x++) px[y * 400 + x] = Math.hypot(x - 200, y - 100) < 80 ? 0xFFFF0000 : 0;
+        assertFalse(CapePictures.take(Png.write(px, 400, 200)).file(), "a logo in the middle");
+    }
+
     @Test void movingCapesGoRound() throws Exception {
         for (String s : CapeArt.STYLES) {
             JsonObject c = cape("style", s, "c", "#FF0000");

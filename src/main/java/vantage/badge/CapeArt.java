@@ -495,7 +495,7 @@ public final class CapeArt {
     /** Where the game's own elytra begins and ends on each row from the third, so the wings have its shape and not a box's. */
     private static final int[] WING_FROM = {34, 34, 35, 35, 35, 35, 35, 35, 35, 36, 36, 36, 36, 36, 37, 37, 37, 38, 38, 39}, WING_TO = {42, 43, 44, 44, 44, 45, 45, 45, 45, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46};
 
-    private static boolean wing(float x, float y) {
+    static boolean wing(float x, float y) {
         if (y < 1) return x >= 31 && x < 40;
         if (y < 2) return x >= 32 && x < 34;
         if (x < 23) return y >= 11;

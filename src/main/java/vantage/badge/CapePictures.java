@@ -127,18 +127,27 @@ public final class CapePictures {
         }
         boolean file = false;
         if (parts <= 1) {
-            for (int[] one : new int[][]{{64, 32}, {46, 22}, {22, 17}}) {   // the whole layout, or only the part that's used
-                if (w % one[0] != 0 || h % (w / one[0] * one[1]) != 0) continue;
+            int strip = Math.round(h * 2f / w);
+            if (strip >= 1 && strip <= 64 && Math.abs(h * 2f / w - strip) <= 0.02f * strip) {   // the whole layout, in any size: it may be a saved preview
+                boolean game = w == 64 && h == 32 * strip;   // nothing else has this size
+                if (capeFile(px, w, h / strip, game)) {
+                    frames = strip;
+                    h = h / strip * strip;
+                    px = tidy(Arrays.copyOf(px, w * h), w, h / strip, strip);
+                    file = true;
+                }
+            }
+            for (int[] one : new int[][]{{46, 22}, {22, 17}}) {   // only the part that's used
+                if (file || w % one[0] != 0 || h % (w / one[0] * one[1]) != 0) continue;
                 int s = w / one[0], n = h / (one[1] * s);
-                if (n > 64 || n > 1 && w == h) continue;
-                int[] whole = one[0] == 64 ? px : lay(px, w, one[1] * s, n, s);
-                if (!capeFile(whole, 64 * s, 32 * s)) continue;
+                if (n > 64) continue;
+                int[] whole = lay(px, w, one[1] * s, n, s);
+                if (!capeFile(whole, 64 * s, 32 * s, s == 1)) continue;
                 px = whole;
                 w = 64 * s;
                 h = 32 * s * n;
                 frames = n;
                 file = true;
-                break;
             }
         }
         if (frames > MOST_FRAMES) { px = fewer(px, w, h / frames, frames); h = h / frames * MOST_FRAMES; frames = MOST_FRAMES; }
@@ -171,15 +180,37 @@ public final class CapePictures {
         return out;
     }
 
-    /** Whether it's laid out like the game's own capes: the back filled in, and nothing where the game has nothing. */
-    private static boolean capeFile(int[] px, int w, int h) {
-        int s = w / 64, back = 0, filled = 0, empty = 0, rest = 0, corner = px[w - 1];
+    /**
+     * Whether it's laid out like the game's own capes: something on the back, and nothing where the game has nothing. That part may be
+     * see-through or all one colour. game: it has the size only capes have, so only an empty back rules it out.
+     */
+    private static boolean capeFile(int[] px, int w, int h, boolean game) {
+        int back = 0, filled = 0, empty = 0, rest = 0, corner = px[w * h - 1];
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-            int cx = x / s, cy = y / s, c = px[y * w + x];
-            if (cx >= 1 && cx < 11 && cy >= 1 && cy < 17) { back++; if (c >>> 24 > 127) filled++; }
-            else if (cx >= 46 || cy >= 22) { rest++; if (c >>> 24 < 16 || c == corner) empty++; }
+            float cx = (x + 0.5f) * 64 / w, cy = (y + 0.5f) * 32 / h;
+            int c = px[y * w + x];
+            boolean nothing = nothing(c, corner);
+            if (cx >= 1 && cx < 11 && cy >= 1 && cy < 17) { back++; if (game ? c >>> 24 > 127 : !nothing) filled++; }
+            else if (cx >= 47 || cy >= 23) { rest++; if (nothing) empty++; }   // a little room, for a preview that was made bigger or smaller
         }
-        return filled > back * 0.9 && empty > rest * 0.97;
+        return filled > back * (game ? 0 : 0.1) && (game || empty > rest * 0.95);
+    }
+
+    private static boolean nothing(int c, int corner) { return c >>> 24 < 16 || corner >>> 24 > 127 && c >>> 24 > 127 && far(c, corner) < 12; }
+
+    /** A cape file with a background instead of see-through parts: takes that out around the elytra, or it would be a part of the wings. */
+    private static int[] tidy(int[] px, int w, int one, int n) {
+        for (int i = 0; i < n; i++) {
+            int at = i * w * one, corner = px[at + w * one - 1], all = 0, same = 0;
+            if (corner >>> 24 < 128) continue;
+            for (int y = 0; y < one * 22 / 32; y++) for (int x = w * 22 / 64; x < w * 46 / 64; x++) { all++; if (nothing(px[at + y * w + x], corner)) same++; }
+            boolean none = same > all * 0.95;
+            for (int y = 0; y < one * 22 / 32; y++) for (int x = w * 22 / 64; x < w * 46 / 64; x++) {
+                int j = at + y * w + x;
+                if (nothing(px[j], corner) && (none || !CapeArt.wing((x + 0.5f) * 64 / w, (y + 0.5f) * 32 / one))) px[j] = 0;
+            }
+        }
+        return px;
     }
 
     private static int[] fewer(int[] px, int w, int one, int n) {
