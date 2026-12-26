@@ -39,6 +39,9 @@ public abstract class Widget {
 
     public void release(Ctx c) {}
 
+    /** The mouse wheel over this widget, up is more than 0. False lets the page scroll. */
+    public boolean wheel(Ctx c, double by) { return false; }
+
     /** A typed character, for a focused text box. True when it was used. */
     public boolean typed(Ctx c, int codepoint) { return false; }
 

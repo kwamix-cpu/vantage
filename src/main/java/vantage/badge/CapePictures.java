@@ -1,0 +1,401 @@
+package vantage.badge;
+
+import com.google.gson.JsonObject;
+import org.lwjgl.PointerBuffer;
+import org.lwjgl.stb.STBImage;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
+import vantage.Vantage;
+import vantage.config.Settings;
+import vantage.remote.Hub;
+import vantage.remote.Live;
+
+import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * The pictures on capes (1.3.16). The owner's file is made small enough to send and kept as a PNG named after what's in it; the check-in
+ * server hands it to players who see the cape, and each keeps it on disk, so it's only sent once.
+ */
+public final class CapePictures {
+    private CapePictures() {}
+
+    /** A picture, ARGB. The parts of a moving one are under each other. */
+    public record Pic(String id, int w, int h, int[] px) {}
+
+    /** What came out of a file. ms: how long a moving one takes. file: it's a cape file for the game. */
+    public record Taken(Pic pic, int frames, int ms, boolean file) {}
+
+    /** The biggest file that's read, and how big it may be once it's made small. */
+    private static final int MOST_READ = 24 << 20, MOST_STILL = 300_000, MOST_MOVING = 480_000;
+    public static final int MOST_FRAMES = 24;
+
+    private static final Map<String, Pic> HAVE = new ConcurrentHashMap<>();
+    private static final Set<String> ASKED = ConcurrentHashMap.newKeySet();
+    private static final Map<String, Long> AGAIN = new ConcurrentHashMap<>();   // when one that couldn't be had may be asked for again
+    private static final Map<String, byte[]> MINE = new ConcurrentHashMap<>();   // put on a cape here, so the server may not have them yet
+
+    public static void put(Pic p) { HAVE.put(p.id, p); }
+
+    /** The picture, or null while it isn't here yet (it's on its way then). Any thread. */
+    public static Pic get(String id) {
+        Pic p = HAVE.get(id);
+        if (p != null || !id.matches("[0-9a-f]{24}")) return p;
+        Long again = AGAIN.get(id);
+        if (again != null && System.currentTimeMillis() < again || !ASKED.add(id)) return null;
+        vantage.data.Io.run(() -> {
+            try {
+                if (Files.exists(file(id)) && keep(id, Files.readAllBytes(file(id)))) { ASKED.remove(id); return; }
+            } catch (Exception e) {
+                Vantage.LOG.debug("couldn't read a cape's picture", e);
+            }
+            JsonObject a = new JsonObject();
+            a.addProperty("pic", id);
+            Hub.call("/live", null, a, r -> vantage.data.Io.run(() -> {
+                boolean ok = false;
+                try {
+                    byte[] png = Base64.getDecoder().decode(Live.str(r, "pic"));
+                    ok = keep(id, png);
+                    if (ok) store(id, png);
+                } catch (Exception e) {
+                    Vantage.LOG.debug("couldn't get a cape's picture", e);
+                } finally {
+                    if (!ok) AGAIN.put(id, System.currentTimeMillis() + 5 * 60_000);
+                    ASKED.remove(id);
+                }
+            }));
+        });
+        return null;
+    }
+
+    private static Path file(String id) { return Settings.dir().resolve("capes").resolve(id + ".png"); }
+
+    private static void store(String id, byte[] png) throws java.io.IOException {
+        Files.createDirectories(file(id).getParent());
+        Files.write(file(id), png);
+    }
+
+    /** Takes a finished PNG in, when it really is the one with this name. */
+    private static boolean keep(String id, byte[] png) throws Exception {
+        if (png.length == 0 || !id(png).equals(id)) return false;
+        int[][] size = new int[1][];
+        int[] px = read(png, size);
+        put(new Pic(id, size[0][0], size[0][1], px));
+        return true;
+    }
+
+    private static String id(byte[] png) throws Exception { return java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(png)).substring(0, 24); }
+
+    /** What has to go along when a cape with this picture is saved: the picture itself, or null when it was on the cape already. */
+    public static String toSend(String id) { byte[] b = MINE.get(id); return b == null ? null : Base64.getEncoder().encodeToString(b); }
+
+    // ------------------------------------------------------------------ from a file
+
+    /** Reads a picture file and makes it ready for a cape. Throws with words for the person when it can't. Not on the game's thread. */
+    public static Taken take(Path from) throws Exception {
+        if (!Files.isRegularFile(from)) throw new IllegalArgumentException("That isn't a picture file.");
+        if (Files.size(from) > MOST_READ) throw new IllegalArgumentException("That file is too big. Use one under 24 MB.");
+        return take(Files.readAllBytes(from));
+    }
+
+    static Taken take(byte[] data) throws Exception {
+        int w, h, frames = 1, ms = 0;
+        int[] px;
+        int parts = gifFrames(data);
+        if (parts > 1) {
+            Gif g = gif(data, parts);
+            w = g.w;
+            h = g.h * g.frames;
+            px = g.px;
+            frames = g.frames;
+            ms = g.ms;
+        } else {
+            int[][] size = new int[1][];
+            px = read(data, size);
+            w = size[0][0];
+            h = size[0][1];
+        }
+        boolean file = false;
+        if (parts <= 1) {
+            for (int[] one : new int[][]{{64, 32}, {46, 22}, {22, 17}}) {   // the whole layout, or only the part that's used
+                if (w % one[0] != 0 || h % (w / one[0] * one[1]) != 0) continue;
+                int s = w / one[0], n = h / (one[1] * s);
+                if (n > 64 || n > 1 && w == h) continue;
+                int[] whole = one[0] == 64 ? px : lay(px, w, one[1] * s, n, s);
+                if (!capeFile(whole, 64 * s, 32 * s)) continue;
+                px = whole;
+                w = 64 * s;
+                h = 32 * s * n;
+                frames = n;
+                file = true;
+                break;
+            }
+        }
+        if (frames > MOST_FRAMES) { px = fewer(px, w, h / frames, frames); h = h / frames * MOST_FRAMES; frames = MOST_FRAMES; }
+        if (file && ms == 0 && frames > 1) ms = Math.max(1000, frames * 100);
+        int one = h / frames, most = file ? frames > 1 ? 768 : 1024 : frames > 1 ? 240 : 512;
+        float small = Math.min(1, most / (float) Math.max(w, one));
+        byte[] png;
+        int nw, nh;
+        int[] now;
+        while (true) {   // smaller until it's quick to send
+            nw = Math.max(1, Math.round(w * small));
+            nh = Math.max(1, Math.round(one * small));
+            now = nw == w && nh == one ? px : new int[nw * nh * frames];
+            if (now != px) for (int i = 0; i < frames; i++) System.arraycopy(shrink(Arrays.copyOfRange(px, i * w * one, (i + 1) * w * one), w, one, nw, nh), 0, now, i * nw * nh, nw * nh);
+            png = Png.write(now, nw, nh * frames);
+            if (png.length <= (frames > 1 ? MOST_MOVING : MOST_STILL) || small < 0.02f) break;
+            small *= 0.85f;
+        }
+        Pic p = new Pic(id(png), nw, nh * frames, now);
+        put(p);
+        MINE.put(p.id, png);
+        try { store(p.id, png); } catch (java.io.IOException | RuntimeException e) { Vantage.LOG.debug("couldn't keep a cape's picture", e); }
+        return new Taken(p, frames, ms, file);
+    }
+
+    /** Puts small cape files (only the used part) in the full layout. */
+    private static int[] lay(int[] px, int w, int one, int n, int s) {
+        int[] out = new int[64 * s * 32 * s * n];
+        for (int i = 0; i < n; i++) for (int y = 0; y < one; y++) System.arraycopy(px, (i * one + y) * w, out, (i * 32 * s + y) * 64 * s, w);
+        return out;
+    }
+
+    /** Whether it's laid out like the game's own capes: the back filled in, and nothing where the game has nothing. */
+    private static boolean capeFile(int[] px, int w, int h) {
+        int s = w / 64, back = 0, filled = 0, empty = 0, rest = 0, corner = px[w - 1];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int cx = x / s, cy = y / s, c = px[y * w + x];
+            if (cx >= 1 && cx < 11 && cy >= 1 && cy < 17) { back++; if (c >>> 24 > 127) filled++; }
+            else if (cx >= 46 || cy >= 22) { rest++; if (c >>> 24 < 16 || c == corner) empty++; }
+        }
+        return filled > back * 0.9 && empty > rest * 0.97;
+    }
+
+    private static int[] fewer(int[] px, int w, int one, int n) {
+        int[] out = new int[w * one * MOST_FRAMES];
+        for (int i = 0; i < MOST_FRAMES; i++) System.arraycopy(px, i * n / MOST_FRAMES * w * one, out, i * w * one, w * one);
+        return out;
+    }
+
+    /** Smaller, with every new dot the average of all it covers. */
+    static int[] shrink(int[] px, int w, int h, int nw, int nh) {
+        int[] out = new int[nw * nh];
+        for (int y = 0; y < nh; y++) for (int x = 0; x < nw; x++) {
+            double x1 = (double) x * w / nw, x2 = (double) (x + 1) * w / nw, y1 = (double) y * h / nh, y2 = (double) (y + 1) * h / nh, a = 0, r = 0, g = 0, b = 0, all = 0;
+            for (int j = (int) y1; j < Math.min(h, Math.ceil(y2 - 1e-9)); j++) for (int i = (int) x1; i < Math.min(w, Math.ceil(x2 - 1e-9)); i++) {
+                double part = (Math.min(i + 1, x2) - Math.max(i, x1)) * (Math.min(j + 1, y2) - Math.max(j, y1));
+                int c = px[j * w + i];
+                double see = part * (c >>> 24);
+                all += part;
+                a += see;
+                r += see * (c >> 16 & 255);
+                g += see * (c >> 8 & 255);
+                b += see * (c & 255);
+            }
+            out[y * nw + x] = a <= 0 ? 0 : (int) Math.round(a / all) << 24 | (int) Math.round(r / a) << 16 | (int) Math.round(g / a) << 8 | (int) Math.round(b / a);
+        }
+        return out;
+    }
+
+    private static final String CANT = "That picture can't be read. Use a PNG, JPG or GIF.";
+
+    private static int[] read(byte[] data, int[][] size) {
+        ByteBuffer in = MemoryUtil.memAlloc(data.length);
+        try (MemoryStack st = MemoryStack.stackPush()) {
+            in.put(data).flip();
+            IntBuffer w = st.mallocInt(1), h = st.mallocInt(1), n = st.mallocInt(1);
+            if (!STBImage.stbi_info_from_memory(in, w, h, n)) throw new IllegalArgumentException(CANT);
+            if ((long) w.get(0) * h.get(0) > 50_000_000L) throw new IllegalArgumentException("That picture is too big. Use a smaller one.");
+            ByteBuffer out = STBImage.stbi_load_from_memory(in, w, h, n, 4);
+            if (out == null) throw new IllegalArgumentException(CANT);
+            try {
+                size[0] = new int[]{w.get(0), h.get(0)};
+                return argb(out, w.get(0) * h.get(0), 0);
+            } finally {
+                STBImage.stbi_image_free(out);
+            }
+        } finally {
+            MemoryUtil.memFree(in);
+        }
+    }
+
+    private static int[] argb(ByteBuffer b, int n, int from) {
+        int[] px = new int[n];
+        for (int i = 0; i < n; i++) {
+            int j = from + i * 4;
+            px[i] = (b.get(j + 3) & 255) << 24 | (b.get(j) & 255) << 16 | (b.get(j + 1) & 255) << 8 | b.get(j + 2) & 255;
+        }
+        return px;
+    }
+
+    private record Gif(int w, int h, int frames, int ms, int[] px) {}
+
+    private static Gif gif(byte[] data, int parts) {
+        int gw = data[6] & 255 | (data[7] & 255) << 8, gh = data[8] & 255 | (data[9] & 255) << 8;
+        if ((long) gw * gh * parts * 4 > 600_000_000L) throw new IllegalArgumentException("That GIF is too big. Use a smaller or shorter one.");
+        ByteBuffer in = MemoryUtil.memAlloc(data.length);
+        PointerBuffer times = MemoryUtil.memCallocPointer(1);
+        try (MemoryStack st = MemoryStack.stackPush()) {
+            in.put(data).flip();
+            IntBuffer w = st.mallocInt(1), h = st.mallocInt(1), z = st.mallocInt(1), n = st.mallocInt(1);
+            ByteBuffer out = STBImage.stbi_load_gif_from_memory(in, times, w, h, z, n, 4);
+            if (out == null) throw new IllegalArgumentException(CANT);
+            try {
+                int count = z.get(0), one = w.get(0) * h.get(0), total = 0;
+                IntBuffer each = times.get(0) == 0 ? null : MemoryUtil.memIntBuffer(times.get(0), count);
+                int[] until = new int[count];
+                for (int i = 0; i < count; i++) { int t = each == null ? 100 : each.get(i); until[i] = total += t < 20 ? 100 : t; }   // like browsers do
+                int keep = Math.min(MOST_FRAMES, count);
+                int[] px = new int[one * keep];
+                for (int i = 0, at = 0; i < keep; i++) {
+                    long when = (long) total * i / keep;
+                    if (count <= MOST_FRAMES && total == count * (until[0])) at = i;
+                    else while (at < count - 1 && until[at] <= when) at++;
+                    System.arraycopy(argb(MemoryUtil.memByteBuffer(MemoryUtil.memAddress(out) + (long) at * one * 4, one * 4), one, 0), 0, px, i * one, one);
+                }
+                return new Gif(w.get(0), h.get(0), keep, total, px);
+            } finally {
+                STBImage.stbi_image_free(out);
+            }
+        } finally {
+            if (times.get(0) != 0) STBImage.nstbi_image_free(times.get(0));
+            MemoryUtil.memFree(times);
+            MemoryUtil.memFree(in);
+        }
+    }
+
+    /** How many pictures a GIF has; 0 when it isn't one. */
+    static int gifFrames(byte[] d) {
+        if (d.length < 14 || d[0] != 'G' || d[1] != 'I' || d[2] != 'F') return 0;
+        int i = 13 + ((d[10] & 128) != 0 ? 3 << (d[10] & 7) + 1 : 0), n = 0;
+        try {
+            while (i < d.length) {
+                int kind = d[i++] & 255;
+                if (kind == 0x2C) { n++; int f = d[i + 8]; i += 9 + ((f & 128) != 0 ? 3 << (f & 7) + 1 : 0) + 1; }
+                else if (kind == 0x21) i++;
+                else break;
+                while (d[i] != 0) i += (d[i] & 255) + 1;
+                i++;
+            }
+        } catch (ArrayIndexOutOfBoundsException cut) {
+            return n;   // the file stops early; what's there still counts
+        }
+        return n;
+    }
+
+    // ------------------------------------------------------------------ ready to paint with
+
+    private record Want(String id, int frames, int cut) {}
+
+    private static final Map<Want, Ready> READY = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<Want, Ready> e) { return size() > 12; }
+    };
+
+    /** The picture in smaller and smaller sizes, so it stays smooth however small it's shown. */
+    static Ready ready(String id, int frames, int cut) {
+        Pic p = get(id);
+        if (p == null || p.h < frames) return null;
+        Want k = new Want(id, frames, cut);
+        synchronized (READY) {
+            Ready r = READY.get(k);
+            if (r == null) READY.put(k, r = new Ready(p, frames, cut));
+            return r;
+        }
+    }
+
+    static final class Ready {
+        private final int[][][] px;   // for each part, its sizes
+        private final int[] ws, hs;
+        private final boolean wings;
+
+        Ready(Pic p, int frames, int cut) {
+            int w = p.w, h = p.h / frames, sizes = 1;
+            while (Math.min(w, h) >> sizes > 0 && sizes < 8) sizes++;
+            ws = new int[sizes];
+            hs = new int[sizes];
+            for (int i = 0; i < sizes; i++) { ws[i] = Math.max(1, w >> i); hs[i] = Math.max(1, h >> i); }
+            px = new int[frames][sizes][];
+            for (int f = 0; f < frames; f++) {
+                int[] one = Arrays.copyOfRange(p.px, f * w * h, (f + 1) * w * h);
+                if (cut > 0) cut(one, w, h, cut);
+                for (int i = 0; i < sizes; i++) px[f][i] = one = i == 0 ? one : shrink(one, ws[i - 1], hs[i - 1], ws[i], hs[i]);
+            }
+            int filled = 0;
+            for (int y = h * 2 / 32; y < h * 22 / 32; y++) for (int x = w * 36 / 64; x < w * 46 / 64; x++) if (px[0][0][y * w + x] >>> 24 > 127) filled++;
+            wings = filled > w * 10 / 64 * (h * 20 / 32) / 3;
+        }
+
+        /** Whether a cape file has an elytra in it. */
+        boolean wings() { return wings; }
+
+        /** The colour at u, v (0 to 1). dots: how wide the whole picture is shown. */
+        int at(int frame, float u, float v, float dots, boolean crisp, boolean again) {
+            float much = ws[0] / Math.max(1, dots);
+            int i = much <= 1 ? 0 : Math.min(ws.length - 1, Math.round((float) (Math.log(much) / Math.log(2))));
+            int w = ws[i], h = hs[i];
+            int[] p = px[frame][i];
+            if (crisp && i == 0) return p[Math.max(0, Math.min(h - 1, (int) (v * h))) * w + Math.max(0, Math.min(w - 1, (int) (u * w)))];
+            float x = u * w - 0.5f, y = v * h - 0.5f;
+            int x0 = (int) Math.floor(x), y0 = (int) Math.floor(y);
+            float fx = x - x0, fy = y - y0;
+            int a = p[row(y0, h, again) * w + row(x0, w, again)], b = p[row(y0, h, again) * w + row(x0 + 1, w, again)];
+            int c = p[row(y0 + 1, h, again) * w + row(x0, w, again)], d = p[row(y0 + 1, h, again) * w + row(x0 + 1, w, again)];
+            if (a == b && b == c && c == d) return a;
+            float wa = (1 - fx) * (1 - fy) * (a >>> 24), wb = fx * (1 - fy) * (b >>> 24), wc = (1 - fx) * fy * (c >>> 24), wd = fx * fy * (d >>> 24), see = wa + wb + wc + wd;
+            if (see <= 0) return 0;
+            float r = wa * (a >> 16 & 255) + wb * (b >> 16 & 255) + wc * (c >> 16 & 255) + wd * (d >> 16 & 255);
+            float g = wa * (a >> 8 & 255) + wb * (b >> 8 & 255) + wc * (c >> 8 & 255) + wd * (d >> 8 & 255);
+            float l = wa * (a & 255) + wb * (b & 255) + wc * (c & 255) + wd * (d & 255);
+            return Math.min(255, Math.round(see)) << 24 | Math.min(255, Math.round(r / see)) << 16 | Math.min(255, Math.round(g / see)) << 8 | Math.min(255, Math.round(l / see));
+        }
+
+        private static int row(int i, int n, boolean again) { return again ? Math.floorMod(i, n) : Math.max(0, Math.min(n - 1, i)); }
+    }
+
+    /** Takes out what's behind the thing in the picture: everything like the corners' colour that's joined to the sides. much: 1 to 100. */
+    static void cut(int[] px, int w, int h, int much) {
+        int[] corners = {px[0], px[w - 1], px[(h - 1) * w], px[h * w - 1]};
+        int back = corners[0], best = -1;
+        for (int c : corners) { int same = 0; for (int o : corners) if (far(c, o) < 40) same++; if (c >>> 24 > 127 && same > best) { best = same; back = c; } }
+        if (back >>> 24 < 128) return;   // nothing's behind it already
+        float most = 8 + much * 2.4f;
+        boolean[] seen = new boolean[px.length];
+        ArrayDeque<Integer> todo = new ArrayDeque<>();
+        for (int x = 0; x < w; x++) { todo.add(x); todo.add((h - 1) * w + x); }
+        for (int y = 0; y < h; y++) { todo.add(y * w); todo.add(y * w + w - 1); }
+        while (!todo.isEmpty()) {
+            int i = todo.poll();
+            if (seen[i]) continue;
+            seen[i] = true;
+            int c = px[i];
+            float d = c >>> 24 < 16 ? 0 : far(c, back);
+            if (d >= most) {   // the rim: the closer to the background, the more see-through
+                float in = Math.min(1, (d - most) / (most * 0.8f + 12));
+                px[i] = c & 0xFFFFFF | Math.round((c >>> 24) * in) << 24;
+                continue;
+            }
+            px[i] = 0;
+            int x = i % w;
+            if (x > 0) todo.add(i - 1);
+            if (x < w - 1) todo.add(i + 1);
+            if (i >= w) todo.add(i - w);
+            if (i < px.length - w) todo.add(i + w);
+        }
+    }
+
+    private static float far(int a, int b) {
+        int r = (a >> 16 & 255) - (b >> 16 & 255), g = (a >> 8 & 255) - (b >> 8 & 255), l = (a & 255) - (b & 255);
+        return (float) Math.sqrt((2 * r * r + 4 * g * g + 3 * l * l) / 9f);
+    }
+}

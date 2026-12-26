@@ -568,6 +568,8 @@ public final class Prefs {
                 "Remember how each piece of HUD text is laid out instead of working it out again every frame", true);
         public static final BoolOption NAMETAG_REUSE = new BoolOption("perf.nametagReuse", "Reuse nametag layout",
                 "When a player's nametag hasn't changed, hand the game last frame's copy so it keeps its text layout instead of redoing it", true);
+        public static final BoolOption MOVING_CAPES = new BoolOption("perf.movingCapes", "Animated capes",
+                "Off shows animated Vantage capes standing still, which uses less graphics memory", true);
         public static int hudRefreshHz() { return switch (HUD_REFRESH.i()) { case 1 -> 240; case 2 -> 120; case 3 -> 60; default -> 0; }; }
     }
 }

@@ -102,6 +102,41 @@ public final class Gfx {
         return id;
     }
 
+    /** An ARGB image in 4 sizes, each half the one before, for {@link #smooth}. Any thread. */
+    public static com.mojang.blaze3d.platform.NativeImage[] sizes(int w, int h, int[] argb) {
+        var out = new com.mojang.blaze3d.platform.NativeImage[4];
+        for (int i = 0; i < out.length; i++) {
+            if (i > 0) { argb = vantage.ui.Shrink.half(argb, w, h); w /= 2; h /= 2; }
+            out[i] = new com.mojang.blaze3d.platform.NativeImage(w, h, false);
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) out[i].setPixel(x, y, argb[y * w + x]);
+        }
+        return out;
+    }
+
+    /** Uploads those as the texture vantage:name, which stays smooth from close by and far away. Render thread only. */
+    public static net.minecraft.resources.Identifier smooth(String name, com.mojang.blaze3d.platform.NativeImage[] sizes) {
+        net.minecraft.resources.Identifier id = Mc.id(name);
+        net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id, new Smooth(name, sizes));
+        return id;
+    }
+
+    public static void release(net.minecraft.resources.Identifier id) { net.minecraft.client.Minecraft.getInstance().getTextureManager().release(id); }
+
+    private static final class Smooth extends net.minecraft.client.renderer.texture.AbstractTexture {
+        Smooth(String name, com.mojang.blaze3d.platform.NativeImage[] sizes) {
+            var device = com.mojang.blaze3d.systems.RenderSystem.getDevice();
+            texture = device.createTexture(() -> "Vantage " + name, com.mojang.renderpearl.api.textures.GpuTexture.USAGE_COPY_DST | com.mojang.renderpearl.api.textures.GpuTexture.USAGE_TEXTURE_BINDING,
+                    com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, sizes[0].getWidth(), sizes[0].getHeight(), 1, sizes.length);
+            textureView = device.createTextureView(texture);
+            sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.LINEAR, true);
+            var enc = device.createCommandEncoder();
+            for (int i = 0; i < sizes.length; i++) {
+                enc.writeToTexture(texture, sizes[i], i, 0, 0, 0);
+                sizes[i].close();
+            }
+        }
+    }
+
     /** Writes a small image into a texture at (x, y), leaving the rest of it as it is. Render thread only. */
     public static void writeRegion(net.minecraft.client.renderer.texture.DynamicTexture tex, com.mojang.blaze3d.platform.NativeImage part, int x, int y) {
         com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().writeToTexture(tex.getTexture(), part, 0, 0, x, y);

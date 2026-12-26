@@ -1,10 +1,12 @@
 package vantage.badge;
 
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerSkin;
 import vantage.compat.Gfx;
+import vantage.config.Prefs;
 import vantage.remote.Live;
 
 import java.util.HashMap;
@@ -21,11 +23,56 @@ public final class Capes {
 
     private record Worn(PlayerSkin from, Identifier tex, PlayerSkin skin) {}
 
+    /** A cape's pictures: one, or all of a moving one. They're painted beside the game, so a player with a new cape walking up never makes it stutter. */
+    private static final class Painted {
+        final CapeArt.Look look;
+        final int all, ms;
+        final Identifier[] tex;
+        final int number = made++;
+        int have;
+        long used;
+        CompletableFuture<NativeImage[]> next;
+
+        Painted(CapeArt.Look look, boolean moves) {
+            this.look = look;
+            all = moves ? look.frames() : 1;
+            ms = look.anim().ms();
+            tex = new Identifier[all];
+        }
+
+        /** The picture for now. Null for the moment the first one takes. */
+        Identifier now() {
+            used = System.currentTimeMillis();
+            if (have < all) {
+                if (next == null) { if (look.ready()) { int i = have; next = CompletableFuture.supplyAsync(() -> paint(look, (float) i / all, all > 1)); } }
+                else if (next.isDone()) {
+                    tex[have] = Gfx.smooth("cape_" + number + "_" + have, next.join());
+                    have++;
+                    next = null;
+                }
+                return tex[0];   // it stands still until every picture is there
+            }
+            return tex[all == 1 ? 0 : (int) (used % ms * all / ms)];
+        }
+
+        void release() {
+            for (int i = 0; i < have; i++) Gfx.release(tex[i]);
+            if (next != null) next.thenAccept(s -> { for (NativeImage n : s) n.close(); });
+        }
+    }
+
+    private static int made;
+
+    private static NativeImage[] paint(CapeArt.Look k, float t, boolean moves) {
+        int s = moves ? CapeArt.S_MOVING : S;
+        return Gfx.sizes(64 * s, 32 * s, CapeArt.paint(k, t, s));
+    }
+
     private static final Map<UUID, Worn> WORN = new HashMap<>();
-    private static final Map<CapeArt.Look, Identifier> TEXTURES = new HashMap<>();
-    private static final Map<CapeArt.Look, CompletableFuture<int[]>> PAINTING = new HashMap<>();
-    /** The picture of each cape as it came from the server, so its design isn't read again on every frame. */
-    private static final Map<JsonObject, Identifier> READY = new IdentityHashMap<>();
+    private static final Map<CapeArt.Look, Painted> PAINTED = new HashMap<>();
+    /** The pictures of each cape as it came from the server, so its design isn't read again on every frame. */
+    private static final Map<JsonObject, Painted> READY = new IdentityHashMap<>();
+    private static boolean moving = true;
 
     /** The player's skin with their Vantage cape on it, or the skin as it was. Render thread. */
     public static PlayerSkin wear(UUID id, PlayerSkin skin) {
@@ -47,45 +94,59 @@ public final class Capes {
         return new PlayerSkin(skin.body(), t, t, skin.model(), skin.secure());
     }
 
-    private static CapeArt.Look trying, next;
-    private static CompletableFuture<int[]> soon;
+    /** What the cape being made looks like: its design, which part of its round, and whether its picture is here. */
+    private record Try(CapeArt.Look look, int frame, boolean ready) {}
+
+    private static Try trying, next;
+    private static CompletableFuture<NativeImage[]> soon;
 
     /**
      * The picture of a cape that may still be changing: it's one picture that's painted again, so trying things keeps nothing.
-     * While you drag something it's painted beside the menu, a frame or two behind, so the menu stays smooth.
+     * While you drag something, or it moves, it's painted beside the menu, a frame or two behind, so the menu stays smooth.
      */
     public static Identifier trying(JsonObject c) {
         CapeArt.Look k = CapeArt.Look.of(c);
+        int all = k.moves() ? Math.max(24, k.anim().ms() / 40) : 1;
+        Try want = new Try(k, all == 1 ? 0 : (int) (System.currentTimeMillis() % k.anim().ms() * all / k.anim().ms()), k.ready());
         if (soon != null && soon.isDone()) {
-            Gfx.texture("cape_trying", 64 * S, 32 * S, soon.join());
+            Gfx.smooth("cape_trying", soon.join());
             trying = next;
             soon = null;
         }
-        if (trying == null) { Gfx.texture("cape_trying", 64 * S, 32 * S, CapeArt.paint(k)); trying = k; }
-        else if (soon == null && !k.equals(trying)) { next = k; soon = CompletableFuture.supplyAsync(() -> CapeArt.paint(k)); }
+        if (trying == null) { Gfx.smooth("cape_trying", paint(k, 0, false)); trying = want; }
+        else if (soon == null && !want.equals(trying)) { next = want; soon = CompletableFuture.supplyAsync(() -> paint(k, (float) want.frame / all, all > 1)); }
         return vantage.compat.Mc.id("cape_trying");
     }
 
     public static PlayerSkin tryOn(PlayerSkin skin, JsonObject c) { return dress(skin, trying(c)); }
 
-    /**
-     * The cape's picture, {@link #S} times the game's 64 x 32 cape layout. Null for the moment it takes to paint: that happens
-     * beside the game, so a player with a new cape walking up never makes it stutter. The cape may not be changed afterwards.
-     */
+    /** The cape's picture in the game's 64 x 32 cape layout, at this moment if it moves. Null until it's painted. The cape may not be changed afterwards. */
     public static Identifier texture(JsonObject c) {
-        Identifier id = READY.get(c);
-        if (id != null) return id;
-        CapeArt.Look k = CapeArt.Look.of(c);
-        id = TEXTURES.get(k);
-        if (id == null) {
-            CompletableFuture<int[]> f = PAINTING.computeIfAbsent(k, x -> CompletableFuture.supplyAsync(() -> CapeArt.paint(x)));
-            if (!f.isDone()) return null;
-            PAINTING.remove(k);
-            id = Gfx.texture("cape_" + TEXTURES.size(), 64 * S, 32 * S, f.join());
-            TEXTURES.put(k, id);
+        if (moving != Prefs.Performance.MOVING_CAPES.on()) {
+            moving = !moving;
+            forget(p -> true);
         }
-        if (READY.size() > 500) READY.clear();
-        READY.put(c, id);
-        return id;
+        Painted p = READY.get(c);
+        if (p == null) {
+            CapeArt.Look k = CapeArt.Look.of(c);
+            p = PAINTED.get(k);
+            if (p == null) {
+                long old = System.currentTimeMillis() - 120_000;   // nobody with it near you for a while
+                forget(x -> x.used < old);
+                PAINTED.put(k, p = new Painted(k, moving && k.moves()));
+            }
+            if (READY.size() > 500) READY.clear();
+            READY.put(c, p);
+        }
+        return p.now();
+    }
+
+    private static void forget(java.util.function.Predicate<Painted> which) {
+        PAINTED.values().removeIf(p -> {
+            if (!which.test(p)) return false;
+            p.release();
+            READY.values().removeIf(x -> x == p);
+            return true;
+        });
     }
 }

@@ -89,4 +89,86 @@ class CapesTest {
     @Test void nonsenseFromTheServerStillPaints() {
         CapeArt.paint(CapeArt.Look.of(json("{\"a\":5,\"layers\":[3,{},{\"k\":\"text\",\"v\":\"\\u00e9\"},{\"v\":\"Star\",\"s\":-4,\"x\":\"q\"}],\"art\":\"az~\",\"pal\":\"zz,\",\"ps\":0,\"ew\":999}")));
     }
+
+    private static JsonObject photo(CapePictures.Taken t, String more) {
+        JsonObject c = cape("style", "Plain");
+        c.add("photo", json("{\"id\":\"" + t.pic().id() + "\",\"n\":" + t.frames() + ",\"file\":" + t.file() + more + "}"));
+        return c;
+    }
+
+    /** w x h dots of one colour with a square of another in the middle. */
+    private static int[] square(int w, int h, int around, int in) {
+        int[] px = new int[w * h];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[y * w + x] = Math.abs(x - w / 2) < w / 4 && Math.abs(y - h / 2) < h / 4 ? in : around;
+        return px;
+    }
+
+    @Test void aPictureGoesOnTheCape() throws Exception {
+        CapePictures.Taken t = CapePictures.take(Png.write(square(100, 160, 0xFFFFFFFF, 0xFFFF0000), 100, 160));
+        assertEquals(1, t.frames());
+        assertFalse(t.file());
+        int[] on = back(photo(t, ""));
+        assertEquals(0xFFFFFFFF, on[0]);
+        assertEquals(0xFFFF0000, on[H / 2 * W + W / 2]);
+        int[] cut = back(photo(t, ",\"cut\":20"));
+        assertEquals(A, cut[0], "the background is taken out");
+        assertEquals(0xFFFF0000, cut[H / 2 * W + W / 2]);
+        int[] small = back(photo(t, ",\"s\":30"));
+        assertEquals(A, small[0]);
+        assertEquals(0xFFFF0000, small[H / 2 * W + W / 2]);
+        assertArrayEquals(on, back(photo(t, ",\"mv\":\"Dance\",\"tone\":\"Loud\"")), "words it doesn't know are left out");
+        back(photo(t, ",\"s\":\"x\",\"x\":[],\"r\":{}"));
+    }
+
+    @Test void aBigPictureIsMadeSmallAndStaysTheSamePicture() throws Exception {
+        java.util.Random r = new java.util.Random(1);
+        int[] px = new int[900 * 1400];
+        for (int i = 0; i < px.length; i++) px[i] = 0xFF000000 | r.nextInt(0x1000000);
+        CapePictures.Taken t = CapePictures.take(Png.write(px, 900, 1400));
+        assertTrue(CapePictures.toSend(t.pic().id()).length() < 700_000, "the server takes 700 000");
+        assertEquals(900 / 1400f, t.pic().w() / (float) t.pic().h(), 0.02);
+        assertThrows(IllegalArgumentException.class, () -> CapePictures.take("not a picture".getBytes()));
+    }
+
+    @Test void aCapeFileKeepsItsPlaces() throws Exception {
+        int[] px = new int[64 * 32];
+        for (int y = 0; y < 17; y++) for (int x = 0; x < 22; x++) px[y * 64 + x] = x >= 1 && x < 11 && y >= 1 ? 0xFF00FF00 : 0xFF0000FF;
+        for (int y = 2; y < 22; y++) for (int x = 24; x < 46; x++) px[y * 64 + x] = 0xFFFF00FF;
+        CapePictures.Taken t = CapePictures.take(Png.write(px, 64, 32));
+        assertTrue(t.file());
+        JsonObject c = photo(t, "");
+        c.addProperty("wings", "Same");
+        int s = CapeArt.S, w = 64 * s;
+        int[] all = CapeArt.paint(CapeArt.Look.of(c));
+        assertEquals(0xFF00FF00, all[5 * s * w + 5 * s]);
+        assertEquals(0xFF0000FF, all[5 * s * w + 15 * s], "its own inside");
+        assertEquals(0xFFFF00FF, all[10 * s * w + 40 * s], "its own elytra");
+        assertEquals(0, all[25 * s * w + 50 * s] >>> 24);
+    }
+
+    @Test void movingCapesGoRound() throws Exception {
+        for (String s : CapeArt.STYLES) {
+            JsonObject c = cape("style", s, "c", "#FF0000");
+            c.add("anim", json("{\"p\":\"Flow\"}"));
+            CapeArt.Look k = CapeArt.Look.of(c);
+            assertEquals(CapeArt.FLOWS.contains(s), k.moves(), s);
+            assertArrayEquals(CapeArt.paint(CapeArt.Look.of(cape("style", s, "c", "#FF0000")), 0, 4), CapeArt.paint(k, 0, 4), s + " begins as it looks standing still");
+            if (k.moves()) assertFalse(Arrays.equals(CapeArt.paint(k, 0, 4), CapeArt.paint(k, 0.37f, 4)), s + " moves");
+        }
+        assertEquals(1, CapeArt.Look.of(cape()).frames());
+        JsonObject c = cape();
+        c.add("anim", json("{\"shine\":true,\"spark\":true,\"edge\":true,\"sec\":10}"));
+        CapePictures.Taken again = CapePictures.take(CapeArt.file(c));   // a moving cape saved as a file comes back moving
+        assertTrue(again.file());
+        assertEquals(CapeArt.Look.of(c).frames(), again.frames());
+    }
+
+    @Test void gifPartsAreCounted() {
+        assertEquals(0, CapePictures.gifFrames(new byte[]{1, 2, 3}));
+        byte[] g = {'G', 'I', 'F', '8', '9', 'a', 1, 0, 1, 0, 0, 0, 0,
+                0x21, (byte) 0xF9, 4, 0, 10, 0, 0, 0, 0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 68, 1, 0,
+                0x21, (byte) 0xF9, 4, 0, 10, 0, 0, 0, 0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 68, 1, 0, 0x3B};
+        assertEquals(2, CapePictures.gifFrames(g));
+        assertEquals(1, CapePictures.gifFrames(Arrays.copyOf(g, 38)));
+    }
 }
