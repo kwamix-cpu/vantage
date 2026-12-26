@@ -260,7 +260,7 @@ final class CapeDesigner {
         c[0].add(new Widgets.Note(() -> file ? "This is a finished cape, so it's already in place." : "Drag to move. Pull a corner or use the mouse wheel to change the size."));
         Layout r = c[1];
         r.row(new Widgets.Button("Change", Theme.Icon.PLUS, true, () -> choose(s)), new Widgets.Button("Take off", Theme.Icon.TRASH, false, () -> { cape().remove("photo"); s.requestRebuild(); }));
-        if (file || Math.abs(now.ratio() - 2) < 0.01f) r.add(new Widgets.SwitchRow("It's a Minecraft cape file", "", () -> bool(o, "file"), () -> { o.addProperty("file", !file); s.requestRebuild(); }));
+        if (file || Math.abs(now.ratio() - 2) < 0.05f) r.add(new Widgets.SwitchRow("It's a Minecraft cape file", "", () -> bool(o, "file"), () -> { o.addProperty("file", !file); s.requestRebuild(); }));
         if (!file) {
             r.row(new Widgets.Button("Fill the cape", Theme.Icon.CHECK, false, () -> fit(o, 100)),
                     new Widgets.Button("Show all of it", Theme.Icon.CHECK, false, () -> { float a = now.ratio(); fit(o, (int) Math.floor(100 * Math.min(16, 10 / a) / Math.max(16, 10 / a))); }));
