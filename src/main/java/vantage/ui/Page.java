@@ -69,6 +69,9 @@ public abstract class Page {
     /** Width of a panel fixed on the right of the page (the Mods page's config panel), 0 for none. */
     public int sideWidth() { return 0; }
 
+    /** Files dropped on the game while this page is open. True when it used them. */
+    public boolean dropped(MenuScreen screen, java.util.List<java.nio.file.Path> files) { return false; }
+
     /** Builds the fixed right-hand panel; called when sideWidth() is above 0. */
     public void buildSide(MenuScreen screen, Layout l) {}
 

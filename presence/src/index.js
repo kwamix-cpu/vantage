@@ -179,7 +179,7 @@ export default {
     if (!paths.includes(url.pathname)) return json({ error: "not found" }, 404);
     if (request.method !== "POST") return json({ error: "POST only" }, 405);
     const len = Number(request.headers.get("content-length") || 0);
-    const cap = url.pathname === "/replay/share" ? 1_500_000 : url.pathname === "/staff" ? 200_000 : 40_000;
+    const cap = url.pathname === "/replay/share" ? 1_500_000 : url.pathname === "/staff" ? 800_000 : 40_000;
     if (len > cap) return json({ error: "too big" }, 413);
     const stub = env.PRESENCE.get(env.PRESENCE.idFromName("global"));
     return stub.fetch(request);

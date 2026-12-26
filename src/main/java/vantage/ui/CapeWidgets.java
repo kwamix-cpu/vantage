@@ -144,81 +144,207 @@ public final class CapeWidgets {
         int screenY(float cy) { return y + Math.round(cy * capeH() / 16); }
     }
 
-    /** The cape with its symbols and words: click one to pick it, drag it to move it, arrow keys for a small step. */
-    public static final class Place extends Flat {
-        private final IntSupplier selected;
-        private final IntConsumer select;
-        private boolean moving, midX, midY;
-        private float fromX, fromY;
+    /** A cape to move something on: drag it, pull a corner to change its size, or use the mouse wheel and the arrow keys. */
+    private abstract static class Movable extends Flat {
+        private boolean moving, sizing, midX, midY;
+        private float fromX, fromY, fromSize, fromFar;
 
-        public Place(int h, Supplier<JsonObject> cape, IntSupplier selected, IntConsumer select) { super(h, cape); this.selected = selected; this.select = select; }
+        Movable(int h, Supplier<JsonObject> cape) { super(h, cape); }
 
-        private JsonObject layer() {
-            int i = selected.getAsInt();
-            return cape.get().get("layers") instanceof JsonArray l && i >= 0 && i < l.size() ? l.get(i).getAsJsonObject() : null;
+        /** The thing's middle, width, height and turn; null when there's nothing to move. */
+        abstract float[] box();
+
+        /** What x, y and s are kept in. */
+        abstract JsonObject kept();
+
+        abstract int least();
+
+        abstract int most();
+
+        /** How far over the cape's sides its middle may go. */
+        abstract float beyond();
+
+        abstract int size();
+
+        /** Picks what's at this place. False when there's nothing. */
+        abstract boolean pick(float px, float py);
+
+        private float[] corner(float[] b, int k) {
+            double r = Math.toRadians(b[4]);
+            float dx = (k % 2 == 0 ? -1 : 1) * (b[2] / 2 + 0.25f), dy = (k < 2 ? -1 : 1) * (b[3] / 2 + 0.25f);
+            return new float[]{(float) (b[0] + dx * Math.cos(r) - dy * Math.sin(r)), (float) (b[1] + dx * Math.sin(r) + dy * Math.cos(r))};
         }
+
+        private static boolean shown(float[] p) { return p[0] > -0.6f && p[0] < 10.6f && p[1] > -0.6f && p[1] < 16.6f; }
 
         @Override public void render(Ctx c) {
             cape(c);
-            List<CapeArt.Sticker> all = CapeArt.stickers(cape.get());
-            int i = selected.getAsInt();
-            if (i < 0 || i >= all.size()) return;
+            float[] b = box();
+            if (b == null) return;
             if (moving && midX) c.g.fill(screenX(5), y, screenX(5) + 1, y + capeH(), 0xC0FFFFFF);
             if (moving && midY) c.g.fill(left(), screenY(8), left() + capeW(), screenY(8) + 1, 0xC0FFFFFF);
-            // four corners around the picked one, turned with it
-            CapeArt.Sticker s = all.get(i);
-            double r = Math.toRadians(s.turn());
-            float hw = s.width() / 2 + 0.25f, hh = s.height() / 2 + 0.25f;
-            for (int k = 0; k < 4; k++) {
-                float dx = k % 2 == 0 ? -hw : hw, dy = k < 2 ? -hh : hh;
-                int px = screenX((float) (s.x() + dx * Math.cos(r) - dy * Math.sin(r))), py = screenY((float) (s.y() + dx * Math.sin(r) + dy * Math.cos(r)));
-                c.g.fill(px - 2, py - 2, px + 2, py + 2, 0xFF000000);
-                c.g.fill(px - 1, py - 1, px + 1, py + 1, 0xFFFFFFFF);
+            for (int k = 0; k < 4; k++) {   // four corners around it, turned with it
+                float[] p = corner(b, k);
+                if (!shown(p)) continue;
+                int px = screenX(p[0]), py = screenY(p[1]), big = Math.abs(c.mx - px) < 5 && Math.abs(c.my - py) < 5 ? 1 : 0;
+                c.g.fill(px - 3 - big, py - 3 - big, px + 3 + big, py + 3 + big, 0xFF000000);
+                c.g.fill(px - 2 - big, py - 2 - big, px + 2 + big, py + 2 + big, sizing || big > 0 ? Theme.accent() : 0xFFFFFFFF);
             }
         }
 
         @Override public boolean click(Ctx c, int b) {
-            if (b != 0 || !on(c)) return false;
-            List<CapeArt.Sticker> all = CapeArt.stickers(cape.get());
+            if (b != 0) return false;
+            moving = sizing = midX = midY = false;
             float px = capeX(c), py = capeY(c);
-            int now = selected.getAsInt(), hit = now >= 0 && now < all.size() && all.get(now).over(px, py) ? now : -1;
-            for (int i = all.size() - 1; i >= 0 && hit < 0; i--) if (all.get(i).over(px, py)) hit = i;
-            if (hit < 0) return true;
-            if (hit != now) { clickSound(); select.accept(hit); }
-            fromX = px - all.get(hit).x();
-            fromY = py - all.get(hit).y();
+            float[] now = box();
+            if (now != null) for (int k = 0; k < 4; k++) {
+                float[] p = corner(now, k);
+                if (shown(p) && Math.abs(c.mx - screenX(p[0])) < 5 && Math.abs(c.my - screenY(p[1])) < 5) {
+                    sizing = true;
+                    fromSize = size();
+                    fromFar = Math.max(0.3f, (float) Math.hypot(px - now[0], py - now[1]));
+                    return true;
+                }
+            }
+            if (!on(c)) return false;
+            if (!pick(px, py)) return true;
+            now = box();
+            if (now == null) return true;
+            fromX = px - now[0];
+            fromY = py - now[1];
             moving = true;
-            midX = midY = false;
             return true;
         }
 
         @Override public void drag(Ctx c) {
-            JsonObject l = layer();
-            if (!moving || l == null) return;
+            JsonObject l = kept();
+            float[] b = box();
+            if (l == null || b == null) return;
+            if (sizing) resize(Math.round(fromSize * (float) Math.hypot(capeX(c) - b[0], capeY(c) - b[1]) / fromFar));
+            if (!moving) return;
             float nx = capeX(c) - fromX, ny = capeY(c) - fromY;
             midX = Math.abs(nx - 5) < 0.3f;   // it holds on to the middle
             midY = Math.abs(ny - 8) < 0.3f;
             move(l, midX ? 5 : nx, midY ? 8 : ny);
         }
 
-        private static void move(JsonObject l, float nx, float ny) {
-            l.addProperty("x", Math.round(Math.max(0, Math.min(10, nx)) * 10));
-            l.addProperty("y", Math.round(Math.max(0, Math.min(16, ny)) * 10));
+        private void resize(int s) { kept().addProperty("s", Math.max(least(), Math.min(most(), s))); }
+
+        private void move(JsonObject l, float nx, float ny) {
+            float far = beyond();
+            l.addProperty("x", Math.round(Math.max(-far, Math.min(10 + far, nx)) * 10));
+            l.addProperty("y", Math.round(Math.max(-far, Math.min(16 + far, ny)) * 10));
         }
 
-        @Override public void release(Ctx c) { moving = false; }
+        @Override public void release(Ctx c) { moving = sizing = false; }
+
+        @Override public boolean wheel(Ctx c, double by) {
+            if (!on(c) || kept() == null) return false;
+            int now = size();
+            resize(by > 0 ? Math.max(now + 1, Math.round(now * 1.06f)) : Math.min(now - 1, Math.round(now / 1.06f)));
+            return true;
+        }
 
         @Override public boolean key(Ctx c, int key) {
-            JsonObject l = layer();
-            if (Widgets.TextBox.focused != null || l == null || key < 262 || key > 265) return false;   // right, left, down, up
-            float nx = vantage.remote.Live.num(l, "x") / 10f, ny = vantage.remote.Live.num(l, "y") / 10f;
-            move(l, nx + (key == 262 ? 0.1f : key == 263 ? -0.1f : 0), ny + (key == 264 ? 0.1f : key == 265 ? -0.1f : 0));
+            JsonObject l = kept();
+            float[] b = box();
+            if (Widgets.TextBox.focused != null || l == null || b == null || key < 262 || key > 265) return false;   // right, left, down, up
+            move(l, b[0] + (key == 262 ? 0.1f : key == 263 ? -0.1f : 0), b[1] + (key == 264 ? 0.1f : key == 265 ? -0.1f : 0));
+            return true;
+        }
+    }
+
+    /** The cape with its symbols and words: click one to pick it. */
+    public static final class Place extends Movable {
+        private final IntSupplier selected;
+        private final IntConsumer select;
+
+        public Place(int h, Supplier<JsonObject> cape, IntSupplier selected, IntConsumer select) { super(h, cape); this.selected = selected; this.select = select; }
+
+        private CapeArt.Sticker sticker() {
+            List<CapeArt.Sticker> all = CapeArt.stickers(cape.get());
+            int i = selected.getAsInt();
+            return i < 0 || i >= all.size() ? null : all.get(i);
+        }
+
+        @Override float[] box() { CapeArt.Sticker s = sticker(); return s == null ? null : new float[]{s.x(), s.y(), s.width(), s.height(), s.turn()}; }
+
+        @Override JsonObject kept() {
+            int i = selected.getAsInt();
+            return cape.get().get("layers") instanceof JsonArray l && i >= 0 && i < l.size() ? l.get(i).getAsJsonObject() : null;
+        }
+
+        @Override int least() { return 10; }
+
+        @Override int most() { return 160; }
+
+        @Override float beyond() { return 0; }
+
+        @Override int size() { CapeArt.Sticker s = sticker(); return s == null ? 60 : Math.round(s.size() * 10); }
+
+        @Override boolean pick(float px, float py) {
+            List<CapeArt.Sticker> all = CapeArt.stickers(cape.get());
+            int now = selected.getAsInt(), hit = now >= 0 && now < all.size() && all.get(now).over(px, py) ? now : -1;
+            for (int i = all.size() - 1; i >= 0 && hit < 0; i--) if (all.get(i).over(px, py)) hit = i;
+            if (hit < 0) return false;
+            if (hit != now) { clickSound(); select.accept(hit); }
+            return true;
+        }
+    }
+
+    /** The cape with your own picture on it. */
+    public static final class PlacePicture extends Movable {
+        public PlacePicture(int h, Supplier<JsonObject> cape) { super(h, cape); }
+
+        @Override float[] box() {
+            CapeArt.Photo p = CapeArt.photo(cape.get());
+            return p == null || p.file() ? null : new float[]{p.x(), p.y(), p.width(), p.height(), p.turn()};
+        }
+
+        @Override JsonObject kept() { return cape.get().get("photo") instanceof JsonObject o && !vantage.remote.Live.bool(o, "file") ? o : null; }
+
+        @Override int least() { return 5; }
+
+        @Override int most() { return 600; }
+
+        @Override float beyond() { return 25; }
+
+        @Override int size() { return Math.round(CapeArt.photo(cape.get()).size() * 100); }
+
+        @Override boolean pick(float px, float py) { return kept() != null; }
+    }
+
+    /** Where a picture can be dropped, or clicked to choose one. */
+    public static final class Drop extends Widget {
+        private final java.util.function.BooleanSupplier busy;
+        private final Runnable choose;
+
+        public Drop(java.util.function.BooleanSupplier busy, Runnable choose) { super(96); this.busy = busy; this.choose = choose; }
+
+        @Override public void render(Ctx c) {
+            Theme.frame(c.g, x, y, w, h, hoverColor(c, Theme.ROW, Theme.ROW_HOVER), hover > 0.5f ? Theme.accent() : Theme.BORDER_HOT);
+            c.g.push();
+            c.g.translate(x + w / 2f - 12, y + 18);
+            c.g.scale(3, 3);
+            Theme.icon(c.g, Theme.Icon.PLUS, 0, 0, Theme.accentSoft());
+            c.g.pop();
+            Theme.centered(c.g, c.font, busy.getAsBoolean() ? "Reading the picture..." : "Choose a picture", x + w / 2, y + 52, Theme.TEXT);
+            Theme.smallCentered(c.g, c.font, "or drop a PNG, JPG or GIF on the game", x + w / 2, y + 68, Theme.DIM);
+        }
+
+        @Override public boolean click(Ctx c, int b) {
+            if (b != 0 || busy.getAsBoolean()) return false;
+            clickSound();
+            choose.run();
             return true;
         }
     }
 
     /** What clicking the cape does while drawing. */
-    public enum Tool { PAINT, FILL, ERASE, PICK }
+    public enum Tool { PAINT, FILL, ERASE, PICK, LINE, BOX, CIRCLE;
+
+        boolean shape() { return ordinal() >= LINE.ordinal(); }
+    }
 
     /** The cape with squares to colour in. Right click rubs out. */
     public static final class Draw extends Flat {
@@ -227,8 +353,12 @@ public final class CapeWidgets {
         public static int brush = 1, color = 0xFFFFFF;
         public static boolean mirror;
 
-        private int lastX, lastY;
+        /** Whether boxes and circles are filled in. */
+        public static boolean filled;
+
+        private int lastX, lastY, firstX, firstY;
         private boolean rubbing;
+        private int[] before;   // the drawing without the shape that's being pulled
 
         public Draw(int h, Supplier<JsonObject> cape) { super(h, cape); }
 
@@ -267,15 +397,43 @@ public final class CapeWidgets {
                 lastX = -1;
                 return true;
             }
+            before = tool.shape() && b == 0 ? px.clone() : null;
+            firstX = lastX;
+            firstY = lastY;
             dab(px, lastX, lastY);
             CapeArt.art(cape.get(), px);
             return true;
         }
 
+        /** The line, box or circle from where the mouse went down to here. */
+        private void shape(int[] px, int x2, int y2) {
+            int x1 = firstX, y1 = firstY, l = Math.min(x1, x2), r = Math.max(x1, x2), t = Math.min(y1, y2), b = Math.max(y1, y2);
+            if (tool == Tool.LINE) {
+                int steps = Math.max(1, Math.max(r - l, b - t));
+                for (int i = 0; i <= steps; i++) dab(px, x1 + Math.round((x2 - x1) * (float) i / steps), y1 + Math.round((y2 - y1) * (float) i / steps));
+                return;
+            }
+            if (tool == Tool.BOX) {
+                for (int yy = t; yy <= b; yy++) for (int xx = l; xx <= r; xx++) if (filled || xx == l || xx == r || yy == t || yy == b) dab(px, xx, yy);
+                return;
+            }
+            float cx = (l + r) / 2f, cy = (t + b) / 2f, rx = (r - l + 1) / 2f, ry = (b - t + 1) / 2f;
+            for (int yy = t; yy <= b; yy++) for (int xx = l; xx <= r; xx++)
+                if (in(xx, yy, cx, cy, rx, ry) && (filled || !in(xx - 1, yy, cx, cy, rx, ry) || !in(xx + 1, yy, cx, cy, rx, ry) || !in(xx, yy - 1, cx, cy, rx, ry) || !in(xx, yy + 1, cx, cy, rx, ry))) dab(px, xx, yy);
+        }
+
+        private static boolean in(int x, int y, float cx, float cy, float rx, float ry) { float dx = (x - cx) / rx, dy = (y - cy) / ry; return dx * dx + dy * dy <= 1.02f; }
+
         @Override public void drag(Ctx c) {
             if (lastX < 0 || tool == Tool.PICK) return;
             int nx = cellX(c), ny = cellY(c);
             if (nx == lastX && ny == lastY) return;
+            if (before != null) {
+                int[] now = before.clone();
+                shape(now, lastX = nx, lastY = ny);
+                CapeArt.art(cape.get(), now);
+                return;
+            }
             int[] px = CapeArt.art(cape.get());
             int steps = Math.max(Math.abs(nx - lastX), Math.abs(ny - lastY));   // a fast mouse skips squares
             for (int i = 1; i <= steps; i++) dab(px, lastX + Math.round((nx - lastX) * (float) i / steps), lastY + Math.round((ny - lastY) * (float) i / steps));

@@ -50,7 +50,7 @@ final class ConnectionPage extends Page {
         b.card("Vantage HUD");
         b.add(Widgets.option(Prefs.Performance.HUD_PICTURE, s::requestRebuild));
         if (Prefs.Performance.HUD_PICTURE.on() || searching) options(b, Prefs.Performance.HUD_REFRESH);
-        options(b, Prefs.Performance.HUD_BATCH, Prefs.Performance.TEXT_CACHE, Prefs.Performance.NAMETAG_REUSE);
+        options(b, Prefs.Performance.HUD_BATCH, Prefs.Performance.TEXT_CACHE, Prefs.Performance.NAMETAG_REUSE, Prefs.Performance.MOVING_CAPES);
         b.end();
         b.card("Instant sounds");
         options(b, Prefs.Tweaks.INSTANT_MACE, Prefs.Tweaks.INSTANT_ANCHOR);

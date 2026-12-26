@@ -36,7 +36,9 @@ export const COLS = {
   themes: { f: { name: 30, a: "c", b: "c", bg: "c", speed: "n" } },
   capes: { f: { name: 30, a: "c", b: "c", c: "c", style: 16, size: 8, flip: "b", shade: "b", mark: 16, mc: "c", spot: 8, msize: 8, edge: 8, ec: "c",
     // 1.3.15-beta.10: numbers for the words above, symbols and texts, a drawing (a letter for each square, and its colours), cloth
-    ps: "n", pt: "n", soft: "n", layers: "j", art: 640, pal: 200, es: 8, ew: "n", folds: "n", dark: "n", cloth: "n", shine: "n", wings: 8, inside: 8 } },
+    ps: "n", pt: "n", soft: "n", layers: "j", art: 640, pal: 200, es: 8, ew: "n", folds: "n", dark: "n", cloth: "n", shine: "n", wings: 8, inside: 8,
+    // 1.3.16: a picture (its id; the picture itself is kept under "img:<id>" and asked for with /live {"pic"}) and what moves
+    photo: "j", anim: "j" } },
   kits: { f: { name: 24, items: 300, mode: 24 } },
   polls: { f: { text: 200, opts: 400, kind: 8 } },
   achievements: { f: { name: 40, text: 120, stat: 16, amount: "n", item: 50 } },
@@ -57,6 +59,9 @@ export const COLS = {
   people: { f: { name: 16, add: 400, del: 400 }, priv: "owner" },
 };
 const MAX_ITEMS = 100;
+const PIC = /^[0-9a-f]{24}$/;
+const MAX_PIC = 700_000;   // as base64
+const MAX_PICS = 150;
 const STATS = new Set(["wins", "fights", "points", "challenges", "invites", "friends"]);
 
 const names = (s) => String(s || "").split(",").map((n) => n.trim().toLowerCase()).filter(Boolean);
@@ -209,12 +214,41 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (c === "capes" && !(x.a && x.b)) return "pick two colours";
       if (c === "capes" && x.layers && !(Array.isArray(x.layers) && x.layers.length <= 8 && JSON.stringify(x.layers).length <= 3000)) return "that's too many symbols and texts";
       if (c === "capes" && x.art && !(/^[.a-x]{1,640}$/.test(x.art) && /^[0-9A-F]{6}(,[0-9A-F]{6}){0,23}$/.test(x.pal || ""))) return "that drawing can't be read";
+      if (c === "capes" && x.photo && !(PIC.test(x.photo.id) && JSON.stringify(x.photo).length <= 400)) return "that picture can't be read";
+      if (c === "capes" && x.anim && JSON.stringify(x.anim).length > 200) return "that can't move like that";
       if (c === "giveaways" && !(x.draw > Date.now())) return "pick when the winner is drawn";
       return null;
     },
 
+    // ---------------------------------------------------------------- pictures on capes
+
+    /** Keeps a picture (a PNG as base64) under a name made from what's in it. Its id, or null when it isn't one. */
+    async keepPicture(b64) {
+      if (typeof b64 !== "string" || b64.length > MAX_PIC || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return null;
+      let bytes;
+      try { bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)); } catch { return null; }
+      const side = (i) => ((bytes[i] << 24) | (bytes[i + 1] << 16) | (bytes[i + 2] << 8) | bytes[i + 3]) >>> 0;
+      if (bytes.length < 60 || side(0) !== 0x89504e47 || side(4) !== 0x0d0a1a0a || side(12) !== 0x49484452) return null;
+      if (!side(16) || !side(20) || side(16) > 1024 || side(20) > 20_000) return null;
+      const id = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].slice(0, 12).map((v) => v.toString(16).padStart(2, "0")).join("");
+      const all = (await this.storage.get("imgs")) || {};
+      if (!all[id]) {
+        await this.storage.put("img:" + id, b64);
+        const used = new Set(this.cols.capes.map((x) => x.photo && x.photo.id));
+        const old = Object.keys(all).filter((k) => !used.has(k)).sort((x, y) => all[x] - all[y]);   // ones on no cape go first
+        while (Object.keys(all).length >= MAX_PICS && old.length) { const k = old.shift(); delete all[k]; await this.storage.delete("img:" + k); }
+      }
+      all[id] = Date.now();
+      await this.storage.put("imgs", all);
+      return id;
+    },
+
     /** Everything for this player, already filtered. */
     async live(body) {
+      if (body.pic !== undefined) {
+        const pic = PIC.test(body.pic) ? await this.storage.get("img:" + body.pic) : null;
+        return json(pic ? { pic } : { error: "that picture is gone" });
+      }
       const a = await this.who(body.tok), now = Date.now();
       const me = await this.viewer(a, body.mc);
       if (body.lang) {   // the words of one language, only when a player picks it
@@ -1037,6 +1071,10 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (b.c === "fight" && !(x.replay && await this.storage.get("rp:" + x.replay))) return { error: "pick a shared replay" };
       const bad = this.badItem(b.c, x);
       if (bad) return { error: bad };
+      if (b.c === "capes" && x.photo) {
+        if (b.pic !== undefined && (await this.keepPicture(b.pic)) !== x.photo.id) return { error: "that picture can't be used, try another" };
+        if (b.pic === undefined && !(await this.storage.get("img:" + x.photo.id))) return { error: "the picture is gone, choose it again" };
+      }
       if (at < 0 && list.length >= MAX_ITEMS) return { error: "that list is full" };
       x.id = at < 0 ? id() : b.id;
       x.by = a.n;

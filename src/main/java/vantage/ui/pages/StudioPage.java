@@ -106,6 +106,14 @@ final class StudioPage extends Page {
         else l.grid(4, cards);
     }
 
+    /** A picture dropped on the designer goes on the cape that's open, or on a new one. */
+    @Override public boolean dropped(MenuScreen s, List<java.nio.file.Path> files) {
+        if (kind != 0 || !Hub.owner()) return false;
+        if (!open()) create();
+        CapeDesigner.take(s, files.get(0));
+        return true;
+    }
+
     private static JsonObject named(JsonObject o, String name) {
         JsonObject c = o.deepCopy();
         c.addProperty("name", name);

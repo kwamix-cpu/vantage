@@ -305,6 +305,8 @@ final class StaffCreate {
         if (c.id.equals("capes")) vantage.badge.CapeArt.forOlder(draft);
         JsonObject a = args("c", c.id, "item", draft.deepCopy());
         if (!editing.isEmpty()) a.addProperty("id", editing);
+        String pic = c.id.equals("capes") && draft.get("photo") instanceof JsonObject p ? vantage.badge.CapePictures.toSend(str(p, "id")) : null;
+        if (pic != null) a.addProperty("pic", pic);
         Hub.staff("col_set", a, r -> done(s, c, r, "Saved. Players get it within a few minutes."));
     }
 

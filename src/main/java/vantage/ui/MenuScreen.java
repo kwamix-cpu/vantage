@@ -1422,6 +1422,10 @@ public class MenuScreen extends VScreen {
             sideScroll = Math.max(0, Math.min(maxSideScroll(), sideScroll - scrollY * 20));
             return true;
         }
+        if (scrollY != 0 && Theme.inside(mx / k, my / k, cx - 2, cy, cw + 4, ch)) {
+            pageCtx(mx / k, my / k);
+            for (int i = widgets.size() - 1; i >= 0; i--) if (widgets.get(i).over(ctx) && widgets.get(i).wheel(ctx, scrollY)) return true;
+        }
         if (maxScroll() > 0 && Theme.inside(mx / k, my / k, cx - 2, cy, cw + 4, ch)) {
             scrollTarget = Math.max(0, Math.min(maxScroll(), scrollTarget - scrollY * 28));
             return true;
@@ -1432,6 +1436,10 @@ public class MenuScreen extends VScreen {
         }
         return super.mouseScrolled(mx, my, scrollX, scrollY);
     }
+
+    /** Files dropped on the game's window. */
+    @Override
+    public void onFilesDrop(List<java.nio.file.Path> files) { if (files.isEmpty() || !shownPage.dropped(this, files)) super.onFilesDrop(files); }
 
     @Override
     protected boolean onKey(int key) {
