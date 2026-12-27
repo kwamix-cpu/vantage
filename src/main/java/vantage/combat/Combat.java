@@ -62,6 +62,7 @@ public final class Combat {
                 && !self.isPassenger()
                 && !sprinting;
         double reach = Math.sqrt(target.getBoundingBox().distanceToSqr(self.getEyePosition()));
+        int ms = RangeTime.hit(target.getId(), System.nanoTime());
         HitQuality q = HitQuality.grade(charged, crit, charged && sprinting, reach, Prefs.Combat.THREE_BLOCK.i() / 100.0);
         int zone = aimZone(self, target);
         int cell = lastCell;
@@ -72,14 +73,14 @@ public final class Combat {
         boolean sprintHit = charged && sprinting;
 
         AttackQueue.later(() -> {
-            HudEvents.hit(q, reach);
+            HudEvents.hit(q, reach, ms);
             HitSounds.play(q);
             if (!real) {
-                HudEvents.real(q, reach);   // the server's answer is only followed for players
+                HudEvents.real(q, reach, ms);   // the server's answer is only followed for players
                 return;
             }
             Player p = (Player) target;
-            FightTracker.onHit(p, q, reach, zone);
+            FightTracker.onHit(p, q, reach, ms, zone);
             FightTracker.addDamage(dmg, charge);
             if (sweep) FightTracker.addSweep();
             FightTracker.noteHit(cell, reach);

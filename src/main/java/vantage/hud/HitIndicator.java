@@ -3,6 +3,7 @@ package vantage.hud;
 import net.minecraft.client.gui.Font;
 import vantage.combat.FightTracker;
 import vantage.combat.HitQuality;
+import vantage.combat.RangeTime;
 import vantage.compat.Gfx;
 import vantage.config.BoolOption;
 import vantage.config.ChoiceOption;
@@ -21,6 +22,7 @@ public final class HitIndicator extends HudModule {
     final ChoiceOption style = own(new ChoiceOption("hud.hit.style", "Style", "One line that pops up, or a panel with a line for each thing", 0, "Pill", "Panel"));
     final BoolOption showReach = own(new BoolOption("hud.hit.reach", "Reach", "The distance of the hit", true));
     final BoolOption showTier = own(new BoolOption("hud.hit.tier", "Hit tier", "3-BLOCK CRIT, SPRINT, ...", true));
+    final BoolOption time = own(new BoolOption("hud.hit.time", "Hit time", "How many ms after they came into range you hit them. Only the first hit each time they come into range has one", true));
     final BoolOption average = own(new BoolOption("hud.hit.average", "Average reach", "Your average reach this fight", false));
     final BoolOption longest = own(new BoolOption("hud.hit.longest", "Longest reach", "Your longest reach this fight", false));
 
@@ -35,7 +37,7 @@ public final class HitIndicator extends HudModule {
     { group("Text"); }
     final IntOption decimals = own(new IntOption("hud.hit.decimals", "Reach decimals", "How exact the reach is", 2, 0, 3, 1, String::valueOf));
     final BoolOption blocks = own(new BoolOption("hud.hit.blocks", "\"blocks\" after reach", "Write the unit, like 2.97 blocks", false), () -> showReach.on());
-    final BoolOption label = own(new BoolOption("hud.hit.label", "Labels", "The words Reach, Hit, Average and Longest", true), this::panelStyle);
+    final BoolOption label = own(new BoolOption("hud.hit.label", "Labels", "The words Reach, Hit, Time, Average and Longest", true), this::panelStyle);
     final BoolOption lowercase = own(new BoolOption("hud.hit.lower", "Lowercase tier", "Write the tier as \"3-block crit\" instead of capitals", false), () -> showTier.on());
     final ChoiceOption order = own(new ChoiceOption("hud.hit.order", "Order", "Which comes first", 0, "Reach first", "Tier first"), () -> showReach.on() && showTier.on());
     final ChoiceOption separator = own(new ChoiceOption("hud.hit.separator", "Between them", "What goes between reach and tier", 0, "Space", "·", "|", "-"), () -> !panelStyle());
@@ -48,7 +50,7 @@ public final class HitIndicator extends HudModule {
     final ColorOption closeColor = own(new ColorOption("hud.hit.closeColor", "Close colour", "Hits from up close", Theme.WARN, false), this::byReach);
 
     HitIndicator() {
-        super("hit", "Hit indicator", "The reach and quality of your hits", true, 4, 0, 66, true, 0);
+        super("hit", "Hit indicator", "The reach, quality and timing of your hits", true, 4, 0, 66, true, 0);
         textLook();
     }
 
@@ -63,6 +65,7 @@ public final class HitIndicator extends HudModule {
     /** The last hit that "Hits shown" lets through. */
     private HitQuality tier;
     private double reach;
+    private int ms = RangeTime.NONE;
     private long at;
 
     private void follow() {
@@ -72,8 +75,12 @@ public final class HitIndicator extends HudModule {
         if (q == null || when == at || !wanted(q)) return;
         tier = q;
         reach = r ? HudEvents.realReach : HudEvents.lastReach;
+        ms = r ? HudEvents.realMs : HudEvents.lastMs;
         at = when;
     }
+
+    /** Whether hits have to be timed for this. */
+    public boolean timed() { return enabled.on() && time.on(); }
 
     private boolean wanted(HitQuality q) {
         return switch (which.i()) {
@@ -109,30 +116,31 @@ public final class HitIndicator extends HudModule {
     private String tierName(HitQuality q) { return lowercase.on() ? q.label.toLowerCase(java.util.Locale.ROOT) : q.label; }
 
     /** With nothing chosen it still says how far the hit was. */
-    private boolean reachShown() { return showReach.on() || !showTier.on() && !average.on() && !longest.on(); }
+    private boolean reachShown() { return showReach.on() || !showTier.on() && !time.on() && !average.on() && !longest.on(); }
 
     private double avg(boolean p) { return p ? 2.71 : FightTracker.reachAvg(); }
 
     private double max(boolean p) { return p ? 3.02 : FightTracker.reachMax; }
 
     /** The pill's text. The sample (for the width) and the live hit each keep their own, so neither pushes the other out. */
-    private String line(HitQuality q, double r, boolean p, Fmt with) {
+    private String line(HitQuality q, double r, int ms, boolean p, Fmt with) {
         String sep = separator.i() == 0 ? "  " : " " + separator.text() + " ";
         String dist = reachShown() ? blocks(with, r, blocks.on()) : null, name = showTier.on() ? tierName(q) : null;
         String first = order.i() == 0 ? dist : name, second = order.i() == 0 ? name : dist;
         String s = first == null ? second : second == null ? first : first + sep + second;
+        if (time.on() && ms != RangeTime.NONE) s = (s == null ? "" : s + sep) + ms + " ms";
         if (average.on()) s = (s == null ? "" : s + sep) + "avg " + blocks(avgFmt, avg(p), false);
         if (longest.on()) s = (s == null ? "" : s + sep) + "max " + blocks(maxFmt, max(p), false);
         return s;
     }
 
-    private int rows() { return (reachShown() ? 1 : 0) + (showTier.on() ? 1 : 0) + (average.on() ? 1 : 0) + (longest.on() ? 1 : 0); }
+    private int rows() { return (reachShown() ? 1 : 0) + (showTier.on() ? 1 : 0) + (time.on() ? 1 : 0) + (average.on() ? 1 : 0) + (longest.on() ? 1 : 0); }
 
     // ------------------------------------------------------------------ drawing
 
     @Override public int width(Font f) {
         if (panelStyle()) return keysWide(rowsWidth(f), 0);
-        int tw = Theme.width(f, line(HitQuality.THREE_BLOCK_SPRINT, 2.97, true, sampleFmt)) + bracketsWidth(f);
+        int tw = Theme.width(f, line(HitQuality.THREE_BLOCK_SPRINT, 2.97, 1888, true, sampleFmt)) + bracketsWidth(f);
         return background.on() ? keysWide(tw, 0) : tw + 12;
     }
 
@@ -142,6 +150,7 @@ public final class HitIndicator extends HudModule {
         String number = blocks(sampleFmt, 2.97, false), withUnit = blocks.on() ? number + " blocks" : number;
         if (reachShown()) w = Math.max(w, rowWidth(f, "Reach", withUnit));
         if (showTier.on()) w = Math.max(w, rowWidth(f, "Hit", tierName(HitQuality.THREE_BLOCK_SPRINT)));
+        if (time.on()) w = Math.max(w, rowWidth(f, "Time", "1888 ms"));
         if (average.on()) w = Math.max(w, rowWidth(f, "Average", number));
         if (longest.on()) w = Math.max(w, rowWidth(f, "Longest", number));
         return w;
@@ -174,7 +183,7 @@ public final class HitIndicator extends HudModule {
     }
 
     private void drawPill(Gfx g, Font f, int w, HitQuality q, double r, float a, boolean p) {
-        String s = open() + line(q, r, p, fmt) + close();
+        String s = open() + line(q, r, p ? 85 : ms, p, fmt) + close();
         int tw = Theme.width(f, s), col = Theme.fade(color(q, r), a);
         if (background.on()) {
             int px = padX(), py = padY(), bx = -px, bw = w + px * 2, bh = 13 + py * 2;
@@ -208,6 +217,7 @@ public final class HitIndicator extends HudModule {
             else if (showTier.on()) y = row(g, f, w, edge, y, "Hit", name, col, a);
         }
         int plain = Theme.fade(highlight(), a);
+        if (time.on()) y = row(g, f, w, edge, y, "Time", p ? "85 ms" : q == null || ms == RangeTime.NONE ? "-" : ms + " ms", col, a);
         if (average.on()) y = row(g, f, w, edge, y, "Average", blocks(avgFmt, avg(p), false), plain, a);
         if (longest.on()) row(g, f, w, edge, y, "Longest", blocks(maxFmt, max(p), false), plain, a);
         g.pop();

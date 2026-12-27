@@ -9,6 +9,8 @@ import java.util.ArrayDeque;
 public final class HudEvents {
     public static HitQuality lastTier;
     public static double lastReach;
+    /** How long after they came into range you hit them, or {@link vantage.combat.RangeTime#NONE}. */
+    public static int lastMs;
     public static long lastHitAt;
     public static FightRecord summary;
     public static vantage.combat.JumpResets.Attempt lastReset;
@@ -18,8 +20,9 @@ public final class HudEvents {
 
     private HudEvents() {}
 
-    public static void hit(HitQuality q, double reach) {
+    public static void hit(HitQuality q, double reach, int ms) {
         lastTier = q;
+        lastMs = ms;
         lastReach = reach;
         lastHitAt = System.currentTimeMillis();
     }
@@ -27,10 +30,12 @@ public final class HudEvents {
     /** The last hit the server confirmed (or that nothing confirms, like one on a mob): "Only real hits" shows these. */
     public static HitQuality realTier;
     public static double realReach;
+    public static int realMs;
     public static long realHitAt;
 
-    public static void real(HitQuality q, double reach) {
+    public static void real(HitQuality q, double reach, int ms) {
         realTier = q;
+        realMs = ms;
         realReach = reach;
         realHitAt = System.currentTimeMillis();
     }
