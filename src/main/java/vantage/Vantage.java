@@ -287,6 +287,11 @@ public class Vantage implements ModInitializer {
         }
         FightTracker.tick(mc);
         try {
+            vantage.combat.RangeTime.tick(mc);
+        } catch (Throwable t) {
+            LOG.debug("range timing failed", t);
+        }
+        try {
             vantage.coach.ModeDetect.tick(mc);
         } catch (Throwable t) {
             LOG.debug("gamemode detect failed", t);

@@ -153,8 +153,8 @@ public final class FightTracker {
 
     // ------------------------------------------------------------------ events
 
-    /** You hit another player. */
-    public static void onHit(Player target, HitQuality q, double reach, int zone) {
+    /** You hit another player. ms: see {@link RangeTime}. */
+    public static void onHit(Player target, HitQuality q, double reach, int ms, int zone) {
         if (!isRealPlayer(target) || justDied(target)) return;
         long now = System.currentTimeMillis();
         Opponent o = Store.opponentFor(target);
@@ -195,7 +195,7 @@ public final class FightTracker {
         // fight, if it has ended by then) so the replay can show ghost hits
         HitReg.onHit(target, result -> {
             if (tr != null) tr.setReg(ev, result);
-            if (result == HitReg.REG_OK) vantage.hud.HudEvents.real(q, reach);
+            if (result == HitReg.REG_OK) vantage.hud.HudEvents.real(q, reach, ms);
         });
         Store.touch();
     }
