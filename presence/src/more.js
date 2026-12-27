@@ -38,7 +38,9 @@ export const COLS = {
     // 1.3.15-beta.10: numbers for the words above, symbols and texts, a drawing (a letter for each square, and its colours), cloth
     ps: "n", pt: "n", soft: "n", layers: "j", art: 640, pal: 200, es: 8, ew: "n", folds: "n", dark: "n", cloth: "n", shine: "n", wings: 8, inside: 8,
     // 1.3.16: a picture (its id; the picture itself is kept under "img:<id>" and asked for with /live {"pic"}) and what moves
-    photo: "j", anim: "j" } },
+    photo: "j", anim: "j",
+    // 1.3.17: not released yet, so only staff who may design get it
+    hid: "b" } },
   kits: { f: { name: 24, items: 300, mode: 24 } },
   polls: { f: { text: 200, opts: 400, kind: 8 } },
   achievements: { f: { name: 40, text: 120, stat: 16, amount: "n", item: 50 } },
@@ -264,9 +266,9 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
         if (rows.length) c[k] = rows;
       }
       if (c.langs) c.langs = c.langs.map((x) => ({ id: x.id, name: x.name, by: x.by }));
-      const has = a ? await this.owned(a, me) : new Set();
+      const has = a ? await this.owned(a, me) : new Set(), designs = this.designs(a);
       for (const k of ["themes", "capes"]) {   // capes all go along: other players may wear one you don't have
-        const rows = this.cols[k].map((x) => Object.assign({}, x, { own: has.has(x.id) })).filter((x) => k === "capes" || x.own || (!a && !x.who));
+        const rows = this.cols[k].filter((x) => !x.hid || designs).map((x) => Object.assign({}, x, { own: has.has(x.id) || x.hid === true })).filter((x) => k === "capes" || x.own || (!a && !x.who));
         if (rows.length) c[k] = rows; else delete c[k];
       }
       if (c.giveaways) c.giveaways = await Promise.all(c.giveaways.map(async (g) => Object.assign({}, g,
@@ -298,6 +300,9 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       const now = Date.now(), all = (await this.storage.get("cos:" + u)) || [];
       return all.filter((c) => !c.until || c.until > now);
     },
+
+    /** May this player design? They're the only ones who get capes that aren't released. */
+    designs(a) { return !!a && (a.role === "owner" || (a.perms || []).includes("design")); },
 
     /** Ids of the owner-made themes and capes this player may use: open to them, or given to them. */
     async owned(a, me) {
@@ -1075,6 +1080,8 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       }
       const x = this.cleanItem(b.c, b.item && typeof b.item === "object" ? b.item : {});
       if (b.c === "fight" && !(x.replay && await this.storage.get("rp:" + x.replay))) return { error: "pick a shared replay" };
+      // a new cape stays unreleased until someone releases it; clients before 1.3.17-beta.6 don't say, so then nothing changes
+      if (b.c === "capes" && x.hid === undefined) x.hid = at < 0 || list[at].hid === true;
       const bad = this.badItem(b.c, x);
       if (bad) return { error: bad };
       if (b.c === "capes" && x.photo) {
@@ -1088,7 +1095,8 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       else list[at] = Object.assign(b.c === "codes" ? { used: list[at].used } : b.c === "giveaways" && list[at].drawn ? { drawn: list[at].drawn } : {}, x);
       if (!this.fitsStorage(list)) { this.cols[b.c] = prev; return { error: "that list is too big now, remove something first" }; }
       await this.saveCol(b.c);
-      await this.audit(a, (at < 0 ? "added to " : "changed ") + b.c, what(x), "", undoOf(prev));
+      const flip = b.c === "capes" && at >= 0 && !!prev[at].hid !== x.hid ? (x.hid ? "hidden from players" : "released to players") : "";
+      await this.audit(a, (at < 0 ? "added to " : "changed ") + b.c, what(x), flip, undoOf(prev));
       if (b.c === "news" && at < 0 && !x.who) await this.discord("news", "**" + (x.title || "What's new") + "**\n" + (x.text || ""));
       return { ok: true, id: x.id };
     } },

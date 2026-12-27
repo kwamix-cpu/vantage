@@ -163,6 +163,7 @@ final class StaffCreate {
         editing = "";
         sure = false;
         draft.remove("id");
+        draft.remove("hid");
         String n = str(draft, "name");
         draft.addProperty("name", (n.length() > 25 ? n.substring(0, 25) : n) + " copy");
     }
@@ -226,6 +227,7 @@ final class StaffCreate {
         long now = System.currentTimeMillis(), from = num(o, "from"), until = num(o, "until");
         if (from > now) p.add("starts " + CommunityPage.when(from));
         else if (until > 0) p.add(until < now ? "ended" : "until " + CommunityPage.when(until));
+        if (bool(o, "hid")) p.add("unreleased");
         if (o.has("on")) p.add(bool(o, "on") ? "on" : "off");
         if (!str(o, "who").isEmpty() && c.who) p.add("for " + whoName(str(o, "who")));
         if (o.has("joined")) p.add(num(o, "joined") + " joined");
@@ -257,6 +259,7 @@ final class StaffCreate {
     private static List<Widgets.Button> buttons(MenuScreen s, Col c) {
         List<Widgets.Button> row = new ArrayList<>();
         row.add(new Widgets.Button("Save", Theme.Icon.PAGE, true, () -> save(s, c)));
+        if (c.id.equals("capes")) row.add(new Widgets.Button(() -> released() ? "Hide from players" : "Release to players", Theme.Icon.EYE, false, () -> true, () -> release(s, c, !released())));
         if (!StudioPage.makes(c.id)) row.add(new Widgets.Button("Back", Theme.Icon.BACK, false, () -> { close(); s.fresh(); }));
         if (c.id.equals("capes") && !editing.isEmpty()) row.add(new Widgets.Button("Make a copy", Theme.Icon.PLUS, false, () -> { copy(); s.toast("This is a copy now. The first one stays as it was saved."); s.fresh(); }));
         if (!editing.isEmpty()) row.add(new Widgets.Button(() -> sure ? "Sure?" : "Delete", Theme.Icon.TRASH, false, () -> true, () -> {
@@ -266,7 +269,20 @@ final class StaffCreate {
         return row;
     }
 
+    /** Can players see the open cape? A new one waits until it's released. */
+    static boolean released() { return !editing.isEmpty() && !bool(draft, "hid"); }
+
+    /** Saves the open cape and shows it to players, or hides it from them. */
+    private static void release(MenuScreen s, Col c, boolean on) {
+        JsonObject was = draft;
+        draft = was.deepCopy();
+        draft.addProperty("hid", !on);
+        save(s, c, on ? "Released. Players get it within a few minutes." : "Hidden. Only staff who can design see it now.");
+        draft = was;   // in case it couldn't be saved
+    }
+
     private static void whoWhen(MenuScreen s, Layout l, Col c) {
+        if (c.id.equals("capes") && !released()) l.add(new Widgets.Note(() -> "Unreleased: only staff who can design see it. This counts once you release it."));
         if (c.who) {
             String[] keys = whos(c), names = new String[keys.length];
             for (int i = 0; i < keys.length; i++) names[i] = whoName(keys[i]);
@@ -292,6 +308,10 @@ final class StaffCreate {
     }
 
     private static void save(MenuScreen s, Col c) {
+        save(s, c, c.id.equals("capes") && !released() ? "Saved as unreleased. Players don't see it until you release it." : "Saved. Players get it within a few minutes.");
+    }
+
+    private static void save(MenuScreen s, Col c, String ok) {
         for (var e : typed.entrySet()) {
             long t = at(e.getKey());
             if (t < 0) { s.toast("I can't read the time \"" + e.getValue() + "\". Type it like 2h, 3d or 2026-12-31 18:00."); return; }
@@ -307,7 +327,7 @@ final class StaffCreate {
         if (!editing.isEmpty()) a.addProperty("id", editing);
         String pic = c.id.equals("capes") && draft.get("photo") instanceof JsonObject p ? vantage.badge.CapePictures.toSend(str(p, "id")) : null;
         if (pic != null) a.addProperty("pic", pic);
-        Hub.staff("col_set", a, r -> done(s, c, r, "Saved. Players get it within a few minutes."));
+        Hub.staff("col_set", a, r -> done(s, c, r, ok));
     }
 
     private static void done(MenuScreen s, Col c, JsonObject r, String ok) {
@@ -518,7 +538,7 @@ final class StaffCreate {
     static List<String[]> targets(boolean settingsOnly) {
         List<String[]> out = new ArrayList<>();
         if (!settingsOnly) {
-            for (var p : Pages.LOCKABLE) out.add(new String[]{Locks.PAGE + p.title(), p.title() + " page"});
+            for (var p : Pages.LOCKABLE) out.add(new String[]{Locks.PAGE + p.key(), p.title() + " page"});
             for (var m : ModsPage.mods()) out.add(new String[]{Locks.MOD + m.name, m.name + " mod"});
         }
         for (Option<?> o : Settings.all()) {

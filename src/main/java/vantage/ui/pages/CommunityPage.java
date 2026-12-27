@@ -65,7 +65,7 @@ final class CommunityPage extends Page {
             }
             for (JsonObject o : Live.all("sections")) {   // the owner's own pages
                 NewsPage p = new NewsPage(o, Theme.Icon.PAGE, false);
-                tiles.add(new MoreWidgets.Tile(p.title(), "From the Vantage team", Theme.Icon.PAGE, "page:" + p.title(), () -> s.open(p)));
+                tiles.add(new MoreWidgets.Tile(p.title(), "From the Vantage team", Theme.Icon.PAGE, "page:" + p.key(), () -> s.open(p)));
             }
             tiles.removeIf(t -> t instanceof MoreWidgets.Tile x && vantage.ui.MenuEdits.gone(x.key()));
             MoreWidgets.tiles(l, "", tiles);
@@ -514,7 +514,7 @@ final class CommunityPage extends Page {
 
         b.card("Reward code", null);
         b.row(box("code", "Type a code", () -> code, v -> code = v.trim(), 24, Theme.Icon.STAR), new Widgets.Button(() -> "Use", Theme.Icon.PLAY, true, () -> !code.isEmpty(), () -> {
-            Community.run(s, "code", args("code", code), "It worked! Look in your Locker.", r -> Live.soon());
+            Community.run(s, "code", args("code", code), "It worked! Look in Cosmetics.", r -> Live.soon());
             code = "";
         }));
         b.end();

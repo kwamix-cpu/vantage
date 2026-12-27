@@ -303,6 +303,7 @@ public final class Live {
 
     /** What a setting, page or mod id is called in the menu. */
     public static String nameOf(String id) {
+        if (id.equals(Locks.PAGE + "Locker")) return "Cosmetics";   // renamed in 1.3.17
         if (id.startsWith(Locks.PAGE) || id.startsWith(Locks.MOD)) return id.substring(id.indexOf(':') + 1);
         for (Option<?> o : Settings.all()) if (o.id.equals(id)) {
             if (id.startsWith("hud.") && id.endsWith(".enabled"))

@@ -19,7 +19,7 @@ import vantage.compat.VScreen;
 
 /**
  * Vantage's menu (1.3.15-beta.9): one window with every page along the top, your profiles on the left with Edit layout under
- * them (or the page's own list, on Waypoints and the Locker), then the open page: its tabs or name with a search box beside
+ * them (or the page's own list, on Waypoints and Cosmetics), then the open page: its tabs or name with a search box beside
  * them, and what's on it. Pages scroll and are clipped to their area; sub-pages (a module's settings) open with a back button.
  */
 public class MenuScreen extends VScreen {
@@ -109,8 +109,8 @@ public class MenuScreen extends VScreen {
 
     /** The sidebar in the owner's order, without hidden pages (they show, dimmed, while editing the menu). */
     private static List<Page> sidebarPages() {
-        List<Page> all = MenuEdits.sort("sidebar", Pages.main(), Page::title), out = new ArrayList<>();
-        for (Page p : all) if (p != Pages.SETTINGS && !MenuEdits.gone("page:" + p.title())) out.add(p);
+        List<Page> all = MenuEdits.sort("sidebar", Pages.main(), Page::key), out = new ArrayList<>();
+        for (Page p : all) if (p != Pages.SETTINGS && !MenuEdits.gone("page:" + p.key())) out.add(p);
         return out.isEmpty() ? all : out;
     }
 
@@ -281,8 +281,8 @@ public class MenuScreen extends VScreen {
     /** The page's name for its card order: its title, and which tab. */
     private String pageKey(Page p) {
         if (!query.isBlank()) return null;
-        if (p.path() != null) return p.path().isEmpty() ? p.title() : p.title() + "#" + String.join("/", p.path());
-        return p.tabs() != null && stack.isEmpty() ? p.title() + "#" + p.selectedTab() : p.title();
+        if (p.path() != null) return p.path().isEmpty() ? p.key() : p.key() + "#" + String.join("/", p.path());
+        return p.tabs() != null && stack.isEmpty() ? p.key() + "#" + p.selectedTab() : p.key();
     }
 
     private void rebuildNow() {
@@ -728,9 +728,9 @@ public class MenuScreen extends VScreen {
             boolean sel = p == root && query.isBlank(), hot = Theme.inside(mx, my, navX[i], y, navW[i], BAR_H);
             if (sel) Theme.box(g, navX[i], y, navW[i], BAR_H, Theme.alpha(Theme.accent(), 0x38));
             else if (hot) Theme.box(g, navX[i], y, navW[i], BAR_H, 0x12FFFFFF);
-            boolean locked = vantage.remote.Locks.marked("page:" + p.title()), hidden = MenuEdits.hidden("page:" + p.title());
+            boolean locked = vantage.remote.Locks.marked("page:" + p.key()), hidden = MenuEdits.hidden("page:" + p.key());
             int c = locked || hidden ? Theme.WARN : sel ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL;
-            MenuEdits.key("page:" + p.title());
+            MenuEdits.key("page:" + p.key());
             if (pageIcons) Theme.icon(g, p.icon(), navX[i] + 6, y + 5, c);
             else Theme.text(g, font, railName(p), navX[i] + pagePad, y + 5, c);
             MenuEdits.key(null);
@@ -958,7 +958,7 @@ public class MenuScreen extends VScreen {
             order.add(Math.min(j, order.size()), moved);
             // hidden pages aren't in the list unless editing, which this is: the order covers them all
             List<String> keys = new ArrayList<>();
-            for (Page p : order) keys.add(p.title());
+            for (Page p : order) keys.add(p.key());
             MenuEdits.reorder("sidebar", keys);
         } else if (kind == 2 && dragRun != null) {
             int[][] b = runBoxes(dragRun);

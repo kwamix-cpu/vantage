@@ -558,7 +558,7 @@ public final class StaffPage extends Page {
 
         l.card("Side menu pages", null);
         List<Widget> pages = new ArrayList<>();
-        for (Page p : Pages.LOCKABLE) pages.add(lockButton(s, locks, "page:" + p.title(), p.title()));
+        for (Page p : Pages.LOCKABLE) pages.add(lockButton(s, locks, "page:" + p.key(), p.title()));
         l.grid(4, pages);
         l.end();
         l.card("HUD mods", null);
