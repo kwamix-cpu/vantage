@@ -77,14 +77,13 @@ public final class Updater {
 
     private static Path dir() { return Settings.dir().resolve("update"); }
 
-    /** The jar's name in the mods folder: always the same, so an update takes the place of the one before it. */
-    static String jarName(String mc) { return "vantage-" + mc + ".jar"; }
-
-    /** Older Vantage jars beside the one that's running, from updates before 1.3.15-beta.8 or put there by hand. */
+    /**
+     * Older Vantage jars beside the one that's running, turned off in the launcher or not: from earlier updates, or put there by hand.
+     */
     private static java.util.List<Path> oldJars() {
         Path mine = ownJar();
         if (mine == null) return List.of();
-        return Swapper.others(mine).stream().filter(p -> !newer(String.valueOf(Swapper.version(p)), Vantage.VERSION)).toList();
+        return Swapper.others(mine, true).stream().filter(p -> !newer(String.valueOf(Swapper.version(p)), Vantage.VERSION)).toList();
     }
 
     /** Removes those; one that Windows still holds goes when the game closes. */
@@ -347,15 +346,17 @@ public final class Updater {
             if (mine == null) return;
             if (update != null && !Files.isRegularFile(update)) update = null;
             if (update == null && oldJars().isEmpty()) return;
-            Path target = update == null ? mine : mine.resolveSibling(jarName(mcBuild()));
             Files.createDirectories(dir());
             // run the helper from a copy, so the jar being replaced isn't the one it runs from
             Path helper = dir().resolve("vantage-updater.jar.tmp");
             Files.copy(mine, helper, StandardCopyOption.REPLACE_EXISTING);
             String java = ProcessHandle.current().info().command().orElse(null);
             if (java == null) return;
-            new ProcessBuilder(List.of(java, "-cp", helper.toString(), Swapper.class.getName(),
-                    String.valueOf(ProcessHandle.current().pid()), mine.toString(), update == null ? "-" : update.toString(), target.toString()))
+            // the update goes into the file that's there now, whatever its name: under a new name, launchers list a second Vantage (1.3.17)
+            List<String> cmd = new java.util.ArrayList<>(List.of(java, "-cp", helper.toString(), Swapper.class.getName(),
+                    String.valueOf(ProcessHandle.current().pid()), mine.toString(), update == null ? "-" : update.toString()));
+            for (Path p : oldJars()) cmd.add(p.toString());
+            new ProcessBuilder(cmd)
                     .redirectErrorStream(true)
                     .redirectOutput(dir().resolve("update.log").toFile())
                     .start();
