@@ -165,6 +165,12 @@ public final class HitReg {
     }
 
     /**
+     * Should the server take a hit on them that's sent now? Only said when it's known how the server answers: it sends damage events, and
+     * one of your hits has been confirmed.
+     */
+    static boolean counts(Player target, long ns) { return serverSendsEvents && rtt >= 0 && !inCooldown(target, ns - JITTER_NS / 2); }
+
+    /**
      * Afterwards, with every damage event in: did this hit reach the server while the target was in their hit
      * cooldown from another hit (yours or anyone's)? Allows a tick of jitter either way, so a hit that just
      * missed the window is put down to the cooldown and not to the connection.

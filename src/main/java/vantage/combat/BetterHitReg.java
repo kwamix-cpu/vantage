@@ -18,6 +18,9 @@ import net.minecraft.network.Connection;
  * the connection opens and then checks the live game connection once a second, turning it back on if
  * anything turned it off. The status shown in the menu is read from that live socket, not remembered.
  *
+ * Since 1.3.17 it also gives the thread that sends and receives the game's packets the same priority as the game's own thread, which vanilla
+ * raises on a PC with more than 4 cores and leaves the network behind. When the PC is busy, a hit then doesn't wait for other work.
+ *
  * TCP_NODELAY only affects packets you send (your attacks). Vantage never touches incoming packets, your
  * movement or knockback; since 1.3.4-beta.6 it also no longer marks packets as low-delay traffic (IP TOS).
  */
@@ -41,6 +44,7 @@ public final class BetterHitReg {
         if (!Prefs.HitReg.TCP_NODELAY.on()) return;
         try {
             if (channel.config() instanceof SocketChannelConfig socket) {
+                first();
                 if (!socket.isTcpNoDelay()) socket.setTcpNoDelay(true);
             }
         } catch (Exception e) {
@@ -56,7 +60,10 @@ public final class BetterHitReg {
         lastPref = pref;
         try {
             if (pref == 1) check(mc);
-            else set("Off", Theme.DIM);   // off means off: the connection isn't touched, not even to look
+            else {
+                putBack();
+                set("Off", Theme.DIM);   // off means off: the connection isn't touched, not even to look
+            }
         } catch (Throwable t) {
             set("Check failed: " + t.getClass().getSimpleName(), Theme.BAD);
             vantage.Vantage.LOG.debug("Optimizer failed", t);
@@ -97,7 +104,28 @@ public final class BetterHitReg {
         checkSocket(socket);
     }
 
+    /** The network thread, when its priority was raised, and what it was. */
+    private static volatile Thread raised;
+    private static volatile int was;
+
+    /** Network thread: not behind the game's own thread any more. */
+    private static void first() {
+        Thread t = Thread.currentThread();
+        if (t.getPriority() >= Thread.MAX_PRIORITY) return;
+        was = t.getPriority();
+        raised = t;
+        t.setPriority(Thread.MAX_PRIORITY);
+    }
+
+    private static void putBack() {
+        Thread t = raised;
+        if (t == null) return;
+        raised = null;
+        t.setPriority(was);
+    }
+
     private static void checkSocket(SocketChannelConfig socket) {
+        first();
         if (socket.isTcpNoDelay()) {
             set("On", Theme.GOOD);
             return;

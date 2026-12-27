@@ -28,6 +28,8 @@ final class ConnectionPage extends Page {
         a.gap(6);
         a.card("Connection", "your side only");
         a.add(Widgets.described(Prefs.HitReg.TCP_NODELAY));
+        a.add(Widgets.described(Prefs.HitReg.INSTANT));
+        a.add(Widgets.described(Prefs.HitReg.INSTANT_SOUNDS));
         a.add(Widgets.described(Prefs.HitReg.LOW_PING));
         a.add(Widgets.described(Prefs.HitReg.FAST_ADDRESS));
         a.add(new Widgets.Note(() -> LinkHealth.throughProxy()
