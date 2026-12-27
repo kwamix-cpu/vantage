@@ -13,6 +13,7 @@ import vantage.remote.SharedReplays;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
 import vantage.ui.Theme;
+import vantage.ui.Widget;
 import vantage.ui.Widgets;
 
 import java.util.ArrayList;
@@ -155,8 +156,8 @@ final class StaffTools {
         if (p.contains("owner")) return "Everything (owner).";
         if (p.isEmpty()) return Hub.signedIn() ? "Mod Mode only. The owner can give your role more on the Permissions tab." : "Shown once you're signed in.";
         List<String> out = new ArrayList<>();
-        for (var e : PERM_TEXT.entrySet()) if (p.contains(e.getKey())) out.add(e.getValue());
-        return String.join(". ", out) + ".";
+        for (List<Perm> g : PERMS.values()) for (Perm x : g) if (p.contains(x.id)) out.add(x.name);
+        return String.join(", ", out) + ".";
     }
 
     static boolean bool(JsonObject o, String k) {
@@ -713,25 +714,47 @@ final class StaffTools {
     private static int permRole = 3;
     private static final String[] PERM_ROLES = {"Manager", "Dev", "Admin", "Mod"};
     private static final String[] PERM_KEYS = {"manager", "dev", "admin", "mod"};
-    static final Map<String, String> PERM_TEXT = new java.util.LinkedHashMap<>();
+    /** Something a role can be allowed to do: its id on the server, a short name, and what it means. */
+    record Perm(String id, String name, String what) {}
+
+    /** Every permission, in the groups the Permissions tab shows them in. */
+    static final Map<String, List<Perm>> PERMS = new java.util.LinkedHashMap<>();
     static {
-        PERM_TEXT.put("players", "See every Vantage player online, their version, stats and tier");
-        PERM_TEXT.put("dm", "Message any Vantage player");
-        PERM_TEXT.put("chat", "Staff chat");
-        PERM_TEXT.put("announce", "Popups to every player");
-        PERM_TEXT.put("moderate", "Block players and reset tiers");
-        PERM_TEXT.put("reports", "Read and resolve reports");
-        PERM_TEXT.put("spectate", "Ask to view a player live");
-        PERM_TEXT.put("replays", "Open shared replays");
-        PERM_TEXT.put("push", "Send settings to players");
-        PERM_TEXT.put("tiers", "Set tiers by hand");
-        PERM_TEXT.put("vanish", "Vanish");
-        PERM_TEXT.put("dashboard", "Dashboard, crash reports and feedback");
-        PERM_TEXT.put("audit", "See the audit log");
-        PERM_TEXT.put("events", "Start events");
-        PERM_TEXT.put("board", "Leaderboard and seasons");
-        PERM_TEXT.put("stats", "Export stats");
+        PERMS.put("Players", List.of(
+                new Perm("players", "See players", "Every Vantage player online, their version, stats and tier"),
+                new Perm("dm", "Message players", "Message any Vantage player"),
+                new Perm("spectate", "Live view", "Ask to view a player live"),
+                new Perm("replays", "Shared replays", "Open the replays players shared")));
+        PERMS.put("Keeping it fair", List.of(
+                new Perm("reports", "Reports", "Read and resolve reports and tickets"),
+                new Perm("moderate", "Block players", "Warn, mute and block players, and reset tiers"),
+                new Perm("vanish", "Vanish", "Hide from other Vantage players"),
+                new Perm("audit", "Staff log", "See everything staff did")));
+        PERMS.put("For everyone", List.of(
+                new Perm("announce", "Popups", "Send a popup to every player"),
+                new Perm("push", "Send settings", "Send settings to players"),
+                new Perm("events", "Events", "Start leaderboard events")));
+        PERMS.put("Leaderboard", List.of(
+                new Perm("board", "Leaderboard", "Seasons, points and fixing stats"),
+                new Perm("tiers", "Tiers", "Set tiers by hand and run tier tests")));
+        PERMS.put("Making things", List.of(
+                new Perm("design", "Designer", "Make, change and delete capes, themes, seasonal looks and sound packs")));
+        PERMS.put("The team", List.of(
+                new Perm("chat", "Staff chat", "Read and write in staff chat"),
+                new Perm("dashboard", "Dashboard", "Who's online, crash reports and feedback"),
+                new Perm("stats", "Export stats", "Save a file with every day's numbers")));
     }
+
+    /** The switches for all of them, under their groups. */
+    static void perms(Layout l, java.util.function.Predicate<String> has, java.util.function.Consumer<String> flip) {
+        for (var g : PERMS.entrySet()) {
+            l.add(new Widgets.Heading(g.getKey(), null));
+            List<Widget> cells = new ArrayList<>();
+            for (Perm p : g.getValue()) cells.add(new Widgets.SwitchRow(p.name, p.what, () -> has.test(p.id), () -> flip.accept(p.id)));
+            l.grid(l.wide() ? 3 : 2, cells);
+        }
+    }
+
     private static final String[] LIMITS = {"No limit", "10 a day", "25 a day", "50 a day", "100 a day"};
     private static final int[] LIMITS_N = {0, 10, 25, 50, 100};
 
@@ -747,16 +770,13 @@ final class StaffTools {
                 String role = PERM_KEYS[permRole];
                 Set<String> has = new HashSet<>();
                 if (p.get("perms") instanceof JsonObject pm && pm.get(role) instanceof JsonArray arr) for (JsonElement e : arr) has.add(e.getAsString());
-                for (var e : PERM_TEXT.entrySet()) {
-                    boolean on = has.contains(e.getKey());
-                    a.add(new Widgets.ActionRow(e.getValue(), on ? "Allowed" : "Not allowed", on ? "Take away" : "Allow", !on, () -> {
-                        Set<String> next = new HashSet<>(has);
-                        if (on) next.remove(e.getKey()); else next.add(e.getKey());
-                        JsonArray arr = new JsonArray();
-                        next.forEach(arr::add);
-                        act(s, "perms_set", args("role", role, "perms", arr), PERM_ROLES[permRole] + " updated.", "perms_get");
-                    }));
-                }
+                // the switch moves right away, and goes back if the server says no
+                perms(a, has::contains, id -> {
+                    if (!has.remove(id)) has.add(id);
+                    JsonArray arr = new JsonArray();
+                    has.forEach(arr::add);
+                    act(s, "perms_set", args("role", role, "perms", arr), PERM_ROLES[permRole] + " updated.", "perms_get");
+                });
                 JsonObject lim = p.get("limits") instanceof JsonObject lm && lm.get(role) instanceof JsonObject x ? x : new JsonObject();
                 int perDay = (int) num(lim, "perDay");
                 boolean approval = bool(lim, "approval");

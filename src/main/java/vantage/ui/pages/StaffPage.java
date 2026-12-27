@@ -73,7 +73,7 @@ public final class StaffPage extends Page {
 
     /** A tool that edits one of the lists in {@link StaffCreate}. */
     private static Tool list(String id, Theme.Icon icon) {
-        return new Tool(StaffCreate.name(id), StaffCreate.what(id), icon, "owner", (p, s, l) -> StaffCreate.build(s, l, id));
+        return new Tool(StaffCreate.name(id), StaffCreate.what(id), icon, StudioPage.makes(id) ? "design" : "owner", (p, s, l) -> StaffCreate.build(s, l, id));
     }
 
     /** A tool that edits roles.json or client.json, under the GitHub buttons. */

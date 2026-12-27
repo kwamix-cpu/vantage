@@ -3,7 +3,9 @@ package vantage.ui.pages;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import vantage.badge.Roles;
+import vantage.config.Prefs;
 import vantage.remote.Hub;
+import vantage.remote.ModMode;
 import vantage.remote.SoundPacks;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
@@ -20,7 +22,8 @@ import static vantage.ui.pages.StaffTools.args;
 import static vantage.ui.pages.StaffTools.str;
 
 /**
- * The owner's designer (1.3.15-beta.9): capes, themes, seasonal looks and sound packs. The list on the left has the kinds, or the
+ * The designer (1.3.15-beta.9): capes, themes, seasonal looks and sound packs. For the owner, and since 1.3.17 for staff whose role
+ * may design (managers, unless the owner takes it away). It only works in Mod Mode, for the owner too. The list on the left has the kinds, or the
  * parts of the one that's open; the right always shows how it looks, with Save under it.
  */
 final class StudioPage extends Page {
@@ -47,9 +50,12 @@ final class StudioPage extends Page {
 
     @Override public Theme.Icon icon() { return Theme.Icon.BRUSH; }
 
-    @Override public boolean gone() { return !Hub.owner() && (Roles.mine() != Roles.Role.OWNER || Hub.asPlayer); }
+    @Override public boolean gone() { return !Hub.can("design") && (Roles.mine() != Roles.Role.OWNER || Hub.asPlayer); }
 
     private static boolean open() { return StaffCreate.isOpen(); }
+
+    /** Designing only works in Mod Mode. What was open stays, for when it's back on. */
+    static boolean modMode() { return Prefs.Updates.MOD_MODE.on(); }
 
     @Override public List<String> path() {
         if (!open()) return List.of();
@@ -61,6 +67,7 @@ final class StudioPage extends Page {
 
     @Override public List<Nav> nav(MenuScreen s) {
         List<Nav> out = new ArrayList<>();
+        if (!modMode()) return out;
         if (open()) {
             String[] steps = StaffCreate.steps(KINDS[kind]);
             for (int i = 0; i < steps.length; i++) {
@@ -75,6 +82,7 @@ final class StudioPage extends Page {
     }
 
     @Override public Tool navButton() {
+        if (!modMode()) return null;
         return open() ? new Tool(Theme.Icon.BACK, "All " + StaffCreate.name(KINDS[kind]).toLowerCase(java.util.Locale.ROOT), false, () -> { StaffCreate.close(); fresh(); })
                 : new Tool(Theme.Icon.PLUS, "New " + ONE[kind], false, StudioPage::create);
     }
@@ -90,6 +98,15 @@ final class StudioPage extends Page {
     @Override public void build(MenuScreen s, Layout l) {
         l.tight();
         if (StaffTools.needSignIn(s, l)) return;
+        if (!modMode()) {
+            l.add(new MoreWidgets.Empty(Theme.Icon.SHIELD, "Turn on Mod Mode to design", "Capes, themes, looks and sounds can only be made in Mod Mode."));
+            l.add(new Widgets.Button(() -> "Turn on Mod Mode", Theme.Icon.SHIELD, true, () -> true, () -> {
+                ModMode.set(true);
+                s.toast("Mod Mode on.");
+                s.fresh();
+            }));
+            return;
+        }
         String id = KINDS[kind];
         if (open()) { StaffCreate.part(s, l, id); return; }
         JsonObject r = StaffTools.get("col", args("c", id), 60_000);
@@ -108,7 +125,8 @@ final class StudioPage extends Page {
 
     /** A picture dropped on the designer goes on the cape that's open, or on a new one. */
     @Override public boolean dropped(MenuScreen s, List<java.nio.file.Path> files) {
-        if (kind != 0 || !Hub.owner()) return false;
+        if (kind != 0 || !Hub.can("design")) return false;
+        if (!modMode()) { s.toast("Turn on Mod Mode first."); return true; }
         if (!open()) create();
         CapeDesigner.take(s, files.get(0));
         return true;
@@ -120,11 +138,11 @@ final class StudioPage extends Page {
         return c;
     }
 
-    @Override public int sideWidth() { return open() ? 160 : 0; }
+    @Override public int sideWidth() { return open() && modMode() ? 160 : 0; }
 
     @Override public void buildSide(MenuScreen s, Layout l) {
         JsonObject o = StaffCreate.draft();
-        if (o == null) return;
+        if (o == null || !modMode()) return;
         l.tight();
         l.add(new Widgets.Heading("How it looks", null));
         switch (kind) {
