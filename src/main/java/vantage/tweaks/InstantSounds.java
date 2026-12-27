@@ -31,7 +31,7 @@ public final class InstantSounds {
     private InstantSounds() {}
 
     /** A sound played early: the server's matching sound near here, until then, is skipped. */
-    private record Early(SoundEvent sound, double x, double y, double z, long until, boolean once) {}
+    private record Early(SoundEvent sound, double x, double y, double z, long until) {}
 
     private static final List<Early> EARLY = new ArrayList<>();
     /** How long the server's copy can take to arrive, and how far from ours it can be. */
@@ -59,17 +59,12 @@ public final class InstantSounds {
         play(SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
     }
 
-    private static void play(SoundEvent s, SoundSource source, double x, double y, double z) { play(s, source, x, y, z, false); }
-
-    /** Plays a sound now and skips only the next one like it from the server: other players make the same sounds near you. */
-    public static void once(SoundEvent s, SoundSource source, double x, double y, double z) { play(s, source, x, y, z, true); }
-
-    private static void play(SoundEvent s, SoundSource source, double x, double y, double z, boolean once) {
+    private static void play(SoundEvent s, SoundSource source, double x, double y, double z) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         mc.level.playLocalSound(x, y, z, s, source, 1f, 1f, false);
         synchronized (EARLY) {
-            EARLY.add(new Early(s, x, y, z, System.currentTimeMillis() + WINDOW_MS, once));
+            EARLY.add(new Early(s, x, y, z, System.currentTimeMillis() + WINDOW_MS));
         }
     }
 
@@ -83,9 +78,7 @@ public final class InstantSounds {
             for (Early e : EARLY) {
                 if (e.sound != s) continue;
                 double dx = e.x - x, dy = e.y - y, dz = e.z - z;
-                if (dx * dx + dy * dy + dz * dz > NEAR_SQ) continue;
-                if (e.once) EARLY.remove(e);
-                return true;
+                if (dx * dx + dy * dy + dz * dz <= NEAR_SQ) return true;
             }
         }
         return false;

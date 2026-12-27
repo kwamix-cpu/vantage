@@ -47,7 +47,6 @@
     "SessionSpectatorMixin",
     "TitleMenuMixin",
     "SoundPacketMixin",
-    "AttackSoundMixin",
     "HudLayerMixin",
     "GuiStateAccessor",
     "ModModeTagMixin",
