@@ -101,7 +101,7 @@ public class HudEditorScreen extends VScreen {
         Theme.text(g, font, t, tx + 13, y + 8, Theme.fade(Theme.TEXT, homeAlpha));
     }
 
-    // ------------------------------------------------------------------ Waypoints and the Locker left of Mods, help and the eye right of it
+    // ------------------------------------------------------------------ Waypoints and Cosmetics left of Mods, help and the eye right of it
 
     private static final int SQ = 24;
     /** The keys list is open; and everything but your HUD is out of sight. */
@@ -109,7 +109,7 @@ public class HudEditorScreen extends VScreen {
 
     private int extraX(int i) { return i < 2 ? modsX() - (2 - i) * (SQ + 5) : modsX() + MODS_W + 5 + (i - 2) * (SQ + 5); }
 
-    /** Waypoints, the Locker, help and the eye; the last one alone while only your HUD shows. */
+    /** Waypoints, Cosmetics, help and the eye; the last one alone while only your HUD shows. */
     private boolean extraShown(int i) { return i == 3 || !clean && (i == 2 || !extraPage(i).gone()); }
 
     /** Which one is under the mouse, or -1. A mod lying on one takes its own clicks. */

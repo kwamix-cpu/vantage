@@ -64,7 +64,7 @@ public final class Pages {
     /** Locked for you: no button, command or search result opens it. */
     public static boolean gone(Page p) {
         if (p == FIGHTS || p == OPPONENTS || p == RECORDINGS) p = FIGHT_LOGS;
-        return LOCKABLE.contains(p) && vantage.remote.Locks.pageGone(p.title());
+        return LOCKABLE.contains(p) && vantage.remote.Locks.pageGone(p.key());
     }
 
     /**

@@ -1529,7 +1529,7 @@ const ACTIONS = {
         this.cfg.limits = this.cfg.limits || {};
         this.cfg.limits[b.role] = { perDay: int(b.limits.perDay, 0, 10000), approval: b.limits.approval === true };
       }
-      await this.saveCfg();
+      await this.changed();   // who gets unreleased capes may be different now
       await this.audit(a, "changed role", b.role, Array.isArray(b.perms) ? b.perms.join(", ") : "limits", { kind: "perms", prev });
       return { ok: true };
     },

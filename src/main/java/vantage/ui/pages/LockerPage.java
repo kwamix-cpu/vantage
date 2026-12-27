@@ -30,7 +30,10 @@ public final class LockerPage extends Page {
     private static final String[][] THEME_COLORS = {{}, {"#FF6666", "#66B3FF"}, {"#E8BA3A", "#FFE08A"}, {"#7B5CFF", "#22C3E6"}, {"#FF5A1F", "#FFB020"}};
     private static int kind;
 
-    @Override public String title() { return "Locker"; }
+    @Override public String title() { return "Cosmetics"; }
+
+    /** Its name before 1.3.17: older versions and what's saved still use it. */
+    @Override public String key() { return "Locker"; }
 
     @Override public Theme.Icon icon() { return Theme.Icon.SHIRT; }
 
@@ -58,6 +61,7 @@ public final class LockerPage extends Page {
     /** What the owner made. other: the setting for Vantage's own ones, which this replaces. */
     private static void made(List<Thing> out, String list, TextOption o, ChoiceOption other) {
         for (JsonObject c : Live.all(list)) {
+            if (vantage.remote.Hub.asPlayer && bool(c, "hid")) continue;   // players don't get unreleased ones
             // sound packs are for everyone who sees them
             boolean on = str(c, "id").equals(o.get()), own = list.equals("sounds") || bool(c, "own");
             out.add(new Thing(c, own, on, () -> {

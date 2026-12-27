@@ -738,7 +738,7 @@ final class StaffTools {
                 new Perm("board", "Leaderboard", "Seasons, points and fixing stats"),
                 new Perm("tiers", "Tiers", "Set tiers by hand and run tier tests")));
         PERMS.put("Making things", List.of(
-                new Perm("design", "Designer", "Make, change and delete capes, themes, seasonal looks and sound packs")));
+                new Perm("design", "Designer", "Make and change capes, themes, looks and sounds, and see and release unreleased capes")));
         PERMS.put("The team", List.of(
                 new Perm("chat", "Staff chat", "Read and write in staff chat"),
                 new Perm("dashboard", "Dashboard", "Who's online, crash reports and feedback"),

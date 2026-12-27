@@ -318,6 +318,11 @@ public final class MoreWidgets {
                 }
             }
             if (!owned) Theme.box(c.g, px, py, pw, ph, 0x90000000);
+            if (Live.bool(item, "hid")) {
+                String t = Theme.fit(c.font, "Unreleased", pw - 4);
+                Theme.box(c.g, px, py + ph - 13, pw, 13, 0xD0101820);
+                Theme.text(c.g, c.font, t, px + (pw - c.font.width(t)) / 2, py + ph - 10, 0xFFFFC857);
+            }
             int ty = y + h - 14, end = x + w - 7;
             if (on) { Theme.icon(c.g, Theme.Icon.CHECK, end - 9, ty, Theme.accentSoft()); end -= 13; }
             else if (!owned) { Theme.icon(c.g, Theme.Icon.SHIELD, end - 9, ty, Theme.DIM); end -= 13; }

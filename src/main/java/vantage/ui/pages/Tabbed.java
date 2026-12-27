@@ -61,7 +61,7 @@ class Tabbed extends Page {
                 tiles = new ArrayList<>();
                 group = p.group;
             }
-            String key = "page:" + p.page.title();
+            String key = "page:" + p.page.key();
             if (p.page.gone() || MenuEdits.gone(key)) continue;
             int at = i;
             tiles.add(new MoreWidgets.Tile(p.name, p.what, p.icon, key, () -> { selectTab(at); s.fresh(); }));

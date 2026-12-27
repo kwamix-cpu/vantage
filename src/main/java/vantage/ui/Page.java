@@ -7,6 +7,9 @@ public abstract class Page {
 
     public abstract String title();
 
+    /** What locks, hidden pages and the owner's order know this page by. It stays when the title changes. */
+    public String key() { return title(); }
+
     public abstract Theme.Icon icon();
 
     /** A short line under the title, or null. */
