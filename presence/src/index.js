@@ -50,7 +50,9 @@ const STAFF = new Set(["owner", "manager", "dev", "admin", "mod"]);
 
 // Every permission a role can be given. The owner always has all of them.
 const PERMS = ["players", "dm", "chat", "announce", "moderate", "reports", "spectate", "replays", "push", "tiers",
-  "vanish", "dashboard", "audit", "events", "board", "stats"];
+  "vanish", "dashboard", "audit", "events", "board", "stats", "design"];
+// Permissions added after an owner could have saved a role's list (1.3.17: the designer). A list saved before has no say in them yet.
+const LATER_PERMS = ["design"];
 const DEFAULT_PERMS = {
   manager: PERMS.slice(),
   dev: ["players", "chat", "reports", "spectate", "replays", "vanish", "dashboard", "audit"],
@@ -269,7 +271,11 @@ export class Presence {
   permsFor(role) {
     if (role === "owner") return PERMS.concat(["owner"]);
     if (!STAFF.has(role)) return [];
-    const set = (this.cfg.perms && this.cfg.perms[role]) || DEFAULT_PERMS[role] || [];
+    let set = (this.cfg.perms && this.cfg.perms[role]) || DEFAULT_PERMS[role] || [];
+    if (this.cfg.perms && this.cfg.perms[role]) {
+      const seen = (this.cfg.permSeen && this.cfg.permSeen[role]) || [];
+      set = set.concat(LATER_PERMS.filter((p) => !seen.includes(p) && !set.includes(p) && (DEFAULT_PERMS[role] || []).includes(p)));
+    }
     return set.filter((p) => PERMS.includes(p));
   }
 
@@ -1513,10 +1519,11 @@ const ACTIONS = {
       if (!["manager", "dev", "admin", "mod"].includes(b.role)) return { error: "pick a staff role" };
       const no = await this.pinWrong(a, b);
       if (no) return no;
-      const prev = { perms: JSON.parse(JSON.stringify(this.cfg.perms || {})), limits: JSON.parse(JSON.stringify(this.cfg.limits || {})) };
+      const prev = { perms: JSON.parse(JSON.stringify(this.cfg.perms || {})), limits: JSON.parse(JSON.stringify(this.cfg.limits || {})), seen: Object.assign({}, this.cfg.permSeen) };
       if (Array.isArray(b.perms)) {
         this.cfg.perms = this.cfg.perms || {};
         this.cfg.perms[b.role] = b.perms.filter((p) => PERMS.includes(p));
+        this.cfg.permSeen = Object.assign({}, this.cfg.permSeen, { [b.role]: LATER_PERMS.slice() });
       }
       if (b.limits && typeof b.limits === "object") {
         this.cfg.limits = this.cfg.limits || {};
@@ -1573,6 +1580,7 @@ const ACTIONS = {
         case "perms":
           this.cfg.perms = u.prev.perms;
           this.cfg.limits = u.prev.limits;
+          this.cfg.permSeen = u.prev.seen || {};
           break;
         case "col":
           this.cols[u.c] = u.prev;

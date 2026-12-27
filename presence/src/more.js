@@ -58,6 +58,8 @@ export const COLS = {
   temp: { f: { name: 16, role: 12 }, priv: "owner" },
   people: { f: { name: 16, add: 400, del: 400 }, priv: "owner" },
 };
+/** What the designer makes: the owner, and staff with the "design" permission, read and edit these. */
+const DESIGNS = ["capes", "themes", "looks", "sounds"];
 const MAX_ITEMS = 100;
 const PIC = /^[0-9a-f]{24}$/;
 const MAX_PIC = 700_000;   // as base64
@@ -1043,10 +1045,11 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
 
   const own = "owner";
   const STAFF_DO = {
-    // ---- content. The owner edits everything; some lists other staff may read or edit too.
+    // ---- content. The owner edits everything; some lists other staff may read or edit too, like the designer's.
     col: { async run(a, b) {
       if (!Object.hasOwn(COLS, b.c)) return { error: "unknown list" };
-      if (a.role !== own && !(COLS[b.c].priv && a.perms.includes(COLS[b.c].priv))) return { error: "your role can't do that" };
+      const designer = DESIGNS.includes(b.c) && a.perms.includes("design");
+      if (a.role !== own && !designer && !(COLS[b.c].priv && a.perms.includes(COLS[b.c].priv))) return { error: "your role can't do that" };
       const rows = this.cols[b.c];
       if (b.c !== "polls" && b.c !== "giveaways" && b.c !== "tours") return { rows };
       return { rows: await Promise.all(rows.map(async (x) => Object.assign({}, x, b.c === "polls" ? { tally: (await this.storage.get("tally:" + x.id)) || [] }
@@ -1054,8 +1057,11 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
     } },
     col_set: { async run(a, b) {
       if (!Object.hasOwn(COLS, b.c)) return { error: "unknown list" };
-      const team = ["tasks", "replies", "words", "fixes"].includes(b.c) && a.perms.includes(COLS[b.c].priv);
+      const team = ["tasks", "replies", "words", "fixes"].includes(b.c) && a.perms.includes(COLS[b.c].priv)
+        || DESIGNS.includes(b.c) && a.perms.includes("design");
       if (a.role !== own && !team) return { error: "your role can't do that" };
+      // designing is staff work, for the owner too: only in Mod Mode. Clients before 1.3.17-beta.5 only say it when they check in
+      if (DESIGNS.includes(b.c) && b.mod !== true && !this.mods.has(a.u)) return { error: "turn on Mod Mode first" };
       if (["roles", "temp", "people"].includes(b.c)) { const p = await this.pinWrong(a, b); if (p) return p; }
       const list = this.cols[b.c], at = list.findIndex((x) => x.id === b.id), prev = JSON.parse(JSON.stringify(list));
       const undoOf = (was) => (JSON.stringify(was).length < 20_000 ? { kind: "col", c: b.c, prev: was } : null);

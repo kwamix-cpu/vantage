@@ -190,7 +190,7 @@ public final class Layout {
             Widget[] r = new Widget[cols];
             int k = 0;
             for (; k < cols && i + k < ws.size(); k++) r[k] = ws.get(i + k);
-            for (; k < cols; k++) r[k] = new Spacer(ws.get(i).h);
+            for (; k < cols; k++) r[k] = new Spacer(0);   // row makes it as tall as the rest
             row(r);
         }
     }

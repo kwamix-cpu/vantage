@@ -261,7 +261,7 @@ final class StaffCreate {
         if (c.id.equals("capes") && !editing.isEmpty()) row.add(new Widgets.Button("Make a copy", Theme.Icon.PLUS, false, () -> { copy(); s.toast("This is a copy now. The first one stays as it was saved."); s.fresh(); }));
         if (!editing.isEmpty()) row.add(new Widgets.Button(() -> sure ? "Sure?" : "Delete", Theme.Icon.TRASH, false, () -> true, () -> {
             if (!sure) { sure = true; s.requestRebuild(); return; }
-            Hub.staff("col_set", args("c", c.id, "id", editing, "remove", true), r -> done(s, c, r, "Deleted."));
+            Hub.staff("col_set", args("c", c.id, "id", editing, "remove", true, "mod", StudioPage.modMode()), r -> done(s, c, r, "Deleted."));
         }));
         return row;
     }
@@ -303,7 +303,7 @@ final class StaffCreate {
             put(f.k, String.join("|", given));
         }
         if (c.id.equals("capes")) vantage.badge.CapeArt.forOlder(draft);
-        JsonObject a = args("c", c.id, "item", draft.deepCopy());
+        JsonObject a = args("c", c.id, "item", draft.deepCopy(), "mod", StudioPage.modMode());
         if (!editing.isEmpty()) a.addProperty("id", editing);
         String pic = c.id.equals("capes") && draft.get("photo") instanceof JsonObject p ? vantage.badge.CapePictures.toSend(str(p, "id")) : null;
         if (pic != null) a.addProperty("pic", pic);
@@ -393,20 +393,7 @@ final class StaffCreate {
             }
             case "perms" -> {
                 l.add(new Widgets.Heading(f.label, null));
-                List<vantage.ui.Widget> cells = new ArrayList<>();
-                for (var e : StaffTools.PERM_TEXT.entrySet()) cells.add(new Widgets.SwitchRow(switch (e.getKey()) {
-                    case "dm" -> "Message players";
-                    case "push" -> "Send settings";
-                    case "announce" -> "Popups";
-                    case "moderate" -> "Block players";
-                    case "spectate" -> "Live view";
-                    case "audit" -> "Audit log";
-                    case "stats" -> "Export stats";
-                    case "chat" -> "Staff chat";
-                    case "board" -> "Leaderboard";
-                    default -> cap(e.getKey());
-                }, e.getValue(), () -> list(f.k).contains(e.getKey()), () -> toggle(f.k, e.getKey())));
-                l.grid(l.wide() ? 3 : 2, cells);
+                StaffTools.perms(l, p -> list(f.k).contains(p), p -> toggle(f.k, p));
             }
             case "replay" -> {
                 JsonObject r = StaffTools.get("replays", null, 60_000);
