@@ -42,14 +42,16 @@ public abstract class LivingEntityMixin {
     }
 
     // require = 0: if this ever stops matching, hits are still found from the hurt animation (tick timing)
-    @Inject(method = "handleDamageEvent(Lnet/minecraft/world/damagesource/DamageSource;)V", at = @At("HEAD"), require = 0)
+    @Inject(method = "handleDamageEvent(Lnet/minecraft/world/damagesource/DamageSource;)V", at = @At("HEAD"), cancellable = true, require = 0)
     private void vantage$onDamage(DamageSource source, CallbackInfo ci) {
         try {
-            vantage.tweaks.DamageTint.hurt((LivingEntity) (Object) this, source);
+            // a hit of yours that was already shown the moment you hit (InstantHits) doesn't show again, but the rest here still hears of it
+            if (vantage.combat.InstantHits.shown((LivingEntity) (Object) this, source)) ci.cancel();
+            else vantage.tweaks.DamageTint.hurt((LivingEntity) (Object) this, source);
         } catch (Throwable t) {
             vantage.Vantage.LOG.debug("tint hook failed", t);
         }
-        if (!((Object) this instanceof net.minecraft.world.entity.player.Player victim)) return;
+        if (vantage.combat.InstantHits.showing() || !((Object) this instanceof net.minecraft.world.entity.player.Player victim)) return;
         net.minecraft.world.entity.Entity by = null;
         String type = null;
         try {

@@ -232,7 +232,12 @@ public final class Prefs {
 
     public static final class HitReg {
         public static final BoolOption TCP_NODELAY = new BoolOption("hitreg.tcpNoDelay", "Send hits right away",
-                "Keeps vanilla's TCP_NODELAY setting on your own connection if something turns it off. Changes nothing the server sees.", true);
+                "Keeps vanilla's TCP_NODELAY setting on your own connection if something turns it off, and sends hits first when your PC is busy. Changes nothing the server sees.", true);
+        // 1.3.17
+        public static final BoolOption INSTANT = new BoolOption("hitreg.instant", "Show hits right away",
+                "Players flash red and you hear it the moment you hit them, not after your ping. Only how it looks: the server still decides if it counts.", true);
+        public static final BoolOption INSTANT_SOUNDS = new BoolOption("hitreg.instantSounds", "Swing sounds right away",
+                "Also the sound of the swing itself, like a crit or a sprint hit.", true);
         // 1.3.15
         public static final BoolOption LOW_PING = new BoolOption("hitreg.lowPing", "Low ping mode",
                 "During a fight, asks the server for only 4 chunks around you, so slow internet has less to load. You see less far until 10 seconds after.", false);

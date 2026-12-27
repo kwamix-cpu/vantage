@@ -45,6 +45,7 @@ public final class Combat {
      * recording runs after the attack has gone out (AttackQueue), so it never delays the packet.
      */
     public static void onAttack(Player self, Entity target) {
+        InstantHits.begin();
         if (!(target instanceof LivingEntity)) {
             AttackQueue.later(() -> KitStats.onAttack(self, target));   // end crystals
             return;
@@ -81,6 +82,7 @@ public final class Combat {
             }
             Player p = (Player) target;
             FightTracker.onHit(p, q, reach, ms, zone);
+            InstantHits.hit(self, p);
             FightTracker.addDamage(dmg, charge);
             if (sweep) FightTracker.addSweep();
             FightTracker.noteHit(cell, reach);
