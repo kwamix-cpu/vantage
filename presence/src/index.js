@@ -201,6 +201,7 @@ export class Presence {
     this.ranks = new Map(); // uuid -> shared tiers
     this.mods = new Set(); // uuids with Mod Mode on
     this.info = new Map(); // uuid -> {n, v, mc, st, van}
+    this.alias = new Map(); // uuid on a server without Mojang accounts -> the player's real one, from their last check-in
     this.saved = new Map(); // uuid -> value as last written to storage
     this.lastSweep = 0;
     this.ready = null;
@@ -619,8 +620,12 @@ export class Presence {
       await this.noteVersion(auth, info);
     }
     const viewer = await this.viewer(auth, info.mc);
-    if (auth && typeof body.cape === "string" && body.cape && (await this.owned(auth, viewer)).has(body.cape)) info.cape = body.cape;
+    // without signing in (some mods take away the key it needs) you can still wear what's open to everyone
+    if (typeof body.cape === "string" && body.cape && (await this.wearable(auth, viewer)).has(body.cape)) info.cape = body.cape;
     this.info.set(me, info);
+    // a server without Mojang accounts gives everyone another id (version 3, made from the name): that's the one players there ask about
+    const there = auth ? clean(body.me) : null;
+    if (there && there !== me && there[12] === "3") this.alias.set(there, me);
 
     const was = this.saved.get(me);
     const rankJson = rank ? JSON.stringify(rank) : null;
@@ -643,29 +648,35 @@ export class Presence {
     const online = [];
     const tiers = {};
     const mods = [];
-    const clans = {}, capes = {};
+    const clans = {}, capes = {}, looks = {};
     const see = Array.isArray(body.see) ? body.see.slice(0, MAX_SEE) : [];
     const ov = this.cfg.overrides || {};
     const hide = this.cfg.hidetier || {};
     for (const raw of see) {
-      const id = clean(raw);
-      if (!id) continue;
+      const asked = clean(raw);
+      if (!asked) continue;
+      const id = this.alias.get(asked) || asked;
       const t = this.seen.get(id);
       if (t === undefined || now - t > ONLINE_MS) continue;
       const inf = this.info.get(id);
       if (inf && inf.van) continue; // vanished staff: no logo, no tier, no tag
       const b = this.banOf(id);
       if (b && b.scope !== "board") continue; // blocked from online features
-      online.push(id);
+      online.push(asked);
       let r = this.ranks.get(id);
       if (hide[id]) r = null;
       if (ov[id]) r = Object.assign({ k: {} }, r || {}, { o: ov[id].tier });
-      if (r) tiers[id] = r;
-      if (this.mods.has(id)) mods.push(id);
-      if (this.info.get(id) && this.info.get(id).cape) capes[id] = this.info.get(id).cape;
-      if (this.clanTags.has(id)) clans[id] = this.clanTags.get(id);
+      if (r) tiers[asked] = r;
+      if (this.mods.has(id)) mods.push(asked);
+      if (inf && inf.cape) {
+        capes[asked] = inf.cape;
+        // an unreleased cape isn't in what players get from /live, so how it looks goes along while someone near them wears it
+        const c = this.cols.capes.find((x) => x.id === inf.cape);
+        if (c && c.hid) looks[c.id] = c;
+      }
+      if (this.clanTags.has(id)) clans[asked] = this.clanTags.get(id);
     }
-    const out = { online, tiers, mods, clans, capes, lv: this.cfg.lv || 0 };
+    const out = { online, tiers, mods, clans, capes, looks, lv: this.cfg.lv || 0 };
     out.self = { tier: ov[me] ? ov[me].tier : null, hidetier: !!hide[me] };
     if (ban) out.ban = { scope: ban.scope, reason: ban.reason || "", until: ban.until || 0 };
     // broadcasts (popups to everyone) the client hasn't shown yet
@@ -702,6 +713,7 @@ export class Presence {
       this.info.delete(id);
       if (this.saved.delete(id)) gone.push("p:" + id);
     }
+    for (const [there, id] of this.alias) if (!this.seen.has(id)) this.alias.delete(there);
     for (let i = 0; i < gone.length; i += 128) await this.storage.delete(gone.slice(i, i + 128));
     for (const [k, v] of this.tokens) if (v.exp < now) {
       this.tokens.delete(k);
