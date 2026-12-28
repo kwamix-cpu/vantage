@@ -68,10 +68,10 @@ public class HudEditorScreen extends VScreen {
     /** The Open Vantage key has been let go since this opened: pressing it again closes the editor. */
     private boolean armed;
 
-    private int modsX() { return modsX(width, extraShown(0)); }
+    private int modsX() { return modsX(width); }
 
-    /** Mods in the middle, together with the shirt beside it when that shows. */
-    static int modsX(int width, boolean shirt) { return (width - MODS_W - (shirt ? SQ + 5 : 0)) / 2; }
+    /** Mods itself in the middle, under the logo; the shirt beside it doesn't move it. */
+    static int modsX(int width) { return (width - MODS_W) / 2; }
 
     private int modsY() { return height / 2 + MODS_DOWN; }
 
@@ -110,12 +110,12 @@ public class HudEditorScreen extends VScreen {
     /** The keys list is open; and everything but your HUD is out of sight. */
     private boolean help, clean;
 
-    static int extraX(int i, int width, boolean shirt) { return i == 0 ? modsX(width, shirt) + MODS_W + 5 : EDGE + (i - 1) * (SQ + 5); }
+    static int extraX(int i, int width) { return i == 0 ? modsX(width) + MODS_W + 5 : EDGE + (i - 1) * (SQ + 5); }
 
     /** Help and the eye; {@link #modsY} for Cosmetics. */
     static int extraY(int i, int height) { return i == 0 ? height / 2 + MODS_DOWN : height - SQ - EDGE; }
 
-    private int extraX(int i) { return extraX(i, width, extraShown(0)); }
+    private int extraX(int i) { return extraX(i, width); }
 
     private int extraY(int i) { return extraY(i, height); }
 
