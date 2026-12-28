@@ -29,7 +29,7 @@ public final class HitRegDisplay extends HudModule {
     private int why(boolean p) { return p || !reason.on() || System.currentTimeMillis() - HitReg.whyAt > WHY_MS ? 0 : HitReg.why; }
 
     HitRegDisplay() {
-        super("hitreg", "Hit registration", "Share of your hits the server accepted (Settings, Performance)", false, 0, 6, 156, true, 0);
+        super("hitreg", "Hit registration", "Share of your hits the server accepted (Settings, Connection)", false, 0, 6, 156, true, 0);
         textLook();
         textPlace();
     }

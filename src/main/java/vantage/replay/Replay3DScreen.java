@@ -662,8 +662,8 @@ public class Replay3DScreen extends VScreen {
         // health of both, on the right (or on the next line when there's no room)
         String you = r.actor(false).getName().getString(), opp = r.rec.opponent;
         float hy = ReplayData.hp(r.rec, false, r.playhead), ho = ReplayData.hp(r.rec, true, r.playhead);
-        String a = you + ": " + (hy >= 0 ? Theme.fixed(hy, 1) + " HP" : r.hits + " hits");
-        String b = opp + ": " + (ho >= 0 ? Theme.fixed(ho, 1) + " HP" : r.taken + " hits");
+        String a = you + ": " + (hy >= 0 ? Theme.fixed(hy, 1) + " HP" : Theme.count(r.hits, "hit"));
+        String b = opp + ": " + (ho >= 0 ? Theme.fixed(ho, 1) + " HP" : Theme.count(r.taken, "hit"));
         int w = Theme.width(font, a) + Theme.width(font, b) + Theme.width(font, "  vs  ") + 30;
         int hx = cx1 - 4 - w, hy2 = y;
         boolean below = hx < x + 4;
@@ -857,7 +857,7 @@ public class Replay3DScreen extends VScreen {
         String title = rec.result == FightRecord.WIN ? you + " WINS"
                 : rec.result == FightRecord.LOSS ? rec.opponent + " WINS" : "FIGHT OVER";
         int color = rec.result == FightRecord.WIN ? Theme.GOOD : rec.result == FightRecord.LOSS ? Theme.BAD : Theme.LABEL;
-        String sub = r.hits + " hits · " + r.taken + " taken · " + Theme.clock(rec.durationMs);
+        String sub = Theme.count(r.hits, "hit") + " · " + r.taken + " taken · " + Theme.clock(rec.durationMs);
         int tw = Theme.width(font, title) * 2, sw = Theme.width(font, sub);
         int mid = hideUi ? vw / 2 : midX();
         int w = Math.max(tw, sw) + 28, h = 44, x = mid - w / 2, y = vh / 2 - 70;

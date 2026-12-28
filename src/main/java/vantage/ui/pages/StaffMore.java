@@ -43,7 +43,7 @@ final class StaffMore {
 
     private static JsonArray arr(JsonObject o, String k) { return o != null && o.get(k) instanceof JsonArray a ? a : new JsonArray(); }
 
-    private static String sureOf = "";
+    static String sureOf = "";
 
     /** True on the second press; the first one makes the button say Sure? */
     private static boolean confirm(MenuScreen s, String what) {
@@ -204,7 +204,7 @@ final class StaffMore {
         }
         b.end();
         JsonObject use = g != null && g.get("use") instanceof JsonObject o ? o : null;
-        b.card("What players use", use == null ? null : num(use, "n") + " players counted");
+        b.card("What players use", use == null ? null : Theme.count(num(use, "n"), "player") + " counted");
         if (use == null || num(use, "n") == 0) none(b, "Nothing counted yet. Players on this beta are counted once a week, without names.");
         else {
             most(b, "Most used mods", use, "mods", num(use, "n"));
@@ -362,13 +362,14 @@ final class StaffMore {
             JsonObject x = e.getValue().getAsJsonObject();
             a.add(new Widgets.ActionRow(str(x, "n"), str(x, "why") + ", " + ago(num(x, "at")), "Let back in", true, () -> act(s, "staff_out", args("player", e.getKey(), "back", true), "Let back in.", "safety")));
         }
-        a.row(box("idle", num(r, "idle") > 0 ? "Off after " + num(r, "idle") + " days away" : "Never off when away", () -> idle, v -> idle = v.replaceAll("\\D", ""), 3, Theme.Icon.BULB),
+        a.row(box("idle", num(r, "idle") > 0 ? "Off after " + Theme.count(num(r, "idle"), "day") + " away" : "Never off when away", () -> idle, v -> idle = v.replaceAll("\\D", ""), 3, Theme.Icon.BULB),
                 new Widgets.Button(() -> "Set days (0: never)", Theme.Icon.PAGE, false, () -> !idle.isEmpty(), () -> { act(s, "safety_set", args("idle", Integer.parseInt(idle)), "Set.", "safety"); idle = ""; }));
         a.add(new Widgets.Heading("Staff who signed in", null));
         for (JsonElement e : arr(r, "staff")) {
             JsonObject o = e.getAsJsonObject();
             a.add(new Widgets.InfoRow(str(o, "n"), str(o, "role") + ", " + num(o, "pcs") + (num(o, "pcs") == 1 ? " PC" : " PCs"), () -> ago(num(o, "at"))));
         }
+        if (arr(r, "staff").isEmpty()) none(a, "Nobody yet.");
         a.end();
 
         a.card("Your PIN", bool(r, "pin") ? "on" : "off");
@@ -471,7 +472,7 @@ final class StaffMore {
                 if (rows(r).isEmpty()) none(l, "Nothing strange. Players with stats that look impossible wait here and aren't on the leaderboard.");
                 for (JsonElement e : rows(r)) {
                     JsonObject o = e.getAsJsonObject();
-                    l.add(new Widgets.InfoRow(str(o, "n"), num(o, "w") + " wins, " + num(o, "l") + " losses", () -> num(o, "pts") + " pts"));
+                    l.add(new Widgets.InfoRow(str(o, "n"), Theme.count(num(o, "w"), "win") + ", " + num(o, "l") + (num(o, "l") == 1 ? " loss" : " losses"), () -> num(o, "pts") + " pts"));
                     l.row(button("They're real", Theme.Icon.SHIELD, true, () -> act(s, "review", args("u", str(o, "u"), "yes", true), "Back on the leaderboard.", "review")),
                             button("Remove them", Theme.Icon.TRASH, false, () -> act(s, "review", args("u", str(o, "u"), "yes", false), "Removed.", "review")));
                 }

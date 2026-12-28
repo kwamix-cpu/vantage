@@ -125,7 +125,7 @@ public final class ModsPage extends Page {
 
     /** Custom text slots the owner hasn't written, and mods locked off for you, aren't counted or shown. */
     static boolean listed(Mod m) {
-        if (Locks.gone(Locks.MOD + m.name)) return false;
+        if (Locks.gone(Locks.MOD + m.name) || vantage.ui.MenuEdits.gone("hud:" + m.name)) return false;
         return m.module != null ? m.module.listed() : !Locks.gone(m.on);
     }
 
@@ -212,10 +212,10 @@ public final class ModsPage extends Page {
         int how = vantage.ui.MenuEdits.editing() ? DEFAULT : Prefs.Appearance.HUD_SORT.i();
         List<Widget> cards = new ArrayList<>();
         for (Mod m : sorted(vantage.ui.MenuEdits.sort("hud", mods(), x -> x.name), how, x -> vantage.ui.MenuEdits.t(x.shownName()), onFirst::contains))
-            if (shows(m) && !vantage.ui.MenuEdits.gone("hud:" + m.name) && listed(m)) cards.add(new Card(m, s));
+            if (shows(m) && listed(m)) cards.add(new Card(m, s));
         if (selected == null && !mods().isEmpty()) selected = mods().get(0);
         if (cards.isEmpty()) {
-            l.add(new Widgets.Note(() -> "Nothing is on yet."));
+            l.add(new Widgets.Note(() -> tab == 1 ? "Nothing is on yet." : "Nothing here."));
             return;
         }
         l.grid(l.width() >= 380 ? 3 : 2, cards);

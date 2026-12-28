@@ -1,9 +1,16 @@
 package vantage.combat;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiConsumer;
+
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -26,24 +33,24 @@ public final class DamageEstimate {
     public static double hit(Player me, LivingEntity target, float charge, boolean crit) {
         try {
             ItemStack hand = me.getMainHandItem();
-            double base = me.getAttributeValue(Attributes.ATTACK_DAMAGE);
+            double base = attackDamage(me, hand);
             int sharp = level(hand, Enchantments.SHARPNESS);
             double ench = sharp > 0 ? 0.5 * sharp + 0.5 : 0;
 
             double dmg = base * (0.2 + charge * charge * 0.8);
             ench *= charge;
-            if (crit) dmg *= 1.5;
             if ("minecraft:mace".equals(String.valueOf(BuiltInRegistries.ITEM.getKey(hand.getItem()))) && me.fallDistance > 1.5) {
                 double f = me.fallDistance;
-                dmg += f <= 3 ? 4 * f : f <= 8 ? 12 + 2 * (f - 3) : 22 + (f - 8);
+                dmg += (f <= 3 ? 4 * f : f <= 8 ? 12 + 2 * (f - 3) : 22 + (f - 8)) + 0.5 * level(hand, Enchantments.DENSITY) * f;
             }
+            if (crit) dmg *= 1.5;   // the fall counts too
             dmg += ench;
 
             // armour and toughness
             double armour = target.getAttributeValue(Attributes.ARMOR);
             double tough = target.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
             double cut = Math.max(armour * 0.2, Math.min(20, armour - dmg / (2 + tough / 4)));
-            dmg *= 1 - cut / 25;
+            dmg *= 1 - cut / 25 * Math.max(0, 1 - 0.15 * level(hand, Enchantments.BREACH));
 
             // Protection on their armour: 1 point a level, capped at 20 (80%)
             int prot = 0;
@@ -55,6 +62,27 @@ public final class DamageEstimate {
         } catch (Throwable t) {
             return -1;
         }
+    }
+
+    /**
+     * Your attack damage with this in your hand and your effects. The server never sends that number (the game's own copy
+     * stays at 1, a bare fist), so it's added up here the way the server does.
+     */
+    private static double attackDamage(Player me, ItemStack hand) {
+        List<AttributeModifier> all = new ArrayList<>();
+        BiConsumer<Holder<Attribute>, AttributeModifier> add = (what, m) -> { if (what.is(Attributes.ATTACK_DAMAGE)) all.add(m); };
+        hand.forEachModifier(EquipmentSlot.MAINHAND, add);
+        me.getActiveEffects().forEach(e -> e.getEffect().value().createModifiers(e.getAmplifier(), add));
+        return total(me.getAttributeBaseValue(Attributes.ATTACK_DAMAGE), all);
+    }
+
+    /** What the game makes of a number and what changes it. */
+    static double total(double base, List<AttributeModifier> all) {
+        for (AttributeModifier m : all) if (m.operation() == AttributeModifier.Operation.ADD_VALUE) base += m.amount();
+        double out = base;
+        for (AttributeModifier m : all) if (m.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_BASE) out += base * m.amount();
+        for (AttributeModifier m : all) if (m.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL) out *= 1 + m.amount();
+        return Math.max(0, out);
     }
 
     /** Whether you're holding a sword (sweep hits need one). */

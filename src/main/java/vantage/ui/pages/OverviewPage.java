@@ -118,14 +118,15 @@ public final class OverviewPage extends Page {
                 line[n - 1 - i] = f.swings == 0 ? -1 : f.hitsDealt / (float) f.swings;   // oldest first
             }
             values = new String[]{Theme.pct(hits, swings), Theme.pct(sprints, hits), Theme.pct(ok, tried)};
-            notes = new String[]{hits + " of " + swings + " swings", sprints + " of " + hits + " hits", ok + " of " + tried + " tries"};
+            notes = new String[]{hits + " of " + Theme.count(swings, "swing"), sprints + " of " + Theme.count(hits, "hit"), ok + " of " + tried + (tried == 1 ? " try" : " tries")};
         }
 
         @Override public void render(Ctx c) {
             refresh();
             Theme.card(c.g, x, y, w, h, Theme.ROW, false);
             Theme.text(c.g, c.font, "COACH INSIGHTS", x + 8, y + 6, Theme.TEXT);
-            String last = "your last " + Math.min(RECENT, Store.fights().size()) + " fights";
+            int count = Math.min(RECENT, Store.fights().size());
+            String last = count == 1 ? "your last fight" : "your last " + count + " fights";
             Theme.small(c.g, c.font, last, x + w - 8 - Math.round(Theme.width(c.font, last) * Theme.smallScale(c.g)), y + 7, Theme.DIM);
             String[] labels = {"Accuracy", "Sprint hits", "Jump resets"};
             int sparkW = Math.min(120, w / 5), cols = 3, colW = (w - 16 - sparkW - 8) / cols;

@@ -74,6 +74,7 @@ public final class PitchHud extends HudModule {
     private final Fmt pf = new Fmt(), yf = new Fmt();
 
     private String num(Fmt fmt, float v) {
+        if (Math.abs(v) < 0.5 / Math.pow(10, decimals.i())) v = 0;   // level is "0.0", never "-0.0"
         return fmt.of("%." + decimals.i() + "f" + (degreeSign.on() ? "\u00b0" : ""), v);
     }
 

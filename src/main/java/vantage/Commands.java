@@ -304,7 +304,7 @@ final class Commands {
         if (o == null) { say(ctx, "Nothing saved about that player yet."); return 0; }
         int[] r = Store.recordAgainst(o);
         say(ctx, o.name + " §8|§f " + o.tagName() + " §8|§f " + r[0] + "W " + r[1] + "L §8|§f "
-                + o.hitsDealt + " hits §8|§f " + (o.note == null || o.note.isBlank() ? "no note" : o.note));
+                + vantage.ui.Theme.count(o.hitsDealt, "hit") + " §8|§f " + (o.note == null || o.note.isBlank() ? "no note" : o.note));
         return 1;
     }
 

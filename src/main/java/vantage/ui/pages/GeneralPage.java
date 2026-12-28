@@ -15,14 +15,15 @@ public final class GeneralPage extends Page {
     private static int reportKind;
     private static String reportWho = "", reportText = "";
 
-    private static boolean confirm, attach;
+    static boolean confirm;
+    private static boolean attach;
 
     @Override public String title() { return "General"; }
 
     @Override public Theme.Icon icon() { return Theme.Icon.GEAR; }
 
     /** The backup waiting for a second click on Restore or Delete, so one slip doesn't lose anything. */
-    private static String sureOf;
+    static String sureOf;
 
     @Override public void build(MenuScreen s, Layout l) {
         Layout[] c = l.tight().columns();

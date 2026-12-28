@@ -74,7 +74,7 @@ final class StaffCreate {
             {
                     new Col("polls", "Votes", "Players vote on Community > Home", true, true, text("text", "Question", 200), new F("opts", "Answers", "answers", 400), new F("kind", "About", "pick", 8, "poll", "update")),
                     new Col("giveaways", "Giveaways", "Players join and the server draws the winner", false, true, text("name", "Name", 60), item("Prize (or empty)"), new F("draw", "Winner drawn", "date", 20), n("winners", "How many winners")),
-                    new Col("tours", "Tournaments", "Players sign up; run it on the Board tab", true, true, text("name", "Name", 60), text("text", "About it", 300), new F("start", "Starts", "date", 20), n("size", "Most players")),
+                    new Col("tours", "Tournaments", "Players sign up; run it on The board", true, true, text("name", "Name", 60), text("text", "About it", 300), new F("start", "Starts", "date", 20), n("size", "Most players")),
                     new Col("challenges", "Daily challenges", "Something to do every day", true, true, text("name", "Name, like Win 3 fights", 40), new F("stat", "Counts", "pick", 16, "wins", "fights"), n("amount", "How many"), item("Prize (or empty)")),
                     new Col("achievements", "Achievements", "Something to work towards", false, true, text("name", "Name", 40), text("text", "About it", 120), new F("stat", "Counts", "pick", 16, STAT), n("amount", "How many"), item("Prize (or empty)")),
                     new Col("codes", "Reward codes", "A code that gives a cosmetic", true, false, text("code", "Code, like SUMMER25", 24), item("What it gives"), n("uses", "How many players can use it (0: no limit)"), n("days", "Days they keep it (0: forever)")),
@@ -218,7 +218,7 @@ final class StaffCreate {
 
     private static String head(Col c, JsonObject o) {
         String t = str(o, c.f[0].k);
-        if (t.isEmpty() || c.id.equals("news")) t = str(o, c.f[1].k).isEmpty() ? t : str(o, c.f[1].k);
+        if (c.f.length > 1 && (t.isEmpty() || c.id.equals("news"))) t = str(o, c.f[1].k).isEmpty() ? t : str(o, c.f[1].k);
         return c.f[0].kind.equals("one") ? Live.nameOf(t) : t;
     }
 
@@ -241,7 +241,7 @@ final class StaffCreate {
         return String.join(", ", p);
     }
 
-    private static boolean sure;
+    static boolean sure;
 
     private static void edit(MenuScreen s, Layout l, Col c) {
         l.card(editing.isEmpty() ? "New: " + c.name : c.name, null);

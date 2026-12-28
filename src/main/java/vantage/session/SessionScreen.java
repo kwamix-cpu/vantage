@@ -16,7 +16,7 @@ import java.util.List;
 public final class SessionScreen extends VScreen {
     private final SessionPlayer p;
     private boolean dragging;
-    private int tlX, tlY, tlW, listY, scroll;
+    private int tlX, tlY, tlW, listY, rows, scroll;
 
     public SessionScreen(SessionPlayer p) {
         super(Component.literal("Session replay"));
@@ -51,7 +51,7 @@ public final class SessionScreen extends VScreen {
         tlY = y + 32;
         long dur = Math.max(1, p.duration());
         Theme.pill(g, tlX, tlY + 2, tlW, 4, Theme.OFF);
-        int prog = (int) (Math.min(1, p.clock() / (double) dur) * tlW);
+        int prog = dragging ? Math.max(0, Math.min(tlW, mx - tlX)) : (int) (Math.min(1, p.clock() / (double) dur) * tlW);
         if (prog > 0) Theme.gradientPill(g, tlX, tlY + 2, Math.max(4, prog), 4, Theme.accent(), Theme.mix(Theme.accent(), Theme.accent2(), prog / (float) tlW));
         List<SessionInfo.Marker> ms = SessionHud.markers(p);
         for (SessionInfo.Marker m : ms) {
@@ -85,7 +85,8 @@ public final class SessionScreen extends VScreen {
         // moments
         listY = by + 26;
         g.text(font, "Moments", tlX, listY, Theme.LABEL, true);
-        int rowY = listY + 12, rows = Math.max(1, (y + h - 8 - rowY) / 14);
+        int rowY = listY + 12;
+        rows = Math.max(1, (y + h - 14 - rowY) / 14);
         scroll = Math.max(0, Math.min(scroll, Math.max(0, ms.size() - rows)));
         if (ms.isEmpty()) g.text(font, "No fights or dimension changes in this session yet.", tlX, rowY, Theme.DIM, true);
         for (int i = scroll; i < ms.size() && i < scroll + rows; i++) {
@@ -135,7 +136,7 @@ public final class SessionScreen extends VScreen {
         if (Theme.inside(mx, my, tlX + tlW - ew, by, ew, 16)) { Mc.setScreen(null); p.exit(); return true; }
         List<SessionInfo.Marker> ms = SessionHud.markers(p);
         int rowY = listY + 12;
-        if (my >= rowY - 2) {
+        if (my >= rowY - 2 && my < rowY - 2 + rows * 14 && mx >= tlX && mx < tlX + tlW) {
             int i = scroll + (int) ((my - rowY + 2) / 14);
             if (i >= 0 && i < ms.size()) {
                 p.seek(Math.max(0, ms.get(i).t - 2000));

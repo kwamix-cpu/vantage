@@ -242,6 +242,7 @@ public final class MenuEdits {
     public static void resetAll() {
         if (draft == null) return;
         draft = new Data();
+        lockChanges.clear();
         bump();
     }
 
@@ -613,7 +614,7 @@ public final class MenuEdits {
         Card prev = null;
         for (Card c : titled) {
             boolean joins = prev != null && prev.bg.x == c.bg.x && prev.bg.w == c.bg.w
-                    && Math.abs(c.bg.y - (prev.bg.y + prev.bg.h + Layout.CARD_GAP)) <= 2;
+                    && Math.abs(c.bg.y - (prev.bg.y + prev.bg.h + Layout.gap(prev.bg.plain))) <= 2;
             if (!joins) { run = new Run(); runs.add(run); }
             run.cards.add(c);
             prev = c;
@@ -633,16 +634,16 @@ public final class MenuEdits {
                     shown.add(c);
                 }
             }
-            int y = top;
+            int y = top, gap = Layout.gap(old.get(0).bg.plain);
             for (Card c : shown) {
                 int dy = y - c.bg.y;
                 if (dy != 0) {
                     c.bg.y += dy;
                     for (Widget m : c.members) m.y += dy;
                 }
-                y += c.bg.h + Layout.CARD_GAP;
+                y += c.bg.h + gap;
             }
-            int newBottom = shown.isEmpty() ? top - Layout.CARD_GAP : y - Layout.CARD_GAP;
+            int newBottom = shown.isEmpty() ? top - gap : y - gap;
             int delta = newBottom - oldBottom;
             if (delta != 0) {
                 int rx = old.get(0).bg.x, rw = old.get(0).bg.w;

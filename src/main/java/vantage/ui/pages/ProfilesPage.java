@@ -53,7 +53,7 @@ public final class ProfilesPage extends Page {
 
     /** The profile picked for everyone, and whether the button was pressed once already. */
     private static String pick;
-    private static boolean sure;
+    static boolean sure;
 
     private static void everyone(MenuScreen s, Layout b) {
         java.util.List<String> all = Profiles.list();

@@ -254,7 +254,7 @@ public final class Updater {
             latest = version;
             if (mode != 0 && !manual) {
                 state = State.AVAILABLE;
-                tell("Vantage " + version + " is out! Open Vantage > General and press Check to download it, then restart Minecraft to install it.");
+                tell("Vantage " + version + " is out! Open Vantage > Settings > General and press Check to download it, then restart Minecraft to install it.");
                 return;
             }
 
@@ -322,7 +322,7 @@ public final class Updater {
         boolean inWorld = mc.player != null;
         if (inWorld && !wasInWorld && toSay == null && told) {
             if (state == State.READY && latest != null) toSay = "Vantage " + latest + " is ready! Restart Minecraft to install the update.";
-            else if (state == State.AVAILABLE && latest != null) toSay = "Vantage " + latest + " is out! Open Vantage > General and press Check to download it, then restart Minecraft to install it.";
+            else if (state == State.AVAILABLE && latest != null) toSay = "Vantage " + latest + " is out! Open Vantage > Settings > General and press Check to download it, then restart Minecraft to install it.";
         }
         wasInWorld = inWorld;
         if (waiting && vantage.net.Quiet.downloads()) {

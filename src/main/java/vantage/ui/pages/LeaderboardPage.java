@@ -62,7 +62,7 @@ public final class LeaderboardPage extends Page {
         b.end();
         b.card("Status");
         b.add(new Widgets.InfoRow("Your account", "", Hub::status));
-        b.add(new Widgets.Button(() -> "Refresh", Theme.Icon.RESET, false, () -> true, () -> { StaffTools.board(null); evAt = 0; s.requestRebuild(); }));
+        b.add(new Widgets.Button(() -> "Refresh", Theme.Icon.RESET, false, () -> true, () -> { StaffTools.stale("board"); evAt = 0; s.requestRebuild(); }));
         b.end();
         l.join(a, b);
     }

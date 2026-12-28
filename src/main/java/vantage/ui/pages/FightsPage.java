@@ -27,7 +27,7 @@ public final class FightsPage extends Page {
     private static String query = "";
     /** Player folders that are open (group keys), kept while the game runs. */
     private static final java.util.Set<String> OPEN = new java.util.HashSet<>();
-    private static boolean confirmClear;
+    static boolean confirmClear;
     /** Fights whose graded results are open under their row (by start time), kept while the game runs. */
     static final java.util.Set<Long> GRADES_OPEN = new java.util.HashSet<>();
 
@@ -124,7 +124,8 @@ public final class FightsPage extends Page {
         if (view == 0) { byPlayer(s, l); return; }
         List<FightRecord> list = new ArrayList<>();
         for (FightRecord f : Store.fights()) if (shown(f)) list.add(f);
-        int[] r = Store.record(filter == 3);
+        int[] r = new int[2];
+        for (FightRecord f : list) { if (f.result == FightRecord.WIN) r[0]++; if (f.result == FightRecord.LOSS) r[1]++; }
         // wide: Manage on top and the fights two to a row; else Manage beside the list when there's room
         boolean wide = l.fullWidth() >= 600;
         boolean side = !wide && !Store.fights().isEmpty() && l.fullWidth() >= 360;
@@ -394,9 +395,9 @@ public final class FightsPage extends Page {
             // the name keeps clear of the "10m ago" on its right
             Theme.text(c.g, c.font, Theme.fit(c.font, f.opponent + (kit == null ? "" : " \u00b7 " + kit), maxW - Theme.width(c.font, ago) - 6), tx, y + 6, Theme.TEXT);
             String stats = slim()
-                    ? f.hitsDealt + " hits · " + (f.accuracy() < 0 ? "-" : f.accuracy() + "%") + " · "
+                    ? Theme.count(f.hitsDealt, "hit") + " · " + (f.accuracy() < 0 ? "-" : f.accuracy() + "%") + " · "
                     + reachFmt.of("%.2f", f.reachAvg) + " reach · " + Theme.clock(f.durationMs)
-                    : f.hitsDealt + " hits · " + (f.accuracy() < 0 ? "-" : f.accuracy() + "%") + " acc · "
+                    : Theme.count(f.hitsDealt, "hit") + " · " + (f.accuracy() < 0 ? "-" : f.accuracy() + "%") + " acc · "
                     + reachFmt.of("%.2f", f.reachAvg) + " reach · " + f.bestCombo + " combo · " + Theme.clock(f.durationMs);
             Theme.text(c.g, c.font, Theme.fit(c.font, stats, maxW), tx, y + 19, Theme.DIM);
             String note = note(f);

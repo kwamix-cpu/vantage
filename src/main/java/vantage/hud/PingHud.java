@@ -85,6 +85,9 @@ public final class PingHud extends HudModule {
         }
     }
 
+    /** How many of the four signal bars are lit: they follow the same marks as the colours. */
+    static int lit(int ping, int good, int bad) { return ping < good ? 4 : ping < bad ? 3 : ping < bad * 2 ? 2 : 1; }
+
     int colourFor(int ping) {
         if (ping < 0) return wordCol(highlight());
         if (!colourBy.on()) return highlight();
@@ -104,7 +107,7 @@ public final class PingHud extends HudModule {
         piece(g, f, close(), x, 3, col);
         g.pop();
         if (bars.on()) {
-            int n = ping < 0 ? 4 : ping < 80 ? 4 : ping < 150 ? 3 : ping < 300 ? 2 : 1;
+            int n = lit(ping, good.i(), bad.i());
             int bx = w - 13;
             for (int i = 0; i < 4; i++) {
                 int bh = 2 + i * 2;

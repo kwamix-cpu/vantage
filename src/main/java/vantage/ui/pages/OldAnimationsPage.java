@@ -17,7 +17,7 @@ import vantage.ui.Widgets;
  */
 final class OldAnimationsPage extends Page {
     /** The preset waiting for a second click, because it replaces what the player set. */
-    private static int sure = -1;
+    static int sure = -1;
 
     @Override public String title() { return "Old Animations"; }
 

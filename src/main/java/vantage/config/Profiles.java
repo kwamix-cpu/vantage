@@ -112,6 +112,7 @@ public final class Profiles {
             Path f = file(name);
             if (!Files.exists(f)) return false;
             Settings.save();   // the current profile keeps what you had
+            written();
             JsonElement e = JsonParser.parseString(Files.readString(f));
             setActive(name);
             Settings.apply(e.isJsonObject() ? e.getAsJsonObject() : new JsonObject());
@@ -164,6 +165,7 @@ public final class Profiles {
         String n = clean(to);
         if (n.isEmpty() || (exists(n) && !n.equalsIgnoreCase(from))) return false;
         try {
+            written();
             Files.move(file(from), file(n), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             if (from.equals(active)) setActive(n);
             return true;
@@ -177,6 +179,7 @@ public final class Profiles {
     public static boolean delete(String name) {
         if (name.equals(active()) || list().size() <= 1) return false;
         try {
+            written();
             Files.deleteIfExists(file(name));
             return true;
         } catch (Exception e) {
@@ -184,6 +187,9 @@ public final class Profiles {
             return false;
         }
     }
+
+    /** Waits for saves that are still on their way: one that lands later would bring a renamed or deleted profile back. */
+    private static void written() { vantage.data.Io.flush(5); }
 
     private static void setActive(String name) throws java.io.IOException {
         active = name;

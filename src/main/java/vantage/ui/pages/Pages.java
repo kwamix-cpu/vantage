@@ -58,6 +58,15 @@ public final class Pages {
         return List.copyOf(out);
     }
 
+    /** You went somewhere else: a "Sure?" is asked again next time, and no keybind waits for a key any more. */
+    public static void left() {
+        KeybindsPage.KeyRow.listening = null;
+        KeybindsPage.sure = CommunityPage.sureOf = StaffMore.sureOf = SharePage.stopping = "";
+        GeneralPage.sureOf = StaffPage.histConfirm = null;
+        FightsPage.confirmClear = GeneralPage.confirm = ProfilesPage.sure = StaffCreate.sure = false;
+        OldAnimationsPage.sure = -1;
+    }
+
     /** The side menu page to show for a page: Stats, turned to it, for the ones that are in there. */
     public static Page home(Page p) { return STATS.show(p) ? STATS : p; }
 

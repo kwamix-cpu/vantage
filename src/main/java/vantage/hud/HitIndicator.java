@@ -131,7 +131,7 @@ public final class HitIndicator extends HudModule {
         if (time.on() && ms != RangeTime.NONE) s = (s == null ? "" : s + sep) + ms + " ms";
         if (average.on()) s = (s == null ? "" : s + sep) + "avg " + blocks(avgFmt, avg(p), false);
         if (longest.on()) s = (s == null ? "" : s + sep) + "max " + blocks(maxFmt, max(p), false);
-        return s;
+        return s == null ? "-" : s;   // only the hit time is on, and this hit has none
     }
 
     private int rows() { return (reachShown() ? 1 : 0) + (showTier.on() ? 1 : 0) + (time.on() ? 1 : 0) + (average.on() ? 1 : 0) + (longest.on() ? 1 : 0); }

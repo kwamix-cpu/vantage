@@ -12,7 +12,7 @@ import java.util.List;
  * behind everything added in between.
  */
 public final class Layout {
-    public static final int GAP = 6, CARD_PAD = 9, CARD_GAP = 14;
+    public static final int GAP = 6, CARD_PAD = 9, CARD_GAP = 14, TIGHT_GAP = 10;
     /** Sections are cards (1.3.4-beta.9), so their rows sit this far inside the card's edges. */
     private static final int SIDE_PAD = 9;
 
@@ -274,17 +274,25 @@ public final class Layout {
             while (out.size() > cardFrom) out.remove(out.size() - 1);
             y = cardTop;
             card = null;
+            back();
             return;
         }
         y += pad() - space();
         card.h = y - cardTop;
         card = null;
-        y += tight ? 10 : CARD_GAP;
-        if (kept != null) {
-            out = kept;
-            y = keptY;
-            kept = null;
-        }
+        y += gap(tight);
+        back();
+    }
+
+    /** The room under a card. */
+    static int gap(boolean tight) { return tight ? TIGHT_GAP : CARD_GAP; }
+
+    /** Back on the page after a card that isn't wanted. */
+    private void back() {
+        if (kept == null) return;
+        out = kept;
+        y = keptY;
+        kept = null;
     }
 
     /** Empty space that takes a grid slot. */

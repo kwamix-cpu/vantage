@@ -167,14 +167,14 @@ public class HudEditorScreen extends VScreen {
     private int[] boxFrom;
     private int boxX, boxY;
 
-    /** Where every mod was, before each change; and the ones stepped back from. */
-    private record Spot(HudModule m, int anchor, int x, int y, int scale) {}
+    /** Where every mod was, before each change; and the ones stepped back from. The armour can also be fixed to the hotbar. */
+    private record Spot(HudModule m, int anchor, int x, int y, int scale, int hotbar) {}
 
     private final java.util.ArrayDeque<java.util.List<Spot>> before = new java.util.ArrayDeque<>(), after = new java.util.ArrayDeque<>();
 
     private static java.util.List<Spot> spots() {
         java.util.List<Spot> out = new java.util.ArrayList<>();
-        for (HudModule m : Hud.MODULES) out.add(new Spot(m, m.anchor.i(), m.offX.i(), m.offY.i(), m.scale.i()));
+        for (HudModule m : Hud.MODULES) out.add(new Spot(m, m.anchor.i(), m.offX.i(), m.offY.i(), m.scale.i(), Hud.ARMOR.place.i()));
         return out;
     }
 
@@ -198,6 +198,7 @@ public class HudEditorScreen extends VScreen {
             s.m.offX.set(s.x);
             s.m.offY.set(s.y);
             s.m.scale.set(s.scale);
+            Hud.ARMOR.place.set(s.hotbar);
         }
         Settings.save();
     }
@@ -596,7 +597,11 @@ public class HudEditorScreen extends VScreen {
             return true;
         }
         if (selected != null) {
-            remember();
+            switch (key) {   // only keys that change something: any other one would throw away what Ctrl+Y brings back
+                case 262, 263, 264, 265, 61, 334, 45, 333, 48, 320 -> remember();
+                case 259, 261 -> {}
+                default -> { return false; }
+            }
             HudModule.Box b = box(selected);
             int nx = b.x(), ny = b.y();
             switch (key) {

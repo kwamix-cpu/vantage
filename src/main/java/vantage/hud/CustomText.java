@@ -3,6 +3,7 @@ package vantage.hud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import vantage.compat.Gfx;
+import vantage.config.Extras.Stream;
 import vantage.ui.MenuEdits;
 import vantage.ui.Theme;
 
@@ -66,7 +67,7 @@ public final class CustomText extends HudModule {
 
     /** A value with room for longer numbers, or a piece as it is. */
     private static String room(String[] part) {
-        if (part[0] == null) return part[1];
+        if (part[0] == null || part[1].equals("hidden")) return part[1];
         return switch (part[0]) {
             case "fps" -> Steady.room(part[1], 4);
             case "ping" -> Steady.room(part[1], 3);
@@ -131,9 +132,13 @@ public final class CustomText extends HudModule {
         return out;
     }
 
+    static boolean where(String key) { return key.equals("x") || key.equals("y") || key.equals("z"); }
+
     private static String value(String key, boolean preview) {
         Minecraft mc = Minecraft.getInstance();
         var p = mc.player;
+        // Each value is drawn on its own, so Stream mode can't tell from the text that these are coordinates.
+        if (!preview && where(key) && Stream.ENABLED.on() && Stream.COORDS.on()) return "hidden";
         try {
             return switch (key) {
                 case "fps" -> String.valueOf(mc.getFps());

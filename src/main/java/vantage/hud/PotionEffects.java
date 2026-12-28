@@ -61,8 +61,16 @@ public final class PotionEffects extends HudModule {
 
     private record Line(net.minecraft.resources.Identifier icon, String name, String time, int color, float left, boolean ending, int ticks) {}
 
-    /** The longest duration seen for each effect, so its bar has something to empty from. */
-    private final java.util.Map<String, Integer> longest = new java.util.HashMap<>();
+    /** What each effect's bar empties from: how long it was when you got it, and what was left when last looked at. */
+    private final java.util.Map<String, int[]> full = new java.util.HashMap<>();
+
+    /** The time a bar empties from. A time that goes up is a new effect, and so is one of another strength. */
+    static int full(java.util.Map<String, int[]> full, String key, int amp, int left) {
+        int[] was = full.get(key);
+        if (was == null || left > was[1] || amp != was[2]) full.put(key, was = new int[]{left, left, amp});
+        was[1] = left;
+        return was[0];
+    }
 
     PotionEffects() {
         super("effects", "Potion effects", "Your active effects with their level and time left", false, 2, -6, 40, true, 0);
@@ -105,6 +113,7 @@ public final class PotionEffects extends HudModule {
             out.add(new Line(iconOf(net.minecraft.resources.Identifier.withDefaultNamespace("fire_resistance")), "Fire Resistance", time(5040), 0xFFFF9900, 0.85f, false, 5040));
             return finish(out);
         }
+        full.keySet().removeIf(k -> pl.getActiveEffects().stream().noneMatch(e -> e.getEffect().value().getDescriptionId().equals(k)));
         for (MobEffectInstance e : pl.getActiveEffects()) {
             String key = e.getEffect().value().getDescriptionId();
             String name = e.getEffect().value().getDisplayName().getString();
@@ -115,8 +124,7 @@ public final class PotionEffects extends HudModule {
             boolean infinite = e.isInfiniteDuration();
             if (infinite && hideInfinite.on()) continue;
             int d = e.getDuration();
-            int max = Math.max(d, longest.getOrDefault(key, 0));
-            longest.put(key, max);
+            int max = full(full, key, amp, d);
             String time = infinite ? "∞" : time(d);
             out.add(new Line(e.getEffect().unwrapKey().map(k -> iconOf(k.identifier())).orElse(null), name, time, 0xFF000000 | e.getEffect().value().getColor(), infinite ? 1f : d / (float) Math.max(1, max), !infinite && d < warnAt.i() * 20, infinite ? Integer.MAX_VALUE : d));
         }
