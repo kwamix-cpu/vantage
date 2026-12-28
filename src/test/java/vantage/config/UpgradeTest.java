@@ -10,6 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class UpgradeTest {
     private static JsonObject run(String json) { return Upgrade.run(JsonParser.parseString(json).getAsJsonObject()); }
 
+    @Test void theReachShowsWithTheHitForEveryone() { assertFalse(run("{'hud.hit.real':false}").has("hud.hit.real")); }
+
     @Test void aimAngleAloneTakesItsPlaceAndLook() {
         JsonObject j = run("{'hud.aimangle.enabled':true,'hud.aimangle.x':40,'hud.aimangle.top':false,'hud.pitch.enabled':false,'hud.pitch.scale':150,'hud.pitch.y':99}");
         assertTrue(j.get("hud.pitch.enabled").getAsBoolean());

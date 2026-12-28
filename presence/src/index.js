@@ -20,7 +20,7 @@
 // Players: POST /report, /reply, /replay/share, /spectate/push (all need "tok"); POST /crash; POST /board.
 //
 // Betas: POST /beta/latest {"tok", "mc"} -> {"v", "size", "sha", "parts"} or {"none": true}, and
-// POST /beta/part {"tok", "mc", "v", "i"} -> that piece of the jar. Only for signed-in owners, managers, devs and testers in
+// POST /beta/part {"tok", "mc", "v", "i"} -> that piece of the jar. Only for signed-in staff and testers in
 // roles.json and the names under "betas" in client.json. The release workflow puts them here (POST /beta/up and
 // /beta/publish), proving itself with GitHub's own signed token. Only the newest beta is kept.
 //
@@ -40,7 +40,7 @@ const MAX_KITS = 24;
 const TOKEN_MS = 12 * 60 * 60 * 1000;
 const ROLES_URL = "https://raw.githubusercontent.com/kwamix-cpu/vantage/main/roles.json";
 const CLIENT_URL = "https://raw.githubusercontent.com/kwamix-cpu/vantage/main/client.json";
-const BETA_ROLES = new Set(["owner", "manager", "dev", "tester"]);
+const BETA_ROLES = new Set(["owner", "manager", "dev", "admin", "mod", "tester"]);
 const BETA_PART = 1024 * 1024; // a stored value can be 2 MB at most
 const BETA_PARTS = 60;
 const GITHUB_ISS = "https://token.actions.githubusercontent.com";
@@ -149,6 +149,14 @@ async function fromReleaseWorkflow(request) {
   } catch {
     return false;
   }
+}
+
+// The id a server without Mojang accounts gives this name: Java's UUID.nameUUIDFromBytes("OfflinePlayer:" + name)
+async function offlineId(name) {
+  const h = [...new Uint8Array(await crypto.subtle.digest("MD5", new TextEncoder().encode("OfflinePlayer:" + name)))];
+  h[6] = (h[6] & 0x0f) | 0x30;
+  h[8] = (h[8] & 0x3f) | 0x80;
+  return h.map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // The beta jars live in a Durable Object of their own, so a download never slows check-ins down.
@@ -378,7 +386,7 @@ export class Presence {
     return json({ ok: true });
   }
 
-  // {"v", "jars": {"26.2": {"size", "sha", "parts"}}}: from now on this is the beta; the one before it is kept, older ones deleted
+  // {"v", "notes", "jars": {"26.2": {"size", "sha", "parts"}}}: from now on this is the beta; the one before it is kept, older ones deleted
   async betaPublish(body) {
     if (typeof body.v !== "string" || !VER.test(body.v) || !body.jars || typeof body.jars !== "object") return json({ error: "bad beta" }, 400);
     const keep = new Set();
@@ -395,7 +403,7 @@ export class Presence {
     const prev = now && now.v !== body.v ? now : (await this.storage.get("betaprev")) || null;
     if (prev) for (const [mc, j] of Object.entries(prev.jars)) for (let i = 0; i < j.parts; i++) keep.add("jar:" + prev.v + ":" + mc + ":" + i);
     const was = (await this.storage.get("betas")) || (now ? jarKeys(now) : []);
-    await this.storage.put("beta", { v: body.v, jars: body.jars });
+    await this.storage.put("beta", { v: body.v, jars: body.jars, notes: typeof body.notes === "string" ? body.notes.slice(0, 4000) : "" });
     if (prev) await this.storage.put("betaprev", prev);
     await this.storage.put("betapulled", ((await this.storage.get("betapulled")) || []).filter((v) => v !== body.v));
     await this.storage.put("betas", [...keep]);
@@ -408,7 +416,7 @@ export class Presence {
     const b = await this.storage.get("beta");
     const j = b && Object.hasOwn(b.jars, body.mc) ? b.jars[body.mc] : null;
     const pulled = (await this.storage.get("betapulled")) || [];
-    return json(j ? { v: b.v, size: j.size, sha: j.sha, parts: j.parts, pulled } : { none: true, pulled });
+    return json(j ? { v: b.v, size: j.size, sha: j.sha, parts: j.parts, notes: b.notes || "", pulled } : { none: true, pulled });
   }
 
   async betaInfo() {
@@ -625,7 +633,8 @@ export class Presence {
     this.info.set(me, info);
     // a server without Mojang accounts gives everyone another id (version 3, made from the name): that's the one players there ask about
     const there = auth ? clean(body.me) : null;
-    if (there && there !== me && there[12] === "3") this.alias.set(there, me);
+    // only their own: anyone can work out the one of another player and would show up as them
+    if (there && there !== me && there[12] === "3" && there === (await offlineId(auth.n))) this.alias.set(there, me);
 
     const was = this.saved.get(me);
     const rankJson = rank ? JSON.stringify(rank) : null;

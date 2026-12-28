@@ -154,7 +154,7 @@ public final class FightTracker {
     // ------------------------------------------------------------------ events
 
     /** You hit another player. ms: see {@link RangeTime}. */
-    public static void onHit(Player target, HitQuality q, double reach, int ms, int zone) {
+    public static void onHit(Player target, HitQuality q, double reach, int ms, int zone, long sentNs) {
         counted = false;
         if (!isRealPlayer(target) || justDied(target)) return;
         counted = true;
@@ -197,7 +197,7 @@ public final class FightTracker {
         // fight, if it has ended by then) so the replay can show ghost hits
         double[] dmg = hitDamage = new double[2];
         long fight = start;
-        HitReg.onHit(target, result -> {
+        HitReg.onHit(target, sentNs, result -> {
             if (tr != null) tr.setReg(ev, result);
             // a hit the server didn't take did no damage (it can still say later that it did)
             double counts = result == HitReg.REG_OK ? dmg[0] : 0;

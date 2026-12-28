@@ -2,6 +2,8 @@ package vantage.ui.pages;
 
 import vantage.badge.Roles;
 import vantage.config.Profiles;
+import vantage.config.Settings;
+import vantage.hud.Hud;
 import vantage.remote.DefaultProfile;
 import vantage.remote.Hub;
 import vantage.ui.Layout;
@@ -13,11 +15,14 @@ import vantage.ui.Widgets;
 
 /**
  * Profiles (1.3.4-beta.12): each one keeps its own settings and HUD layout. Make one for each way you play,
- * switch between them here or from the sidebar.
+ * switch between them here or from the sidebar. Also what keeps your settings safe: backups, copying them, and resets.
  */
 public final class ProfilesPage extends Page {
     /** The name typed in the box, for a new profile or a rename. */
     private static String draft = "";
+    /** The backup waiting for a second click on Restore, so one slip doesn't lose anything; and the same for resetting everything. */
+    static String sureOf;
+    static boolean sureReset;
 
     @Override public String title() { return "Profiles"; }
 
@@ -30,9 +35,9 @@ public final class ProfilesPage extends Page {
         for (String name : Profiles.list()) a.add(new Row(name, s));
         a.end();
 
-        b.card("New or rename");
-        b.add(new Widgets.TextBox("profile.name", "Profile name...", () -> draft, t -> draft = t.length() > Profiles.MAX_NAME ? t.substring(0, Profiles.MAX_NAME) : t));
-        b.row(new Widgets.Button("New profile", Theme.Icon.PEOPLE, true, () -> {
+        a.card("New or rename");
+        a.add(new Widgets.TextBox("profile.name", "Profile name...", () -> draft, t -> draft = t.length() > Profiles.MAX_NAME ? t.substring(0, Profiles.MAX_NAME) : t));
+        a.row(new Widgets.Button("New profile", Theme.Icon.PEOPLE, true, () -> {
                     String n = Profiles.create(draft.isBlank() ? "Profile" : draft);
                     draft = "";
                     s.toast("Made " + n + " from your current settings. You're on it now.");
@@ -44,6 +49,58 @@ public final class ProfilesPage extends Page {
                     else s.toast("That name is taken.");
                     s.requestRebuild();
                 }));
+        a.end();
+
+        b.card("Backup");
+        b.row(new Widgets.Button("Back up now", Theme.Icon.PAGE, true, () -> {
+                    String n = Settings.backup();
+                    s.toast(n == null ? "Couldn't save the backup." : "Backed up as " + n + ".");
+                    s.requestRebuild();
+                }),
+                new Widgets.Button("Open folder", Theme.Icon.LIST, false, () -> vantage.replay.FightExport.open(Settings.dir().resolve("backups"))));
+        b.row(new Widgets.Button("Copy settings", Theme.Icon.PAGE, false, () -> {
+                    net.minecraft.client.Minecraft.getInstance().keyboardHandler.setClipboard(Settings.export());
+                    s.toast("Your settings are copied. Paste them into Vantage on another PC, or send them to a friend.");
+                }),
+                new Widgets.Button("Paste settings", Theme.Icon.RESET, false, () -> {
+                    String had = Settings.backup();
+                    boolean ok = Settings.paste(net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard());
+                    if (!ok && had != null) Settings.deleteBackup(had);
+                    s.toast(ok ? "Pasted. What you had is under Backup" + (had == null ? "." : " as " + had + ".") : "Copy Vantage settings first.");
+                    s.requestRebuild();
+                }));
+        int shown = 0;
+        for (String n : Settings.backups()) {
+            if (++shown > 5) break;
+            boolean sure = n.equals(sureOf);
+            b.add(new Widgets.ActionRow(n, "", sure ? "Sure?" : "Restore", false, () -> {
+                if (!sure) { sureOf = n; s.requestRebuild(); return; }
+                sureOf = null;
+                s.toast(Settings.restore(n) ? "Restored " + n + "." : "Couldn't read that backup.");
+                s.requestRebuild();
+            }));
+        }
+        b.end();
+
+        b.card("Reset");
+        b.row(new Widgets.Button("Reset HUD layout", Theme.Icon.MOVE, false, () -> {
+                    Hud.resetAllLayouts();
+                    s.toast("Every HUD element is back in its starting place.");
+                }),
+                new Widgets.Button("Reset keybinds", Theme.Icon.KEYS, false, () -> {
+                    for (vantage.Binds.Bind bind : vantage.Binds.all()) vantage.compat.Hooks.resetBind(bind.key());
+                    s.toast("Every Vantage keybind is back to its default.");
+                }));
+        b.add(new Widgets.ActionRow("Reset every setting", "", sureReset ? "Sure?" : "Reset", false, () -> {
+            if (!sureReset) { sureReset = true; s.requestRebuild(); return; }
+            sureReset = false;
+            String had = Settings.backup();
+            Settings.resetAll("");
+            Hud.resetAllLayouts();
+            vantage.remote.DefaultProfile.apply();
+            s.toast("Every setting is back to default." + (had == null ? "" : " What you had is under Backup."));
+            s.requestRebuild();
+        }));
         b.end();
         if (Roles.mine() == Roles.Role.OWNER && !Hub.asPlayer || Hub.owner()) everyone(s, b);
         l.join(a, b);

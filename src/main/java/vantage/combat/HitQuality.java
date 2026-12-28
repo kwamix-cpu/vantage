@@ -59,7 +59,7 @@ public enum HitQuality {
 
     public static HitQuality grade(boolean charged, boolean crit, boolean sprint, double reach, double threeBlockReach) {
         if (!charged) return WEAK;
-        boolean three = reach >= threeBlockReach - 1e-6;
+        boolean three = Math.round(reach * 100) >= Math.round(threeBlockReach * 100);   // as it reads: a hit shown as 3.00 is a 3-block hit
         if (crit) return three ? THREE_BLOCK_CRIT : CRIT;
         if (sprint) return three ? THREE_BLOCK_SPRINT : SPRINT;
         return three ? THREE_BLOCK : NORMAL;

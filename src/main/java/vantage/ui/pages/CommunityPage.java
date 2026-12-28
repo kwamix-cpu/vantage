@@ -34,7 +34,7 @@ import static vantage.ui.pages.StaffTools.str;
 
 /** Everything players share: news, friends, parties, duels, clans, events, rewards, looks, servers and help (1.3.15-beta.4). */
 final class CommunityPage extends Page {
-    private static final String[] TABS = {"Home", "Friends", "Clan", "Events", "Rewards", "Extras", "Servers", "Help"};
+    private static final String[] TABS = {"Friends", "Clan", "Events", "Rewards", "Servers", "Extras", "Help", "What's new"};
     private int tab;
 
     @Override public String title() { return "Community"; }
@@ -49,37 +49,30 @@ final class CommunityPage extends Page {
 
     @Override public void selectTab(int i) { tab = Math.max(0, Math.min(TABS.length - 1, i)); }
 
-    private static final String[] WHAT = {"", "Friends, your party and duels", "Your clan, or join one", "Tournaments and giveaways", "Challenges and codes", "Language and ready-made settings", "Servers that work with Vantage", "Guides, and asking the team"};
-    private static final Theme.Icon[] ICONS = {Theme.Icon.HOME, Theme.Icon.PEOPLE, Theme.Icon.SHIELD, Theme.Icon.SWORD, Theme.Icon.STAR, Theme.Icon.BRUSH, Theme.Icon.GLOBE, Theme.Icon.BULB};
+    @Override public List<Section> sections() {
+        List<Section> out = new ArrayList<>();
+        for (int i = 0; i < TABS.length; i++) {
+            int to = i;
+            out.add(new Section(TABS[i], null, i == tab, () -> tab = to));
+        }
+        return out;
+    }
 
-    @Override public List<String> path() { return tab == 0 ? List.of() : List.of(TABS[tab]); }
+    @Override public List<String> path() { return List.of(TABS[tab]); }
 
-    @Override public void up(int keep) { if (keep == 0) tab = 0; }
+    @Override public int levels() { return 1; }
 
     @Override public void build(MenuScreen s, Layout l) {
-        if (tab == 0) {
-            List<Widget> tiles = new ArrayList<>();
-            for (int i = 1; i < TABS.length; i++) {
-                int at = i;
-                tiles.add(new MoreWidgets.Tile(TABS[i], WHAT[i], ICONS[i], null, () -> { tab = at; s.fresh(); }));
-            }
-            for (JsonObject o : Live.all("sections")) {   // the owner's own pages
-                NewsPage p = new NewsPage(o, Theme.Icon.PAGE, false);
-                tiles.add(new MoreWidgets.Tile(p.title(), "From the Vantage team", Theme.Icon.PAGE, "page:" + p.key(), () -> s.open(p)));
-            }
-            tiles.removeIf(t -> t instanceof MoreWidgets.Tile x && vantage.ui.MenuEdits.gone(x.key()));
-            MoreWidgets.tiles(l, "", tiles);
-        }
         Layout[] c = l.tight().columns();
         switch (tab) {
-            case 1 -> friends(s, l, c[0], c[1]);
-            case 2 -> clan(s, l, c[0], c[1]);
-            case 3 -> events(s, c[0], c[1]);
-            case 4 -> rewards(s, l, c[0], c[1]);
+            case 0 -> friends(s, l, c[0], c[1]);
+            case 1 -> clan(s, l, c[0], c[1]);
+            case 2 -> events(s, c[0], c[1]);
+            case 3 -> rewards(s, l, c[0], c[1]);
+            case 4 -> servers(s, c[0], c[1]);
             case 5 -> extras(s, c[0]);
-            case 6 -> servers(s, c[0], c[1]);
-            case 7 -> help(s, c[0], c[1]);
-            default -> home(s, c[0], c[1]);
+            case 6 -> help(s, c[0], c[1]);
+            default -> news(s, c[0], c[1]);
         }
         l.join(c[0], c[1]);
     }
@@ -138,9 +131,9 @@ final class CommunityPage extends Page {
 
     private static boolean signIn(MenuScreen s, Layout l) { return StaffTools.needSignIn(s, l); }
 
-    // ------------------------------------------------------------------ Home
+    // ------------------------------------------------------------------ What's new
 
-    private static void home(MenuScreen s, Layout a, Layout b) {
+    private static void news(MenuScreen s, Layout a, Layout b) {
         boolean any = false;
         List<JsonObject> week = Live.all("week"), fight = Live.all("fight"), polls = Live.all("polls"), news = Live.all("news");
         if (!week.isEmpty()) {
@@ -196,6 +189,18 @@ final class CommunityPage extends Page {
                 b.add(new Widgets.ActionRow(str(n, "title").isEmpty() ? "Vantage " + str(n, "v") : str(n, "title"), str(n, "v"), "Read", false, () -> s.open(new NewsPage(n, Theme.Icon.STAR, false))));
             }
             b.end();
+        }
+        List<Widget> own = new ArrayList<>();
+        for (JsonObject o : Live.all("sections")) {   // the owner's own pages
+            NewsPage p = new NewsPage(o, Theme.Icon.PAGE, false);
+            String key = "page:" + p.key();
+            if (!vantage.ui.MenuEdits.gone(key)) own.add(new Widgets.ActionRow(p.title(), "", "Open", false, () -> s.open(p)).key(key));
+        }
+        if (!own.isEmpty()) {
+            any = true;
+            a.card("From the Vantage team", null);
+            for (Widget w : own) a.add(w);
+            a.end();
         }
         if (!any) {
             a.card("Community", null);
@@ -582,7 +587,7 @@ final class CommunityPage extends Page {
             if (!(p.get("set") instanceof JsonObject set) || !confirm(s, "lib:" + str(p, "id"))) return;
             String had = Settings.backup();
             int n = Hub.applySettings(set);
-            s.toast(n + " settings changed." + (had == null ? "" : " What you had is in Settings > General > Backup."));
+            s.toast(n + " settings changed." + (had == null ? "" : " What you had is in Settings > Profiles > Backup."));
         }));
         b.end();
     }

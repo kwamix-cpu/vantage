@@ -96,8 +96,24 @@ final class StudioPage extends Page {
     private static void fresh() { if (vantage.compat.Mc.screen() instanceof MenuScreen s) s.fresh(); }
 
     @Override public void build(MenuScreen s, Layout l) {
+        if (closed(s, l)) return;
+        String id = KINDS[kind];
+        if (open()) { StaffCreate.part(s, l, id); return; }
+        rows(s, l, id);
+    }
+
+    /** One kind on the Staff page: what's there and a button for a new one. Making or changing one opens the designer. */
+    void list(MenuScreen s, Layout l, String id) {
+        if (closed(s, l)) return;
+        int at = List.of(KINDS).indexOf(id);
+        l.row(new Widgets.Button(() -> "New " + ONE[at], Theme.Icon.PLUS, true, () -> true, () -> { on(id); create(); s.open(this); }), new Layout.Spacer(0));
+        rows(s, l, id);
+    }
+
+    /** Not signed in, or not in Mod Mode: says so. */
+    private static boolean closed(MenuScreen s, Layout l) {
         l.tight();
-        if (StaffTools.needSignIn(s, l)) return;
+        if (StaffTools.needSignIn(s, l)) return true;
         if (!modMode()) {
             l.add(new MoreWidgets.Empty(Theme.Icon.SHIELD, "Turn on Mod Mode to design", "Capes, themes, looks and sounds can only be made in Mod Mode."));
             l.add(new Widgets.Button(() -> "Turn on Mod Mode", Theme.Icon.SHIELD, true, () -> true, () -> {
@@ -105,10 +121,13 @@ final class StudioPage extends Page {
                 s.toast("Mod Mode on.");
                 s.fresh();
             }));
-            return;
+            return true;
         }
-        String id = KINDS[kind];
-        if (open()) { StaffCreate.part(s, l, id); return; }
+        return false;
+    }
+
+    private void rows(MenuScreen s, Layout l, String id) {
+        int at = List.of(KINDS).indexOf(id);
         JsonObject r = StaffTools.get("col", args("c", id), 60_000);
         l.add(new Widgets.Note(() -> StaffCreate.what(id) + ". Click one to change it."));
         if (StaffTools.err(l, r)) return;
@@ -117,9 +136,9 @@ final class StudioPage extends Page {
             JsonObject o = e.getAsJsonObject();
             String line = StaffCreate.line(id, o);
             cards.add(new MoreWidgets.LookCard(id.equals("looks") && str(o, "text").isEmpty() ? named(o, str(o, "kind")) : id.equals("looks") ? named(o, str(o, "text")) : o, id, false, true, line.isEmpty() ? "Click to change it" : line,
-                    () -> { StaffCreate.edit(id, o); s.fresh(); }));
+                    () -> { kind = at; StaffCreate.edit(id, o); if (s.current() == this) s.fresh(); else s.open(this); }));
         }
-        if (cards.isEmpty()) l.add(new MoreWidgets.Empty(ICONS[kind], "None made yet", "Press New " + ONE[kind] + " to make your first."));
+        if (cards.isEmpty()) l.add(new MoreWidgets.Empty(ICONS[at], "None made yet", "Press New " + ONE[at] + " to make your first."));
         else l.grid(4, cards);
     }
 

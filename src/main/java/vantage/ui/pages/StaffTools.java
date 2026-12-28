@@ -215,25 +215,6 @@ final class StaffTools {
             a.end();
 
         }
-        if (Hub.can("chat")) {
-            b.card("Staff chat", null);
-            List<JsonObject> lines = Hub.chatLines();
-            int from = Math.max(0, lines.size() - 14);
-            if (lines.isEmpty()) b.add(new Widgets.Note(() -> "No messages yet."));
-            for (int i = from; i < lines.size(); i++) {
-                JsonObject o = lines.get(i);
-                b.add(new Widgets.Note(() -> str(o, "n") + " (" + str(o, "role") + "): " + str(o, "text")));
-            }
-            b.add(new Widgets.TextBox("staff.chatText", "Message the staff team", () -> chatText, v -> chatText = v, 256, Theme.Icon.PAGE));
-            b.row(new Widgets.Button(() -> "Send", Theme.Icon.PLAY, true, () -> !chatText.isBlank(), () -> {
-                String t = chatText.trim();
-                chatText = "";
-                Hub.sendChat(t, e -> { if (e != null) s.toast("Couldn't send: " + e); });
-                s.requestRebuild();
-            }));
-            b.add(Widgets.option(Prefs.Updates.STAFF_CHAT));
-            b.end();
-        }
         if (Hub.can("announce")) {
             b.card("Popup now", null);
             b.add(new Widgets.TextBox("staff.popup", "Message for every Vantage player", () -> popupText, v -> popupText = v, 240, Theme.Icon.PAGE));
@@ -266,6 +247,30 @@ final class StaffTools {
             b.end();
         }
         l.join(a, b);
+    }
+
+    /** The staff chat, and beside it the one for owners. */
+    static void chats(MenuScreen s, Layout l) {
+        if (needSignIn(s, l)) return;
+        l.tight();
+        Layout[] c = Hub.owner() && l.width() >= 400 ? l.split(0.5f) : new Layout[]{l, l};
+        Layout b = c[0];
+        b.card("Staff chat", null);
+        List<JsonObject> lines = Hub.chatLines();
+        if (lines.isEmpty()) b.add(new Widgets.Note(() -> "No messages yet."));
+        for (int i = Math.max(0, lines.size() - 14); i < lines.size(); i++) b.add(new vantage.ui.MoreWidgets.Said(lines.get(i)));
+        Runnable send = () -> {
+            String t = chatText.trim();
+            chatText = "";
+            Hub.sendChat(t, e -> { if (e != null) s.toast("Couldn't send: " + e); });
+            s.requestRebuild();
+        };
+        b.add(new Widgets.TextBox("staff.chatText", "Message the staff team", () -> chatText, v -> chatText = v, 256, Theme.Icon.CHAT));
+        b.add(new Widgets.Button(() -> "Send", Theme.Icon.PLAY, true, () -> !chatText.isBlank(), send));
+        b.add(Widgets.option(Prefs.Updates.STAFF_CHAT));
+        b.end();
+        if (Hub.owner()) StaffMore.ownerChat(s, c[1]);
+        l.join(c);
     }
 
     /** Crash reports and feedback from players' games (part of the dashboard answer). */

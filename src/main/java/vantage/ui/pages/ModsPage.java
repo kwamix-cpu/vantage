@@ -99,7 +99,7 @@ public final class ModsPage extends Page {
         m.add(game("Kill sounds", "A sound when you win or lose a fight", Theme.Icon.NOTE, Extras.Cues.ENABLED, ExtrasPage::cues));
         m.add(game("Stream mode", "Hides names, addresses and coordinates", Theme.Icon.FILM, Extras.Stream.ENABLED, ExtrasPage::stream));
         m.add(game("Screenshots", "Copy, open or delete them from chat", Theme.Icon.PAGE, Extras.Shots.BUTTONS, ExtrasPage::shots));
-        // 1.3.13: Instant sounds left the HUD page; it's under Settings > Connection
+        // 1.3.13: Instant sounds left the HUD page; it's under Settings > Sounds
         m.add(game("Damage tint", "The flash when something takes damage", Theme.Icon.POTION, Prefs.Tweaks.TINT, ExtrasPage::tint));
         mods = m;
         return m;

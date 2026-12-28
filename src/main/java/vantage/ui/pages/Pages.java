@@ -20,7 +20,7 @@ public final class Pages {
     /** Your replays. A lock on it also covers the fights, opponents and recordings. */
     public static final Page FIGHT_LOGS = new StatsPage.Replays();
     static final Page FIGHTS = new FightsPage(), OPPONENTS = new OpponentsPage(), RECORDINGS = new RecordingsPage();
-    /** The pages above from Coach on, as one page of tiles. */
+    /** The pages above from Coach on, as one page with tabs. */
     static final StatsPage STATS = new StatsPage();
     /** The places you saved, as a page of its own (1.3.15-beta.9; a mod's settings before). */
     public static final WaypointsPage WAYPOINTS = new WaypointsPage();
@@ -62,8 +62,8 @@ public final class Pages {
     public static void left() {
         KeybindsPage.KeyRow.listening = null;
         KeybindsPage.sure = CommunityPage.sureOf = StaffMore.sureOf = SharePage.stopping = "";
-        GeneralPage.sureOf = StaffPage.histConfirm = null;
-        FightsPage.confirmClear = GeneralPage.confirm = ProfilesPage.sure = StaffCreate.sure = false;
+        ProfilesPage.sureOf = StaffPage.histConfirm = null;
+        FightsPage.confirmClear = ProfilesPage.sureReset = ProfilesPage.sure = StaffCreate.sure = false;
         OldAnimationsPage.sure = -1;
     }
 

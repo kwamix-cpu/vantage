@@ -13,61 +13,99 @@ public final class MoreWidgets {
     /** "#RRGGBB" from hue, saturation and brightness. */
     public static String color(float hue, float sat, float val) { return Widgets.hex(Widgets.ColorPopover.fromHsv(hue, sat, val)); }
 
-    /** Tiles under a heading (none for ""), three beside each other, or four when that fills the lines. */
-    public static void tiles(Layout l, String heading, java.util.List<Widget> tiles) {
-        if (tiles.isEmpty()) return;
-        if (!heading.isEmpty()) l.add(new Widgets.Heading(heading, null));
-        l.grid(tiles.size() % 4 == 0 && l.width() >= 400 ? 4 : 3, tiles);
-        l.gap(4);
-    }
+    /** Names to pick one of, on as many lines as they need: a page's sections (tabs), or the tools in one of them (small boxes). */
+    public static final class Picks extends Widget {
+        private static final int H = 16, STEP = 19, GAP = 4;
+        private final java.util.List<String> names;
+        private final java.util.function.IntSupplier on;
+        private final java.util.function.IntConsumer pick;
+        private int[] px = new int[0], pw = new int[0], line = new int[0];
+        /** What the owner hides each by, for tabs; null for boxes. */
+        private final java.util.List<String> keys;
 
-    /** A big button for a place in the menu: icon, name, and small what's there. */
-    public static final class Tile extends Widget {
-        private final String name, what, key;
-        private final Theme.Icon icon;
-        private final Runnable click;
-        private java.util.List<String> lines = java.util.List.of();
+        public Picks(java.util.List<String> names, java.util.function.IntSupplier on, java.util.function.IntConsumer pick) { this(names, null, on, pick); }
 
-        public String key() { return key; }
+        /** A page's sections as tabs. */
+        static Picks sections(java.util.List<Page.Section> all, java.util.function.Consumer<Page.Section> go) {
+            return new Picks(all.stream().map(Page.Section::name).toList(), all.stream().map(Page.Section::key).toList(), () -> {
+                for (int i = 0; i < all.size(); i++) if (all.get(i).on()) return i;
+                return -1;
+            }, i -> go.accept(all.get(i)));
+        }
 
-        /** key is what the owner's menu edit mode hides it by ("page:Coach"), or null. */
-        public Tile(String name, String what, Theme.Icon icon, String key, Runnable click) {
-            super(48);
-            this.name = name;
-            this.what = what;
-            this.icon = icon;
-            this.key = key;
-            this.click = click;
+        private Picks(java.util.List<String> names, java.util.List<String> keys, java.util.function.IntSupplier on, java.util.function.IntConsumer pick) {
+            super(H);
+            this.keys = keys;
+            this.names = names;
+            this.on = on;
+            this.pick = pick;
         }
 
         @Override public void measure(Font f) {
-            java.util.List<String> out = new java.util.ArrayList<>();
-            StringBuilder line = new StringBuilder();
-            int room = (int) ((w - 18) / 0.76f);
-            for (String word : MenuEdits.t(what).split(" ")) {
-                if (!line.isEmpty() && Theme.width(f, line + " " + word) > room) { out.add(line.toString()); line.setLength(0); }
-                line.append(line.isEmpty() ? "" : " ").append(word);
-            }
-            out.add(line.toString());
-            lines = out.size() > 2 ? java.util.List.of(out.get(0), out.get(1) + "...") : out;
+            pw = names.stream().mapToInt(n -> Theme.width(f, n) + pad() * 2).toArray();
+            line = MenuScreen.lines(pw, GAP, w);
+            px = new int[pw.length];
+            for (int i = 1; i < px.length; i++) px[i] = line[i] == line[i - 1] ? px[i - 1] + pw[i - 1] + GAP : 0;
+            h = (line.length == 0 ? 0 : line[line.length - 1]) * STEP + H + 4;
+        }
+
+        private int pad() { return keys == null ? 6 : 5; }
+
+        private int at(Ctx c) {
+            for (int i = 0; i < px.length; i++) if (Theme.inside(c.mx, c.my, x + px[i], y + line[i] * STEP, pw[i], H)) return i;
+            return -1;
         }
 
         @Override public void render(Ctx c) {
-            Theme.card(c.g, x, y, w, h, hoverColor(c, Theme.ROW, Theme.ROW_HOVER), over(c));
-            Theme.icon(c.g, icon, x + 9, y + 9, Theme.accentSoft());
-            MenuEdits.key(key);
-            Theme.text(c.g, c.font, Theme.fit(c.font, name, w - 30), x + 22, y + 9, Theme.TEXT);
-            MenuEdits.key(null);
-            for (int i = 0; i < lines.size(); i++) Theme.small(c.g, c.font, lines.get(i), x + 9, y + 24 + i * 9, Theme.LABEL);
-            if (key != null && MenuEdits.hidden(key)) Theme.small(c.g, c.font, "HIDDEN", x + w - 34, y + h - 9, Theme.WARN);
-            else if (key != null && vantage.remote.Locks.marked(key)) Theme.small(c.g, c.font, "LOCKED", x + w - 34, y + h - 9, Theme.WARN);
+            int hot = at(c), sel = on.getAsInt();
+            for (int i = 0; i < px.length; i++) {
+                int bx = x + px[i], by = y + line[i] * STEP;
+                int fill = i == sel ? Theme.mix(Theme.accent(), 0xFF0F1620, 0.6f) : i == hot ? Theme.ROW_HOVER : keys == null ? Theme.ROW : 0;
+                if (keys == null) Theme.frame(c.g, bx, by, pw[i], H, fill, i == sel ? Theme.accent() : i == hot ? Theme.BORDER_HOT : Theme.BORDER);
+                else {
+                    if (fill != 0) c.g.fill(bx, by, bx + pw[i], by + H, fill);
+                    if (i == sel) c.g.fill(bx, by + H - 1, bx + pw[i], by + H, Theme.accent());
+                    MenuEdits.key(keys.get(i));
+                }
+                boolean hidden = keys != null && MenuEdits.hidden(keys.get(i));   // only while the owner edits the menu
+                Theme.text(c.g, c.font, names.get(i), bx + pad(), by + 4, hidden ? Theme.DIM : i == sel ? 0xFFFFFFFF : i == hot ? Theme.TEXT : Theme.LABEL);
+                MenuEdits.key(null);
+            }
         }
 
         @Override public boolean click(Ctx c, int b) {
-            if (b != 0) return false;
+            int i = at(c);
+            if (b != 0 || i < 0) return false;
             clickSound();
-            click.run();
+            pick.accept(i);
             return true;
+        }
+    }
+
+    /** One chat message: who and when, and what they said under it. */
+    public static final class Said extends Widget {
+        private final String who, text;
+        private final int color;
+        private final long at;
+
+        public Said(com.google.gson.JsonObject o) {
+            super(20);
+            who = vantage.remote.Live.str(o, "n");
+            text = vantage.remote.Live.str(o, "text");
+            at = vantage.remote.Live.num(o, "at");
+            int c = Theme.TEXT;
+            for (var r : vantage.badge.Roles.Role.values()) if (r.key.equals(vantage.remote.Live.str(o, "role"))) c = Theme.lighten(0xFF000000 | r.color);
+            color = c;
+        }
+
+        @Override public void measure(Font f) { h = 12 + Math.max(1, Theme.wrap(f, text, w - 4).size()) * 10; }
+
+        @Override public void render(Ctx c) {
+            Theme.text(c.g, c.font, who, x + 2, y + 1, color);
+            if (at > 0) Theme.text(c.g, c.font, java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT)
+                    .format(java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())), x + 2 + Theme.width(c.font, who) + 6, y + 1, Theme.DIM);
+            var lines = Theme.wrap(c.font, text, w - 4);
+            for (int i = 0; i < lines.size(); i++) Theme.text(c.g, c.font, lines.get(i), x + 2, y + 11 + i * 10, Theme.LABEL);
         }
     }
 

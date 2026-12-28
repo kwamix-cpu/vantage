@@ -436,7 +436,7 @@ public final class Remote {
                 + (Prefs.Updates.AUTO_UPDATE.i() != 2 ? " Open Settings > General > Check for updates." : "")));
         // "min_force": the owner forces the update, so it downloads even for players who only get told
         boolean force = current.get("min_force") instanceof JsonElement f && f.isJsonPrimitive() && f.getAsBoolean();
-        if (Prefs.Updates.AUTO_UPDATE.i() == 0 || force) Updater.checkNow();
+        if (Prefs.Updates.AUTO_UPDATE.i() == 0 || force) Updater.forced();
         if (force) Mc.chat(Component.literal("\u00a75[Vantage] \u00a7fThe Vantage team requires this update: it's downloading now and installs when you close Minecraft."));
     }
 

@@ -20,6 +20,9 @@ public final class Mc {
 
     public static Screen screen() { return Minecraft.getInstance().screen; }
 
+    /** The loading screen is still over everything. */
+    public static boolean loading() { return Minecraft.getInstance().getOverlay() != null; }
+
     public static void setScreen(Screen s) { Minecraft.getInstance().setScreen(s); }
 
     public static boolean hudHidden() { return Minecraft.getInstance().options.hideGui; }

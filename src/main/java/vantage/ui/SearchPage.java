@@ -108,7 +108,7 @@ final class SearchPage extends Page {
         }
     }
 
-    /** The tools behind the tiles of Community and Staff that match by name, each with a button that goes there. */
+    /** The tabs of Community and the tools of Staff that match by name, each with a button that goes there. */
     private void places(MenuScreen s, Layout l, List<String[]> words) {
         for (Page p : Pages.main()) {
             List<String> names = p.tabs();
@@ -116,7 +116,8 @@ final class SearchPage extends Page {
             List<Widget> rows = new ArrayList<>();
             for (int i = 0; i < names.size(); i++) {
                 int at = i;
-                if (matches(words, names.get(i))) rows.add(new Widgets.ActionRow(names.get(i), "", "Open", rows.isEmpty(), () -> { p.selectTab(at); s.open(p); }));
+                String n = names.get(i);   // "staff chat" finds Chat on the Staff page, but "staff" alone isn't every tool there
+                if (matches(words, p.title() + " " + n) && words.stream().anyMatch(w -> matches(java.util.Collections.singletonList(w), n))) rows.add(new Widgets.ActionRow(names.get(i), "", "Open", rows.isEmpty(), () -> { p.selectTab(at); s.open(p); }));
             }
             if (rows.isEmpty()) continue;
             found += rows.size();

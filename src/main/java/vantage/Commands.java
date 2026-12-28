@@ -156,8 +156,8 @@ final class Commands {
             root.then(staff("update").executes(ctx -> {
                 var st = vantage.remote.Updater.state();
                 if (st == vantage.remote.Updater.State.READY) { say(ctx, vantage.remote.Updater.status() + "."); return 1; }
-                say(ctx, "Checking for a new Vantage release... (now: " + vantage.Vantage.VERSION + ")");
-                vantage.remote.Updater.checkNow();
+                say(ctx, "Checking for a new Vantage... (now: " + vantage.Vantage.VERSION + ")");
+                vantage.remote.Updater.take();
                 return 1;
             }));
 

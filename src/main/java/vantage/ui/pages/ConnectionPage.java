@@ -1,7 +1,6 @@
 package vantage.ui.pages;
 
 import vantage.combat.HitReg;
-import vantage.config.Option;
 import vantage.config.Prefs;
 import vantage.data.FightRecord;
 import vantage.data.Store;
@@ -13,7 +12,7 @@ import vantage.ui.Theme;
 import vantage.ui.Widgets;
 
 /**
- * Your connection and how your hits registered, and how Vantage draws its own HUD.
+ * Your connection and how your hits registered.
  */
 final class ConnectionPage extends Page {
     @Override public String title() { return "Connection"; }
@@ -30,6 +29,7 @@ final class ConnectionPage extends Page {
         a.add(Widgets.described(Prefs.HitReg.TCP_NODELAY));
         a.add(Widgets.described(Prefs.HitReg.LOW_PING));
         a.add(Widgets.described(Prefs.HitReg.FAST_ADDRESS));
+        a.add(Widgets.described(Prefs.HitReg.NO_MISS_DELAY));
         a.add(new Widgets.Note(() -> LinkHealth.throughProxy()
                 ? "You're connected through a program on this PC, like a proxy. Vantage can't speed up its connection to the server."
                 : "No mod can shorten the distance to a server. This keeps your PC and Vantage from adding to it."));
@@ -46,20 +46,7 @@ final class ConnectionPage extends Page {
         a.end();
         b.add(new Widgets.StatGrid("Hits this session", ConnectionPage::session, Theme.GOOD, Theme.WARN, Theme.BAD, Theme.BAD, Theme.INFO, Theme.INFO));
         b.add(new Widgets.StatGrid("Hits last fight", ConnectionPage::lastFight, Theme.GOOD, Theme.WARN, Theme.BAD, Theme.INFO, Theme.LABEL, Theme.LABEL));
-        b.gap(6);
-        b.card("Vantage HUD");
-        b.add(Widgets.option(Prefs.Performance.HUD_PICTURE, s::requestRebuild));
-        if (Prefs.Performance.HUD_PICTURE.on() || searching) options(b, Prefs.Performance.HUD_REFRESH);
-        options(b, Prefs.Performance.HUD_BATCH, Prefs.Performance.TEXT_CACHE, Prefs.Performance.NAMETAG_REUSE, Prefs.Performance.MOVING_CAPES);
-        b.end();
-        b.card("Instant sounds");
-        options(b, Prefs.Tweaks.INSTANT_MACE, Prefs.Tweaks.INSTANT_ANCHOR);
-        b.end();
         l.join(c);
-    }
-
-    private static void options(Layout l, Option<?>... os) {
-        for (Option<?> o : os) l.add(Widgets.option(o));
     }
 
     /** The colours of {@link #now}, filled in with it. */

@@ -28,6 +28,7 @@ public final class Upgrade {
         words(j);
         rooms(j);
         letters(j);
+        synced(j);
         return j;
     }
 
@@ -167,6 +168,9 @@ public final class Upgrade {
 
     /** 1.3.15-beta.10: menus are in Minecraft's font unless you pick the smooth one. It was the default in beta.9, so a saved one wasn't picked. */
     private static void letters(JsonObject j) { drop(j, "app.", "menuFont"); }
+
+    /** 1.3.17-beta.10: the reach shows together with the hit unless you turn that off; it was off for everyone, so a saved one wasn't picked. */
+    private static void synced(JsonObject j) { drop(j, "hud.hit.", "real"); }
 
     /** 1.3.14-beta.11: there's no watermark any more. */
     private static void watermark(JsonObject j) { drop(j, "hud.watermark.", SHARED); }

@@ -162,14 +162,16 @@ public class MenuScreen extends VScreen {
     public void back() {
         filter = "";
         Pages.left();
-        java.util.List<String> path = current().path();
-        if (path != null && !path.isEmpty()) current().up(path.size() - 1);
+        if (deeper(current())) current().up(current().path().size() - 1);
         else if (!stack.isEmpty()) stack.pop();
         scroll = scrollTarget = 0;
         rebuild();
     }
 
-    /** The page now shows something else (a tile was opened): from the top, after the current event. */
+    /** Something is open in the page that its tabs don't show (a player, a cape). */
+    private static boolean deeper(Page p) { return p.path() != null && p.path().size() > p.levels(); }
+
+    /** The page now shows something else (another tab): from the top, after the current event. */
     public void fresh() {
         filter = "";
         Pages.left();
@@ -178,9 +180,9 @@ public class MenuScreen extends VScreen {
         rebuildRequested = true;
     }
 
-    /** A side menu page was clicked: it opens on its tiles. */
+    /** A page on top was clicked: it opens on the tab you had, without what was open in that. */
     private void openHome(Page p) {
-        p.up(0);
+        p.up(p.levels());
         open(p);
     }
 
@@ -269,9 +271,47 @@ public class MenuScreen extends VScreen {
         cw = sideW > 0 ? pw - sideW - 10 : pw;
         cy = wy + TOP_H + HEAD_H + 10;
         ch = wy + wh - 12 - cy;
+        sectionTabs = null;
+        tabsScroll = false;
+        List<Page.Section> sections = query.isBlank() ? p.sections() : null;
+        if (sections != null && sections.size() > 1) {
+            sectionTabs = MoreWidgets.Picks.sections(sections, this::openSection);
+            sectionTabs.x = cx;
+            sectionTabs.y = wy + TOP_H + 6 + HEAD_H + 2;
+            sectionTabs.w = cw;
+            sectionTabs.measure(font);
+            int down = sectionTabs.y + sectionTabs.h - cy;
+            if (ch - down >= 90) {
+                cy += down;
+                ch -= down;
+            } else tabsScroll = true;
+        }
         sx = cx + cw + 10;
         sy = wy + TOP_H + 4;
         sh = wy + wh - 8 - sy;
+    }
+
+    /** The page's sections, in a row (or two) under its name; null for a page without any. */
+    private MoreWidgets.Picks sectionTabs;
+    /** A small window: the tabs are at the top of the page and scroll with it, so there's room for the rest. */
+    private boolean tabsScroll;
+
+    private void openSection(Page.Section to) {
+        query = "";
+        current().up(current().levels());
+        to.go().run();
+        fresh();
+    }
+
+    /** Which line each tab goes on when they're this wide, with this gap between them and this much room. */
+    static int[] lines(int[] widths, int gap, int room) {
+        int[] out = new int[widths.length];
+        int x = 0;
+        for (int i = 0; i < widths.length; i++) {
+            if (i > 0) out[i] = x + widths[i] > room ? out[i - 1] + 1 : out[i - 1];
+            x = (i > 0 && out[i] == out[i - 1] ? x : 0) + widths[i] + gap;
+        }
+        return out;
     }
 
     /** The cards on the page that can swap places while editing the menu. */
@@ -308,6 +348,7 @@ public class MenuScreen extends VScreen {
         drag = 0;
         MenuEdits.page = pageKey(shownPage);
         Layout l = new Layout(widgets, font, cx, cy + 2, cw - 8);
+        if (tabsScroll) l.add(sectionTabs);
         if (filtering()) l.filter(filter);
         shownPage.build(this, l);
         if (sw == 0 && query.isBlank() && shownPage.sideWidth() > 0) {   // no room beside the page: under it
@@ -637,7 +678,7 @@ public class MenuScreen extends VScreen {
             if (mx >= x && mx < x + w && i >= 0 && i < nav.size() && (my - navTop() + Math.round(navScroll)) % NAV_STEP < NAV_H) {
                 Widget.clickSound();
                 Widgets.TextBox.focused = null;
-                if (!ownNav() && mx >= x + SIDE_W - 42) open(Pages.SETTINGS.at(0));
+                if (!ownNav() && mx >= x + SIDE_W - 42) open(Pages.SETTINGS.at(vantage.ui.pages.SettingsPage.PROFILES));
                 else nav.get(i).go().run();
                 return true;
             }
@@ -654,7 +695,7 @@ public class MenuScreen extends VScreen {
             Widget.clickSound();
             String n = vantage.config.Profiles.create("Profile");
             toast("Made " + n + " from your current settings.");
-            open(Pages.SETTINGS.at(0));
+            open(Pages.SETTINGS.at(vantage.ui.pages.SettingsPage.PROFILES));
             return true;
         }
         if (Theme.inside(mx, my, x, smallY(1), w, 17)) { Widget.clickSound(); open(new vantage.ui.pages.SharePage()); return true; }
@@ -952,7 +993,7 @@ public class MenuScreen extends VScreen {
         if (!dragging) {
             if (kind == 1 && dragIndex < pages.size()) {
                 Page p = pages.get(dragIndex);
-                if (p != root || !stack.isEmpty() || !query.isBlank() || p.path() != null) { Widget.clickSound(); openHome(p); }
+                if (p != root || !stack.isEmpty() || !query.isBlank() || deeper(p)) { Widget.clickSound(); openHome(p); }
             } else if (kind == 3 && dragWidget != null) {
                 pageCtx(mx, my);
                 if (dragWidget.click(ctx, 0)) { pressed = null; }
@@ -1098,9 +1139,9 @@ public class MenuScreen extends VScreen {
         for (int i = 0; i < open.size(); i++) {
             Page p = open.get(i);
             int keep = i;
-            out.add(new Crumb(p.title(), () -> { while (stack.size() > keep) stack.pop(); p.up(0); }));
+            out.add(new Crumb(p.title(), () -> { while (stack.size() > keep) stack.pop(); p.up(p.levels()); }));
             List<String> path = p.path();
-            if (path != null) for (int j = 0; j < path.size(); j++) {
+            if (path != null) for (int j = p.levels(); j < path.size(); j++) {   // the rest you see as tabs
                 int deep = j + 1;
                 out.add(new Crumb(path.get(j), () -> { while (stack.size() > keep) stack.pop(); p.up(deep); }));
             }
@@ -1185,6 +1226,10 @@ public class MenuScreen extends VScreen {
             crumbX[way.size()] = x;
         }
         g.fill(cx, y + HEAD_H - 3, line, y + HEAD_H - 2, Theme.LINE);
+        if (sectionTabs != null && !tabsScroll) {
+            setCtx(g, mx, my, 0);
+            sectionTabs.render(ctx);
+        }
     }
 
     /** The first tab to show when they don't all fit: as few as can be are left out, and never the one before the open one, so you can go both ways. */
@@ -1324,7 +1369,7 @@ public class MenuScreen extends VScreen {
             for (int i = 0; i < Math.min(pages.size(), navX.length); i++) {
                 Page p = pages.get(i);
                 if (Theme.inside(mx, my, navX[i], y, navW[i], BAR_H)) {
-                    if (p != root || !stack.isEmpty() || !query.isBlank() || p.path() != null && !p.path().isEmpty()) { Widget.clickSound(); openHome(p); }
+                    if (p != root || !stack.isEmpty() || !query.isBlank() || deeper(p)) { Widget.clickSound(); openHome(p); }
                     return true;
                 }
             }
@@ -1339,6 +1384,10 @@ public class MenuScreen extends VScreen {
                     rebuild();
                     return true;
                 }
+            }
+            if (sectionTabs != null && !tabsScroll) {
+                setCtx(null, (int) mx, (int) my, 0);
+                if (sectionTabs.over(ctx) && sectionTabs.click(ctx, button)) return true;
             }
             if (crumbs.size() > 1 && query.isBlank()) {
                 if (Theme.inside(mx, my, cx, headY() + 1, 18, 18)) { Widget.clickSound(); Widgets.TextBox.focused = null; back(); return true; }
