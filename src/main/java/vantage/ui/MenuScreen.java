@@ -1462,6 +1462,7 @@ public class MenuScreen extends VScreen {
         // a focused text box takes the key first (Backspace, and letters that are keybinds)
         if (box().key(ctx, key)) { if (rebuildRequested) rebuild(); return true; }
         for (Widget w : widgets) if (w.key(ctx, key)) { if (rebuildRequested) rebuild(); return true; }
+        for (Widget w : side) if (w.key(ctx, key)) { if (rebuildRequested) rebuild(); return true; }
         if (key == 256) { leave(); return true; }   // after the widgets: a keybind that's waiting for a key takes Esc itself
         if (armed && Widgets.TextBox.focused == null && vantage.Vantage.isOpenKey(key)) { onClose(); return true; }
         return false;
@@ -1472,6 +1473,7 @@ public class MenuScreen extends VScreen {
         if (popover != null && popover.typed(ctx, codepoint)) return true;
         if (box().typed(ctx, codepoint)) { if (rebuildRequested) rebuild(); return true; }
         for (Widget w : widgets) if (w.typed(ctx, codepoint)) { if (rebuildRequested) rebuild(); return true; }
+        for (Widget w : side) if (w.typed(ctx, codepoint)) { if (rebuildRequested) rebuild(); return true; }
         return false;
     }
 

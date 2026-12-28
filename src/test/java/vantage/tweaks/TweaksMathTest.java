@@ -96,4 +96,22 @@ class TweaksMathTest {
             assertTrue(e[0] > 13.99 && e[0] < 626.01 && e[1] > 25.99 && e[1] < 334.01);
         }
     }
+
+    @Test void oneServerHasOneListHoweverItsAddressIsTyped() {
+        for (String same : new String[]{"play.example.net", "Play.Example.net", "play.example.net:25565", "play.example.net.", " play.example.net "})
+            assertEquals("server play.example.net", Waypoints.server(same));
+        assertEquals("server play.example.net:25570", Waypoints.server("play.example.net:25570"));
+    }
+
+    @Test void distancesNeverSayAThousandMetres() {
+        assertEquals("999m", Waypoints.far(999.4));
+        assertEquals("1.0km", Waypoints.far(999.6));
+    }
+
+    @Test void aPlaceWithoutANameStillHasOne() {
+        Waypoints.Point p = new Waypoints.Point();
+        p.name = " ";
+        assertEquals("Waypoint", p.title());
+        assertEquals("Waypoint 0 0 0 overworld", Waypoints.share(p));
+    }
 }
