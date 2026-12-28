@@ -47,6 +47,9 @@ public final class Waypoints {
         public boolean hidden;
         /** The one kept at the last place you died. */
         public boolean death;
+
+        /** What it's called, also when its name was left empty. */
+        public String title() { return name.isBlank() ? "Waypoint" : name; }
     }
 
     public static final String OVERWORLD = "minecraft:overworld", NETHER_ID = "minecraft:the_nether", END = "minecraft:the_end";
@@ -94,7 +97,12 @@ public final class Waypoints {
             return here = "world " + folder.getFileName();
         }
         var server = mc.getCurrentServer();
-        return here = "server " + (server == null || server.ip == null ? "other" : server.ip.toLowerCase(java.util.Locale.ROOT));
+        return here = server(server == null || server.ip == null ? "other" : server.ip);
+    }
+
+    /** One server, however its address was typed: capitals, a dot at the end and the usual port change nothing. */
+    static String server(String address) {
+        return "server " + address.strip().toLowerCase(java.util.Locale.ROOT).replaceFirst(":25565$", "").replaceFirst("\\.$", "");
     }
 
     private static Path file() { return Settings.dir().resolve("waypoints.json"); }
@@ -116,7 +124,7 @@ public final class Waypoints {
             read.forEach((k, v) -> {
                 if (v == null) return;
                 v.removeIf(p -> p == null || p.name == null || p.dimension == null);
-                all.put(k, new ArrayList<>(v));
+                all.computeIfAbsent(k.startsWith("server ") ? server(k.substring(7)) : k, x -> new ArrayList<>()).addAll(v);
             });
         } catch (Exception e) {
             vantage.Vantage.LOG.warn("Couldn't read your waypoints", e);
@@ -197,7 +205,7 @@ public final class Waypoints {
 
     /** "Base 120 64 -30 overworld": easy to read, type and paste. */
     public static String share(Point p) {
-        return p.name + " " + p.x + " " + p.y + " " + p.z + " " + p.dimension.substring(p.dimension.indexOf(':') + 1);
+        return p.title() + " " + p.x + " " + p.y + " " + p.z + " " + p.dimension.substring(p.dimension.indexOf(':') + 1);
     }
 
     /** Three numbers with spaces, commas, or x: y: z: between them. With more than three, a name like "Base 2" keeps the first ones. */
@@ -248,7 +256,7 @@ public final class Waypoints {
         return at == null ? null : Math.sqrt(mc.player.distanceToSqr(at[0], at[1], at[2]));
     }
 
-    public static String far(double blocks) { return blocks < 1000 ? Math.round(blocks) + "m" : String.format(java.util.Locale.ROOT, "%.1fkm", blocks / 1000); }
+    public static String far(double blocks) { return blocks < 999.5 ? Math.round(blocks) + "m" : String.format(java.util.Locale.ROOT, "%.1fkm", blocks / 1000); }
 
     /** A place on its way to the screen: where its marker goes, how far away it is, and others that fall on the same spot. */
     private static final class Mark {
@@ -304,7 +312,7 @@ public final class Waypoints {
                 top = topDepth > 0.05 ? (float) (h / 2.0 - (above + 60 * up.y()) / topDepth * scale) : -10;
             }
             if (!seen && !EDGE.on()) continue;
-            if (EDGE.on() && (!seen || x < 14 || x > w - 14 || y < 14 || y > h - 26)) {
+            if (EDGE.on() && (!seen || x < 14 || x > w - 14 || y < 26 || y > h - 26)) {
                 double[] e = edge(right, above, w, h);
                 found.add(new Mark(p, distance, (float) e[0], (float) e[1], 0, true));
             } else found.add(new Mark(p, distance, x, y, top, false));
@@ -340,7 +348,7 @@ public final class Waypoints {
         diamond(g, 4, Theme.fade(color, a));
         diamond(g, 1, Theme.fade(0xFFFFFFFF, a));
         boolean looked = Math.abs(m.x - w / 2f) < 22 && Math.abs(m.y - h / 2f) < 22;
-        String name = NAMES.i() == 0 || NAMES.i() == 1 && looked ? m.p.name + (m.more > 0 ? " +" + m.more : "") : "";
+        String name = NAMES.i() == 0 || NAMES.i() == 1 && looked ? m.p.title() + (m.more > 0 ? " +" + m.more : "") : "";
         String far = DISTANCE.on() ? far(m.distance) : "";
         if (!name.isEmpty() || !far.isEmpty()) {
             int gap = name.isEmpty() || far.isEmpty() ? 0 : 4, nw = Theme.width(f, name), tw = nw + gap + Theme.width(f, far), x = -tw / 2;

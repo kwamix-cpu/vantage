@@ -29,6 +29,8 @@ import java.util.function.IntSupplier;
  */
 public final class WaypointsPage extends Page {
     private static Point open;
+    /** One that was just added and still has the name it came with: what you type first replaces that. */
+    private static Point unnamed;
     /** What's typed in each coordinate's box: it can be "" or "-" on the way to a number. */
     private static final String[] typed = new String[3];
     /** The dimension whose places are listed, or null for all. */
@@ -44,10 +46,32 @@ public final class WaypointsPage extends Page {
         dimension = null;
         settings = false;
         Mc.setScreen(new MenuScreen(Pages.WAYPOINTS));
+        nameIt(p);
+    }
+
+    /** Puts the cursor in the name of a new place. */
+    private static void nameIt(Point p) {
+        if (p == null) return;
+        unnamed = p;
         Widgets.TextBox.focused = "points.name";
     }
 
+    private static void rename(Point p, String v) {
+        p.name = named(p.name, v, p == unnamed);
+        unnamed = null;
+        Waypoints.save();
+    }
+
+    static final int LONGEST = 32;
+
+    /** The name after typing or pasting. On a new place, what's added takes the place of the name it came with. */
+    static String named(String old, String v, boolean fresh) {
+        if (fresh && v.length() > old.length() && v.startsWith(old)) v = v.substring(old.length());
+        return v.length() > LONGEST ? v.substring(0, LONGEST) : v;
+    }
+
     private static void select(Point p) {
+        unnamed = null;
         open = p;
         if (p == null) return;
         typed[0] = String.valueOf(p.x);
@@ -92,6 +116,7 @@ public final class WaypointsPage extends Page {
             dimension = null;
             settings = false;
             if (Mc.screen() instanceof MenuScreen s) s.fresh();
+            nameIt(open);
         });
     }
 
@@ -130,7 +155,7 @@ public final class WaypointsPage extends Page {
         List<Point> shown = new ArrayList<>(all);
         if (dimension != null) shown.removeIf(p -> !p.dimension.equals(dimension));
         if (sort == 1) shown.sort(Comparator.comparingDouble(p -> { Double d = Waypoints.away(p); return d == null ? Double.MAX_VALUE : d; }));
-        if (sort == 2) shown.sort(Comparator.comparing(p -> p.name, String.CASE_INSENSITIVE_ORDER));
+        if (sort == 2) shown.sort(Comparator.comparing(Point::title, String.CASE_INSENSITIVE_ORDER));
         for (Point p : shown) l.add(new Row(p, s));
         if (shown.isEmpty()) l.add(Minecraft.getInstance().level == null
                 ? new MoreWidgets.Empty(Theme.Icon.MAP, "Join a world first", "Every world and server keeps its own waypoints.")
@@ -150,7 +175,7 @@ public final class WaypointsPage extends Page {
         Point p = open;
         l.tight();
         l.add(new Widgets.Heading("Edit waypoint", null));
-        l.add(new Widgets.TextBox("points.name", "Name", () -> p.name, v -> { p.name = v; Waypoints.save(); }, 32, null));
+        l.add(new Widgets.TextBox("points.name", "Name", () -> p.name, v -> rename(p, v), LONGEST * 2, null));
         l.row(number("X", 0, v -> p.x = v), number("Y", 1, v -> p.y = v), number("Z", 2, v -> p.z = v));
         l.add(new Swatches(() -> p.color, v -> { p.color = v; Waypoints.save(); }));
         l.add(new Widgets.CycleRow("", () -> Waypoints.dimensionName(p.dimension), d -> { p.dimension = next(p.dimension, d); Waypoints.save(); s.requestRebuild(); }));
@@ -167,7 +192,7 @@ public final class WaypointsPage extends Page {
         l.row(new Widgets.Button("Delete", Theme.Icon.TRASH, false, () -> {
             Waypoints.remove(p);
             select(null);
-            s.toast(p.name + " is gone.");
+            s.toast(p.title() + " is gone.");
             s.requestRebuild();
         }), new Widgets.Button("Done", Theme.Icon.CHECK, true, () -> { select(null); s.requestRebuild(); }));
     }
@@ -198,7 +223,7 @@ public final class WaypointsPage extends Page {
             this.s = s;
         }
 
-        @Override public String words() { return p.name + " " + p.x + " " + p.y + " " + p.z + " " + Waypoints.dimensionName(p.dimension); }
+        @Override public String words() { return p.title() + " " + p.x + " " + p.y + " " + p.z + " " + Waypoints.dimensionName(p.dimension); }
 
         private boolean overEye(Ctx c) { return Theme.inside(c.mx, c.my, x + w - 28, y, 28, h); }
 
@@ -213,7 +238,7 @@ public final class WaypointsPage extends Page {
             int right = x + w - 36;
             Theme.right(c.g, c.font, far, right, y + 12, Theme.LABEL);
             int room = right - Theme.width(c.font, far) - 8 - (x + 34);
-            Theme.text(c.g, c.font, Theme.fit(c.font, p.name, room), x + 34, y + 7, p.hidden ? Theme.DIM : Theme.TEXT);
+            Theme.text(c.g, c.font, Theme.fit(c.font, p.title(), room), x + 34, y + 7, p.hidden ? Theme.DIM : Theme.TEXT);
             Theme.small(c.g, c.font, p.x + ", " + p.y + ", " + p.z + "  " + Waypoints.dimensionName(p.dimension), x + 34, y + 19, Theme.DIM);
             Theme.icon(c.g, p.hidden ? Theme.Icon.EYE_OFF : Theme.Icon.EYE, x + w - 20, y + 12, overEye(c) ? Theme.TEXT : p.hidden ? Theme.DIM : Theme.LABEL);
         }
