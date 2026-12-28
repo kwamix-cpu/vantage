@@ -268,7 +268,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (c.langs) c.langs = c.langs.map((x) => ({ id: x.id, name: x.name, by: x.by }));
       const has = a ? await this.owned(a, me) : new Set(), designs = this.designs(a);
       for (const k of ["themes", "capes"]) {   // capes all go along: other players may wear one you don't have
-        const rows = this.cols[k].filter((x) => !x.hid || designs).map((x) => Object.assign({}, x, { own: has.has(x.id) || x.hid === true })).filter((x) => k === "capes" || x.own || (!a && !x.who));
+        const rows = this.cols[k].filter((x) => !x.hid || designs).map((x) => Object.assign({}, x, { own: has.has(x.id) || x.hid === true || (!a && k === "capes" && this.open(x, now)) })).filter((x) => k === "capes" || x.own || (!a && !x.who));
         if (rows.length) c[k] = rows; else delete c[k];
       }
       if (c.giveaways) c.giveaways = await Promise.all(c.giveaways.map(async (g) => Object.assign({}, g,
@@ -311,6 +311,17 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
         for (const x of this.cols[k])
           if (a.role === "owner" || got.has(pre + slug(x.name)) || (this.running(x, now) && this.fits(x.who, me))) out.add(x.id);
       return out;
+    },
+
+    /** Released, on now and for everyone: anybody may wear it, signed in or not. */
+    open(x, now) { return !x.hid && !x.who && this.running(x, now); },
+
+    /** Ids of the capes others see on this player when they wear one. Unreleased ones only on players who design. */
+    async wearable(a, me) {
+      const now = Date.now();
+      if (!a) return new Set(this.cols.capes.filter((x) => this.open(x, now)).map((x) => x.id));
+      const has = await this.owned(a, me), designs = this.designs(a);
+      return new Set(this.cols.capes.filter((x) => (x.hid ? designs : has.has(x.id))).map((x) => x.id));
     },
 
     async grant(u, item, days) {

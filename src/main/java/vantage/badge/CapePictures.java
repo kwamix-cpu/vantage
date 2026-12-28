@@ -43,6 +43,7 @@ public final class CapePictures {
     private static final Map<String, Pic> HAVE = new ConcurrentHashMap<>();
     private static final Set<String> ASKED = ConcurrentHashMap.newKeySet();
     private static final Map<String, Long> AGAIN = new ConcurrentHashMap<>();   // when one that couldn't be had may be asked for again
+    private static final Map<String, Integer> MISSED = new ConcurrentHashMap<>();   // how often it couldn't be had
     private static final Map<String, byte[]> MINE = new ConcurrentHashMap<>();   // put on a cape here, so the server may not have them yet
 
     public static void put(Pic p) { HAVE.put(p.id, p); }
@@ -70,7 +71,7 @@ public final class CapePictures {
                 } catch (Exception e) {
                     Vantage.LOG.debug("couldn't get a cape's picture", e);
                 } finally {
-                    if (!ok) AGAIN.put(id, System.currentTimeMillis() + 5 * 60_000);
+                    if (!ok) AGAIN.put(id, System.currentTimeMillis() + Math.min(300, 15L << 2 * Math.min(3, MISSED.merge(id, 1, Integer::sum) - 1)) * 1000);   // 15 s, 1 min, 4 min, then 5
                     ASKED.remove(id);
                 }
             }));

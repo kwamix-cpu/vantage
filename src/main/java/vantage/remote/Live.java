@@ -42,6 +42,8 @@ public final class Live {
     private static volatile Map<String, Temp> temp = Map.of();
     private static volatile Set<String> verified = Set.of();
     private static volatile Map<UUID, String> clans = Map.of(), capes = Map.of();
+    /** Unreleased capes that players around you wear, by id. They come with the check-in and are never in your own list. */
+    private static volatile Map<String, JsonObject> looks = Map.of();
     private static volatile long version = -1, wanted = -1;
     private static volatile boolean asking;
     private static long nextAsk;
@@ -145,6 +147,10 @@ public final class Live {
     static void people(JsonObject j) {
         Community.inParty(bool(j, "party"));
         clans = people(j, "clans", clans);
+        Map<String, JsonObject> l = new HashMap<>();
+        if (j.get("looks") instanceof JsonObject o) for (var e : o.entrySet())
+            if (e.getValue() instanceof JsonObject c) l.put(e.getKey(), c.equals(looks.get(e.getKey())) ? looks.get(e.getKey()) : c);   // the same one stays the same object: it's painted already
+        looks = Map.copyOf(l);
         capes = people(j, "capes", capes);
         if (j.has("fresh")) version = -1;
     }
@@ -237,13 +243,16 @@ public final class Live {
     /** The cape this player shows: yours as picked, others' as their check-in said. Null for none. */
     public static JsonObject cape(UUID id) {
         if (id == null || !Prefs.Community.CAPES.on()) return null;
-        var user = Minecraft.getInstance().getUser();
-        if (user != null && id.equals(user.getProfileId())) {
+        Minecraft mc = Minecraft.getInstance();
+        // on a server without Mojang accounts you have another id than your own
+        if (mc.getUser() != null && id.equals(mc.getUser().getProfileId()) || mc.player != null && id.equals(mc.player.getUUID())) {
             JsonObject c = byId("capes", Prefs.Community.CAPE.get());
             return bool(c, "own") ? c : null;
         }
         String c = capes.get(id);
-        return c == null ? null : byId("capes", c);
+        if (c == null) return null;
+        JsonObject released = byId("capes", c);
+        return released != null ? released : looks.get(c);
     }
 
     // ------------------------------------------------------------------ switches, rules and lock presets

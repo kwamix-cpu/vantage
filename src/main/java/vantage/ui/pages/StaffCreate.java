@@ -282,7 +282,7 @@ final class StaffCreate {
     }
 
     private static void whoWhen(MenuScreen s, Layout l, Col c) {
-        if (c.id.equals("capes") && !released()) l.add(new Widgets.Note(() -> "Unreleased: only staff who can design see it. This counts once you release it."));
+        if (c.id.equals("capes") && !released()) l.add(new Widgets.Note(() -> "Unreleased: only staff who can design have it. Players do see it on you while you wear it."));
         if (c.who) {
             String[] keys = whos(c), names = new String[keys.length];
             for (int i = 0; i < keys.length; i++) names[i] = whoName(keys[i]);
@@ -308,7 +308,7 @@ final class StaffCreate {
     }
 
     private static void save(MenuScreen s, Col c) {
-        save(s, c, c.id.equals("capes") && !released() ? "Saved as unreleased. Players don't see it until you release it." : "Saved. Players get it within a few minutes.");
+        save(s, c, c.id.equals("capes") && !released() ? "Saved as unreleased. Players can't get it until you release it, but they see it on you when you wear it." : "Saved. Players get it within a few minutes.");
     }
 
     private static void save(MenuScreen s, Col c, String ok) {
