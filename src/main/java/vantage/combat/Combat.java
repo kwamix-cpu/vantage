@@ -10,7 +10,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import vantage.compat.Mc;
 
 /** Classifies each of your swings: reach, charge, crit, sprint, tier, aim placement, and misses. */
@@ -61,8 +63,9 @@ public final class Combat {
                 && !self.hasEffect(MobEffects.BLINDNESS)
                 && !self.isPassenger()
                 && !sprinting;
-        double reach = Math.sqrt(target.getBoundingBox().distanceToSqr(self.getEyePosition()));
-        int ms = RangeTime.hit(target.getId(), System.nanoTime());
+        double reach = reach(self, target);
+        long sentNs = System.nanoTime();
+        int ms = RangeTime.hit(target.getId(), sentNs);
         HitQuality q = HitQuality.grade(charged, crit, charged && sprinting, reach, Prefs.Combat.THREE_BLOCK.i() / 100.0);
         int zone = aimZone(self, target);
         int cell = lastCell;
@@ -80,7 +83,7 @@ public final class Combat {
                 return;
             }
             Player p = (Player) target;
-            FightTracker.onHit(p, q, reach, ms, zone);
+            FightTracker.onHit(p, q, reach, ms, zone, sentNs);
             FightTracker.addDamage(dmg, charge);
             if (sweep) FightTracker.addSweep();
             FightTracker.noteHit(cell, reach);
@@ -94,6 +97,16 @@ public final class Combat {
             vantage.coach.ShieldCoach.onAttack(self, p, crit, sprintHit);
             perHitChat(q, reach);
         });
+    }
+
+    /**
+     * How far away your crosshair hit them: what the game itself checks against your reach. It was the nearest point of their hitbox
+     * until 1.3.17-beta.10, which is closer than where you hit unless you aim straight at it.
+     */
+    private static double reach(Player self, Entity target) {
+        Vec3 eye = self.getEyePosition();
+        if (Minecraft.getInstance().hitResult instanceof EntityHitResult h && h.getEntity() == target) return h.getLocation().distanceTo(eye);
+        return Math.sqrt(target.getBoundingBox().distanceToSqr(eye));
     }
 
     /**

@@ -346,6 +346,15 @@ final class StaffMore {
     private static final String[][] ALERTS = {{"report", "Reports"}, {"ticket", "Tickets and appeals"}, {"crash", "Many crashes"}, {"block", "Blocks"}, {"signin", "New sign-ins"}, {"staff", "Staff problems"}, {"busy", "Server busy"}, {"stats", "Strange stats"}};
     private static final String[][] HOOKS = {{"announce", "Popups"}, {"news", "News"}, {"release", "Releases"}, {"reports", "Reports and tickets"}, {"weekly", "Weekly report"}};
 
+    static void ownerChat(MenuScreen s, Layout b) {
+        JsonObject ch = get("owner_chat", null, 20_000);
+        b.card("Owner chat", null);
+        if (!err(b, ch)) for (JsonElement e : arr(ch, "lines")) { JsonObject o = e.getAsJsonObject(); b.add(new MoreWidgets.Said(o)); }
+        b.row(box("ownerText", "Only owners see this", () -> ownerText, v -> ownerText = v, 256, Theme.Icon.CHAT),
+                new Widgets.Button(() -> "Send", Theme.Icon.PLAY, true, () -> !ownerText.isBlank(), () -> { act(s, "owner_say", args("text", ownerText.trim()), "Sent.", "owner_chat"); ownerText = ""; }));
+        b.end();
+    }
+
     static void safety(MenuScreen s, Layout l) {
         if (StaffTools.needSignIn(s, l) || !Hub.owner()) return;
         Layout[] c = l.tight().columns();
@@ -403,13 +412,6 @@ final class StaffMore {
         List<String> off = new ArrayList<>();
         for (JsonElement e : arr(r, "alertOff")) off.add(e.getAsString());
         b.grid(2, switches(ALERTS, k -> !off.contains(k), k -> { if (!off.remove(k)) off.add(k); act(s, "safety_set", args("alertOff", list(off)), "Done.", "safety"); }));
-        b.end();
-
-        JsonObject ch = get("owner_chat", null, 20_000);
-        b.card("Owner chat", null);
-        if (!err(b, ch)) for (JsonElement e : arr(ch, "lines")) { JsonObject o = e.getAsJsonObject(); none(b, str(o, "n") + ": " + str(o, "text")); }
-        b.row(box("ownerText", "Only owners see this", () -> ownerText, v -> ownerText = v, 256, Theme.Icon.CHAT),
-                new Widgets.Button(() -> "Send", Theme.Icon.PLAY, true, () -> !ownerText.isBlank(), () -> { act(s, "owner_say", args("text", ownerText.trim()), "Sent.", "owner_chat"); ownerText = ""; }));
         b.end();
 
         JsonObject bk = get("backups", null, 60_000);

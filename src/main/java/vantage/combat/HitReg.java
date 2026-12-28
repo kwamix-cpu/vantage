@@ -135,13 +135,17 @@ public final class HitReg {
         }
     }
 
-    /** You hit a player on your screen. {@code done} hears REG_OK, REG_GHOST or REG_COOLDOWN (may be null). */
-    public static void onHit(Player target, java.util.function.IntConsumer done) {
+    /**
+     * You hit a player on your screen, at {@code sentNs}: when the attack left, not now. The first hit of a fight has the fight and its
+     * replay to start before this runs, and on a fast server the answer could be here first and count for no hit (1.3.17-beta.10).
+     * {@code done} hears REG_OK, REG_GHOST or REG_COOLDOWN (may be null).
+     */
+    public static void onHit(Player target, long sentNs, java.util.function.IntConsumer done) {
         long now = System.currentTimeMillis(), ns = System.nanoTime();
         // Looks like the server will still have them in their hit cooldown when this arrives. It's still
         // waited on: the guess can be off by a tick or a ping spike, and a hit the server takes is a hit.
         boolean expectCooldown = inCooldown(target, ns);
-        pending.add(new Pending(now, ns, target, done, expectCooldown));
+        pending.add(new Pending(now, sentNs, target, done, expectCooldown));
         prevHurt.putIfAbsent(target.getId(), target.hurtTime);
     }
 

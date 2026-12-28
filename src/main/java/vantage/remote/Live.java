@@ -471,7 +471,7 @@ public final class Live {
             Prefs.Community.USAGE_TOLD.set(true);
             Settings.save();
             say("\u00a7fVantage now counts which of its mods are on and which settings get changed, so we know what to improve. "
-                    + "The totals don't say who. Turn it off in Settings > General > Online.");
+                    + "The totals don't say who. Turn it off in Settings > General > Privacy.");
             return;
         }
         JsonArray mods = new JsonArray(), set = new JsonArray();

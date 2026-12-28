@@ -44,6 +44,7 @@ public abstract class MinecraftAttackMixin {
     private void vantage$open() {
         AttackQueue.open();
         Minecraft mc = (Minecraft) (Object) this;
+        if (vantage.config.Prefs.HitReg.NO_MISS_DELAY.on()) mc.missTime = 0;
         AttackQueue.later(() -> Combat.onStartAttack(mc));
     }
 }

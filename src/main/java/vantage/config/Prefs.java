@@ -238,6 +238,9 @@ public final class Prefs {
                 "During a fight, asks the server for only 4 chunks around you, so slow internet has less to load. You see less far until 10 seconds after.", false);
         public static final BoolOption FAST_ADDRESS = new BoolOption("hitreg.fastAddress", "Fastest server address",
                 "When a server has more than one address, joins the one that answers quickest. Most servers only have one.", true);
+        /** 1.3.17-beta.10, the idea of HitDelayFixMod for 1.8 (ghast, MIT): the game still has the same wait. */
+        public static final BoolOption NO_MISS_DELAY = new BoolOption("hitreg.noMissDelay", "No wait after a miss",
+                "After you miss, Minecraft can ignore your clicks for up to half a second. This lets the next click through. Some servers may not allow it.", false);
     }
 
     public static final class Opponents {
@@ -313,8 +316,11 @@ public final class Prefs {
         /** Staff only: staff chat lines show in your game chat. Staff page only. */
         public static final BoolOption STAFF_CHAT = new BoolOption("staff.chat", "Staff chat in game chat",
                 "Show new Vantage staff chat messages in your game chat, on any server (Vantage staff only)", true);
-        public static final BoolOption BETA_CHANNEL = new BoolOption("updates.beta", "Beta updates",
-                "Also get Vantage beta releases before everyone else. Only for the owner, testers and players the owner lets in", false);
+        /** Staff and testers only. A new id in 1.3.17-beta.10: it's on now, and asks before it installs one ("updates.beta" was off). */
+        public static final BoolOption BETA_CHANNEL = new BoolOption("updates.betaTell", "Tell me about new betas",
+                "When a new beta is out, asks if you want to update or skip it. Only for staff, testers and players the owner lets in", true);
+        /** The beta you skipped. Not on any page. */
+        public static final TextOption BETA_SKIPPED = new TextOption("updates.betaSkipped", "", "", "");
         public static final BoolOption CRASH_REPORTS = new BoolOption("updates.crashReports", "Send crash reports",
                 "When the game crashed because of Vantage, send the error (not your files or name) to the Vantage team at the next start", true);
         /** Popups and pushed settings already shown. Not on any page. */

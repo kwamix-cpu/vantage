@@ -723,6 +723,12 @@ public final class Widgets {
             this.primary = primary;
         }
 
+        /** What the owner's menu edit mode hides this row by. */
+        public ActionRow key(String k) {
+            editKey = k;
+            return this;
+        }
+
         int bw(Font f) { return Math.max(56, Theme.width(f, button) + 16); }
 
         @Override void sizeControl(Font f) { controlW = bw(f); }

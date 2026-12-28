@@ -2,19 +2,20 @@ package vantage.ui.pages;
 
 import vantage.ui.Theme;
 
-/** Settings (1.3.4-beta.12): profiles, fight tracking, how Vantage looks, your connection and hit registration, replays, the rest, and the account switcher. */
+/** Settings: everything that isn't a mod of its own, a tab for each kind (1.3.17-beta.10; tiles before). Accounts are behind your name on top. */
 public final class SettingsPage extends Tabbed {
-    public static final int PROFILES = 0, COMBAT = 1, LOOK = 2, CONNECTION = 3, GENERAL = 4, ACCOUNTS = 5;
+    public static final int GENERAL = 0, LOOK = 1, SOUNDS = 2, COMBAT = 3, CONNECTION = 4, PERFORMANCE = 5, REPLAYS = 6, PROFILES = 7;
 
     SettingsPage() {
         super("Settings", Theme.Icon.GEAR,
-                new Part("", "Profiles", "Save your setup and switch between setups", Theme.Icon.PAGE, new ProfilesPage()),
-                new Part(null, "Combat", "Fight tracking, tiers and their sounds", Theme.Icon.SWORD, new CombatPage()),
-                new Part(null, "Look", "Colours, theme and size of this menu", Theme.Icon.BRUSH, new AppearancePage()),
-                new Part(null, "Connection", "Ping and hit registration", Theme.Icon.SIGNAL, new ConnectionPage()),
-                new Part(null, "General", "Updates, privacy and the rest", Theme.Icon.GEAR, new GeneralPage()),
-                new Part(null, "Accounts", "Switch or add an account", Theme.Icon.PEOPLE, new AccountsPage()),
-                new Part(null, "Replays", "Recording, 3D camera and videos", Theme.Icon.REC, new ReplayPage()));
+                new Part("General", new GeneralPage()),
+                new Part("Look", new AppearancePage()),
+                new Part("Sounds", new SoundsPage()),
+                new Part("Combat", new CombatPage()),
+                new Part("Connection", new ConnectionPage()),
+                new Part("Performance", new PerformancePage()),
+                new Part("Replays", new ReplayPage()),
+                new Part("Profiles", new ProfilesPage()));
     }
 
     /** This page on a tab. */

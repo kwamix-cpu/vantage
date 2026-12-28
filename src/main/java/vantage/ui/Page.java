@@ -26,13 +26,22 @@ public abstract class Page {
 
     public final int preferredHeight() { return 390; }
 
+    /** One section of a page: its name, what the owner hides it by (or null), whether it's open, and how to open it. */
+    public record Section(String name, String key, boolean on, Runnable go) {}
+
+    /** The sections, as a row of tabs under the page's title (1.3.17-beta.10; tiles before). Null for a page without any. */
+    public java.util.List<Section> sections() { return null; }
+
     /**
-     * For a page made of tiles: the names of what's open in it, outermost first ("Looks", "Capes"); empty on the tiles.
-     * They show behind the page's name at the top, to click back on. Null for any other page.
+     * For a page with {@link #sections}: the names of what's open in it, outermost first ("Players", "Find a player", "Alex").
+     * Null for any other page.
      */
     public java.util.List<String> path() { return null; }
 
-    /** Goes back in a page made of tiles, keeping the first {@code keep} of {@link #path}. */
+    /** How many of {@link #path} you see as tabs already. What's deeper shows behind the page's name at the top, to click back on. */
+    public int levels() { return 0; }
+
+    /** Goes back, keeping the first {@code keep} of {@link #path}. */
     public void up(int keep) {}
 
     /** Tabs across the top of the page (the Mods page's categories), or null for the page's title instead. For a page with a {@link #path}, what can be opened in it. */

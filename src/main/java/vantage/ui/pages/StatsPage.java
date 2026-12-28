@@ -20,13 +20,13 @@ final class StatsPage extends Tabbed {
 
     StatsPage() {
         super("Stats", Theme.Icon.SIGNAL,
-                new Part("How you're doing", "Overview", "Your wins and last fights", Theme.Icon.HOME, Pages.OVERVIEW),
-                new Part(null, "Coach", "What to work on next", Theme.Icon.BULB, Pages.COACH),
-                new Part(null, "Skill Tier", "Your tier in every gamemode", Theme.Icon.STAR, Pages.PROFILE),
-                new Part(null, "Leaderboard", "The best players this season", Theme.Icon.LIST, Pages.LEADERBOARD),
-                new Part("Your fights", "Replays", "Watch your fights again in 3D", Theme.Icon.FILM, Pages.FIGHT_LOGS),
-                new Part(null, "Fights", "Every fight you saved", Theme.Icon.SWORD, Pages.FIGHTS),
-                new Part(null, "Opponents", "Players you met", Theme.Icon.PEOPLE, Pages.OPPONENTS),
-                new Part(null, "Recordings", "Your videos", Theme.Icon.REC, Pages.RECORDINGS));
+                new Part("Overview", Pages.OVERVIEW),
+                new Part("Coach", Pages.COACH),
+                new Part("Skill Tier", Pages.PROFILE),
+                new Part("Leaderboard", Pages.LEADERBOARD),
+                new Part("Replays", Pages.FIGHT_LOGS),
+                new Part("Fights", Pages.FIGHTS),
+                new Part("Opponents", Pages.OPPONENTS),
+                new Part("Recordings", Pages.RECORDINGS));
     }
 }

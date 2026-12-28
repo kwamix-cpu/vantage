@@ -68,7 +68,10 @@ public class HudEditorScreen extends VScreen {
     /** The Open Vantage key has been let go since this opened: pressing it again closes the editor. */
     private boolean armed;
 
-    private int modsX() { return (width - MODS_W) / 2; }
+    private int modsX() { return modsX(width, extraShown(0)); }
+
+    /** Mods in the middle, together with the shirt beside it when that shows. */
+    static int modsX(int width, boolean shirt) { return (width - MODS_W - (shirt ? SQ + 5 : 0)) / 2; }
 
     private int modsY() { return height / 2 + MODS_DOWN; }
 
@@ -101,35 +104,43 @@ public class HudEditorScreen extends VScreen {
         Theme.text(g, font, t, tx + 13, y + 8, Theme.fade(Theme.TEXT, homeAlpha));
     }
 
-    // ------------------------------------------------------------------ Waypoints and Cosmetics left of Mods, help and the eye right of it
+    // ------------------------------------------------------------------ Cosmetics beside Mods, help and the eye in the bottom left
 
-    private static final int SQ = 24;
+    private static final int SQ = 24, EDGE = 6;
     /** The keys list is open; and everything but your HUD is out of sight. */
     private boolean help, clean;
 
-    private int extraX(int i) { return i < 2 ? modsX() - (2 - i) * (SQ + 5) : modsX() + MODS_W + 5 + (i - 2) * (SQ + 5); }
+    static int extraX(int i, int width, boolean shirt) { return i == 0 ? modsX(width, shirt) + MODS_W + 5 : EDGE + (i - 1) * (SQ + 5); }
 
-    /** Waypoints, Cosmetics, help and the eye; the last one alone while only your HUD shows. */
-    private boolean extraShown(int i) { return i == 3 || !clean && (i == 2 || !extraPage(i).gone()); }
+    /** Help and the eye; {@link #modsY} for Cosmetics. */
+    static int extraY(int i, int height) { return i == 0 ? height / 2 + MODS_DOWN : height - SQ - EDGE; }
+
+    private int extraX(int i) { return extraX(i, width, extraShown(0)); }
+
+    private int extraY(int i) { return extraY(i, height); }
+
+    /** Cosmetics, help and the eye; the last one alone while only your HUD shows. */
+    private boolean extraShown(int i) { return i == 2 || !clean && (i == 1 || !vantage.ui.pages.Pages.LOCKER.gone()); }
 
     /** Which one is under the mouse, or -1. A mod lying on one takes its own clicks. */
     private int extraAt(double mx, double my) {
         if (dragging != null || selected != null || moduleAt(mx, my) != null) return -1;
-        for (int i = 0; i < 4; i++) if (extraShown(i) && Theme.inside(mx, my, extraX(i), modsY(), SQ, SQ)) return i;
+        for (int i = 0; i < 3; i++) if (extraShown(i) && Theme.inside(mx, my, extraX(i), extraY(i), SQ, SQ)) return i;
         return -1;
     }
 
-    private static vantage.ui.Page extraPage(int i) { return i == 0 ? vantage.ui.pages.Pages.WAYPOINTS : vantage.ui.pages.Pages.LOCKER; }
-
     private void drawExtras(Gfx g, int mx, int my) {
         int hot = extraAt(mx, my);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 3; i++) {
             if (!extraShown(i)) continue;
-            Theme.Icon icon = i < 2 ? extraPage(i).icon() : i == 2 ? Theme.Icon.HELP : clean ? Theme.Icon.EYE_OFF : Theme.Icon.EYE;
-            square(g, extraX(i), modsY(), icon, hot == i || i == 2 && help, clean ? 0.6f : homeAlpha);
+            Theme.Icon icon = i == 0 ? vantage.ui.pages.Pages.LOCKER.icon() : i == 1 ? Theme.Icon.HELP : clean ? Theme.Icon.EYE_OFF : Theme.Icon.EYE;
+            square(g, extraX(i), extraY(i), icon, hot == i || i == 1 && help, clean ? 0.6f : homeAlpha);
         }
-        if (hot >= 0) label(g, switch (hot) { case 0, 1 -> extraPage(hot).title(); case 2 -> "Keys and mouse"; default -> clean ? "Show the buttons" : "Only show my HUD"; },
-                extraX(hot) + SQ / 2, modsY() + SQ + 5);
+        if (hot == 0) label(g, vantage.ui.pages.Pages.LOCKER.title(), extraX(0) + SQ / 2, extraY(0) + SQ + 5);
+        else if (hot > 0) {   // beside them, so it stays on the screen
+            String t = hot == 1 ? "Keys and mouse" : clean ? "Show the buttons" : "Only show my HUD";
+            label(g, t, extraX(2) + SQ + 9 + Theme.width(font, t) / 2, extraY(hot) + 8);
+        }
     }
 
     private void square(Gfx g, int x, int y, Theme.Icon icon, boolean hot, float a) {
@@ -139,8 +150,8 @@ public class HudEditorScreen extends VScreen {
 
     private void useExtra(int i) {
         switch (i) {
-            case 0, 1 -> { Settings.save(); Mc.setScreen(new MenuScreen(extraPage(i)).from(parent)); }
-            case 2 -> help = !help;
+            case 0 -> { Settings.save(); Mc.setScreen(new MenuScreen(vantage.ui.pages.Pages.LOCKER).from(parent)); }
+            case 1 -> help = !help;
             default -> { clean = !clean; help = false; }
         }
     }
@@ -150,7 +161,7 @@ public class HudEditorScreen extends VScreen {
             {"Ctrl + Z, Ctrl + Y", "Step back, step forward"}, {"Left Shift + R", "Reset the whole layout"}, {"Esc", "Back to the game"}};
 
     private void drawHelp(Gfx g) {
-        int w = 250, h = 26 + KEYS.length * 14, x = (width - w) / 2, y = Math.max(4, modsY() - h - 8);
+        int w = 250, h = 26 + KEYS.length * 14, x = EDGE, y = Math.max(4, extraY(1) - h - 6);
         Theme.frame(g, x, y, w, h, 0xF20C1219, Theme.BORDER);
         Theme.text(g, font, "Keys and mouse", x + 10, y + 9, Theme.TEXT);
         for (int i = 0; i < KEYS.length; i++) {

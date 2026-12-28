@@ -28,7 +28,7 @@ public final class HitIndicator extends HudModule {
 
     { group("When and how long"); }
     final ChoiceOption which = own(new ChoiceOption("hud.hit.which", "Hits shown", "Which hits it appears for", 0, "Every hit", "Sprint hits and better", "Crits and 3-blocks", "Only 3-blocks"));
-    final BoolOption real = own(new BoolOption("hud.hit.real", "Only real hits", "Waits for the server to confirm the hit, so it shows about one ping later", false));
+    final BoolOption real = own(new BoolOption("hud.hit.confirmed", "In step with the hit", "Shows when the hit counts, together with the red flash and the sound. Off: the moment you click, also for hits that don't count", true));
     final BoolOption stay = own(new BoolOption("hud.hit.stay", "Stay until the next hit", "Never hides on its own", false));
     final IntOption duration = own(new IntOption("hud.hit.duration", "Shown for", "How long it stays after a hit", 1200, 300, 30000, 100, v -> String.format("%.1f s", v / 1000.0)), () -> !stay.on());
     final BoolOption fadeOut = own(new BoolOption("hud.hit.fade", "Fade out", "Fade away at the end instead of vanishing", true), () -> !stay.on());
@@ -67,6 +67,8 @@ public final class HitIndicator extends HudModule {
     private double reach;
     private int ms = RangeTime.NONE;
     private long at;
+    /** Your average and longest reach as they were when it showed that hit. */
+    private double avgThen, maxThen;
 
     private void follow() {
         boolean r = real.on();
@@ -77,6 +79,8 @@ public final class HitIndicator extends HudModule {
         reach = r ? HudEvents.realReach : HudEvents.lastReach;
         ms = r ? HudEvents.realMs : HudEvents.lastMs;
         at = when;
+        avgThen = FightTracker.reachAvg();
+        maxThen = FightTracker.reachMax;
     }
 
     /** Whether hits have to be timed for this. */
@@ -118,9 +122,9 @@ public final class HitIndicator extends HudModule {
     /** With nothing chosen it still says how far the hit was. */
     private boolean reachShown() { return showReach.on() || !showTier.on() && !time.on() && !average.on() && !longest.on(); }
 
-    private double avg(boolean p) { return p ? 2.71 : FightTracker.reachAvg(); }
+    private double avg(boolean p) { return p ? 2.71 : FightTracker.hits == 0 ? 0 : avgThen; }
 
-    private double max(boolean p) { return p ? 3.02 : FightTracker.reachMax; }
+    private double max(boolean p) { return p ? 3.00 : FightTracker.hits == 0 ? 0 : maxThen; }
 
     /** The pill's text. The sample (for the width) and the live hit each keep their own, so neither pushes the other out. */
     private String line(HitQuality q, double r, int ms, boolean p, Fmt with) {

@@ -72,13 +72,13 @@ final class StaffCreate {
                     new Col("tips", "Tips", "Short tips for players", true, true, text("text", "Tip", 200), new F("when", "Where", "pick", 8, "menu", "loss")),
             },
             {
-                    new Col("polls", "Votes", "Players vote on Community > Home", true, true, text("text", "Question", 200), new F("opts", "Answers", "answers", 400), new F("kind", "About", "pick", 8, "poll", "update")),
+                    new Col("polls", "Votes", "Players vote on Community > What's new", true, true, text("text", "Question", 200), new F("opts", "Answers", "answers", 400), new F("kind", "About", "pick", 8, "poll", "update")),
                     new Col("giveaways", "Giveaways", "Players join and the server draws the winner", false, true, text("name", "Name", 60), item("Prize (or empty)"), new F("draw", "Winner drawn", "date", 20), n("winners", "How many winners")),
                     new Col("tours", "Tournaments", "Players sign up; run it on The board", true, true, text("name", "Name", 60), text("text", "About it", 300), new F("start", "Starts", "date", 20), n("size", "Most players")),
                     new Col("challenges", "Daily challenges", "Something to do every day", true, true, text("name", "Name, like Win 3 fights", 40), new F("stat", "Counts", "pick", 16, "wins", "fights"), n("amount", "How many"), item("Prize (or empty)")),
                     new Col("achievements", "Achievements", "Something to work towards", false, true, text("name", "Name", 40), text("text", "About it", 120), new F("stat", "Counts", "pick", 16, STAT), n("amount", "How many"), item("Prize (or empty)")),
                     new Col("codes", "Reward codes", "A code that gives a cosmetic", true, false, text("code", "Code, like SUMMER25", 24), item("What it gives"), n("uses", "How many players can use it (0: no limit)"), n("days", "Days they keep it (0: forever)")),
-                    new Col("week", "Player of the week", "On Community > Home", true, true, text("name", "Player", 16), text("text", "Why", 200)),
+                    new Col("week", "Player of the week", "On Community > What's new", true, true, text("name", "Player", 16), text("text", "Why", 200)),
                     new Col("fight", "Fight of the week", "A shared replay everyone can watch", true, true, new F("replay", "Shared replay", "replay", 24), text("text", "About it", 200)),
             },
             {

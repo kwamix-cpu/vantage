@@ -42,5 +42,7 @@ for jar in sorted(folder.glob(prefix + "*.jar")):
     print(f"Sent {jar.name}: {len(data)} bytes in {len(parts)} parts")
 if not jars:
     sys.exit("No jars to send")
-call(f"{server}/beta/publish", json.dumps({"v": version, "jars": jars}).encode(), token())
+notes = pathlib.Path(f".github/release-notes/v{version}.md")   # shown in the Update or Skip window
+text = notes.read_text() if notes.exists() else ""
+call(f"{server}/beta/publish", json.dumps({"v": version, "jars": jars, "notes": text}).encode(), token())
 print(f"Testers can now get {version} from Check for updates")

@@ -38,6 +38,10 @@ public final class CombatPage extends Page {
         b.add(Widgets.option(Prefs.Combat.DISPLAY));
         b.add(Widgets.option(Prefs.Combat.CHAT_SUMMARY));
         b.add(Widgets.option(Prefs.Combat.CHAT_PER_HIT));
+        b.end();
+
+        b.card("Sharing");
+        b.add(Widgets.option(Prefs.Share.PAGE_URL));
         l.join(a, b);
     }
 

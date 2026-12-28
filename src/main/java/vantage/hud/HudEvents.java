@@ -27,7 +27,7 @@ public final class HudEvents {
         lastHitAt = System.currentTimeMillis();
     }
 
-    /** The last hit the server confirmed (or that nothing confirms, like one on a mob): "Only real hits" shows these. */
+    /** The last hit the server confirmed (or that nothing confirms, like one on a mob): "In step with the hit" shows these. */
     public static HitQuality realTier;
     public static double realReach;
     public static int realMs;

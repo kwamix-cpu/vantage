@@ -1,29 +1,26 @@
 package vantage.ui.pages;
 
 import vantage.config.Prefs;
-import vantage.config.Settings;
-import vantage.hud.Hud;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
 import vantage.ui.Page;
 import vantage.ui.Theme;
 import vantage.ui.Widgets;
 
-/** How Vantage opens, sounds, notifications, backups and resets, updates, and a way to reach the team. */
+/** How Vantage opens, notifications, privacy, updates, and a way to reach the team. */
 public final class GeneralPage extends Page {
     private static final String[] REPORT_KINDS = {"Report a player", "Bug", "Idea", "Share last fight"};
     private static int reportKind;
     private static String reportWho = "", reportText = "";
 
-    static boolean confirm;
     private static boolean attach;
 
     @Override public String title() { return "General"; }
 
     @Override public Theme.Icon icon() { return Theme.Icon.GEAR; }
 
-    /** The backup waiting for a second click on Restore or Delete, so one slip doesn't lose anything. */
-    static String sureOf;
+    /** The update row says what's going on, as it changes. */
+    @Override public int shape() { return vantage.remote.Updater.status().hashCode(); }
 
     @Override public void build(MenuScreen s, Layout l) {
         Layout[] c = l.tight().columns();
@@ -38,81 +35,23 @@ public final class GeneralPage extends Page {
         a.add(new Widgets.ActionRow("Keybinds", "", "Edit", false, () -> s.open(new KeybindsPage())));
         a.end();
 
-        a.card("Sounds");
-        options(a, Prefs.Appearance.SOUNDS, Prefs.Appearance.CLICK_VOLUME, Prefs.Appearance.CLICK_PITCH, Prefs.Combat.HIT_SOUNDS);
-        a.end();
-
         a.card("Notifications");
-        options(a, Prefs.Updates.ANNOUNCEMENTS, Prefs.Combat.CHAT_SUMMARY, Prefs.Appearance.TOAST_SECONDS);
+        options(a, Prefs.Updates.ANNOUNCEMENTS, Prefs.Appearance.TOAST_SECONDS);
         a.end();
 
-        a.card("Online");
+        a.card("Privacy");
         options(a, Prefs.Tweaks.CHECK_IN, Prefs.Tweaks.SHARE_TIER, Prefs.Updates.CRASH_REPORTS, Prefs.Community.SHOW, Prefs.Community.USAGE, Prefs.Community.TIPS);
-        a.end();
-
-        a.card("Backup");
-        a.row(new Widgets.Button("Back up now", Theme.Icon.PAGE, true, () -> {
-                    String n = Settings.backup();
-                    s.toast(n == null ? "Couldn't save the backup." : "Backed up as " + n + ".");
-                    s.requestRebuild();
-                }),
-                new Widgets.Button("Open folder", Theme.Icon.LIST, false, () -> vantage.replay.FightExport.open(Settings.dir().resolve("backups"))));
-        a.row(new Widgets.Button("Copy settings", Theme.Icon.PAGE, false, () -> {
-                    net.minecraft.client.Minecraft.getInstance().keyboardHandler.setClipboard(Settings.export());
-                    s.toast("Your settings are copied. Paste them into Vantage on another PC, or send them to a friend.");
-                }),
-                new Widgets.Button("Paste settings", Theme.Icon.RESET, false, () -> {
-                    String had = Settings.backup();
-                    boolean ok = Settings.paste(net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard());
-                    if (!ok && had != null) Settings.deleteBackup(had);
-                    s.toast(ok ? "Pasted. What you had is under Backup" + (had == null ? "." : " as " + had + ".") : "Copy Vantage settings first.");
-                    s.requestRebuild();
-                }));
-        int shown = 0;
-        for (String n : Settings.backups()) {
-            if (++shown > 5) break;
-            boolean sure = n.equals(sureOf);
-            a.add(new Widgets.ActionRow(n, "", sure ? "Sure?" : "Restore", false, () -> {
-                if (!sure) { sureOf = n; s.requestRebuild(); return; }
-                sureOf = null;
-                s.toast(Settings.restore(n) ? "Restored " + n + "." : "Couldn't read that backup.");
-                s.requestRebuild();
-            }));
-        }
-        a.end();
-
-        a.card("Reset");
-        a.row(new Widgets.Button("Reset HUD layout", Theme.Icon.MOVE, false, () -> {
-                    Hud.resetAllLayouts();
-                    s.toast("Every HUD element is back in its starting place.");
-                }),
-                new Widgets.Button("Reset keybinds", Theme.Icon.KEYS, false, () -> {
-                    for (vantage.Binds.Bind bind : vantage.Binds.all()) vantage.compat.Hooks.resetBind(bind.key());
-                    s.toast("Every Vantage keybind is back to its default.");
-                }));
-        a.add(new Widgets.ActionRow("Reset every setting", "", confirm ? "Sure?" : "Reset", false, () -> {
-            if (!confirm) { confirm = true; s.requestRebuild(); return; }
-            confirm = false;
-            String had = Settings.backup();
-            Settings.resetAll("");
-            Hud.resetAllLayouts();
-            vantage.remote.DefaultProfile.apply();
-            s.toast("Every setting is back to default." + (had == null ? "" : " What you had is under Backup."));
-            s.requestRebuild();
-        }));
         a.end();
 
         b.card("Updates");
         b.add(Widgets.option(Prefs.Updates.AUTO_UPDATE));
-        b.add(new Widgets.ActionRow("Check for updates", vantage.remote.Updater.status(), "Check", false, () -> {
-            vantage.remote.Updater.checkNow();
-            s.toast("Checking for a new Vantage release...");
-        }));
         if (vantage.remote.Updater.betaAllowed()) b.add(Widgets.option(Prefs.Updates.BETA_CHANNEL));
-        b.end();
-
-        b.card("Sharing");
-        b.add(Widgets.option(Prefs.Share.PAGE_URL));
+        boolean out = vantage.remote.Updater.waitsForYou();
+        b.add(new Widgets.ActionRow("Check for updates", vantage.remote.Updater.status(), out ? "Update" : "Check", out, () -> {
+            if (vantage.remote.Updater.waitsForYou()) vantage.remote.Updater.take();
+            else vantage.remote.Updater.checkNow();
+            s.requestRebuild();
+        }));
         b.end();
 
         b.card("Tell the Vantage team", null);
