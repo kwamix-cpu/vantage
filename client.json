@@ -60,7 +60,9 @@
       ]
     }
   },
-  "betas": [],
+  "betas": [
+    "2uis"
+  ],
   "locks": {
     "hud.hitreg.enabled": {
       "value": false,
