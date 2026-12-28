@@ -120,7 +120,7 @@ public final class ProfilePage extends Page {
         Layout pl = top == null ? l : top[1];
         List<Integer> pts = new ArrayList<>();
         for (int i = Math.min(fights.size(), 30) - 1; i >= 0; i--) pts.add(Profile.fightScore(fights.get(i)));
-        pl.card("Progress", "last " + pts.size() + " fights" + (wide ? "" : ", oldest on the left"));
+        pl.card("Progress", (pts.size() == 1 ? "last fight" : "last " + pts.size() + " fights") + (wide ? "" : ", oldest on the left"));
         pl.add(new Spark(pts));
         pl.end();
         if (wide && kit == null) byKit(s, pl, modes);
@@ -308,7 +308,7 @@ public final class ProfilePage extends Page {
     }
 
     private static void heatCard(Layout a, Profile.Sums all) {
-        a.card("Where your hits land", total(all.heat) + " hits");
+        a.card("Where your hits land", Theme.count(total(all.heat), "hit"));
         a.add(new Heatmap(all.heat));
         a.add(new Widgets.Note(() -> heatNote(all.heat)));
         a.end();
@@ -322,7 +322,7 @@ public final class ProfilePage extends Page {
     }
 
     private static void dotCard(Layout a, Profile.Sums all) {
-        a.card("Hit map", all.dots.isEmpty() ? null : all.dots.size() + " swings");
+        a.card("Hit map", all.dots.isEmpty() ? null : Theme.count(all.dots.size(), "swing"));
         a.add(new DotMap(all.dots));
         a.end();
     }
@@ -533,7 +533,7 @@ public final class ProfilePage extends Page {
             int i = (c.mx - x - 6) / (bw + 1);
             if (i < 0 || i >= n) return null;
             int v = pts.get(i);
-            return (n - i == 1 ? "Latest fight" : (n - i - 1) + " fights ago") + ": " + (v < 0 ? "-" : "grade " + Profile.letter(v) + " (" + v + ")");
+            return (n - i == 1 ? "Latest fight" : Theme.count(n - i - 1, "fight") + " ago") + ": " + (v < 0 ? "-" : "grade " + Profile.letter(v) + " (" + v + ")");
         }
     }
 
@@ -563,7 +563,7 @@ public final class ProfilePage extends Page {
             int cw = 10, gx = x + (w - cw * 5) / 2, gy = y + 6;
             int col = (c.mx - gx) / cw, r = (c.my - gy) / 10;
             if (col < 0 || col > 4 || r < 0 || r > 7) return null;
-            return heat[r * 5 + col] + " hits here";
+            return Theme.count(heat[r * 5 + col], "hit") + " here";
         }
     }
 

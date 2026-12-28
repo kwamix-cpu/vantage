@@ -30,6 +30,7 @@ public final class Capes {
         final Identifier[] tex;
         final int number = made++;
         int have;
+        boolean broken;
         long used;
         CompletableFuture<NativeImage[]> next;
 
@@ -45,8 +46,10 @@ public final class Capes {
             used = System.currentTimeMillis();
             if (have < all) {
                 if (next == null) { if (look.ready()) { int i = have; next = CompletableFuture.supplyAsync(() -> paint(look, (float) i / all, all > 1)); } }
-                else if (next.isDone()) {
-                    tex[have] = Gfx.smooth("cape_" + number + "_" + have, next.join());
+                else if (next.isDone() && !broken) {
+                    NativeImage[] made = painted(next);
+                    if (made == null) { broken = true; return tex[0]; }   // it stays as far as it got, instead of failing on every frame
+                    tex[have] = Gfx.smooth("cape_" + number + "_" + have, made);
                     have++;
                     next = null;
                 }
@@ -62,6 +65,16 @@ public final class Capes {
     }
 
     private static int made;
+
+    /** What was painted, or null when it went wrong. */
+    private static NativeImage[] painted(CompletableFuture<NativeImage[]> job) {
+        try {
+            return job.join();
+        } catch (RuntimeException e) {
+            vantage.Vantage.LOG.warn("Couldn't paint a cape", e);
+            return null;
+        }
+    }
 
     private static NativeImage[] paint(CapeArt.Look k, float t, boolean moves) {
         int s = moves ? CapeArt.S_MOVING : S;
@@ -109,7 +122,8 @@ public final class Capes {
         int all = k.moves() ? Math.max(24, k.anim().ms() / 40) : 1;
         Try want = new Try(k, all == 1 ? 0 : (int) (System.currentTimeMillis() % k.anim().ms() * all / k.anim().ms()), k.ready());
         if (soon != null && soon.isDone()) {
-            Gfx.smooth("cape_trying", soon.join());
+            NativeImage[] made = painted(soon);
+            if (made != null) Gfx.smooth("cape_trying", made);
             trying = next;
             soon = null;
         }

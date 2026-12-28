@@ -328,6 +328,8 @@ public final class StaffPage extends Page {
         b.end();
 
         b.card("Staff commands", null);
+        for (String[] x : new String[][]{{"modmode", "Mod Mode on or off"}, {"vanish", "Vanish or reappear"}, {"sc <text>", "Staff chat"}, {"msg <player> <text>", "Message a player"},
+                {"checkin", "Check in now"}, {"signin", "Sign in again"}}) b.add(new Widgets.InfoRow("/vantage " + x[0], "", () -> x[1]));
         b.end();
         l.join(a, b);
     }
@@ -401,11 +403,26 @@ public final class StaffPage extends Page {
                 b.add(new Widgets.ActionRow(name, text, "Edit", false, () -> {
                     tagName = name;
                     tagText = text;
+                    tagColor = colorOf(e.getValue());
                     s.requestRebuild();
                 }));
             }
         }
         b.end();
+    }
+
+    /** Someone's flair in words: "Animated logo, name in #FFAA00, Founder of Vantage". */
+    private static String flair(JsonElement e) {
+        if (!(e instanceof JsonObject o)) return "";
+        String name = StaffTools.str(o, "name"), banner = StaffTools.str(o, "banner");
+        return (StaffTools.bool(o, "animated") ? "Animated logo" : "Still logo") + (name.isEmpty() ? "" : ", name in " + name) + (banner.isEmpty() ? "" : ", " + banner);
+    }
+
+    /** Which of the colours to pick a tag has, or the role's when it's none of them. */
+    private static int colorOf(JsonElement tag) {
+        String c = tag instanceof JsonObject o ? StaffTools.str(o, "color") : "";
+        for (int i = 1; i < TAG_COLOR_RGB.length; i++) if (c.equalsIgnoreCase(String.format("#%06X", TAG_COLOR_RGB[i]))) return i;
+        return 0;
     }
 
     private static void removeKey(JsonObject o, String name) {
@@ -665,6 +682,10 @@ public final class StaffPage extends Page {
                     long until = draftExpires < 0 ? draftKeepUntil : draftExpires == 0 ? 0 : System.currentTimeMillis() + EXPIRES_MS[draftExpires];
                     String below = draftBelow.isBlank() ? null : draftBelow.trim();
                     if (below != null && !Updater.newer(below, "0.0.1")) { s.toast("That isn't a version number, like 1.3.7."); return; }
+                    if (o instanceof ColorOption co && !co.takes(draftValue.getAsString())) {
+                        s.toast("That isn't a colour. Set it on your own menu, then press Use my value.");
+                        return;
+                    }
                     List<String> allow = new ArrayList<>();
                     for (String n : draftAllow.split(",")) if (!n.isBlank()) allow.add(n.trim());
                     Remote.Lock lk = new Remote.Lock(draftValue, draftMode == 1, draftMc == 0 ? List.of() : List.of(MC[draftMc]),
@@ -881,7 +902,7 @@ public final class StaffPage extends Page {
         if (roles.get("flair") instanceof JsonObject m) {
             for (var e : m.entrySet()) {
                 String name = e.getKey();
-                b.add(new Widgets.ActionRow(name, e.getValue().toString(), "Remove", false, () -> { removeKey(m, name); rolesChanged = true; s.requestRebuild(); }));
+                b.add(new Widgets.ActionRow(name, flair(e.getValue()), "Remove", false, () -> { removeKey(m, name); rolesChanged = true; s.requestRebuild(); }));
             }
         }
         b.end();
@@ -929,7 +950,7 @@ public final class StaffPage extends Page {
 
         b.card("Giveaway", null);
         JsonObject g = client.get("giveaway") instanceof JsonObject x ? x : null;
-        b.add(new Widgets.Note(() -> g == null ? "No giveaway running." : "Now: " + cosmeticNames(g.get("items")) + (g.has("until") ? ", ends in "
+        b.add(new Widgets.Note(() -> g == null || g.has("until") && g.get("until").getAsLong() <= System.currentTimeMillis() ? "No giveaway running." : "Now: " + cosmeticNames(g.get("items")) + (g.has("until") ? ", ends in "
                 + duration(Math.max(0, g.get("until").getAsLong() - System.currentTimeMillis())) : ", no end")));
         b.add(new Widgets.Chips(GIVEAWAY, () -> cosGiveaway, i -> { cosGiveaway = i; s.requestRebuild(); }));
         b.row(new Widgets.Button(() -> "Unlock for everyone", Theme.Icon.PLAY, true, () -> true, () -> {
@@ -1005,6 +1026,9 @@ public final class StaffPage extends Page {
         a.add(new Widgets.TextBox("staff.betaName", "Player name", () -> betaName, v -> betaName = v.trim(), 16, Theme.Icon.PEOPLE));
         a.add(new Widgets.Button(() -> "Let them in", Theme.Icon.SHIELD, true, () -> !betaName.isEmpty(), () -> {
             JsonArray arr = client.get("betas") instanceof JsonArray x ? x : new JsonArray();
+            boolean has = false;
+            for (JsonElement e : arr) if (e.getAsString().equalsIgnoreCase(betaName)) has = true;
+            if (has) { s.toast(betaName + " is a beta tester already."); betaName = ""; s.requestRebuild(); return; }
             arr.add(betaName);
             client.add("betas", arr);
             clientChanged = true;
@@ -1045,11 +1069,16 @@ public final class StaffPage extends Page {
     // ------------------------------------------------------------------ GitHub history (undo roles.json / client.json changes)
 
     private static List<Object[]> hist; // {path, Change}
-    private static String histStatus = "", histConfirm;
+    private static String histStatus = "";
+    static String histConfirm;
 
     private static void history(MenuScreen s, Layout l) {
-        if (!GitHubFiles.hasToken()) return;
         l.card("GitHub history", null);
+        if (!GitHubFiles.hasToken()) {
+            l.add(new Widgets.Note(() -> "Paste your GitHub token on the Release page first."));
+            l.end();
+            return;
+        }
         if (hist == null) {
             l.add(new Widgets.Button(() -> working ? "Loading..." : "Load history", Theme.Icon.RESET, true, () -> !working, () -> {
                 working = true;
@@ -1272,15 +1301,17 @@ public final class StaffPage extends Page {
         JsonObject r = rolesChanged ? roles.deepCopy() : null, c = clientChanged ? client.deepCopy() : null;
         String rs = rolesSha, cs = clientSha;
         run(() -> {
-            String nr = r != null ? GitHubFiles.save("roles.json", r, rs, "Update roles from the Staff page") : rs;
-            String nc = c != null ? GitHubFiles.save("client.json", c, cs, "Update client config from the Staff page") : cs;
-            Minecraft.getInstance().execute(() -> {
-                rolesSha = nr;
-                clientSha = nc;
-                if (r != null) { rolesChanged = false; Roles.useNow(r); }
-                if (c != null) { clientChanged = false; Remote.saved(c); }
-                status = "Saved. Every Vantage player gets it within about 10 minutes.";
-            });
+            // each file counts as saved on its own: if the second one fails, saving again doesn't trip over the first. What you
+            // changed in the meantime is still to be saved
+            if (r != null) {
+                String sha = GitHubFiles.save("roles.json", r, rs, "Update roles from the Staff page");
+                Minecraft.getInstance().execute(() -> { rolesSha = sha; rolesChanged = !r.equals(roles); Roles.useNow(r); });
+            }
+            if (c != null) {
+                String sha = GitHubFiles.save("client.json", c, cs, "Update client config from the Staff page");
+                Minecraft.getInstance().execute(() -> { clientSha = sha; clientChanged = !c.equals(client); Remote.saved(c); });
+            }
+            Minecraft.getInstance().execute(() -> status = "Saved. Every Vantage player gets it within about 10 minutes.");
         });
     }
 
@@ -1292,6 +1323,7 @@ public final class StaffPage extends Page {
             } catch (Throwable e) {
                 status = "Failed: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
                 relStatus = status;
+                if (histStatus.equals("Undoing...")) histStatus = status;
             } finally {
                 working = false;
                 Minecraft.getInstance().execute(() -> { if (Mc.screen() instanceof MenuScreen ms) ms.requestRebuild(); });

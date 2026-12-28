@@ -39,7 +39,7 @@ public final class KeybindsPage extends Page {
     private static String query = "";
     private static int show, sort;
     /** What a second click on "Reset all" or a group's reset will do; one click only asks. */
-    private static String sure = "";
+    static String sure = "";
 
     @Override public String title() { return "Keybinds"; }
 

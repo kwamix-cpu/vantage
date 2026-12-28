@@ -71,7 +71,7 @@ final class FightMetrics {
     private List<Card> cards() {
         List<Card> out = new ArrayList<>();
         if (f.swings > 0) out.add(bar("Accuracy", Theme.pct(f.hitsDealt, f.swings), f.hitsDealt / (float) f.swings,
-                f.hitsDealt + " of " + f.swings + " swings landed"));
+                f.hitsDealt + " of " + Theme.count(f.swings, "swing") + " landed"));
         int reg = f.regOk + f.regFail;
         if (reg > 0) out.add(bar("Hit registration", Theme.pct(f.regOk, reg), f.regOk / (float) reg,
                 f.regFail == 0 ? "every hit counted" : f.regFail + (f.regFail == 1 ? " hit" : " hits") + " didn't count"));

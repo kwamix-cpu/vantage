@@ -32,7 +32,17 @@ public final class SpeedHud extends InfoLine {
     }
 
     private double lastX, lastY, lastZ, speed;
-    private long lastTick = -1;
+    private long lastTick = -1, joined;
+    private Object body;
+
+    /** Further than this in a tick is a teleport, not a speed (an elytra with rockets does about 3 blocks). */
+    private static final double TELEPORT = 10;
+
+    /** Blocks a second for a move, or -1 when it says nothing: a teleport, a respawn, or too long since the last look. */
+    static double moved(double dx, double dy, double dz, long ticks) {
+        double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return ticks <= 0 || ticks > 5 || d > TELEPORT * ticks ? -1 : d * 20 / ticks;
+    }
 
     SpeedHud() { super("speed", "Speed", "How fast you're moving, in blocks per second", 8, -96); stackedAt(2, -6, 52); }
 
@@ -47,13 +57,15 @@ public final class SpeedHud extends InfoLine {
         var pl = Minecraft.getInstance().player;
         if (pl == null) return null;
         long t = pl.tickCount;
-        if (t != lastTick) {
+        if (joined != vantage.tweaks.Tweaks.joinedAt()) { joined = vantage.tweaks.Tweaks.joinedAt(); best = 0; }
+        if (t != lastTick || pl != body) {
             double dx = pl.getX() - lastX, dy = vertical.on() ? pl.getY() - lastY : 0, dz = pl.getZ() - lastZ;
-            double now = lastTick < 0 || t - lastTick > 5 ? 0 : Math.sqrt(dx * dx + dy * dy + dz * dz) * 20 / (t - lastTick);
+            double now = pl != body ? -1 : moved(dx, dy, dz, t - lastTick);
             double keep = smooth.i() / 10.0;
-            if (t < lastTick) best = 0; // a new world
-            speed = speed * keep + now * (1 - keep);
-            best = Math.max(best, speed); // a little smoothing so it doesn't flicker
+            if (now >= 0) speed = speed * keep + now * (1 - keep);   // a little smoothing so it doesn't flicker
+            else if (pl != body || t - lastTick > 5) speed = 0;      // after a teleport it stays what it was
+            best = Math.max(best, speed);
+            body = pl;
             lastX = pl.getX();
             lastY = pl.getY();
             lastZ = pl.getZ();

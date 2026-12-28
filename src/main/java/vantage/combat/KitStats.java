@@ -238,8 +238,9 @@ public final class KitStats {
         Map<String, Integer> c = new HashMap<>();
         var inv = me.getInventory();
         int size = inv.getContainerSize();
-        for (int i = 0; i < size; i++) {
-            ItemStack st = inv.getItem(i);
+        for (int i = 0; i <= size; i++) {
+            // the last one is what the mouse holds in an inventory: picking a potion up isn't throwing it
+            ItemStack st = i < size ? inv.getItem(i) : me.containerMenu.getCarried();
             if (st.isEmpty()) continue;
             String id = id(st);
             String key = id.equals("splash_potion") ? (healing(st) ? "pot" : null) : id;

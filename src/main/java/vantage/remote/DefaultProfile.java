@@ -105,7 +105,7 @@ public final class DefaultProfile {
     /** Owner: commits this profile to GitHub as the default (null: no default any more). {@code done} gets what happened, on the game thread. */
     public static void save(String profile, Consumer<String> done) {
         if (saving) return;
-        if (!GitHubFiles.hasToken()) { done.accept("Paste your GitHub token first: Staff page, Content."); return; }
+        if (!GitHubFiles.hasToken()) { done.accept("Paste your GitHub token first: Staff > Release."); return; }
         JsonObject j = profile == null ? new JsonObject() : file(profile);
         if (j == null) { done.accept("Couldn't read " + profile + "."); return; }
         saving = true;

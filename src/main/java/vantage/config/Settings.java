@@ -45,11 +45,14 @@ public final class Settings {
 
     public static void load() {
         try {
-            Path f = file();
-            if (Files.exists(f)) {
-                JsonElement e = JsonParser.parseString(Files.readString(f));
-                if (e.isJsonObject()) loaded = Upgrade.run(e.getAsJsonObject());
+            JsonObject saved = read(file());
+            // the game closed or the disk filled up while it was being written: the active profile holds the same
+            if (saved == null && Files.exists(file())) {
+                keepBroken(file());
+                Path profile = Profiles.activeFile();
+                saved = profile == null ? null : read(profile);
             }
+            if (saved != null) loaded = Upgrade.run(saved);
         } catch (Exception e) {
             Vantage.LOG.warn("Could not read settings, using defaults", e);
         }
@@ -58,6 +61,26 @@ public final class Settings {
             if (saved != null) o.fromJson(saved);
         }
         dirty = false;
+    }
+
+    /** A settings file, or null when it isn't there or can't be read. */
+    private static JsonObject read(Path f) {
+        try {
+            JsonElement e = Files.exists(f) ? JsonParser.parseString(Files.readString(f)) : null;
+            return e != null && e.isJsonObject() ? e.getAsJsonObject() : null;
+        } catch (Exception e) {
+            Vantage.LOG.warn("Could not read " + f.getFileName(), e);
+            return null;
+        }
+    }
+
+    /** Puts a copy next to a file that can't be read, because the next save writes over it. */
+    private static void keepBroken(Path f) {
+        try {
+            Files.copy(f, f.resolveSibling(f.getFileName() + ".broken"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            Vantage.LOG.warn("Could not keep a copy of " + f.getFileName(), e);
+        }
     }
 
     public static void saveIfDirty() { if (dirty) save(); }
@@ -83,7 +106,9 @@ public final class Settings {
                     // the active profile always holds the same settings, so switching away keeps them
                     if (profile != null) {
                         Files.createDirectories(profile.getParent());
-                        Files.writeString(profile, json);
+                        Path half = profile.resolveSibling(profile.getFileName() + ".tmp");
+                        Files.writeString(half, json);
+                        Files.move(half, profile, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                     }
                 } catch (Exception e) {
                     Vantage.LOG.warn("Could not save settings", e);
@@ -101,10 +126,11 @@ public final class Settings {
         return out;
     }
 
-    /** Sets every option from a profile's file; options it doesn't have go back to their default. Then saves. */
+    /** Sets every option from a profile's file; options it doesn't have go back to their default. What's {@link #yours} stays. Then saves. */
     public static void apply(JsonObject j) {
         Upgrade.run(j);
         for (Option<?> o : OPTIONS.values()) {
+            if (yours(o.id)) continue;
             JsonElement e = j.get(o.id);
             if (e != null) o.fromJson(e);
             else o.reset();
@@ -116,9 +142,22 @@ public final class Settings {
 
     private static Path backupDir() { return dir().resolve("backups"); }
 
+    /** The mark that Ping was split off from FPS (see Hud.migrate). Put back, it would turn Ping on again. */
+    private static final String MOVED_PING = "hud.fps.show";
+
+    /** What Vantage has already done or told you, and what you wear: about you, not about how a profile is set up. */
+    private static final java.util.Set<String> NOTES = java.util.Set.of(MOVED_PING, "app.accentMovedV20", "app.openKeyMoved",
+            "community.usageTold", "community.install", "community.language", "community.cape");
+
+    /** Stays when you switch profiles: an old copy of it would sign you out, ask you again or take your cape off. */
+    static boolean yours(String id) {
+        return id.startsWith("updates.") || id.startsWith("staff.") || id.startsWith("share.") || NOTES.contains(id);
+    }
+
     /** Options with no name are Vantage's own notes to itself, and staff and update ones are about you: they're never copied. */
     private static boolean copied(Option<?> o) {
-        return !o.label.isEmpty() && !o.id.startsWith("updates.") && !o.id.startsWith("staff.") && !o.id.startsWith("share.");
+        return !o.label.isEmpty() && !o.id.startsWith("updates.") && !o.id.startsWith("staff.") && !o.id.startsWith("share.")
+                && !o.id.equals(MOVED_PING);
     }
 
     /** Saves every setting to config/vantage/backups, named by the time. Returns its name, or null when it couldn't. */
@@ -199,8 +238,7 @@ public final class Settings {
 
     /** Settings that can be the default for everyone: not what you typed (nicks, words, paths), and not what only you own. */
     private static boolean shared(Option<?> o) {
-        return copied(o) && (!(o instanceof TextOption) || o == Prefs.Crosshair.CUSTOM_GRID) && o != Prefs.Appearance.EXCLUSIVE_THEME
-                && !o.id.equals("hud.fps.show");
+        return copied(o) && (!(o instanceof TextOption) || o == Prefs.Crosshair.CUSTOM_GRID) && o != Prefs.Appearance.EXCLUSIVE_THEME;
     }
 
     /** What a profile changes from how Vantage ships, for the file on GitHub. */
@@ -261,7 +299,7 @@ public final class Settings {
 
     /** Resets every option whose id starts with the prefix ("" = everything). */
     public static void resetAll(String prefix) {
-        for (Option<?> o : OPTIONS.values()) if (o.id.startsWith(prefix) && !o.label.isEmpty()) o.reset();
+        for (Option<?> o : OPTIONS.values()) if (o.id.startsWith(prefix) && !o.label.isEmpty() && !o.id.equals(MOVED_PING)) o.reset();
         save();
     }
 }

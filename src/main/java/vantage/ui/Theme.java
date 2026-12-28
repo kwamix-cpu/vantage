@@ -991,6 +991,9 @@ public final class Theme {
         return (s / 86400) + "d ago";
     }
 
+    /** "1 fight", "2 fights". */
+    public static String count(long n, String one) { return n + " " + one + (n == 1 ? "" : "s"); }
+
     public static String pct(int part, int whole) {
         return whole <= 0 ? "-" : Math.round(part * 100.0 / whole) + "%";
     }

@@ -306,7 +306,7 @@ public final class Widgets {
         @Override public void render(Ctx c) {
             back(c, hover > 0.5f || dragging);
             String v = o.text();
-            Theme.text(c.g, c.font, label, x + PAD, textY(), Theme.TEXT);
+            Theme.text(c.g, c.font, Theme.fit(c.font, label, (dense ? trackX() - 12 : x + w - PAD) - Theme.width(c.font, v) - 6 - (x + PAD)), x + PAD, textY(), Theme.TEXT);
             for (int i = 0; i < lines.size(); i++) Theme.text(c.g, c.font, lines.get(i), x + PAD, y + 17 + i * 10, Theme.DIM);
             Theme.right(c.g, c.font, v, dense ? trackX() - 12 : x + w - PAD, textY(), dense ? Theme.LABEL : Theme.TEXT);
             int ty = y + trackY0();
@@ -324,7 +324,7 @@ public final class Widgets {
         @Override public void drag(Ctx c) {
             if (!dragging) return;
             double f = Math.max(0, Math.min(1, (c.mx - trackX()) / (double) trackW()));
-            int v = (int) Math.round((o.min + f * (o.max - o.min)) / (double) o.step) * o.step;
+            int v = (int) Math.round(f * (o.max - o.min) / o.step) * o.step + o.min;
             o.set(v);
         }
 
@@ -1036,18 +1036,18 @@ public final class Widgets {
         @Override public boolean typed(Ctx c, int cp) {
             if (!on() || cp < 32 || cp == 127) return false;
             String t = get.get();
-            if (t.length() < max) set.accept(t + new String(Character.toChars(cp)));
+            if (t.length() + Character.charCount(cp) <= max) set.accept(t + Character.toString(cp));
             return true;
         }
 
         @Override public boolean key(Ctx c, int key) {
             if (!on()) return false;
             if (key == 86 && (vantage.compat.Mc.keyDown(341) || vantage.compat.Mc.keyDown(345) || vantage.compat.Mc.keyDown(343) || vantage.compat.Mc.keyDown(347))) {   // Ctrl or Cmd + V
-                String t = get.get() + net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard().replace("\r", "").replace("\n", "\\n").replace('\t', ' ');
+                String t = get.get() + net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard().replaceAll("[\r\n]+$", "").replace("\r", "").replace("\n", "\\n").replace('\t', ' ');
                 set.accept(t.length() > max ? t.substring(0, max) : t);
                 return true;
             }
-            if (key == 259) { String t = get.get(); if (!t.isEmpty()) set.accept(t.substring(0, t.length() - 1)); return true; }  // Backspace
+            if (key == 259) { String t = get.get(); if (!t.isEmpty()) set.accept(t.substring(0, t.offsetByCodePoints(t.length(), -1))); return true; }  // Backspace
             if (key == 256 || key == 257 || key == 335) { focused = null; return true; }  // Esc, Enter
             return key >= 32 && key <= 96;   // letters and numbers type here, not as keybinds
         }

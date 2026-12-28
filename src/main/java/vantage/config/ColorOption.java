@@ -32,6 +32,9 @@ public final class ColorOption extends Option<Integer> {
         return new JsonPrimitive(value == ACCENT ? "accent" : String.format("#%06X", value & 0xFFFFFF));
     }
 
+    /** Whether a typed colour is one this setting can take. */
+    public boolean takes(String s) { return allowAccent && s.equalsIgnoreCase("accent") || s.matches("#?[0-9A-Fa-f]{6}"); }
+
     @Override public void fromJson(JsonElement e) {
         if (e == null || !e.isJsonPrimitive()) return;
         String s = e.getAsString().trim();

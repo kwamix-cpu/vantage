@@ -64,9 +64,8 @@ public final class ArmorStatus extends HudModule {
 
     private boolean horizontal() { return layout.i() == 1; }
 
-    private int count() {
-        return (onlyArmour.on() ? 4 : 0) + (held.on() ? 1 : 0) + (offhand.on() ? 1 : 0) + (arrows.on() ? 1 : 0) + (totems.on() ? 1 : 0);
-    }
+    /** How many pieces are drawn. An empty slot isn't, so it takes no room either. */
+    private int count() { return Math.max(1, items(inMenu()).size()); }
 
     private boolean clean() { return style.i() == 0; }
 
@@ -84,15 +83,15 @@ public final class ArmorStatus extends HudModule {
     private int col() { return COL + spacing.i(); }
 
     @Override public int width(Font f) {
-        if (slots()) return horizontal() ? Math.max(1, count()) * (20 + spacing.i()) + 2 - spacing.i() : 22;
+        if (slots()) return horizontal() ? count() * (20 + spacing.i()) + 2 - spacing.i() : 22;
         if (clean() && !horizontal()) return cleanWidth(f, items(inMenu())) + edge() * 2;
         return horizontal() ? 4 + col() * count() : numbers.on() || bars.on() ? W : 26;
     }
 
     @Override public int height(Font f) {
-        if (slots()) return horizontal() ? 22 : Math.max(1, count()) * (20 + spacing.i()) + 2 - spacing.i();
-        if (clean() && !horizontal()) return cleanHeight(Math.max(1, items(inMenu()).size())) + edge() * 2;
-        return horizontal() ? 6 + 16 + (numbers.on() ? 9 : 0) + (bars.on() && !clean() ? 4 : 0) : 6 + row() * Math.max(1, count());
+        if (slots()) return horizontal() ? 22 : count() * (20 + spacing.i()) + 2 - spacing.i();
+        if (clean() && !horizontal()) return cleanHeight(count()) + edge() * 2;
+        return horizontal() ? 6 + 16 + (numbers.on() ? 9 : 0) + (bars.on() && !clean() ? 4 : 0) : 6 + row() * count();
     }
 
     // ------------------------------------------------------------------ fixed to the hotbar

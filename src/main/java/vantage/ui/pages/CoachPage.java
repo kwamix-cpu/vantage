@@ -215,7 +215,7 @@ public final class CoachPage extends Page {
         for (int i = 0; i < max; i++) {
             vantage.data.FightRecord f = list.get(i);
             String kit = FightsPage.kitLabel(f);
-            String desc = Theme.ago(f.start) + " · " + f.hitsDealt + " hits · " + Theme.clock(f.durationMs) + " · " + summary(vantage.replay.CoachReplay.build(f));
+            String desc = Theme.ago(f.start) + " · " + Theme.count(f.hitsDealt, "hit") + " · " + Theme.clock(f.durationMs) + " · " + summary(vantage.replay.CoachReplay.build(f));
             l.add(new Widgets.ActionRow(f.resultText() + "  vs " + f.opponent + (kit == null ? "" : " · " + kit), desc, "Watch", i == 0, () -> FightsPage.watch3d(s, f)));
         }
         if (list.size() > max) l.add(new Widgets.Note(() -> "Showing the latest " + max + ". Older fights are in the Fights tab."));

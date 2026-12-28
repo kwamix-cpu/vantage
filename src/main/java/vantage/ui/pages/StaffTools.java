@@ -58,11 +58,18 @@ final class StaffTools {
                 rebuild();
             });
         }
+        due(gotAt.getOrDefault(key, now), maxAgeMs);
         return got.get(key);
+    }
+
+    /** Chats, live views and other answers that are only good for seconds are asked for again while you look at them. */
+    static void due(long askedAt, long maxAgeMs) {
+        if (maxAgeMs <= 20_000) MenuScreen.due(askedAt + maxAgeMs + 1);
     }
 
     /** Asks for fresh answers next time. */
     static void stale(String action) {
+        if (action.equals("board")) boardAt = 0;
         gotAt.keySet().removeIf(k -> k.startsWith(action));
     }
 
@@ -116,7 +123,7 @@ final class StaffTools {
         if (m < 1) return "just now";
         if (m < 60) return m + " min ago";
         if (m < 48 * 60) return (m / 60) + "h ago";
-        return (m / 1440) + " days ago";
+        return Theme.count(m / 1440, "day") + " ago";
     }
 
     static String until(long at) {
@@ -125,7 +132,7 @@ final class StaffTools {
         if (m <= 0) return "ended";
         if (m < 60) return "for " + m + " min";
         if (m < 48 * 60) return "for " + (m / 60) + "h";
-        return "for " + (m / 1440) + " days";
+        return "for " + Theme.count(m / 1440, "day");
     }
 
     /** True (and draws a card saying so) while the automatic sign-in hasn't finished yet. */
@@ -154,7 +161,7 @@ final class StaffTools {
     static String permSummary() {
         Set<String> p = Hub.perms();
         if (p.contains("owner")) return "Everything (owner).";
-        if (p.isEmpty()) return Hub.signedIn() ? "Mod Mode only. The owner can give your role more on the Permissions tab." : "Shown once you're signed in.";
+        if (p.isEmpty()) return Hub.signedIn() ? "Mod Mode only. The owner can give your role more on the Permissions page." : "Shown once you're signed in.";
         List<String> out = new ArrayList<>();
         for (List<Perm> g : PERMS.values()) for (Perm x : g) if (p.contains(x.id)) out.add(x.name);
         return String.join(", ", out) + ".";
@@ -284,7 +291,7 @@ final class StaffTools {
 
         b.card("Feedback", null);
         if (d.get("feedback") instanceof JsonArray fb) {
-            if (fb.isEmpty()) b.add(new Widgets.Note(() -> "No feedback yet. Players send it from General > Tell the Vantage team."));
+            if (fb.isEmpty()) b.add(new Widgets.Note(() -> "No feedback yet. Players send it from Settings > General > Tell the Vantage team."));
             for (JsonElement e : fb) {
                 JsonObject o = e.getAsJsonObject();
                 b.add(new Widgets.ActionRow(str(o, "by") + ": " + str(o, "text"), ago(num(o, "at")) + ", " + str(o, "v"), "Done", false,
@@ -628,7 +635,7 @@ final class StaffTools {
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         JsonObject bd = board(boardSeason);
-        LeaderboardPage.table(s, a, bd, Hub.can("board") ? n -> act(s, "board_set", args("pin", n), "Pin changed.") : null);
+        LeaderboardPage.table(s, a, bd, Hub.can("board") ? n -> act(s, "board_set", args("pin", n), "Pin changed.", "board") : null);
         if (bd != null && bd.get("seasons") instanceof JsonArray ss && ss.size() > 1) {
             a.card("Seasons", null);
             List<String> names = new ArrayList<>(), ids = new ArrayList<>();
@@ -636,7 +643,7 @@ final class StaffTools {
             String shown = bd.get("season") instanceof JsonObject so ? str(so, "id") : "";
             a.add(new Widgets.Chips(names.toArray(new String[0]), () -> Math.max(0, ids.indexOf(shown)), i -> { boardAt = 0; boardSeason = ids.get(i); s.requestRebuild(); }));
             if (Hub.can("board")) a.add(new Widgets.Button(() -> "Show this season to everyone", Theme.Icon.SHIELD, false, () -> true,
-                    () -> act(s, "board_set", args("show", shown.equals(str(bd, "current")) ? "" : shown), "Done.")));
+                    () -> act(s, "board_set", args("show", shown.equals(str(bd, "current")) ? "" : shown), "Done.", "board")));
             a.end();
         }
         if (Hub.can("board")) {
@@ -645,22 +652,20 @@ final class StaffTools {
             b.add(new Widgets.Chips(SEASON_LEN, () -> seasonLen, i -> { seasonLen = i; s.requestRebuild(); }));
             b.row(new Widgets.Button(() -> "End season, start new", Theme.Icon.RESET, true, () -> true, () -> {
                         long now = System.currentTimeMillis();
-                        act(s, "board_set", args("newSeason", true, "name", seasonName.trim(), "start", now, "end", SEASON_MS[seasonLen] == 0 ? 0 : now + SEASON_MS[seasonLen]), "New season started.");
-                        boardAt = 0;
+                        act(s, "board_set", args("newSeason", true, "name", seasonName.trim(), "start", now, "end", SEASON_MS[seasonLen] == 0 ? 0 : now + SEASON_MS[seasonLen]), "New season started.", "board");
                         boardSeason = null;
                     }),
                     new Widgets.Button(() -> "Set end date", Theme.Icon.PAGE, false, () -> true, () -> {
                         JsonObject so = bd != null && bd.get("season") instanceof JsonObject x ? x : new JsonObject();
                         long start = num(so, "start");
                         act(s, "board_set", args("dates", true, "start", start, "end", SEASON_MS[seasonLen] == 0 ? 0 : System.currentTimeMillis() + SEASON_MS[seasonLen],
-                                "name", seasonName.trim()), "Season dates set.");
-                        boardAt = 0;
+                                "name", seasonName.trim()), "Season dates set.", "board");
                     }));
             boolean hidden = bool(bd, "hidden");
             b.add(new Widgets.ActionRow("Leaderboard", hidden ? "Hidden from players" : "Players can see it on the Leaderboard page",
-                    hidden ? "Show" : "Hide", false, () -> { act(s, "board_set", args("hidden", !hidden), hidden ? "Shown." : "Hidden."); boardAt = 0; }));
+                    hidden ? "Show" : "Hide", false, () -> { act(s, "board_set", args("hidden", !hidden), hidden ? "Shown." : "Hidden.", "board"); }));
             b.add(new Widgets.TextBox("staff.pin", "Pin a player to the top", () -> pinName, v -> pinName = v.trim(), 16, Theme.Icon.PEOPLE));
-            b.add(new Widgets.Button(() -> "Pin / unpin", Theme.Icon.SHIELD, false, () -> !pinName.isEmpty(), () -> { act(s, "board_set", args("pin", pinName), "Done."); boardAt = 0; }));
+            b.add(new Widgets.Button(() -> "Pin / unpin", Theme.Icon.SHIELD, false, () -> !pinName.isEmpty(), () -> { act(s, "board_set", args("pin", pinName), "Done.", "board"); }));
             b.end();
         }
         StaffMore.board(s, b);
@@ -676,9 +681,8 @@ final class StaffTools {
                 long at = StaffCreate.time(eventAt), now = at > 0 ? at : System.currentTimeMillis();
                 if (at < 0) { s.toast("I can't read that time. Type it like 2h, 3d or 2026-12-31 18:00."); return; }
                 act(s, "event_set", args("name", eventName.trim(), "kind", eventKind == 0 ? "double" : "tournament", "start", now, "end", now + EVENT_MS[eventLen], "every", EVERY[eventEvery]),
-                        at > 0 ? "Planned." : "Event started.", "events");
+                        at > 0 ? "Planned." : "Event started.", "events", "board");
                 eventName = eventAt = "";
-                boardAt = 0;
             }));
             if (!err(b, ev)) {
                 for (JsonElement e : ev.get("events") instanceof JsonArray x ? x : new JsonArray()) {
@@ -687,7 +691,7 @@ final class StaffTools {
                     String when = now < num(o, "start") ? "starts in " + until(num(o, "start")).replace("for ", "")
                             : now < num(o, "end") ? "running, " + until(num(o, "end")).replace("for ", "") + " left" : "ended";
                     b.add(new Widgets.ActionRow(str(o, "name"), ("double".equals(str(o, "kind")) ? "Double points" : "Tournament") + ", " + when + (num(o, "every") > 0 ? ", every " + (num(o, "every") == 1 ? "day" : num(o, "every") + " days") : ""), "Remove", false,
-                            () -> act(s, "event_set", args("remove", str(o, "id")), "Removed.", "events")));
+                            () -> act(s, "event_set", args("remove", str(o, "id")), "Removed.", "events", "board")));
                 }
             }
             b.end();
@@ -785,7 +789,7 @@ final class StaffTools {
                 for (int i = 0; i < LIMITS_N.length; i++) if (LIMITS_N[i] == perDay) at = i;
                 int sel = at;
                 a.add(new Widgets.Chips(LIMITS, () -> sel, i -> act(s, "perms_set", args("role", role, "limits", args("perDay", LIMITS_N[i], "approval", approval)), "Limit set.", "perms_get")));
-                a.add(new Widgets.ActionRow("Blocks need my approval", approval ? "Their blocks wait for you on the Reports tab" : "Their blocks happen right away",
+                a.add(new Widgets.ActionRow("Blocks need my approval", approval ? "Their blocks wait for you on the Reports page" : "Their blocks happen right away",
                         approval ? "Turn off" : "Turn on", !approval,
                         () -> act(s, "perms_set", args("role", role, "limits", args("perDay", perDay, "approval", !approval)), "Done.", "perms_get")));
             }

@@ -43,6 +43,8 @@ public final class CommandBar extends VScreen {
     private String typed = "";
     private List<Row> rows;
     private int at;
+    /** Where the mouse was: only moving it picks a row, so a mouse resting on the list doesn't undo the arrow keys. */
+    private int mouseX = -1, mouseY = -1;
     /** The key that opened this also arrives as a letter: skip what's typed in the first moments. */
     private final long opened = System.currentTimeMillis();
 
@@ -70,10 +72,13 @@ public final class CommandBar extends VScreen {
         Theme.text(g, font, Theme.fit(font, t, W - 24), x + 16, y + 5, quick || typed.isEmpty() ? Theme.DIM : Theme.TEXT);
         if (!quick && System.currentTimeMillis() / 500 % 2 == 0) g.fill(x + 16 + (typed.isEmpty() ? 0 : Theme.width(font, Theme.fit(font, typed, W - 24))), y + 3, x + 17 + (typed.isEmpty() ? 0 : Theme.width(font, Theme.fit(font, typed, W - 24))), y + 14, Theme.accent());
         y += 22;
+        boolean moved = mouseX >= 0 && (mx != mouseX || my != mouseY);
+        mouseX = mx;
+        mouseY = my;
         if (rows.isEmpty()) Theme.text(g, font, "Nothing found.", x + 6, y + 4, Theme.DIM);
         for (int i = 0; i < rows.size(); i++, y += ROW) {
             Row r = rows.get(i);
-            if (Theme.inside(mx, my, x, y, W, ROW)) at = i;
+            if (moved && Theme.inside(mx, my, x, y, W, ROW)) at = i;
             if (i == at) Theme.box(g, x, y, W, ROW - 1, Theme.mix(Theme.accent(), 0xFF0F1620, 0.6f));
             Theme.text(g, font, Theme.fit(font, (quick ? (i + 1) + "  " : "") + r.name, W - 110), x + 6, y + 4, Theme.TEXT);
             Theme.right(g, font, Theme.fit(font, r.hint, 100), x + W - 6, y + 4, Theme.DIM);

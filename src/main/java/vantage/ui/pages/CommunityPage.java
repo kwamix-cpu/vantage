@@ -106,6 +106,7 @@ final class CommunityPage extends Page {
             gotAt.put(key, now);
             Live.act(what, a, r -> { busy.remove(key); got.put(key, r); StaffTools.rebuild(); });
         }
+        StaffTools.due(gotAt.getOrDefault(key, now), maxAge);
         return got.get(key);
     }
 
@@ -387,7 +388,7 @@ final class CommunityPage extends Page {
         b.end();
     }
 
-    private static String sureOf = "";
+    static String sureOf = "";
 
     private static boolean sure(String what) { return what.equals(sureOf); }
 

@@ -31,6 +31,10 @@ public final class OpponentsPage extends Page {
         l.add(new Widgets.TextBox("opponents.noteWho", "Player name", () -> noteWho, v -> noteWho = v.trim(), 16, Theme.Icon.PEOPLE));
         l.add(new Widgets.TextBox("opponents.noteText", "Note, like Strafes left a lot", () -> noteText, v -> noteText = v, 120, Theme.Icon.PAGE));
         l.add(new Widgets.Button(() -> noteText.isBlank() ? "Clear note" : "Save note", Theme.Icon.PAGE, true, () -> !noteWho.isEmpty(), () -> {
+            if (noteText.isBlank() && Store.byName(noteWho) == null) {
+                s.toast("There's no note for " + noteWho + ".");
+                return;
+            }
             Opponent o = Store.opponentNamed(noteWho);
             o.note = noteText.trim();
             Store.save();
@@ -75,7 +79,7 @@ public final class OpponentsPage extends Page {
             Theme.text(c.g, c.font, Theme.fit(c.font, o.name, tagX() - x - 140), x + 8, y + 5, Theme.TEXT);
             String rec = r[0] + "W " + r[1] + "L";
             Theme.text(c.g, c.font, rec, x + 8, y + 15, r[0] > r[1] ? Theme.GOOD : r[1] > r[0] ? Theme.BAD : Theme.LABEL);
-            Theme.text(c.g, c.font, o.fights + " fights · " + Theme.ago(o.lastSeen), x + 14 + Theme.width(c.font, rec), y + 15, Theme.DIM);
+            Theme.text(c.g, c.font, Theme.count(o.fights, "fight") + " · " + Theme.ago(o.lastSeen), x + 14 + Theme.width(c.font, rec), y + 15, Theme.DIM);
             if (o.note != null && !o.note.isEmpty())
                 Theme.text(c.g, c.font, Theme.fit(c.font, "“" + o.note + "”", w - 16), x + 8, y + 25, Theme.PINK);
             boolean th = Theme.inside(c.mx, c.my, tagX(), y + 5, 60, 14);

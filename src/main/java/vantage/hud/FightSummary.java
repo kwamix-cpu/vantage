@@ -133,15 +133,17 @@ public final class FightSummary extends HudModule {
         text(g, f, res, 8, 7, Theme.fade(r.resultColor(), a));
         int nx = 8 + Theme.width(f, res) + 5;
         text(g, f, "vs", nx, 7, Theme.fade(dimCol(), a));
-        text(g, f, r.opponent, nx + Theme.width(f, "vs "), 7, Theme.fade(Theme.TEXT, a));
         String clock = Theme.clock(r.durationMs);
         if (this.clock.on()) right(g, f, clock, w - 8, 7, Theme.fade(dimCol(), a));
         // the fight's own grade, F to S (1.3.13), left of the clock
-        int fg = p ? 81 : vantage.coach.Profile.fightScore(r);
+        int fg = p ? 81 : vantage.coach.Profile.fightScore(r), end = this.clock.on() ? w - 14 - Theme.width(f, clock) : w - 8;
         if (fg >= 0 && grade.on()) {
             String gl = "Grade " + vantage.coach.Profile.letter(fg);
-            right(g, f, gl, this.clock.on() ? w - 14 - Theme.width(f, clock) : w - 8, 7, Theme.fade(vantage.ui.pages.ProfilePage.letterColor(fg), a));
+            right(g, f, gl, end, 7, Theme.fade(vantage.ui.pages.ProfilePage.letterColor(fg), a));
+            end -= Theme.width(f, gl) + 6;
         }
+        int name = nx + Theme.width(f, "vs ");
+        text(g, f, Theme.fit(f, r.opponent, end - name), name, 7, Theme.fade(Theme.TEXT, a));
         if (rowsShown() > 0) g.fill(1, 19, w - 1, 20, Theme.fade(Theme.LINE, a));
 
         String[][] cells = cellsOf(r);

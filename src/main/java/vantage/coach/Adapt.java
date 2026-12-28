@@ -276,6 +276,16 @@ public final class Adapt {
             case "crit:none", "chase:crit" -> "land crits";
             case "urgent:comboed" -> "break their combo";
             case "urgent:critout" -> "answer their crits";
+            case "shield:sword" -> "don't hit a raised shield with your sword";
+            case "shield:follow", "shield:disabled" -> "hit them while their shield is down";
+            case "gap:face" -> "make distance before you eat";
+            case "gap:hit" -> "don't eat while being hit";
+            case "gap:high" -> "save your gaps until you're low";
+            case "util:range" -> "place webs and lava from 4 blocks";
+            case "util:water" -> "knock them back before you place water";
+            case "pot:over" -> "save your pots until you're low";
+            case "pot:face" -> "make distance before you pot";
+            case "mend:face" -> "make distance before you mend";
             default -> f;
         };
     }

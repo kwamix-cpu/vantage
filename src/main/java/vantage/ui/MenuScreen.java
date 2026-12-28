@@ -146,6 +146,7 @@ public class MenuScreen extends VScreen {
     public void open(Page p) {
         if (p.gone()) { toast("The Vantage team locked " + p.title() + " for now."); return; }
         query = filter = "";
+        Pages.left();
         p = Pages.home(p);
         if (isMain(p)) {
             root = p;
@@ -160,6 +161,7 @@ public class MenuScreen extends VScreen {
 
     public void back() {
         filter = "";
+        Pages.left();
         java.util.List<String> path = current().path();
         if (path != null && !path.isEmpty()) current().up(path.size() - 1);
         else if (!stack.isEmpty()) stack.pop();
@@ -170,6 +172,7 @@ public class MenuScreen extends VScreen {
     /** The page now shows something else (a tile was opened): from the top, after the current event. */
     public void fresh() {
         filter = "";
+        Pages.left();
         Widgets.TextBox.focused = null;
         scroll = scrollTarget = 0;
         rebuildRequested = true;
@@ -183,6 +186,12 @@ public class MenuScreen extends VScreen {
 
     /** Rebuild the page after the current event (lists that changed, etc.). */
     public void requestRebuild() { rebuildRequested = true; }
+
+    /** When something on this page is due to be asked for again, so chats and live views keep going while you stay on it. */
+    private static long dueAt = Long.MAX_VALUE;
+
+    /** While a page is built: what it shows is only good until then. */
+    public static void due(long at) { dueAt = Math.min(dueAt, at); }
 
     /** Opens a popover (given in screen coordinates), kept inside the screen. */
     public void openPopover(Widget w) {
@@ -287,6 +296,7 @@ public class MenuScreen extends VScreen {
 
     private void rebuildNow() {
         rebuildRequested = false;
+        dueAt = Long.MAX_VALUE;
         builtFightsRev = vantage.data.Store.fightsRevision();
         builtEdits = MenuEdits.revision();
         shownPage = shown();
@@ -351,6 +361,7 @@ public class MenuScreen extends VScreen {
 
     @Override
     public void removed() {
+        Pages.left();
         Settings.saveIfDirty();
         Store.saveIfDirty();
         super.removed();
@@ -401,6 +412,7 @@ public class MenuScreen extends VScreen {
         if (Math.abs(menuScale() - k) > 0.001f) { popover = null; layout(); }
         if (shownPage != null && shownPage.shape() != builtShape) rebuildRequested = true;
         if (current().showsFights() && builtFightsRev != vantage.data.Store.fightsRevision() && popover == null) rebuildRequested = true;
+        if (System.currentTimeMillis() >= dueAt && popover == null && pressed == null && drag == 0) rebuildRequested = true;
         if (rebuildRequested) rebuild();
         g.push();
         g.scale(k, k);
@@ -1320,6 +1332,8 @@ public class MenuScreen extends VScreen {
                 if (Theme.inside(mx, my, tabX[i], headY(), tabW[i], HEAD_H - 9)) {
                     Widget.clickSound();
                     query = "";
+                    Pages.left();
+                    Widgets.TextBox.focused = null;
                     current().selectTab(i);
                     scroll = scrollTarget = 0;
                     rebuild();

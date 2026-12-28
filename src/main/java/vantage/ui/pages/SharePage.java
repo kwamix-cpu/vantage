@@ -22,11 +22,13 @@ import static vantage.ui.pages.StaffTools.str;
 
 /** Give a profile to someone with a short code, or use a code you got (1.3.15-beta.9). */
 public final class SharePage extends Page {
-    private static String pick, code = "", stopping = "";
+    static String stopping = "";
+    private static String pick, code = "";
     private static boolean busy;
     /** Your shared profiles as the server last said, and for which sign-in that was. */
     private static JsonObject shared;
     private static int sharedFor = -1;
+    private static long askedAt;
 
     @Override public String title() { return "Profile sharing"; }
 
@@ -35,7 +37,8 @@ public final class SharePage extends Page {
     @Override public void build(MenuScreen s, Layout l) {
         l.tight();
         if (StaffTools.needSignIn(s, l)) return;
-        if (sharedFor != Hub.signIns()) { sharedFor = Hub.signIns(); shared = null; load(s); }
+        if (sharedFor != Hub.signIns()) { sharedFor = Hub.signIns(); shared = null; load(); }
+        else if (shared != null && shared.has("error") && System.currentTimeMillis() - askedAt > 10_000) load();   // it didn't work last time
         List<String> all = Profiles.list();
         if (pick == null || !all.contains(pick)) pick = Profiles.active();
 
@@ -59,8 +62,9 @@ public final class SharePage extends Page {
         l.end();
     }
 
-    private static void load(MenuScreen s) {
-        Live.act("profile_list", null, r -> { shared = r; s.requestRebuild(); });
+    private static void load() {
+        askedAt = System.currentTimeMillis();
+        Live.act("profile_list", null, r -> { shared = r; StaffTools.rebuild(); });
     }
 
     private static void share(MenuScreen s) {
@@ -75,9 +79,9 @@ public final class SharePage extends Page {
             else {
                 Minecraft.getInstance().keyboardHandler.setClipboard(str(r, "code"));
                 s.toast("The code is " + str(r, "code") + ". It's copied, so you can paste it to a friend.");
-                load(s);
+                load();
             }
-            s.requestRebuild();
+            StaffTools.rebuild();   // the menu may have been closed and opened again by now
         });
     }
 
@@ -88,7 +92,7 @@ public final class SharePage extends Page {
             String n = Profiles.add(str(r, "name"), set);
             s.toast(n == null ? "Couldn't save it." : "Added " + n + " from " + str(r, "by") + ". Click it on the left to use it.");
             if (n != null) code = "";
-            s.requestRebuild();
+            StaffTools.rebuild();   // the menu may have been closed and opened again by now
         });
     }
 
@@ -113,7 +117,7 @@ public final class SharePage extends Page {
 
         @Override public void render(Ctx c) {
             Theme.box(c.g, x, y, w, h, hoverColor(c, Theme.ROW, Theme.ROW_HOVER));
-            Theme.text(c.g, c.font, name, x + 9, y + 9, Theme.TEXT);
+            Theme.text(c.g, c.font, Theme.fit(c.font, name, 114), x + 9, y + 9, Theme.TEXT);
             Theme.text(c.g, c.font, code, x + 130, y + 9, Theme.accentSoft());
             Theme.small(c.g, c.font, StaffTools.ago(at), x + 200, y + 10, Theme.DIM);
             Widgets.button(c.g, c.font, copyX(), y + 5, BTN, 16, "Copy", null, false, Theme.inside(c.mx, c.my, copyX(), y + 5, BTN, 16), true);
@@ -134,7 +138,7 @@ public final class SharePage extends Page {
             stopping = "";
             Live.act("profile_stop", args("code", code), r -> {
                 s.toast(r.has("error") ? "Couldn't: " + str(r, "error") + "." : "That code doesn't work any more.");
-                load(s);
+                load();
             });
             return true;
         }

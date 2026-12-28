@@ -155,7 +155,9 @@ public final class FightTracker {
 
     /** You hit another player. ms: see {@link RangeTime}. */
     public static void onHit(Player target, HitQuality q, double reach, int ms, int zone) {
+        counted = false;
         if (!isRealPlayer(target) || justDied(target)) return;
+        counted = true;
         long now = System.currentTimeMillis();
         Opponent o = Store.opponentFor(target);
 
@@ -193,20 +195,33 @@ public final class FightTracker {
         int ev = tr != null ? tr.event((int) (now - start), 0, q.ordinal(), reach) : -1;
         // the server's answer comes up to 1.5 s later; it's written into the recording (and the saved
         // fight, if it has ended by then) so the replay can show ghost hits
+        double[] dmg = hitDamage = new double[2];
+        long fight = start;
         HitReg.onHit(target, result -> {
             if (tr != null) tr.setReg(ev, result);
+            // a hit the server didn't take did no damage (it can still say later that it did)
+            double counts = result == HitReg.REG_OK ? dmg[0] : 0;
+            if (opponent != null && start == fight) damageDealt = Math.max(0, damageDealt + counts - dmg[1]);
+            dmg[1] = counts;
             if (result == HitReg.REG_OK) vantage.hud.HudEvents.real(q, reach, ms);
         });
         Store.touch();
     }
 
     /** The hit just counted by {@link #onHit} was a sweep hit. */
-    public static void addSweep() { if (opponent != null) sweeps++; }
+    public static void addSweep() { if (opponent != null && counted) sweeps++; }
+
+    /** Whether {@link #onHit} counted the last hit (not on someone who just died): the rest about it only counts then. */
+    private static boolean counted;
+
+    /** The last hit's damage, and how much of it is in {@link #damageDealt} now. */
+    private static double[] hitDamage = new double[2];
 
     /** The estimated damage of the hit just counted by {@link #onHit}, and how charged it was. */
     public static void addDamage(double dmg, float charge) {
-        if (opponent == null || dmg < 0) return;
+        if (opponent == null || !counted || dmg < 0) return;
         damageDealt += dmg;
+        hitDamage[0] = hitDamage[1] = dmg;
         dmgHits++;
         chargeSum += Math.round(Math.max(0, Math.min(1, charge)) * 100);
     }
@@ -248,7 +263,7 @@ public final class FightTracker {
 
     /** Where a hit landed on their hitbox (cell 0..39, or -1) and its distance, for the heatmap and spread. */
     public static void noteHit(int cell, double reach) {
-        if (opponent == null) return;
+        if (opponent == null || !counted) return;
         if (cell >= 0 && cell < heat.length) heat[cell]++;
         reachHist[reach < 2.0 ? 0 : reach < 2.5 ? 1 : reach < 2.8 ? 2 : reach < 3.0 ? 3 : 4]++;
     }
@@ -1062,6 +1077,7 @@ public final class FightTracker {
             track = null;
             tape = null;
             targetEntity = null;
+            endingWeak = false;   // it was about this fight, not the next one
             return;
         }
         long endAt = result == FightRecord.ENDED ? lastActivity : System.currentTimeMillis();

@@ -580,7 +580,7 @@ public final class Hub {
                 pushes.put(id, m);
                 int n = m.get("settings") instanceof JsonObject s ? s.size() : 0;
                 Mc.chat(tag().append(Component.literal("\u00a7f" + Remote.str(m, "from") + " from the Vantage team sent you \u00a7b"
-                        + Remote.str(m, "label") + "\u00a7f (" + n + " settings). "))
+                        + Remote.str(m, "label") + "\u00a7f (" + vantage.ui.Theme.count(n, "setting") + "). "))
                         .append(button("Apply", 0x55FF55, "/vantage hub apply " + id, "Use these settings. Your old ones are saved so you can undo."))
                         .append(Component.literal(" "))
                         .append(button("No thanks", 0xAAAAAA, "/vantage hub ignore " + id, "Keep your own settings")));
@@ -608,7 +608,7 @@ public final class Hub {
             case "apply" -> {
                 JsonObject m = pushes.remove(id);
                 if (m == null || !(m.get("settings") instanceof JsonObject s)) return "That push is gone.";
-                return "Applied " + applySettings(s) + " settings. /vantage hub undo puts yours back.";
+                return "Applied " + vantage.ui.Theme.count(applySettings(s), "setting") + ". /vantage hub undo puts yours back.";
             }
             case "ignore" -> { pushes.remove(id); return "Kept your own settings."; }
             case "undo" -> { return undoPush(); }
