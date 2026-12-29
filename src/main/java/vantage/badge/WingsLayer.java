@@ -44,12 +44,14 @@ public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel
         float lift = Math.clamp((up - 6) / 70, 0f, 1f);
         flap += lift * (13 - 0.45f * (flap - 9));   // and beat above it
         lie = Math.max(lie, Math.min(up, 110) + 8);
+        // They grow out of the back, through a cape hanging on it: the bone starts inside and comes out before it gets to the arms.
+        float in = 0.012f + 0.05f * Math.min(1, d.sweep() / 18f);
         pose.pushPose();
         getParentModel().body.translateAndRotate(pose);   // leans with the body
         if (!s.chestEquipment.isEmpty()) pose.translate(0, -0.053f, 0.069f);   // as far out as a cape goes over armor
         for (int side = 1; side >= -1; side -= 2) {
             pose.pushPose();
-            Vector3f root = new Vector3f(side * 0.07f, 0.11f - d.up() / 16f, cape ? 0.05f : -0.012f);   // at the shoulders, touching the back, or the cape on it
+            Vector3f root = new Vector3f(side * 0.1f, 0.16f - lift * 0.1f - d.up() / 16f, lift * 0.05f - (1 - lift) * in);   // just under the shoulders, so raised wings miss the head
             if (cape) back.transform(root);
             pose.translate(root.x, root.y, root.z + 0.125f);
             pose.scale(size, size, size);
