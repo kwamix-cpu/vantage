@@ -141,7 +141,8 @@ export function makeSocial({ json, text, int, clean, rid }) {
       await this.storage.put("cl:" + r.id, all);
       await this.storage.put("cr:" + r.id, r);
       for (const u of Object.keys(r.m)) {
-        if (isNew) await this.inRoom(u, r.id, { r: u === a.u ? l.id : 0 });
+        if (u === a.u) await this.inRoom(u, r.id, { r: l.id });   // who writes has read what's above
+        else if (isNew) await this.inRoom(u, r.id, { r: 0 });
         if (u === a.u) continue;
         if (!this.tell(u, "chat") && this.isOnline(u)) await this.storage.put("cn:" + u, 1);   // no open line: they hear it at their next check-in
       }

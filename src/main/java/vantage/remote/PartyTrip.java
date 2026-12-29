@@ -102,7 +102,7 @@ public final class PartyTrip {
         String at = going;
         going = null;
         if (before == null) return;   // you were in the menus: the game's own screen says why
-        tellLater = "You couldn't follow the party to " + at + ". " + why + (why.endsWith(".") ? "" : ".") + " You're back where you were.";
+        tellLater = "You couldn't follow the party to " + at + ". " + why + (why.matches(".*[.!?]") ? "" : ".") + " You're back where you were.";
         Community.join(before);
     }
 

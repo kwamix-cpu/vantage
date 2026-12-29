@@ -535,7 +535,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
         m.last = now;
       }
       const low = t.toLowerCase();
-      if (this.cols.words.some((w) => w.word && low.includes(w.word.toLowerCase()))) return "that has a word that isn't allowed on Vantage";
+      if (this.cols.words.some((w) => w.word && low.includes(w.word.toLowerCase()))) return "that has a word that isn't allowed on Overglow";
       return null;
     },
 
@@ -848,7 +848,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
         mine.f[p.u] = p.n;
         theirs.f[a.u] = a.n;
         await this.storage.put("fr:" + a.u, mine);
-        await this.deliver(p.u, { k: "sys", text: a.n + " is now your friend on Vantage.", at: Date.now() });
+        await this.deliver(p.u, { k: "sys", text: a.n + " is now your friend.", at: Date.now() });
       } else {
         if (Object.keys(theirs.in).length >= 50) return { error: "they have too many requests right now" };
         if (!theirs.in[a.u]) await this.deliver(p.u, { k: "sys", text: a.n + " wants to be your friend. Answer in your friends list.", at: Date.now() });
@@ -958,7 +958,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (await this.limited("ci:" + a.u, 30, 3600000)) return { error: "slow down" };
       const asks = ((await this.storage.get("ca:" + q.u)) || []).filter((x) => x.id !== c.id);
       await this.storage.put("ca:" + q.u, asks.concat([{ id: c.id, name: c.name, n: a.n }]).slice(-10));
-      await this.deliver(q.u, { k: "sys", text: a.n + " invites you to the clan " + c.name + ". Answer on Vantage > Community.", at: Date.now() });
+      await this.deliver(q.u, { k: "sys", text: a.n + " invites you to the clan " + c.name + ". Answer in Overglow > Community.", at: Date.now() });
       return ok;
     } },
     clan_join: { async run(a, b) {

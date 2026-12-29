@@ -38,6 +38,8 @@ public final class Community {
     private static final List<Said> CHAT = new java.util.ArrayList<>();
     private static volatile boolean in;
     private static long lastParty, seenChat = -1;
+    /** Something changed, maybe that you're in a party now. */
+    private static boolean told;
     private static boolean asking;
     private static String error;
 
@@ -68,7 +70,10 @@ public final class Community {
     }
 
     /** Something changed there. */
-    public static void soon() { lastParty = 0; }
+    public static void soon() {
+        lastParty = 0;
+        told = true;
+    }
 
     public static void left() {
         in = false;
@@ -81,10 +86,11 @@ public final class Community {
         PartyTrip.tick(mc);
         boolean looking = Chats.looking();
         if (!in && !party.isEmpty()) left();
-        if (!in && !looking && (asks.isEmpty() || lastParty != 0)) return;
+        if (!in && !looking && !told && (asks.isEmpty() || lastParty != 0)) return;
         long now = System.currentTimeMillis(), gap = Chats.works() && Push.open() ? 30_000 : 10_000;
         if (asking || !Hub.signedIn() || Hub.blockedOnline() || now - lastParty < gap || vantage.net.Quiet.fighting()) return;
         lastParty = now;
+        told = false;
         asking = true;
         Live.act("party", Hub.args("since", Math.max(0, seenChat)), r -> {
             asking = false;

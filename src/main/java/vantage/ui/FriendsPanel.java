@@ -37,6 +37,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -128,7 +129,7 @@ public final class FriendsPanel extends VScreen {
         Chats.friendsSoon();
         Chats.soon();
         Community.soon();
-        Mc.setScreen(new FriendsPanel(parent));
+        Mc.setScreen(new FriendsPanel(parent instanceof FriendsPanel p ? p.parent : parent));
     }
 
     /** From a menu, with a tab: 0 friends, 1 chats, 2 party, 3 duels. */
@@ -224,7 +225,7 @@ public final class FriendsPanel extends VScreen {
         Theme.frame(g, x, y, w, h, Theme.alpha(on || hot ? HOVER : ROW, 0xC0), on ? Theme.accent() : hot ? Theme.BORDER_HOT : Theme.BORDER);
         int tx = x + 7, ty = y + (h - 8) / 2;
         if (icon != null) { Theme.icon(g, icon, tx, ty, on ? Theme.accentSoft() : Theme.DIM); tx += 14; }
-        typed(get.get(), hint, tx, ty, x + w - 8 - tx, on);
+        typed(get.get(), hint, tx, ty, x + w - (id.equals("say") ? 74 : 8) - tx, on);
         hit(x, y, w, h, () -> Widgets.TextBox.focused = "panel." + id);
     }
 
@@ -294,7 +295,7 @@ public final class FriendsPanel extends VScreen {
         Chats.look(tab == CHATS && !grouping ? shown : null);
         hit(0, 0, x0, height, this::onClose);   // the game itself
         hit(x0, 0, w0, height, () -> {});
-        g.fill(x0, 0, width, height, Theme.alpha(Prefs.Appearance.GLASS.get(), 0xE4));
+        g.fill(x0, 0, width, height, Theme.alpha(Prefs.Appearance.GLASS.get(), 0xF2));
         g.fillGradient(x0 - 1, 0, x0, height / 2, 0xFF22C3E6, 0xFF62EFC1);
         g.fillGradient(x0 - 1, height / 2, x0, height, 0xFF62EFC1, Theme.accent());
         header();
@@ -362,7 +363,7 @@ public final class FriendsPanel extends VScreen {
         int y = height - FOOT;
         if (note != null && System.currentTimeMillis() - noteAt < 5_000) {
             List<String> l = Theme.wrap(font, note, W - 16);
-            int h = l.size() * 10 + 8, ny = y - h - 4;
+            int h = l.size() * 10 + 8, ny = y - h - 4 - (tab == CHATS && !grouping ? 36 : 0);
             Theme.frame(g, L, ny, W, h, 0xF80B1320, Theme.accent());
             for (int i = 0; i < l.size(); i++) text(l.get(i), L + 8, ny + 5 + i * 10, Theme.TEXT);
             hit(L, ny, W, h, () -> note = null);
@@ -560,6 +561,7 @@ public final class FriendsPanel extends VScreen {
             words(!Chats.works() ? "Loading..." : "No chats yet. Pick a friend to write to, or press New to make a group.", L, y + 4, W, Theme.LABEL);
             return;
         }
+        draft(r != null && r.group() ? r.id() : to.u());
         String name = r != null ? r.title() : to.n();
         // who it's with
         if (r != null && r.group()) four(r, L + 6, y + 6, 20); else face(to.u(), to.n(), L + 6, y + 6, 20, to.on());
@@ -578,8 +580,6 @@ public final class FriendsPanel extends VScreen {
         Runnable send = () -> send(r, to);
         int bw = W - 31;
         field("say", "Message " + name, null, 256, L, bar, bw, 25, () -> say, v -> say = v, send);
-        if (!say.isEmpty() || Widgets.TextBox.focused != null) { /* the buttons below cover the end of long words */ }
-        Theme.box(g, L + bw - 66, bar + 1, 65, 23, ROW);
         barButton(L + bw - 63, bar + 4, menu != null && menu.w == 153, Theme.Icon.ATTACH, "Share something", () -> shareMenu(r, to, bar - 3));
         barButton(L + bw - 42, bar + 4, menu != null && menu.w == 152, Theme.Icon.PICTURE, "Send a picture", () -> pictureMenu(r, to, bar - 3));
         barButton(L + bw - 21, bar + 4, emojis, null, "Emojis", () -> { emojis = !emojis; menu = null; });
@@ -844,6 +844,17 @@ public final class FriendsPanel extends VScreen {
         });
     }
 
+    /** What you began to write stays with the chat you wrote it in. */
+    private static final Map<String, String> drafts = new HashMap<>();
+    private static String sayTo = "";
+
+    private static void draft(String to) {
+        if (to.equals(sayTo)) return;
+        drafts.put(sayTo, say);
+        say = Objects.requireNonNullElse(drafts.remove(to), "");
+        sayTo = to;
+    }
+
     private void send(Chats.Room r, Chats.Person to) {
         String t = say.strip();
         if (t.isEmpty()) return;
@@ -875,7 +886,7 @@ public final class FriendsPanel extends VScreen {
     private void chatMenu(Chats.Room r, Chats.Person to, int y) {
         List<Item> l = new ArrayList<>();
         if (r != null) {
-            l.add(new Item(Theme.Icon.PAUSE, r.mute() ? "Unmute this chat" : "Mute this chat", null, Theme.TEXT, () -> Chats.run("chat_set", Hub.args("id", r.id(), "mute", !r.mute()), said(r.mute() ? "You hear from this chat again." : "This chat is quiet now."))));
+            l.add(new Item(Theme.Icon.MUTE, r.mute() ? "Unmute this chat" : "Mute this chat", null, Theme.TEXT, () -> Chats.run("chat_set", Hub.args("id", r.id(), "mute", !r.mute()), said(r.mute() ? "You hear from this chat again." : "This chat is quiet now."))));
             if (r.group()) l.add(new Item(Theme.Icon.PEOPLE, "Players and name", null, Theme.TEXT, () -> edit(r)));
             l.add(new Item(Theme.Icon.FLAG, "Report to staff", null, Theme.TEXT, () -> Chats.run("chat_report", Hub.args("id", r.id()), said("Reported to the Overglow team. They see the last messages."))));
         }
