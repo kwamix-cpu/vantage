@@ -91,6 +91,11 @@ public final class Gfx {
         raw.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, tex, x, y, u, v, w, h, uw, vh, tw, th, color);
     }
 
+    /** One of the game's own interface pictures, like "widget/button", stretched as the game stretches it. */
+    public void sprite(String name, int x, int y, int w, int h) {
+        raw.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace(name), x, y, w, h);
+    }
+
     /** Uploads an ARGB image (row by row) as the texture vantage:name and returns its id. Render thread only. */
     public static net.minecraft.resources.Identifier texture(String name, int w, int h, int[] argb) {
         com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(w, h, false);
@@ -169,16 +174,30 @@ public final class Gfx {
      * the corners are worked out here.
      */
     public void player(net.minecraft.world.entity.player.PlayerSkin skin, float turn, boolean wings, vantage.badge.Wings.Worn back, int x, int y, int w, int h) {
+        player(skin, turn, wings, back, x, y, w, h, 15, false);
+    }
+
+    /** The same in less light (15 is full, 0 the darkest), or see-through. */
+    public void player(net.minecraft.world.entity.player.PlayerSkin skin, float turn, boolean wings, vantage.badge.Wings.Worn back, int x, int y, int w, int h, int light, boolean ghost) {
+        player(skin, turn, wings, back, x, y, w, h, light, ghost, 2.25f, 0.95f);
+    }
+
+    /** Head and chest, looking a little to the side, filling the box from its bottom. */
+    public void bust(net.minecraft.world.entity.player.PlayerSkin skin, float turn, int x, int y, int w, int h) { player(skin, turn, false, null, x, y, w, h, 15, false, 1.24f, 1.42f); }
+
+    /** tall: how many blocks fit in the box's height; mid: which height of the player is in its middle. */
+    private void player(net.minecraft.world.entity.player.PlayerSkin skin, float turn, boolean wings, vantage.badge.Wings.Worn back, int x, int y, int w, int h, int light, boolean ghost, float tall, float mid) {
         var state = new net.minecraft.client.renderer.entity.state.AvatarRenderState();
         state.entityType = net.minecraft.world.entity.EntityType.PLAYER;
         state.skin = skin;
         ((vantage.badge.Wings.Wearer) state).vantage$wings(back);
-        ((vantage.badge.CapeWave.Wearer) state).vantage$waves(vantage.remote.Live.waving());
+        ((vantage.badge.CapeWave.Wearer) state).vantage$waves(light == 15 && vantage.remote.Live.waving());
         state.bodyRot = 180 + turn;
         state.scale = state.ageScale = 1;
         state.boundingBoxWidth = 0.6f;
         state.boundingBoxHeight = 1.8f;
-        state.lightCoords = 0xF000F0;
+        state.lightCoords = light << 20 | light << 4;
+        state.isInvisible = ghost;
         state.ageInTicks = net.minecraft.util.Util.getMillis() % 3_600_000L / 50f;
         state.showHat = state.showJacket = state.showLeftPants = state.showRightPants = state.showLeftSleeve = state.showRightSleeve = state.showCape = true;
         if (wings) {
@@ -191,7 +210,7 @@ public final class Gfx {
         toGui(x, y, a);
         toGui(x + w, y + h, b);
         var tilt = new org.joml.Quaternionf().rotateX((float) Math.toRadians(-6));
-        raw.submitEntityRenderState(state, (b[1] - a[1]) / 2.25f, new org.joml.Vector3f(0, 0.95f, 0), new org.joml.Quaternionf().rotateZ((float) Math.PI).mul(tilt), tilt,
+        raw.submitEntityRenderState(state, (b[1] - a[1]) / tall, new org.joml.Vector3f(0, mid, 0), new org.joml.Quaternionf().rotateZ((float) Math.PI).mul(tilt), tilt,
                 Math.round(a[0]), Math.round(a[1]), Math.round(b[0]), Math.round(b[1]));
     }
 }

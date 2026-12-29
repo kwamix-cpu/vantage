@@ -149,6 +149,13 @@ public class Vantage implements ModInitializer {
             return InteractionResult.PASS;
         });
 
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> {
+            try {
+                vantage.ui.TitleMenuScreen.joined();
+            } catch (Throwable t) {
+                LOG.debug("couldn't remember where you play", t);
+            }
+        }));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> FightTracker.markDisconnect());
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> Binds.started(openKey));
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
@@ -184,6 +191,12 @@ public class Vantage implements ModInitializer {
             if (screen instanceof TitleScreen) {
                 Button button = Button.builder(Component.literal(vantage.ui.Brand.NAME), b -> Mc.setScreen(new MenuScreen())).bounds(4, 4, 64, 20).build();
                 Hooks.addButton(screen, button);
+                // the way back from Vanilla menu: what you pick stays
+                Hooks.addButton(screen, Button.builder(Component.literal("Overglow menu"), b -> {
+                    Prefs.Appearance.TITLE_MENU.set(true);
+                    Settings.save();
+                    Mc.setScreen(new vantage.ui.TitleMenuScreen());
+                }).bounds(72, 4, 98, 20).build());
             } else if (screen instanceof PauseScreen && client.level != null && vantage.session.SessionPlayer.active() == null) {
                 // Record / Stop right where you'd look for it
                 Button button = Button.builder(recordLabel(), b -> {
@@ -274,6 +287,7 @@ public class Vantage implements ModInitializer {
             vantage.remote.Hub.tick(mc);
             vantage.remote.Live.tick(mc);
             vantage.remote.Community.tick(mc);
+            vantage.ui.Accounts.tick();
         } catch (Throwable t) {
             LOG.debug("remote config tick failed", t);
         }

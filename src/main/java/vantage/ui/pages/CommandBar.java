@@ -191,7 +191,7 @@ public final class CommandBar extends VScreen {
             String text = t.substring(w[0].length()).trim();
             out.add(new Row("Popup to everyone: " + text, "Staff", staff("announce", Hub.args("text", text, "style", "chat", "hours", 1), "Sent.")));
         }
-        for (Page p : Pages.main()) {
+        for (Page p : Pages.findable()) {
             List<String> tabs = p.tabs();
             if (fits(low, p.title())) out.add(new Row(p.title(), "Page", page(p)));
             if (tabs != null && !low.isEmpty()) for (int i = 0; i < tabs.size(); i++) if (fits(low, p.title() + " " + tabs.get(i)) && !fits(low, p.title())) out.add(new Row(p.title() + ": " + tabs.get(i), "Page", tab(p, i)));

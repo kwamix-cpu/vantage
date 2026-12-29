@@ -29,6 +29,26 @@ public final class You {
         return SKINS.computeIfAbsent(mc.getUser().getProfileId(), k -> mc.getSkinManager().createLookup(mc.getGameProfile(), false)).get();
     }
 
+    /** Another account's skin; one of the game's own until it's loaded, and for names that aren't a Minecraft account. */
+    public static PlayerSkin skin(java.util.UUID id, String name) {
+        return SKINS.computeIfAbsent(id, k -> {
+            Minecraft mc = Minecraft.getInstance();
+            var plain = net.minecraft.client.resources.DefaultPlayerSkin.get(id);
+            if (id.version() != 4) return () -> plain;
+            var found = new java.util.concurrent.atomic.AtomicReference<>(plain);
+            java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                var r = mc.services().sessionService().fetchProfile(id, false);
+                return r == null ? null : r.profile();
+            }).thenCompose(p -> p == null ? java.util.concurrent.CompletableFuture.completedFuture(java.util.Optional.<PlayerSkin>empty()) : mc.getSkinManager().get(p))
+                    .thenAccept(s -> s.ifPresent(found::set))
+                    .exceptionally(e -> null);   // no internet: the game's own skin stays
+            return found::get;
+        }).get();
+    }
+
+    /** You changed your skin: what the menus show from now on. */
+    public static void changed(PlayerSkin skin) { SKINS.put(Minecraft.getInstance().getUser().getProfileId(), () -> skin); }
+
     /** Your face, size x size. Falls back to a letter badge if the skin can't be drawn. */
     public static void face(Gfx g, net.minecraft.client.gui.Font font, int x, int y, int size) {
         try {
@@ -38,15 +58,6 @@ public final class You {
             // no skin system yet (very early) or a changed API: the letter badge below
         }
         letter(g, font, name(), x, y, size);
-    }
-
-    /** Opens the account switcher (the In-Game Account Switcher mod inside Vantage's jar); closing it goes back to {@code parent}. */
-    public static void switchAccount(net.minecraft.client.gui.screens.Screen parent) {
-        try {
-            vantage.compat.Mc.setScreen(new ru.vidtu.ias.screen.AccountScreen(parent));
-        } catch (LinkageError e) {
-            vantage.Vantage.LOG.warn("In-Game Account Switcher isn't loaded", e); // someone took it out, or put in one that has changed
-        }
     }
 
     /** Any player's face: yours, that of someone on this server, or else the first letter of their name on a colour of their own. */

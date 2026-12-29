@@ -22,7 +22,7 @@ public abstract class TitleMenuMixin {
             Screen keys = vantage.ui.pages.KeybindsPage.instead(screen);
             if (keys != null) return keys;
             if (TitleMenuScreen.replaces(screen)) return new TitleMenuScreen();
-            if (screen == null && Minecraft.getInstance().level == null && !TitleMenuScreen.openingVanilla
+            if (screen == null && Minecraft.getInstance().level == null
                     && Prefs.Appearance.TITLE_MENU.on()) return new TitleMenuScreen();
         } catch (Throwable ignored) {
             // never stop a screen from opening because of the menu swap

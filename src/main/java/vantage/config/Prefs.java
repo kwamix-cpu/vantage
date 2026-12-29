@@ -77,6 +77,16 @@ public final class Prefs {
         /** 2.0.0: which of Aurora's backgrounds the main menu shows. */
         public static final ChoiceOption SCENE = new ChoiceOption("app.scene", "Main menu background",
                 "The place behind the main menu, from Aurora", 0, vantage.ui.Scenes.NAMES);
+        // 2.0.1: Make it yours, on the main menu
+        public static final BoolOption SCENE_COLOUR = new BoolOption("app.sceneColour", "Main menu colours match the place",
+                "The main menu's buttons and glow take the colour of its background", false);
+        public static final BoolOption SCENE_DAILY = new BoolOption("app.sceneDaily", "New main menu place every day",
+                "A different background each day", false);
+        public static final ChoiceOption TITLE_BUTTONS = new ChoiceOption("app.titleButtons", "Main menu buttons", "Overglow's buttons or Minecraft's own", 0, "Overglow", "Minecraft");
+        public static final BoolOption CORNER = new BoolOption("app.cornerLogo", "Logo in the corner of game screens",
+                "Overglow's logo and version in the bottom right of Minecraft's own screens. Click it to open the menu", true);
+        /** The server you were on last, for the main menu's Multiplayer button. Not shown anywhere. */
+        public static final TextOption LAST_SERVER = new TextOption("app.lastServer", "", "", "");
         // 1.3.15-beta.9; Minecraft's own is the default since beta.10
         public static final ChoiceOption MENU_FONT = new ChoiceOption("app.menuLetters", "Menu font", "The letters in Overglow's menus", 1, vantage.ui.Face.NAMES);
         public static final ChoiceOption HUD_FONT = new ChoiceOption("app.hudFont", "HUD font", "The letters in your HUD mods", 1, vantage.ui.Face.NAMES);
@@ -98,7 +108,7 @@ public final class Prefs {
         public static final BoolOption ROUNDED = new BoolOption("app.rounded", "Rounded corners",
                 "Round the corners of menus, buttons and HUD panels", true);
         public static final BoolOption TITLE_MENU = new BoolOption("app.titleMenu", "Custom main menu",
-                "Replace Minecraft's title screen with Overglow's menu. Its Vanilla menu button still opens the normal one.", true);
+                "Replace Minecraft's title screen with Overglow's menu. Its Vanilla menu button brings the normal one back.", true);
         // 1.3.14: more of how the menu looks and feels
         public static final ColorOption GLASS = new ColorOption("app.glass", "Menu colour",
                 "The colour of the menu's glass", 0xFF0E1724, false);

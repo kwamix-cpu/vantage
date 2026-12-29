@@ -57,7 +57,7 @@ public final class GameScreens {
     }
 
     /** Options and the settings screens under it keep the game's own look. Video Settings and the keybinds have Vantage pages. */
-    private static boolean settings(Screen s) {
+    static boolean settings(Screen s) {
         return s instanceof OptionsScreen || s instanceof OptionsSubScreen || s instanceof PackSelectionScreen
                 || s.getClass().getName().endsWith(".WorldOptionsScreen"); // 26.2 only
     }
@@ -87,6 +87,7 @@ public final class GameScreens {
         Skin.opened();
         titleY = -1;
         PauseMenu.opened(screen);
+        Corner.opened(screen);
         if (styled(screen) || !(screen instanceof JoinMultiplayerScreen)) return;
         StringWidget title = title(screen);
         if (title != null) title.setY(19); // under the "Current Account" line of In-Game Account Switcher
@@ -107,11 +108,12 @@ public final class GameScreens {
         panelLeft = 0;
         panelRight = screen.width;
         if (screen instanceof OptionsScreen) PauseMenu.arrange(screen);
-        if (!styled(screen)) return;
+        if (!styled(screen)) { Corner.draw(g, screen); return; }
         Theme.refresh();
         PauseMenu.arrange(screen);
         if (screen instanceof JoinMultiplayerScreen) serverList(g, screen);
         else if (panel(screen)) menu(g, screen);
+        Corner.draw(g, screen);
     }
 
     private static void menu(Gfx g, Screen screen) {
@@ -120,7 +122,7 @@ public final class GameScreens {
         boolean list = false, tabs = false, scrolls = false, typing = false;
         for (var child : screen.children()) {
             if (child instanceof TabNavigationBar) { tabs = true; continue; }
-            if (!(child instanceof AbstractWidget w) || !w.visible || w == title) continue;
+            if (!(child instanceof AbstractWidget w) || !w.visible || w == title || Corner.is(w)) continue;
             int x1 = w.getX(), x2 = x1 + w.getWidth(), y1 = w.getY(), y2 = y1 + w.getHeight();
             if (w instanceof AbstractSelectionList<?> l) {
                 x1 = l.getRowLeft() - 4;
@@ -171,7 +173,7 @@ public final class GameScreens {
         int hx = left + PAD, hy = y + (full ? 3 : 7), hw = Logo.widthFor(22) + 8 + Theme.width(font, name);
         boolean room = hx + hw <= right - PAD && hy + 24 <= Math.min(listTop, screen.height);
         for (var child : screen.children())
-            if (child instanceof AbstractWidget w && w != title && w.visible && !(w instanceof AbstractScrollArea)
+            if (child instanceof AbstractWidget w && w != title && !Corner.is(w) && w.visible && !(w instanceof AbstractScrollArea)
                     && w.getX() < hx + hw + 4 && w.getX() + w.getWidth() > hx && w.getY() < hy + 24 && w.getY() + w.getHeight() > hy) room = false;
         if (title != null) title.visible = !room;
         if (!room) return;
@@ -219,6 +221,7 @@ public final class GameScreens {
     /** A button's box in Vantage's look, with the label too for settings. False leaves it to the game. */
     public static boolean button(Gfx g, AbstractButton b) {
         labelled = null;
+        if (Corner.is(b)) { labelled = b; return true; }   // it's drawn with the background
         if (!styledNow()) return false;
         int x = b.getX(), y = b.getY(), w = b.getWidth(), h = b.getHeight();
         boolean hot = b.isHoveredOrFocused();

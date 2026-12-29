@@ -46,13 +46,13 @@ final class SceneLoader {
 
     /** How much of the picture is there, for fading it in: 1 once it has been up for a moment, 0 while it's being read. */
     static float there() {
-        if (Scenes.folder(Prefs.Appearance.SCENE.i()) == null) return 1;
+        if (Scenes.folder(Scenes.now()) == null) return 1;
         return shown == null ? 0 : Math.min(1, (System.currentTimeMillis() - shownAt) / 450f);
     }
 
     /** Starts reading the picked one, and swaps it in when it's read. Render thread. */
     static void update() {
-        String want = Scenes.folder(Prefs.Appearance.SCENE.i());
+        String want = Scenes.folder(Scenes.now());
         if (!java.util.Objects.equals(want, wanted)) {
             if (pending != null) pending.thenAccept(TextureContents::close);
             pending = null;

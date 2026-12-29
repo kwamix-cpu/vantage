@@ -154,7 +154,7 @@ public class HudEditorScreen extends VScreen {
 
     private void useExtra(int i) {
         switch (i) {
-            case 0 -> { Settings.save(); Mc.setScreen(new MenuScreen(vantage.ui.pages.Pages.LOCKER).from(parent)); }
+            case 0 -> { Settings.save(); Mc.setScreen(MenuScreen.cosmetics(this)); }
             case 1 -> help = !help;
             default -> { clean = !clean; help = false; }
         }
