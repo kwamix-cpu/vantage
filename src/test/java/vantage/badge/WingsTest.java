@@ -11,7 +11,7 @@ class WingsTest {
     private static Wings.Design design(String w) { return Wings.Design.of(JsonParser.parseString("{\"w\":" + w + "}").getAsJsonObject()); }
 
     @Test void nothingSetIsHowTheyWereMade() {
-        assertEquals(new Wings.Design(new Wings.Paint("rose", 0, 100, 100), 100, 100, 100, 100, 25, 0, false), Wings.Design.PLAIN);
+        assertEquals(new Wings.Design(new Wings.Paint("rose", 0, 100, 100), 100, 100, 100, 100, 10, 0, 100, false), Wings.Design.PLAIN);
         assertEquals(Wings.Design.PLAIN, design("{}"));
     }
 
@@ -27,9 +27,12 @@ class WingsTest {
 
     @Test void theyFlapUpAndDown() {
         float most = -99, least = 99;
-        for (int t = 0; t < 50; t++) { float f = Wings.Design.PLAIN.flapAt(t); most = Math.max(most, f); least = Math.min(least, f); }
-        assertEquals(36, most, 0.5);
-        assertEquals(-24, least, 0.5);
+        for (int t = 0; t < 40; t++) { float f = Wings.Design.PLAIN.flapAt(t); most = Math.max(most, f); least = Math.min(least, f); }
+        assertEquals(56, most, 0.5);
+        assertEquals(-38, least, 0.5);
+        assertEquals(Wings.Design.PLAIN.flapAt(3), Wings.Design.PLAIN.flapAt(43), 0.01, "2 seconds for a whole one");
+        assertTrue(Wings.Design.PLAIN.foldAt(0) > 55, "tips bent on the way up");
+        assertTrue(Wings.Design.PLAIN.foldAt(20) < -15, "and stretched out on the way down");
         Wings.Design still = design("{\"speed\":0}");
         assertEquals(still.flapAt(0), still.flapAt(777), 0);
     }
