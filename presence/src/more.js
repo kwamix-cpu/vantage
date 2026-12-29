@@ -67,7 +67,7 @@ export const COLS = {
 const DESIGNS = ["capes", "themes", "looks", "sounds"];
 const MAX_ITEMS = 100;
 const PIC = /^[0-9a-f]{24}$/;
-const MAX_PIC = 700_000;   // as base64
+const MAX_PIC = 1_620_000;   // as base64; one stored value holds 2 MB. Moving capes need it to be sharp
 const MAX_PICS = 150;
 const STATS = new Set(["wins", "fights", "points", "challenges", "invites", "friends"]);
 

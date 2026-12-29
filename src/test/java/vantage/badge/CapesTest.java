@@ -277,6 +277,54 @@ class CapesTest {
         assertTrue(c.getAsJsonObject("anim").get("edge").getAsBoolean());
     }
 
+    /** A GIF with parts of w x h, each painted by draw (part, x, y). */
+    private static byte[] gif(int w, int h, int parts, java.util.function.IntUnaryOperator draw) throws Exception {
+        var to = new java.io.ByteArrayOutputStream();
+        var gif = javax.imageio.ImageIO.getImageWritersByFormatName("gif").next();
+        try (var out = javax.imageio.ImageIO.createImageOutputStream(to)) {
+            gif.setOutput(out);
+            gif.prepareWriteSequence(null);
+            for (int i = 0; i < parts; i++) {
+                var one = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) one.setRGB(x, y, draw.applyAsInt(i << 20 | y << 10 | x));
+                gif.writeToSequence(new javax.imageio.IIOImage(one, null, null), null);
+            }
+            gif.endWriteSequence();
+        } finally {
+            gif.dispose();
+        }
+        return to.toByteArray();
+    }
+
+    @Test void gifsStaySharp() throws Exception {
+        byte[] busy = gif(498, 280, 24, k -> { int i = k >> 20, x = k & 1023, y = k >> 10 & 1023; return (x + i * 5) * 3 % 256 << 16 | (y * 5 + x) % 256 << 8 | (x * y / 60 + i * 9) % 256; });
+        CapePictures.Taken t = CapePictures.take(busy);
+        assertEquals(24, t.frames());
+        assertTrue(t.pic().h() / t.frames() >= 200, "a wide one still has enough dots to cover a cape: " + t.pic().h() / t.frames());
+        assertTrue(CapePictures.toSend(t.pic().id()).length() <= 1_620_000, "what the server takes");
+        CapeArt.Look k = CapeArt.Look.of(photo(t, ""));
+        assertEquals(24, k.frames(), "each part once");
+        assertEquals(CapeArt.S, k.dots(), "as sharp as a cape that stands still");
+    }
+
+    @Test void pixelArtGifsKeepTheirDots() throws Exception {
+        byte[] art = gif(200, 320, 4, k -> { int i = k >> 20, x = (k & 1023) / 10, y = (k >> 10 & 1023) / 10; return (x + y + i) % 3 == 0 ? 0xFF0000 : (x * y + i) % 2 == 0 ? 0x00FF00 : 0x0000FF; });
+        CapePictures.Pic p = CapePictures.take(art).pic();
+        assertEquals(20, p.w());
+        assertEquals(32 * 4, p.h());
+    }
+
+    @Test void fewerColoursStayClose() {
+        int[] px = new int[256 * 256];
+        for (int i = 0; i < px.length; i++) px[i] = i < 256 ? 0 : 0xFF000000 | i % 256 << 16 | i / 256 << 8 | 90;
+        for (int mix : new int[]{0, 20}) {
+            int[] now = Colors.fewer(px, 256, mix);
+            assertTrue(Arrays.stream(now).distinct().count() <= 256);
+            assertEquals(0, now[0], "see-through stays");
+            for (int i = 256; i < px.length; i++) for (int sh = 0; sh <= 16; sh += 8) assertTrue(Math.abs((now[i] >> sh & 255) - (px[i] >> sh & 255)) < 45);
+        }
+    }
+
     @Test void gifPartsAreCounted() {
         assertEquals(0, CapePictures.gifFrames(new byte[]{1, 2, 3}));
         byte[] g = {'G', 'I', 'F', '8', '9', 'a', 1, 0, 1, 0, 0, 0, 0,

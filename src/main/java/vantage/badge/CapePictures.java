@@ -37,7 +37,7 @@ public final class CapePictures {
     public record Taken(Pic pic, int frames, int ms, boolean file) {}
 
     /** The biggest file that's read, and how big it may be once it's made small. */
-    private static final int MOST_READ = 24 << 20, MOST_STILL = 300_000, MOST_MOVING = 480_000;
+    private static final int MOST_READ = 24 << 20, MOST_STILL = 300_000, MOST_MOVING = 1_200_000;
     public static final int MOST_FRAMES = 24;
 
     private static final Map<String, Pic> HAVE = new ConcurrentHashMap<>();
@@ -152,9 +152,20 @@ public final class CapePictures {
             }
         }
         if (frames > MOST_FRAMES) { px = fewer(px, w, h / frames, frames); h = h / frames * MOST_FRAMES; frames = MOST_FRAMES; }
+        if (frames > 1 && !file) {   // pixel art that was made bigger: back to its own dots, so they stay sharp
+            int k = blocks(px, w, h / frames, frames);
+            if (k > 1) {
+                int[] own = new int[w / k * (h / k)];
+                for (int y = 0; y < h / k; y++) for (int x = 0; x < w / k; x++) own[y * (w / k) + x] = px[y * k * w + x * k];
+                px = own;
+                w /= k;
+                h /= k;
+            }
+        }
         if (file && ms == 0 && frames > 1) ms = Math.max(1000, frames * 100);
-        int one = h / frames, most = file ? frames > 1 ? 768 : 1024 : frames > 1 ? 240 : 512;
-        float small = Math.min(1, most / (float) Math.max(w, one));
+        int one = h / frames, most = file ? 1024 : 512;
+        // a moving one keeps a bit more than the cape shows when it's covered; whatever sticks out at the sides doesn't cost it that
+        float small = frames > 1 && !file ? Math.min(1, Math.min(1024f / w, 1.2f * Math.max(10f * CapeArt.S / w, 16f * CapeArt.S / one))) : Math.min(1, most / (float) Math.max(w, one));
         byte[] png;
         int nw, nh;
         int[] now;
@@ -163,7 +174,16 @@ public final class CapePictures {
             nh = Math.max(1, Math.round(one * small));
             now = nw == w && nh == one ? px : new int[nw * nh * frames];
             if (now != px) for (int i = 0; i < frames; i++) System.arraycopy(shrink(Arrays.copyOfRange(px, i * w * one, (i + 1) * w * one), w, one, nw, nh), 0, now, i * nw * nh, nw * nh);
-            png = Png.write(now, nw, nh * frames);
+            boolean hopeless = frames > 1 && now.length * 3L > MOST_MOVING * 8L;   // every colour never fits, so don't spend seconds trying
+            png = hopeless ? null : Png.write(now, nw, nh * frames);
+            if (frames > 1 && (hopeless || png.length > MOST_MOVING)) {   // 256 colours, like a GIF has, look far better than fewer dots
+                int[] all = now;
+                for (int mix : new int[]{20, 0}) {
+                    now = Colors.fewer(all, nw, mix);
+                    png = Png.write(now, nw, nh * frames);
+                    if (png.length <= MOST_MOVING) break;
+                }
+            }
             if (png.length <= (frames > 1 ? MOST_MOVING : MOST_STILL) || small < 0.02f) break;
             small *= 0.85f;
         }
@@ -172,6 +192,17 @@ public final class CapePictures {
         MINE.put(p.id, png);
         try { store(p.id, png); } catch (java.io.IOException | RuntimeException e) { Vantage.LOG.debug("couldn't keep a cape's picture", e); }
         return new Taken(p, frames, ms, file);
+    }
+
+    /** How many times bigger than its own dots pixel art was made: every square of that size is one colour. 1 for anything else. */
+    static int blocks(int[] px, int w, int one, int n) {
+        for (int k = Math.min(w, one) / 8; k > 1; k--) {
+            if (w % k != 0 || one % k != 0) continue;
+            boolean all = true;
+            for (int i = 0; i < px.length && all; i++) { int x = i % w, y = i / w; all = px[i] == px[(y - y % k) * w + x - x % k]; }
+            if (all) return k;
+        }
+        return 1;
     }
 
     /** Puts small cape files (only the used part) in the full layout. */
@@ -374,7 +405,7 @@ public final class CapePictures {
         /** The colour at u, v (0 to 1). dots: how wide the whole picture is shown. */
         int at(int frame, float u, float v, float dots, boolean crisp, boolean again) {
             float much = ws[0] / Math.max(1, dots);
-            int i = much <= 1 ? 0 : Math.min(ws.length - 1, Math.round((float) (Math.log(much) / Math.log(2))));
+            int i = much <= 1 ? 0 : Math.min(ws.length - 1, (int) (Math.log(much) / Math.log(2)));   // never the size below what's shown: that would be blurry
             int w = ws[i], h = hs[i];
             int[] p = px[frame][i];
             if (crisp && i == 0) return p[Math.max(0, Math.min(h - 1, (int) (v * h))) * w + Math.max(0, Math.min(w - 1, (int) (u * w)))];
