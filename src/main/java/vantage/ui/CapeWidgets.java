@@ -517,7 +517,10 @@ public final class CapeWidgets {
         private final java.util.function.BooleanSupplier busy;
         private final Runnable choose;
 
-        public Drop(java.util.function.BooleanSupplier busy, Runnable choose) { super(96); this.busy = busy; this.choose = choose; }
+        private final String files;
+
+        /** files: which ones it takes, like "PNG or JPG". */
+        public Drop(String files, java.util.function.BooleanSupplier busy, Runnable choose) { super(96); this.files = files; this.busy = busy; this.choose = choose; }
 
         @Override public void render(Ctx c) {
             Theme.frame(c.g, x, y, w, h, hoverColor(c, Theme.ROW, Theme.ROW_HOVER), hover > 0.5f ? Theme.accent() : Theme.BORDER_HOT);
@@ -527,7 +530,7 @@ public final class CapeWidgets {
             Theme.icon(c.g, Theme.Icon.PLUS, 0, 0, Theme.accentSoft());
             c.g.pop();
             Theme.centered(c.g, c.font, busy.getAsBoolean() ? "Reading the picture..." : "Choose a picture", x + w / 2, y + 52, Theme.TEXT);
-            Theme.smallCentered(c.g, c.font, "or drop a PNG, JPG or GIF on the game", x + w / 2, y + 68, Theme.DIM);
+            Theme.smallCentered(c.g, c.font, "or drop a " + files + " on the game", x + w / 2, y + 68, Theme.DIM);
         }
 
         @Override public boolean click(Ctx c, int b) {

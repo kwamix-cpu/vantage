@@ -109,6 +109,21 @@ public final class CapePictures {
         return take(Files.readAllBytes(from));
     }
 
+    /** Reads a picture for wings: a still one, kept as sharp as it can be sent. */
+    public static Taken takeWings(Path from) throws Exception {
+        if (!Files.isRegularFile(from)) throw new IllegalArgumentException("That isn't a picture file.");
+        if (Files.size(from) > MOST_READ) throw new IllegalArgumentException("That file is too big. Use one under 24 MB.");
+        return takeWings(Files.readAllBytes(from));
+    }
+
+    static Taken takeWings(byte[] data) throws Exception {
+        if (gifFrames(data) > 0) throw new IllegalArgumentException("Wings can't be a GIF. Use a PNG or JPG.");
+        int[][] size = new int[1][];
+        int[] px = read(data, size);
+        int w = size[0][0], h = size[0][1];
+        return finish(px, w, h, 1, 0, false, Math.min(1, 1024f / Math.max(w, h)));
+    }
+
     static Taken take(byte[] data) throws Exception {
         int w, h, frames = 1, ms = 0;
         int[] px;
@@ -167,6 +182,12 @@ public final class CapePictures {
         // a moving one keeps a bit more than the cape shows when it's covered; whatever sticks out at the sides doesn't cost it that
         float small = frames > 1 && !file ? Math.min(1, Math.min(1024f / w, 1.2f * Math.max(10f * CapeArt.S / w, 16f * CapeArt.S / one))) : file ? Math.min(1, most / (float) Math.max(w, one))
                 : Math.min(1, Math.min(most / (float) Math.max(w, one), 1.5f * Math.max(10f * CapeArt.S_PICTURE / w, 16f * CapeArt.S_PICTURE / one)));   // still sharp when it's made bigger on the cape
+        return finish(px, w, h, frames, ms, file, small);
+    }
+
+    /** Makes it small enough to send, and keeps it. small: how much smaller to start with. */
+    private static Taken finish(int[] px, int w, int h, int frames, int ms, boolean file, float small) throws Exception {
+        int one = h / frames;
         byte[] png;
         int nw, nh;
         int[] now;

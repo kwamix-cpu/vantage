@@ -337,7 +337,8 @@ final class StaffCreate {
         if (c.id.equals("capes")) vantage.badge.CapeArt.forOlder(draft);
         JsonObject a = args("c", c.id, "item", draft.deepCopy(), "mod", StudioPage.modMode());
         if (!editing.isEmpty()) a.addProperty("id", editing);
-        String pic = c.id.equals("capes") && draft.get("photo") instanceof JsonObject p ? vantage.badge.CapePictures.toSend(str(p, "id")) : null;
+        JsonObject on = c.id.equals("capes") ? draft : c.id.equals("wings") ? draft.getAsJsonObject("w") : null;
+        String pic = on != null && on.get("photo") instanceof JsonObject p ? vantage.badge.CapePictures.toSend(str(p, "id")) : null;
         if (pic != null) a.addProperty("pic", pic);
         if (c.id.equals("roles") && str(draft, "name").isBlank()) { s.toast("Give it a name first."); return; }
         Hub.staff("col_set", a, r -> done(s, c, r, ok));
