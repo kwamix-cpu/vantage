@@ -12,6 +12,8 @@ const HOOK = /^https:\/\/(?:discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const PLAYER = /^[A-Za-z0-9_]{1,16}$/;
 const ITEM = /^(theme|crosshair|cape):[a-z0-9_-]{1,40}$/;
+/** The player's name without what a session adds after it. */
+const first = (n) => String(n).split(" ")[0];
 const UUID32 = /^[0-9a-f]{32}$/;
 const FREE_REQUESTS = 100000;
 
@@ -101,6 +103,23 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       this.crashTimes = [];
       this.actTimes = new Map();
       this.webTries = [];
+      await this.findMakers();
+    },
+
+    /** Capes from before 1.3.18-beta.4 only say who changed them last. Who made them is in the audit log; "" when it isn't any more. */
+    async findMakers() {
+      const capes = this.cols.capes;
+      if (capes.every((x) => x.maker !== undefined)) return;
+      const log = [...(await this.storage.list({ prefix: "aud:" })).values()].filter((e) => / capes$/.test(e.action)).sort((x, y) => x.at - y.at);
+      const made = new Map(), before = (e) => (e.undo && e.undo.c === "capes" ? e.undo.prev : null);
+      log.forEach((e, i) => {
+        if (e.action !== "added to capes") return;
+        const was = before(e), then = i + 1 < log.length ? before(log[i + 1]) : capes;   // the list before it, and the one right after
+        const fresh = was && then ? then.filter((x) => !was.some((y) => y.id === x.id)) : capes.filter((x) => x.name === e.target);
+        if (fresh.length === 1) made.set(fresh[0].id, e.by);
+      });
+      for (const x of capes) if (x.maker === undefined) x.maker = first(made.get(x.id) || "");
+      await this.saveCol("capes");
     },
 
     // ---------------------------------------------------------------- how busy the server is
@@ -1138,6 +1157,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (at < 0 && list.length >= MAX_ITEMS) return { error: "that list is full" };
       x.id = at < 0 ? id() : b.id;
       x.by = a.n;
+      if (b.c === "capes") x.maker = at < 0 ? first(a.n) : list[at].maker || "";   // whoever changes it later didn't make it
       if (at < 0) list.push(x);
       else list[at] = Object.assign(b.c === "codes" ? { used: list[at].used } : b.c === "giveaways" && list[at].drawn ? { drawn: list[at].drawn } : {}, x);
       if (!this.fitsStorage(list)) { this.cols[b.c] = prev; return { error: "that list is too big now, remove something first" }; }

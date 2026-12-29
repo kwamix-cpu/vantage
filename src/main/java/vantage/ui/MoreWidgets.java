@@ -376,7 +376,7 @@ public final class MoreWidgets {
 
         /** kind: "capes", "themes", "looks" or "sounds". tip: what clicking does, null to say it by itself, "" for nothing. */
         public LookCard(JsonObject item, String kind, boolean on, boolean owned, String tip, Runnable click) {
-            super(kind.equals("capes") ? 88 : 66);
+            super(!kind.equals("capes") ? 66 : item.has("id") ? 99 : 88);   // a made cape has a line for who made it
             this.tip = tip;
             this.item = item;
             this.kind = kind;
@@ -388,7 +388,7 @@ public final class MoreWidgets {
         @Override public String words() { return Live.str(item, "name"); }
 
         @Override public void render(Ctx c) {
-            int fill = hoverColor(c, Theme.ROW, Theme.ROW_HOVER), px = x + 5, py = y + 5, pw = w - 10, ph = h - 25;
+            int fill = hoverColor(c, Theme.ROW, Theme.ROW_HOVER), px = x + 5, py = y + 5, pw = w - 10, foot = kind.equals("capes") && item.has("id") ? 11 : 0, ph = h - 25 - foot;
             Theme.frame(c.g, x, y, w, h, on ? Theme.alpha(Theme.accent(), 0x30) : fill, on ? Theme.accent() : hover > 0.5f ? Theme.BORDER_HOT : 0);
             switch (kind) {
                 case "capes" -> {
@@ -418,7 +418,9 @@ public final class MoreWidgets {
                 Theme.box(c.g, px, py + ph - 13, pw, 13, 0xD0101820);
                 Theme.text(c.g, c.font, t, px + (pw - c.font.width(t)) / 2, py + ph - 10, 0xFFFFC857);
             }
-            int ty = y + h - 14, end = x + w - 7;
+            int ty = y + h - 14 - foot, end = x + w - 7;
+            String maker = foot == 0 ? "" : Live.str(item, "maker");
+            if (!maker.isEmpty()) Theme.text(c.g, c.font, Theme.fit(c.font, "by " + maker, w - 14), x + 7, ty + 11, Theme.DIM);
             if (on) { Theme.icon(c.g, Theme.Icon.CHECK, end - 9, ty, Theme.accentSoft()); end -= 13; }
             else if (!owned) { Theme.icon(c.g, Theme.Icon.SHIELD, end - 9, ty, Theme.DIM); end -= 13; }
             Theme.text(c.g, c.font, Theme.fit(c.font, Live.str(item, "name"), end - x - 7), x + 7, ty, on ? 0xFFFFFFFF : owned ? Theme.TEXT : Theme.DIM);
