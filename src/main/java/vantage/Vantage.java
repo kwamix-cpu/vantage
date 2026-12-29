@@ -47,6 +47,8 @@ public class Vantage implements ModInitializer {
 
     public static KeyMapping crosshairKey() { return crosshairKey; }
 
+    public static KeyMapping aimHudKey() { return aimHudKey; }
+
     /** The key bound to a key mapping as the menus show it ("V"), or null when there's none. */
     public static String keyName(KeyMapping k) {
         try {
@@ -288,6 +290,7 @@ public class Vantage implements ModInitializer {
             vantage.remote.Live.tick(mc);
             vantage.remote.Community.tick(mc);
             vantage.ui.Accounts.tick();
+            vantage.ui.pages.ModKeys.tick();
         } catch (Throwable t) {
             LOG.debug("remote config tick failed", t);
         }

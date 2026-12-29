@@ -19,6 +19,8 @@ public final class ModulePage extends Page {
 
     public ModulePage(HudModule m) { this.m = m; }
 
+    HudModule module() { return m; }
+
     @Override public String title() { return m.displayName(); }
 
     @Override public Theme.Icon icon() { return m.icon(); }

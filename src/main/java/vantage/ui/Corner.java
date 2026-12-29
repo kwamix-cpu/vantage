@@ -35,6 +35,7 @@ final class Corner {
     }
 
     static void opened(Screen s) {
+        if (s != Mc.screen()) return;   // the inventory opens the creative one while it opens itself
         button = null;
         if (on(s)) Hooks.addButton(s, button = Button.builder(Component.literal(Brand.NAME), b -> Mc.setScreen(new MenuScreen(Minecraft.getInstance().level == null || s instanceof PauseScreen ? s : null))).bounds(0, 0, 1, 1).build());
     }

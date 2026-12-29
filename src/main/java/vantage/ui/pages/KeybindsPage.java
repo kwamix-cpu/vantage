@@ -128,9 +128,16 @@ public final class KeybindsPage extends Page {
         }
         l.join(c);
 
+        List<ModsPage.Mod> mods = show == 0 && query.isBlank() ? ModKeys.withKeys() : List.of();
+        if (!mods.isEmpty()) {
+            l.card("Mods you turn on and off with a key");
+            for (ModsPage.Mod m : mods) l.add(new Widgets.ActionRow(m.shownName(), "", ModKeys.name(m), false, () -> s.open(m.page.get())));
+            l.end();
+        }
+
         l.card("All keybinds");
-        l.row(confirm(s, "all", "Reset all", "Every keybind is back to its default.", () -> all.forEach(b -> Hooks.resetBind(b.key()))),
-                confirm(s, "vantage", "Clear Overglow's", "Every Overglow keybind is cleared.", () -> Binds.all().forEach(b -> Hooks.rebind(b.key(), -1, -1))),
+        l.row(confirm(s, "all", "Reset all", "Every keybind is back to its default.", () -> { all.forEach(b -> Hooks.resetBind(b.key())); ModKeys.clearOwn(); }),
+                confirm(s, "vantage", "Clear Overglow's", "Every Overglow keybind is cleared.", () -> { Binds.all().forEach(b -> Hooks.rebind(b.key(), -1, -1)); ModKeys.clearOwn(); }),
                 new Widgets.Button("Minecraft's own list", Theme.Icon.KEYS, false, () -> openGameList(s)));
         l.end();
     }

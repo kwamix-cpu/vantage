@@ -62,6 +62,9 @@ public final class Waypoints {
     private static String here;
     private static boolean wasDead;
     private static KeyMapping add, toggle;
+
+    public static KeyMapping toggleKey() { return toggle; }
+
     /** Opens the world map (2.0.0). */
     public static KeyMapping map;
     /** The place you're being shown the way to: it stays on your screen until you get there (2.0.0). Not saved. */

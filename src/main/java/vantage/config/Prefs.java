@@ -136,6 +136,8 @@ public final class Prefs {
         /** Keybinds with a star, and groups folded shut in the Keybinds menu, separated by |. Not shown anywhere. */
         public static final TextOption KEY_STARS = new TextOption("app.keyStars", "", "", "");
         public static final TextOption KEY_FOLDED = new TextOption("app.keyFolded", "", "", "");
+        /** The key that turns each mod on or off, "CPS=321|Hitboxes=72". Not shown anywhere. */
+        public static final TextOption MOD_KEYS = new TextOption("app.modKeys", "", "", "");
         /** How the HUD page sorts its cards: the Sort button there. Not in the settings lists. */
         public static final ChoiceOption HUD_SORT = new ChoiceOption("app.hudSort", "", "", 0,
                 "Default", "A to Z", "Z to A", "Enabled first");

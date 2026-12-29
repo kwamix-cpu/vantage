@@ -1137,6 +1137,20 @@ public class MenuScreen extends VScreen {
     /** Draws the page's buttons so they end at right; returns where they start. */
     private int drawTools(Gfx g, int right, int mx, int my) {
         tools = query.isBlank() ? current().tools(this) : List.of();
+        keyOf = query.isBlank() && !MenuEdits.editing() ? vantage.ui.pages.ModKeys.of(current()) : null;
+        keyButtonW = 0;
+        if (keyOf != null) {   // the key that turns this mod on and off
+            boolean waits = vantage.ui.pages.ModKeys.waiting(keyOf), hot;
+            String k = Theme.fit(font, vantage.ui.pages.ModKeys.button(keyOf), 90);
+            keyButtonW = Theme.width(font, k) + 34;
+            keyButtonX = right - keyButtonW - 1;
+            hot = overKey(mx, my);
+            Theme.frame(g, keyButtonX, headY() + 2, keyButtonW, 19, waits ? Theme.alpha(Theme.accent(), 0x40) : hot ? Theme.ROW_HOVER : Theme.ROW, waits || hot ? Theme.accent() : Theme.BORDER);
+            Theme.icon(g, Theme.Icon.KEYS, keyButtonX + 9, headY() + 7, hot || waits ? Theme.accentSoft() : Theme.LABEL);
+            Theme.text(g, font, k, keyButtonX + 23, headY() + 8, vantage.ui.pages.ModKeys.twice(keyOf) ? Theme.WARN : Theme.TEXT);
+            if (hot) chromeTip = vantage.ui.pages.ModKeys.tip(keyOf);
+            right -= keyButtonW + 4;
+        }
         toolsX = right - tools.size() * 22;
         int at = toolAt(mx, my), y = headY() + 2;
         for (int i = 0; i < tools.size(); i++) {
@@ -1147,6 +1161,11 @@ public class MenuScreen extends VScreen {
         }
         return toolsX;
     }
+
+    private vantage.ui.pages.ModsPage.Mod keyOf;
+    private int keyButtonX, keyButtonW;
+
+    private boolean overKey(double mx, double my) { return keyButtonW > 0 && Theme.inside(mx, my, keyButtonX, headY() + 2, keyButtonW, 19); }
 
     private int toolAt(double mx, double my) {
         for (int i = 0; i < tools.size(); i++) if (Theme.inside(mx, my, toolsX + i * 22, headY() + 2, 19, 19)) return i;
@@ -1187,6 +1206,7 @@ public class MenuScreen extends VScreen {
         flips = List.of();
         sortW = 0;
         tools = List.of();
+        keyButtonW = 0;
         // the search box on the right, as wide as the tabs leave it
         Widgets.TextBox find = box();
         boolean typing = find.on() || !(filtering() ? filter : query).isEmpty();
@@ -1263,7 +1283,7 @@ public class MenuScreen extends VScreen {
             for (Crumb c : way) names += Theme.width(font, tabName(c.name)) + 19;
             // a long way here: the search box is only its icon until you click it
             int w0 = Math.min(130, (right - x) / 3);
-            if (!typing && names > right - x - w0 - 5 - 22 * (query.isBlank() ? p.tools(this).size() : 0)) w0 = 19;
+            if (!typing && names > right - x - w0 - 5 - 22 * (query.isBlank() ? p.tools(this).size() : 0) - (vantage.ui.pages.ModKeys.of(p) != null ? 80 : 0)) w0 = 19;
             find(g, find, right - w0, w0, mx, my);
             right -= w0 + 5;
             right = drawTools(g, right, mx, my);
@@ -1339,11 +1359,13 @@ public class MenuScreen extends VScreen {
     private List<String> tipLines;
 
     private void drawTooltip(Gfx g, String tip, int mx, int my) {
-        int w = Math.min(220, Theme.width(font, tip) + 10);
+        int w = 0;
+        for (String line : tip.split("\n")) w = Math.max(w, Math.min(220, Theme.width(font, line) + 10));
         if (!tip.equals(tipText) || w != tipW) {
             tipText = tip;
             tipW = w;
-            tipLines = wrap(tip, w - 10);
+            tipLines = new ArrayList<>();
+            for (String line : tip.split("\n")) tipLines.addAll(wrap(line, w - 10));
         }
         List<String> lines = tipLines;
         int h = lines.size() * 10 + 6;
@@ -1412,6 +1434,12 @@ public class MenuScreen extends VScreen {
             query = "";
             MenuEdits.start();
             toast("Editing the menu. Right-click any text to rename it, drag pages, cards and HUD tiles to move them.");
+            return true;
+        }
+        if (keyOf != null && (button == 0 || button == 1) && overKey(mx, my)) {
+            Widget.clickSound();
+            Widgets.TextBox.focused = null;
+            vantage.ui.pages.ModKeys.click(this, keyOf, button == 1);
             return true;
         }
         int tool = button == 0 ? toolAt(mx, my) : -1;
@@ -1587,6 +1615,7 @@ public class MenuScreen extends VScreen {
     @Override
     protected boolean onKey(int key) {
         if (popover != null && popover.key(ctx, key)) return true;
+        if (vantage.ui.pages.ModKeys.pressed(this, key)) return true;
         if (key == 256 && Widgets.TextBox.focused != null) { leave(); return true; }
         // a focused text box takes the key first (Backspace, and letters that are keybinds)
         if (box().key(ctx, key)) { if (rebuildRequested) rebuild(); return true; }

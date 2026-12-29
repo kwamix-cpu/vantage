@@ -57,6 +57,9 @@ public final class Hooks {
         net.minecraft.client.Minecraft.getInstance().options.save();
     }
 
+    /** What a keyboard key (a GLFW code) is called. */
+    public static String keyName(int glfwKey) { return InputConstants.Type.KEYSYM.getOrCreate(glfwKey).getDisplayName().getString(); }
+
     /** The keyboard key (a GLFW code) a keybind is set to, or -1 for a mouse button or none. */
     public static int keyCode(KeyMapping k) {
         InputConstants.Key key = InputConstants.getKey(k.saveString());

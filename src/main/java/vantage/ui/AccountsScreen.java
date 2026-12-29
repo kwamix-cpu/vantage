@@ -117,7 +117,7 @@ final class AccountsScreen extends Stage {
             Theme.frame(g, t[0], t[1], 20, 20, hot ? 0xE05A1F2A : 0xD9111C2D, hot ? Theme.BAD : 0x1CFFFFFF);
             Theme.icon(g, Theme.Icon.TRASH, t[0] + 6, t[1] + 6, 0xFFFF8F9B);
         }
-        String none = "None yet";
+        String none = "Not yet";
         row(g, f, 0, Theme.Icon.CLOCK, "Last played", or(Accounts.where(about), none));
         row(g, f, 1, Theme.Icon.GEAR, "Settings profile", or(Accounts.profile(about), none));
         row(g, f, 2, Theme.Icon.SHIRT, "Cape", named("capes", Accounts.wears(about, false)));

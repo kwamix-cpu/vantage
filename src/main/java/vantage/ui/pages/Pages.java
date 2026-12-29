@@ -67,6 +67,7 @@ public final class Pages {
     /** You went somewhere else: a "Sure?" is asked again next time, and no keybind waits for a key any more. */
     public static void left() {
         KeybindsPage.KeyRow.listening = null;
+        ModKeys.listening = null;
         KeybindsPage.sure = CommunityPage.sureOf = StaffMore.sureOf = SharePage.stopping = "";
         ProfilesPage.sureOf = StaffPage.histConfirm = null;
         FightsPage.confirmClear = ProfilesPage.sureReset = ProfilesPage.sure = StaffCreate.sure = false;
