@@ -405,8 +405,7 @@ public final class MoreWidgets {
                     Theme.box(c.g, px, py, pw, ph, 0x30000000);
                     var worn = vantage.badge.Wings.of(item);
                     int one = Math.min(pw / 2 - 3, (ph - 4) * vantage.badge.Wings.WIDE / vantage.badge.Wings.HIGH), high = one * vantage.badge.Wings.HIGH / vantage.badge.Wings.WIDE, top = py + (ph - high) / 2;
-                    if (worn != null) for (int i = 0; i < 2; i++) c.g.blit(worn.tex(), i == 0 ? x + w / 2 - one : x + w / 2, top, one, high,
-                            i == 0 ? vantage.badge.Wings.LEFT : vantage.badge.Wings.W - vantage.badge.Wings.LEFT - vantage.badge.Wings.WIDE, vantage.badge.Wings.TOP, vantage.badge.Wings.WIDE, vantage.badge.Wings.HIGH, vantage.badge.Wings.W, vantage.badge.Wings.H, 0xFFFFFFFF);
+                    if (worn != null) worn.draw(c.g, x + w / 2, top, one, high);
                 }
                 case "themes" -> theme(c.g, item, px, py, pw, ph);
                 case "looks" -> { Theme.box(c.g, px, py, pw, ph, 0xFF0F1620); Seasonal.box(c.g, item, px, py, pw, ph, 14); }

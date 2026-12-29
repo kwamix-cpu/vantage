@@ -24,8 +24,7 @@ public final class WingsView extends Widget {
         Theme.box(c.g, x, y, w, h, 0x30000000);
         Wings.Worn worn = Wings.trying(wings.get());
         int one = one(), high = high(), top = y + (h - high) / 2;
-        if (worn != null) for (int i = 0; i < 2; i++) c.g.blit(worn.tex(), i == 0 ? x + w / 2 - one : x + w / 2, top, one, high,
-                i == 0 ? Wings.LEFT : Wings.W - Wings.LEFT - Wings.WIDE, Wings.TOP, Wings.WIDE, Wings.HIGH, Wings.W, Wings.H, 0xFFFFFFFF);
+        if (worn != null) worn.draw(c.g, x + w / 2, top, one, high);
     }
 
     private static int now(JsonObject o, String k, int def) { return o.has(k) ? (int) Live.num(o, k) : def; }

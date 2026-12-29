@@ -14,14 +14,15 @@ import static vantage.badge.Wings.WIDE;
  * Someone's own picture on wings (1.3.18). own: it's a picture of wings, which keep their own shape; otherwise it fills the shape of ours.
  * l, t, r, b: which part of it is one (left) wing, in 10000ths, and root: how far down that part it joins the back. The rest is what the
  * owner changed: x, y, s, wide in percent, turn in degrees. ours: it's laid out like our own pictures, bone and all.
+ * frames: how many parts a GIF has. They're under each other, and t and b are in the first, so older versions show that one.
  */
-public record WingsPhoto(String id, boolean own, boolean ours, int cut, int l, int t, int r, int b, int root, int x, int y, int s, int wide, int turn, boolean flip, boolean crisp, boolean bones, int bone) {
+public record WingsPhoto(String id, int frames, boolean own, boolean ours, int cut, int l, int t, int r, int b, int root, int x, int y, int s, int wide, int turn, boolean flip, boolean crisp, boolean bones, int bone) {
     private static final int ALL = 10_000;
 
     static WingsPhoto of(JsonObject w) {
         if (!(w.get("photo") instanceof JsonObject o) || Live.str(o, "id").isEmpty()) return null;
         int l = n(o, "l", 0, 0, ALL - 1), t = n(o, "t", 0, 0, ALL - 1);
-        return new WingsPhoto(Live.str(o, "id"), Live.bool(o, "own"), Live.bool(o, "ours"), n(o, "cut", 0, 0, 100), l, t, n(o, "rt", ALL, l + 1, ALL), n(o, "b", ALL, t + 1, ALL), n(o, "root", ALL / 2, 0, ALL),
+        return new WingsPhoto(Live.str(o, "id"), n(o, "n", 1, 1, CapePictures.MOST_FRAMES), Live.bool(o, "own"), Live.bool(o, "ours"), n(o, "cut", 0, 0, 100), l, t, n(o, "rt", ALL, l + 1, ALL), n(o, "b", ALL, t + 1, ALL), n(o, "root", ALL / 2, 0, ALL),
                 n(o, "x", 0, -100, 100), n(o, "y", 0, -100, 100), n(o, "s", 100, 10, 400), n(o, "wide", 100, 25, 400), n(o, "r", 0, 0, 359),
                 Live.bool(o, "flip"), Live.bool(o, "crisp"), Live.bool(o, "bones"), Live.color(o, "bc", 0x1B1220) & 0xFFFFFF);
     }
@@ -34,32 +35,32 @@ public record WingsPhoto(String id, boolean own, boolean ours, int cut, int l, i
     // ------------------------------------------------------------------ what a new picture is
 
     /** Looks at a picture and says how it goes on: wings as they are, anything else on the shape of ours. */
-    public static JsonObject place(CapePictures.Pic p) {
-        double empty = empty(p.px());
-        if (empty > 0.12) return place(p, true, 0);
-        int[] cut = cut(p, 20);
+    public static JsonObject place(CapePictures.Pic p, int frames) {
+        if (empty(all(p, frames, 0)) > 0.12) return place(p, frames, true, 0);
+        int[] cut = all(p, frames, 20);
         double now = empty(cut);
-        boolean own = now > 0.25 && now < 0.95 && box(cut, p.w(), p.h()) != null;   // wings on a plain background
-        return place(p, own, own ? 20 : 0);
+        boolean own = now > 0.25 && now < 0.95 && box(cut, p.w(), p.h() / frames) != null;   // wings on a plain background
+        return place(p, frames, own, own ? 20 : 0);
     }
 
     /** The same, when the owner says what it is. */
-    public static JsonObject place(CapePictures.Pic p, boolean own, int cut) {
+    public static JsonObject place(CapePictures.Pic p, int frames, boolean own, int cut) {
         JsonObject o = new JsonObject();
         o.addProperty("id", p.id());
         if (cut > 0) o.addProperty("cut", cut);
-        if (Math.max(p.w(), p.h()) <= 128) o.addProperty("crisp", true);
-        int w = p.w(), h = p.h();
-        int[] px = cut > 0 ? cut(p, cut) : p.px(), box = own ? box(px, w, h) : null;
+        if (frames > 1) o.addProperty("n", frames);
+        if (Math.max(p.w(), p.h() / frames) <= 128) o.addProperty("crisp", true);
+        int w = p.w(), h = p.h() / frames;
+        int[] px = all(p, frames, cut), box = own ? box(px, w, h) : null;
         if (box == null) { o.addProperty("bones", true); return o; }
         o.addProperty("own", true);
         if (pair(px, w, box)) box = box(px, w, h, 0, (box[0] + box[2]) / 2);
         int[] ours = ours(px, w, h, box);
         if (ours != null) { box = ours; o.addProperty("ours", true); }
         o.addProperty("l", box[0] * ALL / w);
-        o.addProperty("t", box[1] * ALL / h);
+        o.addProperty("t", box[1] * ALL / p.h());
         o.addProperty("rt", (box[2] * ALL + w - 1) / w);
-        o.addProperty("b", (box[3] * ALL + h - 1) / h);
+        o.addProperty("b", (box[3] * ALL + p.h() - 1) / p.h());
         long sum = 0, all = 0;   // where the end at the back is
         for (int y = box[1]; y < box[3]; y++) for (int x = box[2] - Math.max(1, (box[2] - box[0]) / 25); x < box[2]; x++) if (px[y * w + x] >>> 24 > 127) { sum += y; all++; }
         if (ours != null) o.addProperty("root", Math.round((WingsLayer.ROOT_Y - TOP) * ALL / HIGH));
@@ -67,10 +68,17 @@ public record WingsPhoto(String id, boolean own, boolean ours, int cut, int l, i
         return o;
     }
 
-    private static int[] cut(CapePictures.Pic p, int much) {
-        int[] px = p.px().clone();
-        CapePictures.cut(px, p.w(), p.h(), much);
-        return px;
+    /** All parts of it on top of each other, so what's found has room for every one. cut: how much of the background goes first. */
+    private static int[] all(CapePictures.Pic p, int frames, int cut) {
+        int h = p.h() / frames, n = p.w() * h;
+        int[] out = null;
+        for (int f = 0; f < frames; f++) {
+            int[] px = java.util.Arrays.copyOfRange(p.px(), f * n, (f + 1) * n);
+            if (cut > 0) CapePictures.cut(px, p.w(), h, cut);
+            if (out == null) out = px;
+            else for (int i = 0; i < n; i++) if (px[i] >>> 24 > out[i] >>> 24) out[i] = px[i];
+        }
+        return out;
     }
 
     private static double empty(int[] px) {
@@ -127,9 +135,9 @@ public record WingsPhoto(String id, boolean own, boolean ours, int cut, int l, i
     // ------------------------------------------------------------------ painting it
 
     /** The wings with this picture. look: ours, which gives the shape when the picture isn't wings. */
-    int[] paint(int[] look) {
+    int[] paint(int[] look, int part) {
         CapePictures.Pic p = CapePictures.get(id);
-        CapePictures.Ready pic = CapePictures.ready(id, 1, cut, 1, false);
+        CapePictures.Ready pic = CapePictures.ready(id, frames, cut, 1, false);
         if (p == null || pic == null) return look;
         float l = this.l / (float) ALL, t = this.t / (float) ALL, pw = (r - this.l) / (float) ALL, ph = (b - this.t) / (float) ALL, iw = pw * p.w(), ih = ph * p.h();
         float fit = own ? Math.min(WIDE / iw, HIGH / ih) : Math.max(WIDE / iw, HIGH / ih), w = iw * fit, h = ih * fit;
@@ -144,7 +152,7 @@ public record WingsPhoto(String id, boolean own, boolean ours, int cut, int l, i
             int under = own ? 0 : look[j * W + i], see = own ? 255 : under >>> 24;
             if (see == 0) continue;
             float dx = i + 0.5f - mx, dy = j + 0.5f - my, u = (dx * cos + dy * sin) / w + 0.5f, v = (dy * cos - dx * sin) / h + 0.5f;
-            int c = u < 0 || u >= 1 || v < 0 || v >= 1 ? 0 : pic.at(0, l + (flip ? 1 - u : u) * pw, t + v * ph, w / pw, crisp, false);
+            int c = u < 0 || u >= 1 || v < 0 || v >= 1 ? 0 : pic.at(part % frames, l + (flip ? 1 - u : u) * pw, (t + v * ph) * frames, w / pw, crisp, false);
             c = own ? c : over(under | 0xFF000000, c) & 0xFFFFFF | see << 24;
             if (bones && c >>> 24 > 0) c = over(c, Math.round(255 * bone(i + 0.5f, j + 0.5f)) << 24 | bone) & 0xFFFFFF | c & 0xFF000000;
             out[j * W + i] = c;

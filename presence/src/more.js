@@ -46,7 +46,7 @@ export const COLS = {
     adj: "j", hd: 5200, hpal: 400,
     // 1.3.17: not released yet, so only staff who may design get it
     hid: "b" } },
-  // 1.3.18: wings. w: which picture they have (one of ours, or photo: like a cape's), their colours and how they flap; hid: like a cape's
+  // 1.3.18: wings. w: which picture they have (one of ours, or photo: like a cape's), their colours and what moves on them (anim: like a cape's); hid: like a cape's
   wings: { f: { name: 30, w: "j", hid: "b" } },
   kits: { f: { name: 24, items: 300, mode: 24 } },
   polls: { f: { text: 200, opts: 400, kind: 8 } },
@@ -254,7 +254,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (c === "capes" && x.anim && JSON.stringify(x.anim).length > 1400) return "that can't move like that";
       if (c === "capes" && x.hd && !(/^([.a-zA-Z]\d{0,4})+$/.test(x.hd) && x.hd.length < 5200 && /^[0-9A-F]{6}(,[0-9A-F]{6}){0,51}$/.test(x.hpal || ""))) return "that drawing can't be read";
       if (c === "capes" && x.adj && JSON.stringify(x.adj).length > 200) return "those colours can't be read";
-      if (c === "wings" && !(x.w && /^[a-z]{1,12}$/.test(x.w.look) && JSON.stringify(x.w).length <= 700)) return "pick how the wings look";
+      if (c === "wings" && !(x.w && /^[a-z]{1,12}$/.test(x.w.look) && JSON.stringify(x.w).length <= 1400)) return "pick how the wings look";
       if (c === "wings" && x.w.photo && !PIC.test(x.w.photo.id)) return "that picture can't be read";
       if (c === "roles" && x.look && JSON.stringify(x.look).length > 400) return "that look can't be read";
       if (c === "roles" && x.base && !ROLE_ORDER.includes(x.base)) return "pick a role";

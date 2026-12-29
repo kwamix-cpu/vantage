@@ -54,13 +54,13 @@ public final class CapeEffects {
     record Effect(String kind, int color, float amount, float size, int speed, float strength, String place, float late, float wind) {
         Effect(String kind, int color, float amount, float size, int speed) { this(kind, color, amount, size, speed, 1, "", 0, 0); }
 
-        /** How much of it is here. */
-        float here(float x, float y) {
+        /** How much of it is here. wide: how wide the whole thing is, 10 on a cape. in: how far it is to its edge. */
+        float here(float x, float y, float wide, float in) {
             return strength * switch (place) {
                 case "Top" -> 1 - smooth(clamp((y - 4) / 5));
                 case "Bottom" -> smooth(clamp((y - 7) / 5));
-                case "Middle" -> 1 - smooth(clamp(((float) Math.hypot((x - 5) / 5, (y - 8) / 8) - 0.35f) / 0.5f));
-                case "Edges" -> 1 - smooth(clamp((Math.min(Math.min(x, 10 - x), Math.min(y, 16 - y)) - 0.8f) / 1.6f));
+                case "Middle" -> 1 - smooth(clamp(((float) Math.hypot((x - wide / 2) / (wide / 2), (y - 8) / 8) - 0.35f) / 0.5f));
+                case "Edges" -> 1 - smooth(clamp((in - 0.8f) / 1.6f));
                 default -> 1;
             };
         }
@@ -82,14 +82,16 @@ public final class CapeEffects {
     /** Everything over a cape at one moment, ready to be asked for any place on it. */
     static final class Over {
         private final List<Effect> all;
-        private final float t, edgeWidth;
+        private final float t, edgeWidth, wide;
         private final int edgeColor;
         /** Per effect: for each thing that flies around its x, y, size, how bright, a turn and a colour. */
         private final float[][] things;
 
         private static final int N = 6;
 
-        Over(List<Effect> all, float t, float edgeWidth, int edgeColor) {
+        /** wide: how wide what they're on is, where a cape is 10 wide and 16 high. */
+        Over(List<Effect> all, float t, float edgeWidth, int edgeColor, float wide) {
+            this.wide = wide;
             this.all = all;
             this.t = t;
             this.edgeWidth = edgeWidth;
@@ -98,7 +100,7 @@ public final class CapeEffects {
             for (int i = 0; i < things.length; i++) things[i] = place(all.get(i), i * 977);
         }
 
-        static Over of(CapeArt.Look k, float t, int edgeColor) { return k.anim().effects().isEmpty() ? null : new Over(k.anim().effects(), t, k.edgeWidth(), edgeColor); }
+        static Over of(CapeArt.Look k, float t, int edgeColor) { return k.anim().effects().isEmpty() ? null : new Over(k.anim().effects(), t, k.edgeWidth(), edgeColor, 10); }
 
         /** The moment of the round for this effect. */
         private float when(Effect e) { return e.late == 0 ? t : frac(t + e.late); }
@@ -116,27 +118,27 @@ public final class CapeEffects {
                 case "Shooting stars" -> 4;
                 default -> 0;
             };
-            int n = base == 0 ? 0 : Math.max(1, Math.round(base * e.amount));
+            int n = base == 0 ? 0 : Math.max(1, Math.round(base * e.amount * wide / 10));
             float[] p = new float[n * N];
             for (int i = 0; i < n; i++) {
                 int j = seed + i * 3, o = i * N;
                 float a = noise(j, 71), b = noise(j, 72), c = noise(j, 73), d = noise(j, 74), turn = (float) (2 * Math.PI);
                 int rounds = e.speed * (d > 0.6f ? 2 : 1);   // whole rounds, so it ends where it began
                 float way = frac(b + t * rounds), sway = (float) Math.sin((t * e.speed + c) * turn);
-                float x = 0.2f + 9.6f * a, y = -1 + 18 * way, size = 0.6f + 0.7f * c, light = 1, spin = (t * rounds + c) * turn, extra = d;
+                float x = 0.2f + (wide - 0.4f) * a, y = -1 + 18 * way, size = 0.6f + 0.7f * c, light = 1, spin = (t * rounds + c) * turn, extra = d;
                 switch (e.kind) {
-                    case "Sparkles" -> { x = 0.4f + 9.2f * a; y = 0.4f + 15.2f * b; light = (float) Math.pow(Math.max(0, Math.sin((t * e.speed + c) * turn)), 3) * (0.55f + 0.45f * d); size = 1; }
+                    case "Sparkles" -> { x = 0.4f + (wide - 0.8f) * a; y = 0.4f + 15.2f * b; light = (float) Math.pow(Math.max(0, Math.sin((t * e.speed + c) * turn)), 3) * (0.55f + 0.45f * d); size = 1; }
                     case "Snow" -> x += 0.5f * sway;
                     case "Rain" -> y = -1.5f + 19 * frac(b + t * (rounds + e.speed * 2));
                     case "Embers" -> { y = 16.5f - 17.5f * way; x += 0.55f * sway; light = (1 - way) * (0.7f + 0.3f * (float) Math.sin((t * e.speed * 5 + c) * turn)); }
                     case "Bubbles" -> { y = 17 - 18 * way; x += 0.35f * sway; light = 0.9f; }
                     case "Hearts" -> { y = 17 - 18 * way; x += 0.4f * sway; light = Math.min(1, (1 - way) * 2.2f); spin = 0.25f * sway; }
                     case "Leaves", "Petals" -> x += 1.1f * sway;
-                    case "Fireflies" -> { x = 5 + 4.6f * (float) Math.sin((t * e.speed + a) * turn + 3 * c); y = 8 + 7.4f * (float) Math.sin((t * rounds + b) * turn + 5 * d); light = 0.35f + 0.65f * Math.max(0, (float) Math.sin((t * e.speed * 3 + c) * turn)); }
-                    case "Shooting stars" -> { float go = frac(t * e.speed + b) / 0.55f; x = -3 + 17 * go; y = -2 + 11 * a + 6.5f * go; light = go < 1 ? 1 : 0; }
+                    case "Fireflies" -> { x = wide / 2 + (wide / 2 - 0.4f) * (float) Math.sin((t * e.speed + a) * turn + 3 * c); y = 8 + 7.4f * (float) Math.sin((t * rounds + b) * turn + 5 * d); light = 0.35f + 0.65f * Math.max(0, (float) Math.sin((t * e.speed * 3 + c) * turn)); }
+                    case "Shooting stars" -> { float go = frac(t * e.speed + b) / 0.55f; x = -3 + (wide + 7) * go; y = -2 + 11 * a - (wide - 10) * 0.25f + 6.5f * go * (wide + 7) / 17; light = go < 1 ? 1 : 0; }
                     default -> {}
                 }
-                if (e.wind != 0 && windy(e.kind)) x = frac((x + 1 + e.wind * 8 * (e.kind.equals("Rain") ? frac(b + t * (rounds + e.speed * 2)) : way)) / 12) * 12 - 1;   // out on one side, in on the other
+                if (e.wind != 0 && windy(e.kind)) x = frac((x + 1 + e.wind * 8 * (e.kind.equals("Rain") ? frac(b + t * (rounds + e.speed * 2)) : way)) / (wide + 2)) * (wide + 2) - 1;   // out on one side, in on the other
                 p[o] = x; p[o + 1] = y; p[o + 2] = size * e.size; p[o + 3] = light; p[o + 4] = spin; p[o + 5] = extra;
             }
             return p;
@@ -146,7 +148,7 @@ public final class CapeEffects {
         float push(float y) {
             float out = 0;
             for (Effect e : all) {
-                if (e.kind.equals("Wave") || e.kind.equals("Glitch")) out += e.here(5, y) * push(e, y, when(e));
+                if (e.kind.equals("Wave") || e.kind.equals("Glitch")) out += e.here(wide / 2, y, wide, Math.min(y, 16 - y)) * push(e, y, when(e));
             }
             return out;
         }
@@ -163,24 +165,30 @@ public final class CapeEffects {
         }
 
         int over(int c, float x, float y) {
+            float in = Math.min(Math.min(x, wide - x), Math.min(y, 16 - y));
+            return over(c, x, y, in, in == y ? x : in == wide - x ? 10 + y : in == 16 - y ? 26 + 10 - x : 36 + 16 - y);
+        }
+
+        /** The same on something with another shape. in: how far it is to its edge. way: how far around it this is, 52 is once. */
+        int over(int c, float x, float y, float in, float way) {
             for (int i = 0; i < things.length; i++) {
                 Effect e = all.get(i);
-                float here = e.here(x, y), t = when(e);
+                float here = e.here(x, y, wide, in), t = when(e);
                 if (here <= 0) continue;
                 int under = c;
                 c = switch (e.kind) {
                     case "Shine" -> {
                         float r = frac(t * e.speed);
                         if (r >= 0.6f) yield c;
-                        float d = (x + y * 0.55f - (-3 + 25 * r / 0.6f)) / (1.1f * e.size);
+                        float d = (x + y * 0.55f - (-3 + (wide + 15) * r / 0.6f)) / (1.1f * e.size);
                         yield mix(c, e.color, Math.min(1, 0.6f * e.amount) * (float) Math.exp(-d * d));
                     }
-                    case "Edge lights" -> edge(e, c, x, y);
+                    case "Edge lights" -> edge(e, c, in, way);
                     case "Lightning" -> lightning(e, c, x, y);
                     case "Aurora" -> {
                         float a = (float) (t * e.speed * 2 * Math.PI), top = 5.5f * e.size + 1.6f * (float) Math.sin(x * 0.7 + a) + 0.9f * (float) Math.sin(x * 1.5 - a);
-                        float in = y < top ? smooth(clamp(y / top)) : (float) Math.exp(-(y - top) * 1.4f), rays = 0.65f + 0.35f * (float) Math.sin(x * 4.2 + Math.sin(a) * 1.5);
-                        yield light(c, e.color, Math.min(0.9f, 0.6f * e.amount * in * rays));
+                        float lit = y < top ? smooth(clamp(y / top)) : (float) Math.exp(-(y - top) * 1.4f), rays = 0.65f + 0.35f * (float) Math.sin(x * 4.2 + Math.sin(a) * 1.5);
+                        yield light(c, e.color, Math.min(0.9f, 0.6f * e.amount * lit * rays));
                     }
                     case "Smoke" -> {
                         double a = t * e.speed * 2 * Math.PI;
@@ -192,14 +200,14 @@ public final class CapeEffects {
                         yield light(c, e.color, Math.min(1, e.amount * (0.75f * at + (frac(y * 2) < 0.5f ? 0.07f : 0))));
                     }
                     case "Ripple" -> {
-                        float far = (float) Math.hypot(x - 5, y - 8), wide = 2.6f * e.size, d = (frac(far / wide - t * e.speed) - 0.5f) * wide;
-                        yield light(c, e.color, Math.min(1, 0.5f * e.amount * (float) Math.exp(-d * d * 22) * clamp(1.15f - far / 10)));
+                        float far = (float) Math.hypot(x - wide / 2, y - 8), apart = 2.6f * e.size, d = (frac(far / apart - t * e.speed) - 0.5f) * apart;
+                        yield light(c, e.color, Math.min(1, 0.5f * e.amount * (float) Math.exp(-d * d * 22) * clamp(1.15f - far / Math.max(10, wide * 0.6f))));
                     }
                     case "Pulse" -> light(c, e.color, Math.min(1, 0.35f * e.amount * (0.5f - 0.5f * (float) Math.cos(t * e.speed * 2 * Math.PI))));
                     case "Wave", "Glitch" -> c;
                     case "Flames" -> {
-                        float r = frac(t * e.speed), wide = 0.75f / e.size, tall = 0.42f / e.size;
-                        float n = cloud(x * wide, y * tall + 5 * r) * (1 - r) + cloud(x * wide, y * tall + 5 * r - 5) * r;   // one goes as the other comes, so the round has no end
+                        float r = frac(t * e.speed), thin = 0.75f / e.size, tall = 0.42f / e.size;
+                        float n = cloud(x * thin, y * tall + 5 * r) * (1 - r) + cloud(x * thin, y * tall + 5 * r - 5) * r;   // one goes as the other comes, so the round has no end
                         float hot = clamp((n * 1.5f + (y - 16) / (7 * Math.max(0.3f, e.amount)) + 0.25f) * 1.6f);
                         yield mix(c, mix(e.color, 0xFFFFF3B0, smooth(clamp(hot * 1.5f - 0.75f))), smooth(clamp(hot * 2)));
                     }
@@ -208,11 +216,11 @@ public final class CapeEffects {
                     case "Sun rays" -> {
                         double a = Math.atan2(y + 2.5, x + 2.5), r = t * e.speed * 2 * Math.PI;
                         float ray = (float) ((0.5 + 0.5 * Math.sin(a * 22 / e.size + r)) * (0.6 + 0.4 * Math.sin(a * 13 / e.size - r)));
-                        yield light(c, e.color, Math.min(0.95f, 0.85f * e.amount * ray * (1 - 0.75f * clamp((float) Math.hypot(x, y) / 19))));
+                        yield light(c, e.color, Math.min(0.95f, 0.85f * e.amount * ray * (1 - 0.75f * clamp((float) Math.hypot(x, y) / (9 + wide)))));
                     }
                     case "Plasma" -> {
                         double a = t * e.speed * 2 * Math.PI, u = x / e.size, v = y / e.size;
-                        float n = (float) (Math.sin(u * 0.9 + a) + Math.sin(v * 0.7 - a) + Math.sin((u + v) * 0.6 + a) + Math.sin(Math.hypot(u - 5, v - 8) * 0.9 - a)) / 4;
+                        float n = (float) (Math.sin(u * 0.9 + a) + Math.sin(v * 0.7 - a) + Math.sin((u + v) * 0.6 + a) + Math.sin(Math.hypot(u - wide / 2, v - 8) * 0.9 - a)) / 4;
                         yield mix(c, CapeArt.hue(e.color, frac(n * 0.35f + 1)), Math.min(0.95f, 0.65f * e.amount * smooth(clamp(n + 0.6f))));
                     }
                     case "Water light" -> {
@@ -246,12 +254,12 @@ public final class CapeEffects {
         }
 
         /** Three a round, one after the other, each somewhere else. */
-        private static int fireworks(Effect e, int c, float x, float y, float t) {
+        private int fireworks(Effect e, int c, float x, float y, float t) {
             float r = frac(t * e.speed) * 3;
             for (int i = 0; i < 3; i++) {
                 float since = frac((r - i) / 3) * 2.2f;   // each is still going out when the next one comes
                 if (since >= 1) continue;
-                float dx = x - (2 + 6 * noise(i, 61)), dy = y - (2.5f + 7 * noise(i, 62)) - since * since * 0.9f, far = (float) Math.hypot(dx, dy);
+                float dx = x - (2 + (wide - 4) * noise(i, 61)), dy = y - (2.5f + 7 * noise(i, 62)) - since * since * 0.9f, far = (float) Math.hypot(dx, dy);
                 float out = 4.2f * e.size * (1 - (1 - since) * (1 - since)), bright = clamp(since * 14) * (1 - since) * (1 - since) * e.amount * 1.5f;
                 if (far > out + 0.6f) continue;
                 int n = 14;
@@ -308,11 +316,10 @@ public final class CapeEffects {
             return c;
         }
 
-        private int edge(Effect e, int c, float x, float y) {
+        private int edge(Effect e, int c, float in, float way) {
             float t = when(e);
-            float w = Math.max(0.55f, edgeWidth) * e.size, in = Math.min(Math.min(x, 10 - x), Math.min(y, 16 - y));
+            float w = Math.max(0.55f, edgeWidth) * e.size;
             if (in >= w * 1.6f) return c;
-            float way = in == y ? x : in == 10 - x ? 10 + y : in == 16 - y ? 26 + 10 - x : 36 + 16 - y;   // once around is 52
             float behind = frac(t * e.speed * 2 - way / 26);   // two lights, one on each side
             float light = Math.max((float) Math.exp(-behind * 7 / e.amount), (float) Math.exp(-(1 - behind) * 40)) * clamp((w * 1.6f - in) / (w * 0.6f));
             boolean white = (e.color & 0xFFFFFF) == 0xFFFFFF;
@@ -326,7 +333,7 @@ public final class CapeEffects {
             int strike = (int) r;
             float since = r - strike, on = since < 0.1f ? 1 : since < 0.16f ? 0.25f : since < 0.26f ? 0.85f : Math.max(0, 1 - (since - 0.26f) * 4) * 0.8f;
             if (on < 0.02f) return c;
-            float from = 2 + 6 * noise(strike, 91), p = y / 1.6f;
+            float from = 2 + (wide - 4) * noise(strike, 91), p = y / 1.6f;
             int i = (int) Math.floor(p);
             float f = p - i, at = from + (jag(strike, i) * (1 - f) + jag(strike, i + 1) * f) * 2.4f, d = Math.abs(x - at) / e.size;
             float bolt = (float) Math.exp(-d * d * 90) + 0.35f * (float) Math.exp(-d * 1.8f);

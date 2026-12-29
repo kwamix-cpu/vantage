@@ -340,18 +340,22 @@ final class CapeDesigner {
         l.add(slider(o, "mo", "Starts later", "So things don't all move together", 0, 0, 95, 5, "%"));
     }
 
-    private static void effects(MenuScreen s, Layout l) {
-        JsonObject a = anim();
+    /** Picking effects and changing them. a: where they're kept. what: what they're on. size: how big a new one is. */
+    static void effects(MenuScreen s, Layout l, JsonObject a, String what, int size) {
         if (!(a.get("fx") instanceof JsonArray)) a.add("fx", new JsonArray());
         JsonArray on = a.getAsJsonArray("fx");
         String[] names = CapeEffects.KINDS.stream().map(CapeEffects.Kind::name).toArray(String[]::new);
         java.util.function.IntUnaryOperator where = i -> { for (int j = 0; j < on.size(); j++) if (str(on.get(j).getAsJsonObject(), "k").equals(names[i])) return j; return -1; };
-        l.add(new Widgets.Heading("Effects over the cape", on.size() + " of " + CapeEffects.MOST));
+        l.add(new Widgets.Heading("Effects over the " + what, on.size() + " of " + CapeEffects.MOST));
         l.add(new CapeWidgets.Pictures(names, CapeWidgets::effects, CapeWidgets.PATTERN_W, CapeWidgets.PATTERN_H, 25, 40, i -> where.applyAsInt(i) >= 0, i -> {
             int at = where.applyAsInt(i);
             if (at >= 0) on.remove(at);
-            else if (on.size() >= CapeEffects.MOST) { s.toast("A cape can have " + CapeEffects.MOST + " effects. Click one that's on to take it off."); return; }
-            else on.add(args("k", names[i], "col", Widgets.hex(CapeEffects.KINDS.get(i).color())));
+            else if (on.size() >= CapeEffects.MOST) { s.toast("You can use " + CapeEffects.MOST + " effects at once. Click one that's on to take it off."); return; }
+            else {
+                JsonObject o = args("k", names[i], "col", Widgets.hex(CapeEffects.KINDS.get(i).color()));
+                if (size != 100) o.addProperty("s", size);
+                on.add(o);
+            }
             s.requestRebuild();
         }));
         for (int i = 0; i < on.size(); i++) {
@@ -371,7 +375,7 @@ final class CapeDesigner {
 
     private static void animation(MenuScreen s, Layout l) {
         JsonObject a = anim();
-        effects(s, l);
+        effects(s, l, a, "cape", 100);
         l.add(new Widgets.Heading("Pattern and colours", null));
         moves(s, l, a, "p", PATTERN_MOVES, CapeArt.PATTERN_MOVES);
         String p = str(a, "p");
@@ -400,10 +404,14 @@ final class CapeDesigner {
 
     private static void speed(Layout l) {
         JsonObject a = anim();
+        round(l, a);
+        l.add(new Widgets.SwitchRow("Extra smooth", "More pictures a second, each a little less sharp", () -> bool(a, "fluid"), () -> a.addProperty("fluid", !bool(a, "fluid"))));
+    }
+
+    static void round(Layout l, JsonObject a) {
         Supplier<Long> sec = () -> a.has("sec") ? num(a, "sec") : 40;
         l.add(new Widgets.NumberRow("One round takes", "Lower is faster", () -> Math.max(0, Math.min(1, (sec.get() - 5) / 195f)), () -> sec.get() / 10f + " s", v -> a.addProperty("sec", 5 + Math.round(v * 39) * 5), () -> {})
                 .nudge(by -> a.addProperty("sec", Math.max(5, Math.min(200, sec.get() + by)))));
-        l.add(new Widgets.SwitchRow("Extra smooth", "More pictures a second, each a little less sharp", () -> bool(a, "fluid"), () -> a.addProperty("fluid", !bool(a, "fluid"))));
     }
 
     // ------------------------------------------------------------------ the timeline
@@ -563,7 +571,7 @@ final class CapeDesigner {
     }
 
     private static void add(MenuScreen s, JsonObject o) {
-        if (layers().size() >= CapeArt.MOST) { s.toast("A cape can have " + CapeArt.MOST + " symbols and texts. Delete one first."); return; }
+        if (layers().size() >= CapeArt.MOST) { s.toast("You can use " + CapeArt.MOST + " symbols and texts. Delete one first."); return; }
         layers().add(o);
         picked = layers().size() - 1;
         s.requestRebuild();

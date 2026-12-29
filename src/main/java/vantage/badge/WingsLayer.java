@@ -83,7 +83,7 @@ public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel
         out.submitCustomGeometry(pose, type, (at, to) -> {
             for (int n = 0; n < 8; n += 2) {
                 int i = side > 0 ? 6 - n : n;   // the game lights a piece by the way round its corners go, so both go the same way
-                to.addVertex(at, side * x(c[i]), y(c[i + 1]), 0).setColor(-1).setUv(c[i] / Wings.W, c[i + 1] / Wings.H)
+                to.addVertex(at, side * x(c[i]), y(c[i + 1]), 0).setColor(-1).setUv((c[i] - Wings.LEFT) / Wings.WIDE, (c[i + 1] - Wings.TOP) / Wings.HIGH)
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, 0, 0, 1);
             }
         });

@@ -278,7 +278,7 @@ class CapesTest {
     }
 
     /** A GIF with parts of w x h, each painted by draw (part, x, y). */
-    private static byte[] gif(int w, int h, int parts, java.util.function.IntUnaryOperator draw) throws Exception {
+    static byte[] gif(int w, int h, int parts, java.util.function.IntUnaryOperator draw) throws Exception {
         var to = new java.io.ByteArrayOutputStream();
         var gif = javax.imageio.ImageIO.getImageWritersByFormatName("gif").next();
         try (var out = javax.imageio.ImageIO.createImageOutputStream(to)) {
