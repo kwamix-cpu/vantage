@@ -27,34 +27,34 @@ public final class Wings {
     /** A picture in changed colours: hue in degrees, the others in percent. own: someone's own picture, or null. */
     public record Paint(String look, int hue, int sat, int lit, WingsPhoto own) {}
 
-    /** How wings look and flap. 100 is normal; sweep in degrees, up in 16ths of a block. flat: 100 lies back from the shoulders, 0 hangs down the back. */
-    public record Design(Paint paint, int speed, int flap, int fold, int size, int sweep, int up, int flat, boolean glow) {
+    /** What can be changed about wings: only how they look. Where they sit and how they flap is the same for everyone. */
+    public record Design(Paint paint, boolean glow) {
         public static final Design PLAIN = of(null);
 
         public static Design of(JsonObject item) {
             JsonObject w = item != null && item.get("w") instanceof JsonObject o ? o : new JsonObject();
             String look = Live.str(w, "look");
-            return new Design(new Paint(LOOKS.contains(look) ? look : LOOKS.get(0), Math.floorMod(n(w, "hue", 0, 0, 360), 360), n(w, "sat", 100, 0, 200), n(w, "lit", 100, 30, 170), WingsPhoto.of(w)),
-                    n(w, "speed", 100, 0, 300), n(w, "flap", 100, 0, 200), n(w, "fold", 100, 0, 200), n(w, "size", 100, 50, 200), n(w, "sweep", 18, 0, 70), n(w, "up", 0, -4, 4), n(w, "flat", 100, 0, 100), Live.bool(w, "glow"));
+            return new Design(new Paint(LOOKS.contains(look) ? look : LOOKS.get(0), Math.floorMod(n(w, "hue", 0, 0, 360), 360), n(w, "sat", 100, 0, 200), n(w, "lit", 100, 30, 170), WingsPhoto.of(w)), Live.bool(w, "glow"));
         }
 
         static int n(JsonObject o, String k, int def, int least, int most) { return o.has(k) ? (int) Math.max(least, Math.min(most, Live.num(o, k))) : def; }
 
-        // Like a dragon's: up slowly with the tips bent up, down with them stretched out. 40 ticks, 2 seconds, for a whole one.
-        /** Whether the front bone sticks out: a picture of whole wings has its own bone somewhere else. */
-        public boolean bone() { return paint.own == null || paint.own.bones() || paint.own.ours(); }
-
-        private double turn(float t) { return t * Math.PI / 20 * speed / 100; }
-
-        /** How far up the wings are, in degrees. t: the game's ticks. */
-        public float flapAt(float t) { return 9 + 47 * flap / 100f * (float) Math.sin(turn(t)); }
-
-        /** How far the tips are bent up, in degrees. */
-        public float foldAt(float t) { return fold / 100f * (19 + 43 * (float) Math.cos(turn(t) + 0.26)); }
-
-        /** How far the back edge is up, in degrees: most on the way up. */
-        public float tiltAt(float t) { return 8 + 12 * Math.min(100, flap) / 100f * (float) Math.cos(turn(t)); }
+        /** Whether these have the shape of our wings: a picture of whole wings has its own. */
+        public boolean ourShape() { return paint.own == null || paint.own.bones() || paint.own.ours(); }
     }
+
+    // Like a dragon's: up slowly with the tips bent up, down with them stretched out. 40 ticks, 2 seconds, for a whole one.
+
+    private static double turn(float t) { return t * Math.PI / 20; }
+
+    /** How far up the wings are, in degrees. t: the game's ticks. Further up they go through the head, further down through armor. */
+    static float flapAt(float t) { return 17 * (float) Math.sin(turn(t)) - 5; }
+
+    /** How far the tips are bent up, in degrees. */
+    static float foldAt(float t) { return 19 + 43 * (float) Math.cos(turn(t) + 0.26); }
+
+    /** How far the back edge is up, in degrees: most on the way up. */
+    static float tiltAt(float t) { return 4 + 12 * (float) Math.cos(turn(t)); }
 
     /** Wings with their picture, ready to draw. */
     public record Worn(Design design, Identifier tex) {}
