@@ -198,6 +198,85 @@ class CapesTest {
         assertEquals(CapeArt.Look.of(c).frames(), again.frames());
     }
 
+    private static void round(JsonObject c, String what) {
+        CapeArt.Look k = CapeArt.Look.of(c);
+        assertTrue(k.moves(), what);
+        int[] from = CapeArt.paint(k, 0, 4), to = CapeArt.paint(k, 0.99999f, 4);
+        int far = 0;
+        for (int i = 0; i < from.length; i++) if (Math.abs((from[i] & 255) - (to[i] & 255)) > 6 || Math.abs((from[i] >> 16 & 255) - (to[i] >> 16 & 255)) > 6) far++;
+        assertTrue(far < from.length / 200, what + " ends where it began, but " + far + " dots don't");
+        boolean moves = false;
+        for (float t = 0.07f; t < 1; t += 0.13f) moves |= !Arrays.equals(from, CapeArt.paint(k, t, 4));
+        assertTrue(moves, what + " moves");
+    }
+
+    @Test void everyEffectAndMoveGoesRound() {
+        for (CapeEffects.Kind e : CapeEffects.KINDS) if (!e.name().equals("Lightning") && !e.name().equals("Glitch")) for (int speed : new int[]{1, 3}) round(json("{\"a\":\"#102030\",\"b\":\"#305080\",\"style\":\"Checks\",\"anim\":{\"fx\":[{\"k\":\"" + e.name() + "\",\"sp\":" + speed + "}]}}"), e.name());
+        for (String m : CapeArt.PATTERN_MOVES) if (!m.equals("Still")) round(json("{\"a\":\"#102030\",\"b\":\"#305080\",\"c\":\"#FF0000\",\"style\":\"Diagonal\",\"pt\":7,\"anim\":{\"p\":\"" + m + "\",\"ps\":2}}"), m);   // turned a little, so no dots lie exactly on an edge
+        for (String m : CapeArt.MARK_MOVES) if (!m.equals("Still") && !m.equals("Write") && !m.equals("Blink"))   // these two start over at once
+            round(json("{\"style\":\"Plain\",\"layers\":[{\"k\":\"symbol\",\"v\":\"Crown\",\"col\":\"#FF3300\",\"mv\":\"" + m + "\",\"ms\":2,\"mo\":15}]}"), m);
+    }
+
+    @Test void keysMoveThings() {
+        JsonObject c = json("{\"layers\":[{\"k\":\"symbol\",\"v\":\"Star\",\"ease\":\"Even\",\"keys\":[{\"t\":50,\"x\":80,\"y\":80,\"s\":40,\"r\":350},{\"t\":0,\"x\":20,\"y\":80,\"s\":20,\"r\":10}]}]}");
+        CapeArt.Sticker s = CapeArt.stickers(c).get(0);
+        assertEquals(2, s.at(0).x(), 0.01);
+        assertEquals(5, s.at(0.25f).x(), 0.01);
+        assertEquals(3, s.at(0.25f).size(), 0.01);
+        assertEquals(0, s.at(0.25f).turn(), "the short way around");
+        assertEquals(8, s.at(0.5f).x(), 0.01);
+        assertEquals(5, s.at(0.75f).x(), 0.01, "and back to the first");
+        round(c, "keys");
+        c.getAsJsonArray("layers").get(0).getAsJsonObject().addProperty("hide", true);
+        assertFalse(CapeArt.moves(c), "a hidden one doesn't count");
+    }
+
+    @Test void fineDrawingsAreKept() {
+        JsonObject c = cape("style", "Plain");
+        int[] big = new int[640];
+        big[0] = 0xFFFF0000;
+        CapeArt.art(c, big);
+        CapeArt.fine(c, true);
+        int[] px = CapeArt.art(c);
+        assertEquals(2560, px.length);
+        assertEquals(0xFFFF0000, px[41]);
+        assertEquals(0, px[2]);
+        for (int i = 0; i < px.length; i++) px[i] = i % 7 == 0 ? 0 : 0xFF000000 | i % 50 * 40000;
+        CapeArt.art(c, px);
+        assertArrayEquals(px, CapeArt.art(c));
+        assertTrue(c.get("hd").getAsString().length() <= 5120);
+        assertEquals(px[2 * 40 + 2], back(c)[(int) (2.5 * H / 64) * W + 5]);
+        CapeArt.forOlder(c);
+        assertEquals(640, c.get("art").getAsString().length(), "older versions get every other square");
+        CapeArt.fine(c, false);
+        assertFalse(c.has("hd"));
+        assertEquals(640, CapeArt.art(c).length);
+    }
+
+    @Test void looksOfALayerChangeIt() {
+        String at = "{\"a\":\"#808080\",\"b\":\"#808080\",\"style\":\"Plain\",\"layers\":[{\"k\":\"symbol\",\"v\":\"Circle\",\"col\":\"#C04040\",\"s\":60";
+        int[] usual = back(json(at + "}]}"));
+        for (String more : new String[]{"\"bl\":\"Multiply\"", "\"bl\":\"Screen\"", "\"bl\":\"Overlay\"", "\"bl\":\"Add\"", "\"gr\":true", "\"fx\":\"Shadow\"", "\"fx\":\"Glow\"", "\"wd\":50", "\"hide\":true"})
+            assertFalse(Arrays.equals(usual, back(json(at + "," + more + "}]}"))), more);
+        assertEquals(0xFF000000 | 0x80 * 0xC0 / 255 << 16 | 0x80 * 0x40 / 255 << 8 | 0x80 * 0x40 / 255, back(json(at + ",\"bl\":\"Multiply\"}]}"))[H / 2 * W + W / 2]);
+        JsonObject c = json(at + "}]}");
+        c.add("adj", json("{\"vivid\":0}"));
+        int grey = CapeArt.paint(CapeArt.Look.of(c), 0, 4)[(1 + 8) * 4 * 256 + (1 + 5) * 4];
+        assertEquals(grey & 255, grey >> 16 & 255);
+    }
+
+    @Test void olderSwitchesBecomeEffectsAndBack() {
+        JsonObject c = cape("style", "Plain");
+        c.add("anim", json("{\"shine\":true,\"edge\":true}"));
+        CapeArt.Look was = CapeArt.Look.of(c);
+        CapeArt.modern(c);
+        assertEquals(was, CapeArt.Look.of(c));
+        c.getAsJsonObject("anim").getAsJsonArray("fx").remove(0);
+        CapeArt.forOlder(c);
+        assertFalse(c.getAsJsonObject("anim").get("shine").getAsBoolean());
+        assertTrue(c.getAsJsonObject("anim").get("edge").getAsBoolean());
+    }
+
     @Test void gifPartsAreCounted() {
         assertEquals(0, CapePictures.gifFrames(new byte[]{1, 2, 3}));
         byte[] g = {'G', 'I', 'F', '8', '9', 'a', 1, 0, 1, 0, 0, 0, 0,
@@ -205,5 +284,46 @@ class CapesTest {
                 0x21, (byte) 0xF9, 4, 0, 10, 0, 0, 0, 0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 68, 1, 0, 0x3B};
         assertEquals(2, CapePictures.gifFrames(g));
         assertEquals(1, CapePictures.gifFrames(Arrays.copyOf(g, 38)));
+    }
+
+    /** Every symbol has its own letter in Vantage's font, in the same order. */
+    @Test void rolesHaveAnIconForEverySymbol() throws Exception {
+        String json = new String(getClass().getResourceAsStream("/assets/vantage/font/badge.json").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        StringBuilder all = new StringBuilder();
+        for (var e : com.google.gson.JsonParser.parseString(json).getAsJsonObject().getAsJsonArray("providers").get(1).getAsJsonObject().getAsJsonArray("chars")) all.append(e.getAsString());
+        int n = CapeMarks.symbols().size();
+        for (int i = 0; i < all.length(); i++) assertEquals(i < n ? RoleLook.FIRST_ICON + i : 0, all.charAt(i), "icon " + i);
+        assertTrue(all.length() >= n);
+        var sheet = javax.imageio.ImageIO.read(getClass().getResourceAsStream("/assets/vantage/textures/font/role_icons.png"));
+        for (int i = 0; i < n; i++) {
+            CapeMarks.Mask m = CapeMarks.symbol(CapeMarks.symbols().get(i));
+            assertEquals(m.at(32.5f / 64, 32.5f / 64), (sheet.getRGB(i % 8 * 64 + 32, i / 8 * 64 + 32) >>> 24) / 255f, 0.02f, CapeMarks.symbols().get(i));
+        }
+    }
+
+    @Test void roleLooks() {
+        RoleLook old = RoleLook.of("VIP", 0xFFAA00, null);
+        assertFalse(old.moves());
+        assertEquals("VIP", old.draw(0).getString());
+        assertEquals(0xFFAA00, old.draw(0).getSiblings().get(0).getStyle().getColor().getValue());
+        assertTrue(old.draw(0).getSiblings().get(0).getStyle().isBold());
+        JsonObject o = com.google.gson.JsonParser.parseString("{ic:'Crown',c2:'#0000FF',fade:true,br:'[]',nc:'#00FF00',thin:true}").getAsJsonObject();
+        RoleLook k = RoleLook.of("King", 0xFF0000, o);
+        assertEquals((char) (RoleLook.FIRST_ICON + CapeMarks.symbols().indexOf("Crown")) + " [King]", k.draw(0).getString());
+        assertEquals(0xFF0000, k.at(0, 0));
+        assertEquals(0x0000FF, k.at(1, 0));
+        assertEquals(0x00FF00, k.nameColor());
+        for (String m : RoleLook.MOVES) for (int sp = 1; sp <= 5; sp++) {
+            o.addProperty("an", m);
+            o.addProperty("sp", sp);
+            RoleLook x = RoleLook.of("King", 0xFF0000, o);
+            assertEquals(!m.equals("Still"), x.moves());
+            java.util.Set<Integer> seen = new java.util.HashSet<>();
+            for (int st = 0; st < 60; st++) seen.add(x.at(0.5f, st));
+            assertEquals(x.moves(), seen.size() > 1, m);
+        }
+        o.addProperty("ic", "Nothing like it");
+        o.addProperty("br", "oops");
+        assertEquals("King", RoleLook.of("King", 0, o).draw(0).getString());
     }
 }

@@ -77,7 +77,7 @@ public final class Capes {
     }
 
     private static NativeImage[] paint(CapeArt.Look k, float t, boolean moves) {
-        int s = moves ? CapeArt.S_MOVING : S;
+        int s = moves ? k.dots() : S;
         return Gfx.sizes(64 * s, 32 * s, CapeArt.paint(k, t, s));
     }
 
@@ -110,6 +110,15 @@ public final class Capes {
     /** What the cape being made looks like: its design, which part of its round, and whether its picture is here. */
     private record Try(CapeArt.Look look, int frame, boolean ready) {}
 
+    /** Where the cape being made is held in its round, 0 to 1; below 0 while it plays. */
+    public static float held = -1;
+
+    /** How far through its round the cape being made is. */
+    public static float moment(JsonObject c) {
+        int ms = CapeArt.Anim.of(c).ms();
+        return held >= 0 ? Math.min(0.999f, held) : System.currentTimeMillis() % ms / (float) ms;
+    }
+
     private static Try trying, next;
     private static CompletableFuture<NativeImage[]> soon;
 
@@ -120,7 +129,7 @@ public final class Capes {
     public static Identifier trying(JsonObject c) {
         CapeArt.Look k = CapeArt.Look.of(c);
         int all = k.moves() ? Math.max(24, k.anim().ms() / 40) : 1;
-        Try want = new Try(k, all == 1 ? 0 : (int) (System.currentTimeMillis() % k.anim().ms() * all / k.anim().ms()), k.ready());
+        Try want = new Try(k, all == 1 ? 0 : (int) (moment(c) * all), k.ready());
         if (soon != null && soon.isDone()) {
             NativeImage[] made = painted(soon);
             if (made != null) Gfx.smooth("cape_trying", made);

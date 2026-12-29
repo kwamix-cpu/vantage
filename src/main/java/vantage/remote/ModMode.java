@@ -21,7 +21,7 @@ public final class ModMode {
     private static final java.util.Map<String, Component> TAGS = new java.util.HashMap<>();
 
     /** Each staff player's line and what it was made from. Render thread. */
-    private record Made(Roles.Role role, Roles.ModTag style, Component tag) {}
+    private record Made(Roles.Role role, Roles.ModTag style, vantage.badge.RoleLook look, long step, Component tag) {}
 
     private static final java.util.Map<java.util.UUID, Made> MADE = new java.util.HashMap<>();
 
@@ -53,20 +53,22 @@ public final class ModMode {
         if (!Roles.isStaff(r)) return null;
         Roles.ModTag style = Roles.modTag(p.getName().getString());
         // 1.3.7-beta.4: asked for every staff nametag every frame, so the line they had last frame comes straight back
+        vantage.badge.RoleLook look = Live.look(r);   // what the owner designed for this role; it can move
+        long step = look == null ? 0 : look.step();
         Made last = MADE.get(p.getUUID());
-        if (last != null && last.role == r && last.style == style) return last.tag;
+        if (last != null && last.role == r && last.style == style && last.look == look && last.step == step) return last.tag;
         String text = style != null ? style.text() : "MOD MODE";
-        int color = style != null && style.color() >= 0 ? style.color() : r.color;
+        int color = style != null && style.color() >= 0 ? style.color() : Roles.color(r);
         String key = r.ordinal() + ":" + color + ":" + text;
-        Component t = TAGS.get(key);
+        Component t = look != null ? null : TAGS.get(key);
         if (t == null) {
             if (TAGS.size() > 64) TAGS.clear();
             t = Component.empty().append(Roles.badge(r)).append(" ")
                     .append(Component.literal(text).withStyle(Style.EMPTY.withColor(color).withBold(true)));
-            TAGS.put(key, t);
+            if (look == null) TAGS.put(key, t);
         }
         if (MADE.size() > 256) MADE.clear();
-        MADE.put(p.getUUID(), new Made(r, style, t));
+        MADE.put(p.getUUID(), new Made(r, style, look, step, t));
         return t;
     }
 

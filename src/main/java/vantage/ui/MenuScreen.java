@@ -403,6 +403,7 @@ public class MenuScreen extends VScreen {
     @Override
     public void removed() {
         Pages.left();
+        vantage.badge.Capes.held = -1;
         Settings.saveIfDirty();
         Store.saveIfDirty();
         super.removed();

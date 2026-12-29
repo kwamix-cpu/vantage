@@ -60,7 +60,7 @@ public final class Roles {
     }
 
     public static final String URL = "https://raw.githubusercontent.com/kwamix-cpu/vantage/main/roles.json";
-    private static final FontDescription FONT = new FontDescription.Resource(Identifier.fromNamespaceAndPath("vantage", "badge"));
+    static final FontDescription FONT = new FontDescription.Resource(Identifier.fromNamespaceAndPath("vantage", "badge"));
     private static final String GLYPH = "";
 
     /** Lower-case in-game name to role. Swapped whole, so the render thread never sees half a list. */
@@ -231,6 +231,18 @@ public final class Roles {
     public static Component label(Role r, String tier) {
         if (r == null) return null;
         int colors = Prefs.Tweaks.TIER_COLORS.i(), sep = Prefs.Tweaks.TIER_SEPARATOR.i();
+        RoleLook own = vantage.remote.Live.look(r);
+        if (own != null) {
+            String k = r.ordinal() + ":" + colors + ":" + sep + ":" + tier;
+            Looked was = LOOKED.get(k);
+            long step = own.step();
+            if (was != null && was.look == own && was.step == step) return was.out;
+            MutableComponent m = start(r);
+            appendTier(m, r, tier);
+            if (LOOKED.size() > 512) LOOKED.clear();
+            LOOKED.put(k, new Looked(own, step, m));
+            return m;
+        }
         int slot = r.ordinal() * 64 + (colors & 7) * 8 + (sep & 7);
         Map<String, Component> built = LABELS[slot];
         if (built == null) LABELS[slot] = built = new java.util.concurrent.ConcurrentHashMap<>();
@@ -243,10 +255,23 @@ public final class Roles {
         return m;
     }
 
+    /** What was built for a role the owner gave a look, at one moment. */
+    private record Looked(RoleLook look, long step, Component out) {}
+
+    private static final Map<String, Looked> LOOKED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The logo or the role's own icon, and its word when it shows one. */
+    private static MutableComponent start(Role r) {
+        MutableComponent m = Component.empty().append(badge(r)).append(" ");
+        RoleLook own = vantage.remote.Live.look(r);
+        if (own != null && !own.text().isEmpty()) m.append(own.letters(own.step())).append(" ");
+        return m;
+    }
+
     private static void appendTier(MutableComponent m, Role r, String tier) {
         if (tier == null) return;
         int colors = Prefs.Tweaks.TIER_COLORS.i(), sep = Prefs.Tweaks.TIER_SEPARATOR.i();
-        int col = colors == 1 ? r.color : colors == 2 ? 0xFFFFFF : TierTags.color(tier);
+        int col = colors == 1 ? color(r) : colors == 2 ? 0xFFFFFF : TierTags.color(tier);
         Style ts = Style.EMPTY.withColor(col), gray = Style.EMPTY.withColor(0xAAAAAA);
         switch (sep) {
             case 1 -> m.append(Component.literal(tier).withStyle(ts)).append(Component.literal(" \u2022 ").withStyle(gray));
@@ -260,7 +285,12 @@ public final class Roles {
     // ------------------------------------------------------------------ tags and flair (roles.json)
 
     /** A name tag badge the owner gave a player ("tags": {"Name": {"text": "OG", "color": "#FFAA00"}}). */
-    public record Tag(String text, int color) {}
+    public record Tag(String text, int color, RoleLook look) {
+        public Tag(String text, int color) { this(text, color, RoleLook.of(text, color, null)); }
+    }
+
+    /** The colour a role has now: its own, or the one the owner gave it. */
+    public static int color(Role r) { RoleLook b = vantage.remote.Live.look(r); return b == null ? r.color : b.color(); }
 
     /** Owner flair ("flair": {"Name": {"animated": true, "name": "#FF5555", "banner": "Founder"}}). */
     public record Flair(boolean animated, int nameColor, String banner) {}
@@ -302,15 +332,14 @@ public final class Roles {
         String clan = Prefs.Community.CLAN_TAGS.on() ? vantage.remote.Live.clan(id) : null;
         boolean real = vantage.remote.Live.verified(name);
         if (t == null && !anim && clan == null && !real) return base;
-        long step = anim ? System.currentTimeMillis() / 100 : 0;
+        long step = anim ? System.currentTimeMillis() / 100 : t == null ? 0 : t.look.step();
         String key = name.toLowerCase(Locale.ROOT);
         Object[] c = EXTRA.get(key);
         if (c != null && c[0] == base && (long) c[1] == step && c[2] == t && java.util.Objects.equals(c[4], clan) && (boolean) c[5] == real) return (Component) c[3];
-        MutableComponent m = Component.empty();
-        m.append(anim ? Component.literal(GLYPH).withStyle(Style.EMPTY.withFont(FONT).withColor(rainbow(step))) : badge(r)).append(" ");
+        MutableComponent m = anim ? Component.empty().append(Component.literal(GLYPH).withStyle(Style.EMPTY.withFont(FONT).withColor(rainbow(step)))).append(" ") : start(r);
         if (real) m.append(Component.literal("\u2714 ").withStyle(Style.EMPTY.withColor(0x55AAFF)));
         if (clan != null) m.append(Component.literal("[" + clan + "] ").withStyle(Style.EMPTY.withColor(0xAAAAAA)));
-        if (t != null) m.append(Component.literal(t.text).withStyle(Style.EMPTY.withColor(t.color).withBold(true))).append(" ");
+        if (t != null) m.append(t.look.draw(step)).append(" ");
         appendTier(m, r, TierTags.shown(id));
         if (EXTRA.size() > 512) EXTRA.clear();
         EXTRA.put(key, new Object[]{base, step, t, m, clan, real});
@@ -320,15 +349,39 @@ public final class Roles {
     /** The name itself, in the flair colour when the player has one. */
     private static Component flairName(String plain, Component name) {
         int c = flairColor(plain);
+        if (c < 0) { Tag t = tagOf(plain); c = t == null ? -1 : t.look.nameColor(); }
+        if (c < 0 && roleNamed(plain) instanceof Role r && vantage.remote.Live.look(r) instanceof RoleLook b) c = b.nameColor();
         if (c < 0) return name;
         return Component.literal(name.getString()).withStyle(Style.EMPTY.withColor(c));
     }
 
     /** The logo tinted for a role. */
     public static Component badge(Role r) {
+        RoleLook own = vantage.remote.Live.look(r);
+        if (own != null) {
+            Component i = own.iconAt(own.step());
+            return i != null ? i : Component.literal(GLYPH).withStyle(Style.EMPTY.withFont(FONT).withColor(own.at(0, own.step())));
+        }
         Component b = BADGES[r.ordinal()];
         if (b == null) BADGES[r.ordinal()] = b = Component.literal(GLYPH).withStyle(Style.EMPTY.withFont(FONT).withColor(r.color));
         return b;
+    }
+
+    /**
+     * How a role that's being made looks in front of a name, for the designer. base: the role it changes, or null for one of your own.
+     * tier: an example of a skill tier, or null.
+     */
+    public static Component example(RoleLook look, Role base, String name, String tier) {
+        long step = look.step();
+        MutableComponent m = Component.empty();
+        if (base == null) m.append(badge(Role.MEMBER)).append(" ").append(look.draw(step)).append(" ");
+        else {
+            Component i = look.iconAt(step);
+            m.append(i != null ? i : Component.literal(GLYPH).withStyle(Style.EMPTY.withFont(FONT).withColor(look.at(0, step)))).append(" ");
+            if (!look.text().isEmpty()) m.append(look.letters(step)).append(" ");
+        }
+        appendTier(m, base == null ? Role.MEMBER : base, tier);
+        return m.append(look.nameColor() < 0 ? Component.literal(name) : Component.literal(name).withStyle(Style.EMPTY.withColor(look.nameColor())));
     }
 
     /**

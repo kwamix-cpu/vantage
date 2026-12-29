@@ -39,6 +39,8 @@ export const COLS = {
     ps: "n", pt: "n", soft: "n", layers: "j", art: 640, pal: 200, es: 8, ew: "n", folds: "n", dark: "n", cloth: "n", shine: "n", wings: 8, inside: 8,
     // 1.3.16: a picture (its id; the picture itself is kept under "img:<id>" and asked for with /live {"pic"}) and what moves
     photo: "j", anim: "j",
+    // 1.3.17-beta.11: changes to all colours and where the pattern sits, and a finer drawing
+    adj: "j", hd: 5200, hpal: 400,
     // 1.3.17: not released yet, so only staff who may design get it
     hid: "b" } },
   kits: { f: { name: 24, items: 300, mode: 24 } },
@@ -56,7 +58,8 @@ export const COLS = {
   words: { f: { word: 40 }, priv: "moderate" },
   tasks: { f: { text: 200, to: 16, done: "b" }, priv: "chat" },
   groups: { f: { name: 24, names: 4000 }, priv: "owner" },
-  roles: { f: { name: 16, color: "c", names: 1000, perms: 400 }, priv: "owner" },
+  // 1.3.17-beta.11: look: its icon, second colour, animation and letters. base: it only changes how one of the standard roles looks
+  roles: { f: { name: 16, color: "c", names: 1000, perms: 400, look: "j", base: 12 }, priv: "owner" },
   temp: { f: { name: 16, role: 12 }, priv: "owner" },
   people: { f: { name: 16, add: 400, del: 400 }, priv: "owner" },
 };
@@ -129,7 +132,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       const out = this.cfg.out && this.cfg.out[u];
       if (out) return { role: STAFF.has(role) ? "member" : role, perms: [], staff: false, out: out.why || "the owner signed you out" };
       const perms = new Set(this.permsFor(role));
-      for (const r of this.cols.roles) if (names(r.names).includes(low)) for (const p of names(r.perms)) if (PERMS.includes(p)) perms.add(p);
+      for (const r of this.cols.roles) if (!r.base && this.running(r, now) && names(r.names).includes(low)) for (const p of names(r.perms)) if (PERMS.includes(p)) perms.add(p);
       for (const p of this.cols.people) {
         if (p.name.toLowerCase() !== low) continue;
         for (const x of names(p.add)) if (PERMS.includes(x)) perms.add(x);
@@ -216,10 +219,14 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if ((c === "achievements") && !STATS.has(x.stat)) return "pick what it counts";
       if (c === "themes" && !(x.a && x.b)) return "pick two colours";
       if (c === "capes" && !(x.a && x.b)) return "pick two colours";
-      if (c === "capes" && x.layers && !(Array.isArray(x.layers) && x.layers.length <= 8 && JSON.stringify(x.layers).length <= 3000)) return "that's too many symbols and texts";
+      if (c === "capes" && x.layers && !(Array.isArray(x.layers) && x.layers.length <= 16 && JSON.stringify(x.layers).length <= 20000)) return "that's too many symbols and texts";
       if (c === "capes" && x.art && !(/^[.a-x]{1,640}$/.test(x.art) && /^[0-9A-F]{6}(,[0-9A-F]{6}){0,23}$/.test(x.pal || ""))) return "that drawing can't be read";
-      if (c === "capes" && x.photo && !(PIC.test(x.photo.id) && JSON.stringify(x.photo).length <= 400)) return "that picture can't be read";
-      if (c === "capes" && x.anim && JSON.stringify(x.anim).length > 200) return "that can't move like that";
+      if (c === "capes" && x.photo && !(PIC.test(x.photo.id) && JSON.stringify(x.photo).length <= 600)) return "that picture can't be read";
+      if (c === "capes" && x.anim && JSON.stringify(x.anim).length > 800) return "that can't move like that";
+      if (c === "capes" && x.hd && !(/^([.a-zA-Z]\d{0,4})+$/.test(x.hd) && x.hd.length < 5200 && /^[0-9A-F]{6}(,[0-9A-F]{6}){0,51}$/.test(x.hpal || ""))) return "that drawing can't be read";
+      if (c === "capes" && x.adj && JSON.stringify(x.adj).length > 200) return "those colours can't be read";
+      if (c === "roles" && x.look && JSON.stringify(x.look).length > 400) return "that look can't be read";
+      if (c === "roles" && x.base && !ROLE_ORDER.includes(x.base)) return "pick a role";
       if (c === "giveaways" && !(x.draw > Date.now())) return "pick when the winner is drawn";
       return null;
     },
@@ -281,10 +288,15 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       }));
       if (c.tours) c.tours = await Promise.all(c.tours.map(async (t) => Object.assign({}, t, { state: await this.tourState(t.id) })));
       const tags = [];
-      for (const r of this.cols.roles) for (const n of names(r.names)) tags.push({ n, text: r.name, color: r.color || "#FFFFFF" });
+      const rl = [];
+      for (const r of this.cols.roles) {
+        if (!this.running(r, now)) continue;
+        if (r.base) rl.push({ base: r.base, text: r.name, color: r.color, look: r.look });
+        else for (const n of names(r.names)) tags.push({ n, text: r.name, color: r.color || "#FFFFFF", look: r.look });
+      }
       for (const t of this.cfg.ttags || []) if (t.until > now) tags.push(t);
       const temp = this.cols.temp.filter((t) => t.until > now).map((t) => ({ n: t.name, role: t.role, until: t.until }));
-      const out = { v: this.cfg.lv || 0, c, tags, temp, groups: me.groups, tester: me.tester, staff: me.staff, upd: this.cfg.upd || {},
+      const out = { v: this.cfg.lv || 0, c, tags, rl, temp, groups: me.groups, tester: me.tester, staff: me.staff, upd: this.cfg.upd || {},
         apply: !!this.cfg.apply, points: this.points(), invite: this.cfg.invite || null };
       if (a) {
         out.ach = await this.achievements(a);   // first: it can hand out cosmetics

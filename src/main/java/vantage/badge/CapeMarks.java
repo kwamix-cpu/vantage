@@ -23,6 +23,46 @@ final class CapeMarks {
         private int dot(int x, int y) { return x < 0 || y < 0 || x >= w || y >= h ? 0 : a[y * w + x] & 255; }
     }
 
+    /** A shape gone soft, for its glow or shadow. It's bigger than the shape by this much of its width and height on each side. */
+    record Soft(Mask m, float overX, float overY) {
+        float at(float u, float v) { return m.at((u + overX) / (1 + 2 * overX), (v + overY) / (1 + 2 * overY)); }
+    }
+
+    private record SoftKey(Mask m, int step) {}
+
+    private static final Map<SoftKey, Soft> SOFT = new ConcurrentHashMap<>();
+
+    /** far: how far it reaches, for a height of 1. */
+    static Soft soft(Mask m, float far) {
+        int step = Math.max(1, Math.min(60, Math.round(far * 20)));
+        if (SOFT.size() > 200) SOFT.clear();
+        return SOFT.computeIfAbsent(new SoftKey(m, step), k -> {
+            int h = 40, w = Math.max(4, Math.min(400, Math.round(h * m.ratio))), r = Math.max(1, Math.round(h * step / 20f / 3)), pad = r * 3 + 1, fw = w + pad * 2, fh = h + pad * 2;
+            float[] a = new float[fw * fh];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) a[(y + pad) * fw + x + pad] = m.at((x + 0.5f) / w, (y + 0.5f) / h);
+            for (int i = 0; i < 3; i++) { a = blur(a, fw, fh, r, 1, fw); a = blur(a, fh, fw, r, fw, 1); }
+            byte[] out = new byte[a.length];
+            for (int i = 0; i < out.length; i++) out[i] = (byte) Math.round(Math.max(0, Math.min(1, a[i])) * 255);
+            return new Soft(new Mask(fw, fh, (float) fw / fh, out), (float) pad / w, (float) pad / h);
+        });
+    }
+
+    /** The average of what's within r on lines of n dots, one step apart. */
+    private static float[] blur(float[] a, int n, int lines, int r, int step, int next) {
+        float[] out = new float[a.length];
+        for (int l = 0; l < lines; l++) {
+            float sum = 0;
+            int from = l * next;
+            for (int i = 0; i < Math.min(n, r); i++) sum += a[from + i * step];
+            for (int i = 0; i < n; i++) {
+                if (i + r < n) sum += a[from + (i + r) * step];
+                if (i - r - 1 >= 0) sum -= a[from + (i - r - 1) * step];
+                out[from + i * step] = sum / (2 * r + 1);
+            }
+        }
+        return out;
+    }
+
     /**
      * Each symbol in a 24 x 24 box, as parts with ; between them. M x y, L x y, C (a curve) and Z draw an outline, O x y r is a
      * circle, S w x y x y ... is a round line of that width. In front of a part: - cuts it out, X also draws it mirrored,

@@ -18,40 +18,107 @@ public final class CapeArt {
     public static final int S_MOVING = 12;
     /** The size of a drawing made by hand, and how many colours it can have. */
     public static final int ART_W = 20, ART_H = 32, ART_COLORS = 24;
+    /** A finer drawing has four squares for each of those, and more colours (1.3.17-beta.11). */
+    public static final int FINE = 2, FINE_COLORS = 52;
     /** The most symbols and words on one cape. */
-    public static final int MOST = 8;
+    public static final int MOST = 16;
+
+    /** Where something is at one moment of the round (1.3.17-beta.11). at: 0 to 1. */
+    public record Key(float at, float x, float y, float size, int turn, float strength) {
+        static List<Key> of(JsonObject o) {
+            List<Key> out = new ArrayList<>();
+            if (o.get("keys") instanceof JsonArray a) for (JsonElement e : a) if (e instanceof JsonObject k && out.size() < MOST_KEYS)
+                out.add(new Key(number(k, "t", 0, 0, 99) / 100f, place(k, "x", 50, 160), place(k, "y", 80, 220), number(k, "s", 60, 5, 400) / 10f, (int) number(k, "r", 0, 0, 360), number(k, "see", 100, 0, 100) / 100f));
+            out.sort(java.util.Comparator.comparingDouble(Key::at));
+            return List.copyOf(out);
+        }
+    }
+
+    public static final int MOST_KEYS = 10;
+    /** How something gets from one key to the next. The first is the usual. */
+    public static final String[] EASES = {"Smooth", "Even", "Bouncy", "Jump"};
+
+    private static float place(JsonObject o, String k, int def, int most) { return number(o, k, def, -60, most) / 10f; }
+
+    /** How something on the cape looks beyond its shape and colour (1.3.17-beta.11). glow: "", Shadow or Glow. slant: which way the second colour is. */
+    record Style(boolean hidden, String blend, boolean two, int color2, int slant, String glow, int glowColor, float glowSize, float line, float stretch) {
+        static Style of(JsonObject o) {
+            String g = Live.str(o, "fx"), b = Live.str(o, "bl");
+            return new Style(Live.bool(o, "hide"), List.of(BLENDS).indexOf(b) > 0 ? b : "", Live.bool(o, "gr"), CapeArt.color(o, "col2", 0x22C3E6), (int) number(o, "ga", 0, 0, 360),
+                    g.equals("Shadow") || g.equals("Glow") ? g : "", CapeArt.color(o, "fc", g.equals("Glow") ? 0xFFFFFF : 0x000000), number(o, "fs", 8, 1, 40) / 10f, number(o, "ow", 32, 5, 150) / 100f, number(o, "wd", 100, 20, 400) / 100f);
+        }
+    }
+
+    /** How its colour goes on what's under it. */
+    public static final String[] BLENDS = {"Normal", "Multiply", "Screen", "Overlay", "Add"};
+
+    /** What it does by itself, up to two things at once. speed: how often in one round. late: how far into it, it starts. */
+    record Motion(String move, String second, int speed, float amount, float late) {
+        static Motion of(JsonObject o, String[] known) {
+            return new Motion(moves(Live.str(o, "mv"), known), moves(Live.str(o, "mv2"), known), (int) number(o, "ms", 1, 1, 4), number(o, "ma", 100, 10, 300) / 100f, number(o, "mo", 0, 0, 99) / 100f);
+        }
+
+        boolean still() { return move.isEmpty() && second.isEmpty(); }
+
+        /** How far through its own round it is. */
+        float at(float t) { return speed == 1 && late == 0 ? t : frac(t * speed + late); }
+    }
 
     /** A symbol or some words on the cape. x, y: its middle, on a cape 10 wide and 16 high. size: its height. */
     public record Sticker(String symbol, String text, boolean down, int color, float x, float y, float size, int turn, String many, boolean outline, int outlineColor,
-                          float strength, boolean flip, String move) {
+                          float strength, boolean flip, Style style, Motion motion, List<Key> keys, String ease) {
         static Sticker of(JsonObject o) {
             boolean words = Live.str(o, "k").equals("text");
             return new Sticker(words ? "" : Live.str(o, "v"), words ? Live.str(o, "v") : "", Live.bool(o, "down"), CapeArt.color(o, "col", 0xFFFFFF),
-                    number(o, "x", 50, 0, 100) / 10f, number(o, "y", 80, 0, 160) / 10f, number(o, "s", 60, 5, 200) / 10f, (int) number(o, "r", 0, 0, 360), Live.str(o, "many"), Live.bool(o, "line"), CapeArt.color(o, "lc", 0x000000),
-                    number(o, "see", 100, 0, 100) / 100f, Live.bool(o, "flip"), moves(Live.str(o, "mv"), MARK_MOVES));
+                    place(o, "x", 50, 160), place(o, "y", 80, 220), number(o, "s", 60, 5, 400) / 10f, (int) number(o, "r", 0, 0, 360), Live.str(o, "many"), Live.bool(o, "line"), CapeArt.color(o, "lc", 0x000000),
+                    number(o, "see", 100, 0, 100) / 100f, Live.bool(o, "flip"), Style.of(o), Motion.of(o, MARK_MOVES), Key.of(o), Live.str(o, "ease"));
         }
 
         CapeMarks.Mask mask() { return text.isEmpty() ? CapeMarks.symbol(symbol) : CapeMarks.text(text, down); }
+
+        public boolean hidden() { return style.hidden; }
 
         /** Its height as it's drawn: words are kept small enough to fit on the cape. */
         public float height() {
             CapeMarks.Mask m = mask();
             if (m == null) return size;
             boolean side = Math.abs(Math.sin(Math.toRadians(turn))) > 0.7;
-            return text.isEmpty() ? size : Math.min(size, Math.min((side ? 14.6f : 8.8f) / m.ratio(), side ? 8.8f : 14.6f));
+            return text.isEmpty() ? size : Math.min(size, Math.min((side ? 14.6f : 8.8f) / (m.ratio() * style.stretch), side ? 8.8f : 14.6f));
         }
 
-        public float width() { CapeMarks.Mask m = mask(); return m == null ? size : height() * m.ratio(); }
+        public float width() { CapeMarks.Mask m = mask(); return (m == null ? size : height() * m.ratio()) * style.stretch; }
 
         /** Whether this place on the cape is on it (or nearly). */
         public boolean over(float px, float py) {
             double r = Math.toRadians(-turn), dx = px - x, dy = py - y;
             return Math.abs(dx * Math.cos(r) - dy * Math.sin(r)) <= Math.max(1, width() / 2) && Math.abs(dx * Math.sin(r) + dy * Math.cos(r)) <= Math.max(1, height() / 2);
         }
+
+        /** Where its keys have it at this moment of the round. */
+        public Sticker at(float t) {
+            if (keys.isEmpty()) return this;
+            int n = keys.size(), i = n - 1;
+            while (i >= 0 && keys.get(i).at > t) i--;
+            Key a = keys.get(i < 0 ? n - 1 : i), b = keys.get((i + 1) % n);
+            float from = i < 0 ? a.at - 1 : a.at, to = i == n - 1 ? b.at + 1 : b.at, f = to - from < 1e-4 ? 0 : clamp((t - from) / (to - from));
+            f = switch (ease) {
+                case "Even" -> f;
+                case "Jump" -> f >= 1 ? 1 : 0;
+                case "Bouncy" -> { float g = f - 1; yield 1 + 2.70158f * g * g * g + 1.70158f * g * g; }
+                default -> smooth(f);
+            };
+            int way = Math.floorMod(b.turn - a.turn + 180, 360) - 180;   // the short way around
+            return new Sticker(symbol, text, down, color, a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, Math.max(0.1f, a.size + (b.size - a.size) * f), Math.floorMod(Math.round(a.turn + way * f), 360), many, outline, outlineColor,
+                    clamp(a.strength + (b.strength - a.strength) * f), flip, style, motion, keys, ease);
+        }
+
+        boolean moves() { return !style.hidden && (!motion.still() || keys.size() > 1); }
     }
 
-    /** What a symbol, a picture or the pattern can do on a cape that moves. The first of each is nothing. */
-    public static final String[] MARK_MOVES = {"Still", "Bob", "Spin", "Beat", "Swing"}, PHOTO_MOVES = {"Still", "Scroll", "Zoom", "Swing"}, PATTERN_MOVES = {"Still", "Flow", "Swap", "Rainbow"};
+    /** What a symbol, a picture or the pattern can do on a cape that moves. The first of each is nothing. Older versions know the first few. */
+    public static final String[] MARK_MOVES = {"Still", "Bob", "Spin", "Beat", "Swing", "Side", "Orbit", "Flip", "Shake", "Bounce", "Grow", "Squash", "Blink", "Fade", "Rainbow", "Flash", "Fall", "Rise", "Pass", "Write"},
+            PHOTO_MOVES = {"Still", "Scroll", "Zoom", "Swing", "Side", "Bob", "Spin", "Shake", "Fade", "Flash"},
+            PATTERN_MOVES = {"Still", "Flow", "Swap", "Rainbow", "Back", "Turn", "Zoom", "Wobble", "Drift", "Three", "Pulse"};
 
     private static String moves(String s, String[] known) { return List.of(known).indexOf(s) > 0 ? s : ""; }
 
@@ -60,12 +127,12 @@ public final class CapeArt {
      * file: it's a cape file for the game, so every part goes where that file has it. cut: how much is taken out as background, 0 for nothing.
      */
     public record Photo(String id, int frames, float x, float y, float size, int turn, boolean flip, boolean repeat, boolean crisp, boolean file,
-                        String tone, float light, float vivid, float strength, int cut, String move) {
+                        String tone, float light, float vivid, float strength, int cut, Motion motion) {
         static Photo of(JsonObject c) {
             if (!(c.get("photo") instanceof JsonObject o) || Live.str(o, "id").isEmpty()) return null;
             return new Photo(Live.str(o, "id"), (int) number(o, "n", 1, 1, 24), number(o, "x", 50, -300, 400) / 10f, number(o, "y", 80, -400, 560) / 10f, number(o, "s", 100, 5, 800) / 100f,
                     (int) number(o, "r", 0, 0, 360), Live.bool(o, "flip"), Live.bool(o, "many"), Live.bool(o, "crisp"), Live.bool(o, "file"), Live.str(o, "tone"),
-                    number(o, "light", 100, 0, 200) / 100f, number(o, "vivid", 100, 0, 200) / 100f, number(o, "see", 100, 0, 100) / 100f, (int) number(o, "cut", 0, 0, 100), moves(Live.str(o, "mv"), PHOTO_MOVES));
+                    number(o, "light", 100, 0, 200) / 100f, number(o, "vivid", 100, 0, 200) / 100f, number(o, "see", 100, 0, 100) / 100f, (int) number(o, "cut", 0, 0, 100), Motion.of(o, PHOTO_MOVES));
         }
 
         /** How wide it is for its height. */
@@ -77,17 +144,40 @@ public final class CapeArt {
         public float width() { return height() * ratio(); }
     }
 
-    /** What moves, all together in rounds of so many milliseconds. */
-    record Anim(String pattern, boolean shine, boolean sparkles, boolean edge, int ms) {
+    /** What moves, all together in rounds of so many milliseconds. fluid: more pictures a second, each a bit less sharp. */
+    record Anim(String pattern, int speed, List<CapeEffects.Effect> effects, boolean fluid, int ms) {
         static Anim of(JsonObject c) {
             JsonObject o = c.get("anim") instanceof JsonObject a ? a : new JsonObject();
-            return new Anim(moves(Live.str(o, "p"), PATTERN_MOVES), Live.bool(o, "shine"), Live.bool(o, "spark"), Live.bool(o, "edge"), (int) number(o, "sec", 40, 5, 200) * 100);
+            return new Anim(moves(Live.str(o, "p"), PATTERN_MOVES), (int) number(o, "ps", 1, 1, 4), CapeEffects.of(o), Live.bool(o, "fluid"), (int) number(o, "sec", 40, 5, 200) * 100);
+        }
+
+        boolean flows() { return pattern.equals("Flow") || pattern.equals("Back"); }
+    }
+
+    /** Changes to the finished colours, and where the pattern sits (1.3.17-beta.11). */
+    record Adjust(float light, float contrast, float vivid, int hue, float x, float y) {
+        static Adjust of(JsonObject c) {
+            JsonObject o = c.get("adj") instanceof JsonObject a ? a : new JsonObject();
+            return new Adjust(number(o, "light", 100, 0, 200) / 100f, number(o, "contrast", 100, 0, 200) / 100f, number(o, "vivid", 100, 0, 200) / 100f, (int) number(o, "hue", 0, 0, 360), number(o, "x", 0, -100, 100) / 10f, number(o, "y", 0, -160, 160) / 10f);
+        }
+
+        boolean colours() { return light != 1 || contrast != 1 || vivid != 1 || hue % 360 != 0; }
+
+        int on(int c) {
+            if (hue % 360 != 0) c = CapeArt.hue(c, hue / 360f);
+            float r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, grey = 0.3f * r + 0.59f * g + 0.11f * b;
+            return c & 0xFF000000 | one(r, grey) << 16 | one(g, grey) << 8 | one(b, grey);
+        }
+
+        private int one(float v, float grey) {
+            v = (grey + (v - grey) * vivid - 128) * contrast + 128;
+            return byteOf(light <= 1 ? v * light : v + (255 - v) * (light - 1));
         }
     }
 
     /** Everything the owner can pick. Capes from before 1.3.15-beta.10 have a word instead of a number for most of it, and one symbol. */
-    record Look(int a, int b, int third, String style, float size, int turn, float strength, List<Sticker> stickers, String art, String palette,
-                String edge, float edgeWidth, int edgeColor, float folds, float dark, float cloth, float shine, boolean sameWings, boolean plainInside, Photo photo, Anim anim) {
+    record Look(int a, int b, int third, String style, float size, int turn, float strength, List<Sticker> stickers, boolean fine, String art, String palette,
+                String edge, float edgeWidth, int edgeColor, float folds, float dark, float cloth, float shine, boolean sameWings, boolean plainInside, Photo photo, Anim anim, Adjust adjust) {
         static Look of(JsonObject c) {
             List<Sticker> on = new ArrayList<>();
             if (c.get("layers") instanceof JsonArray l) { for (JsonElement e : l) if (on.size() < MOST && e instanceof JsonObject o) on.add(Sticker.of(o)); }
@@ -97,23 +187,34 @@ public final class CapeArt {
             float width = number(c, "ew", word.equals("Thin") ? 5 : word.equals("Thick") ? 10 : 0, 0, 40) / 10f;
             return new Look(color(c, "a", 0x22C3E6), color(c, "b", 0x0F1620), color(c, "c", 0xFFFFFF), Live.str(c, "style"),
                     number(c, "ps", switch (Live.str(c, "size")) { case "Small" -> 50; case "Big" -> 200; default -> 100; }, 25, 400) / 100f,
-                    (int) number(c, "pt", Live.bool(c, "flip") ? 180 : 0, 0, 360), number(c, "soft", 100, 0, 100) / 100f, List.copyOf(on), Live.str(c, "art"), Live.str(c, "pal"),
+                    (int) number(c, "pt", Live.bool(c, "flip") ? 180 : 0, 0, 360), number(c, "soft", 100, 0, 100) / 100f, List.copyOf(on), CapeArt.fine(c), CapeArt.fine(c) ? Live.str(c, "hd") : Live.str(c, "art"), CapeArt.fine(c) ? Live.str(c, "hpal") : Live.str(c, "pal"),
                     Live.str(c, "es"), width, color(c, "ec", 0xFFFFFF), number(c, "folds", shade ? 50 : 0, 0, 100) / 100f, number(c, "dark", shade ? 55 : 0, 0, 100) / 100f,
-                    number(c, "cloth", 0, 0, 100) / 100f, number(c, "shine", 0, 0, 100) / 100f, Live.str(c, "wings").equals("Same"), Live.str(c, "inside").equals("Plain"), Photo.of(c), Anim.of(c));
+                    number(c, "cloth", 0, 0, 100) / 100f, number(c, "shine", 0, 0, 100) / 100f, Live.str(c, "wings").equals("Same"), Live.str(c, "inside").equals("Plain"), Photo.of(c), Anim.of(c), Adjust.of(c));
         }
 
         Look wordless() {
-            return new Look(a, b, third, style, size, turn, strength, stickers.stream().filter(s -> s.text.isEmpty()).toList(), art, palette, edge, edgeWidth, edgeColor, folds, dark, cloth, shine, sameWings, plainInside, photo, anim);
+            return new Look(a, b, third, style, size, turn, strength, stickers.stream().filter(s -> s.text.isEmpty()).toList(), fine, art, palette, edge, edgeWidth, edgeColor, folds, dark, cloth, shine, sameWings, plainInside, photo, anim, adjust);
         }
 
         /** Whether anything on it moves. */
         boolean moves() {
-            return !anim.pattern.isEmpty() && (!anim.pattern.equals("Flow") || FLOWS.contains(style)) || anim.shine || anim.sparkles || anim.edge
-                    || photo != null && (photo.frames > 1 || !photo.move.isEmpty()) || stickers.stream().anyMatch(s -> !s.move.isEmpty());
+            return !anim.pattern.isEmpty() && (!anim.flows() || FLOWS.contains(style)) || !anim.effects.isEmpty()
+                    || photo != null && (photo.frames > 1 || !photo.motion.still()) || stickers.stream().anyMatch(Sticker::moves);
         }
 
         /** How many pictures one round needs: enough to look smooth, few enough to keep. */
-        int frames() { return moves() ? Math.max(photo == null ? 12 : Math.max(12, photo.frames), Math.min(30, anim.ms * 12 / 1000)) : 1; }
+        int frames() {
+            if (!moves()) return 1;
+            int fast = anim.speed;
+            for (Sticker s : stickers) if (s.moves()) fast = Math.max(fast, s.motion.speed);
+            for (CapeEffects.Effect e : anim.effects) fast = Math.max(fast, e.speed());
+            if (photo != null) fast = Math.max(fast, photo.motion.speed);
+            int most = anim.fluid ? 60 : 30, least = Math.max(photo == null ? 0 : photo.frames, 12 * (anim.fluid ? 2 : 1));
+            return Math.max(least, Math.min(most, Math.max(anim.ms * (anim.fluid ? 20 : 12) / 1000, fast > 1 ? fast * 12 : 0)));
+        }
+
+        /** How many dots of its picture one pixel of the game's cape gets. */
+        int dots() { return !moves() ? S : anim.fluid ? 8 : S_MOVING; }
 
         /** Whether its picture is here, if it has one. */
         boolean ready() { return photo == null || CapePictures.get(photo.id) != null; }
@@ -151,6 +252,11 @@ public final class CapeArt {
         c.addProperty("folds", Math.round(k.folds * 100));
         c.addProperty("dark", Math.round(k.dark * 100));
         if (!c.has("wings")) c.addProperty("wings", "Fade");
+        if (c.get("anim") instanceof JsonObject a && !a.has("fx") && !k.anim.effects.isEmpty()) {
+            JsonArray fx = new JsonArray();
+            for (CapeEffects.Effect e : k.anim.effects) { JsonObject o = new JsonObject(); o.addProperty("k", e.kind()); o.addProperty("col", "#FFFFFF"); fx.add(o); }
+            a.add("fx", fx);
+        }
     }
 
     /** Also keeps the nearest thing older versions of Vantage can draw, for players who haven't updated. */
@@ -168,39 +274,88 @@ public final class CapeArt {
             c.addProperty("msize", s.size < 5 ? "Small" : s.size > 7 ? "Big" : "Normal");
             break;
         }
+        if (c.get("anim") instanceof JsonObject a && a.has("fx")) for (String[] old : CapeEffects.OLD) a.addProperty(old[0], k.anim.effects.stream().anyMatch(e -> e.kind().equals(old[1])));
+        if (fine(c)) {   // every other square of a fine drawing
+            int[] px = art(c), small = new int[ART_W * ART_H];
+            for (int i = 0; i < small.length; i++) small[i] = px[i / ART_W * FINE * ART_W * FINE + i % ART_W * FINE];
+            write(c, small, "art", "pal", ART_COLORS);
+        }
     }
 
     // ------------------------------------------------------------------ a drawing made by hand
 
-    /** The drawing in a cape: a colour for each square, 0 where nothing is drawn. */
-    public static int[] art(JsonObject c) { return art(Live.str(c, "art"), Live.str(c, "pal")); }
+    /** Whether its drawing has the small squares. */
+    public static boolean fine(JsonObject c) { return c.has("hd"); }
 
-    private static int[] art(String art, String pal) {
-        int[] px = new int[ART_W * ART_H];
+    public static int artW(JsonObject c) { return fine(c) ? ART_W * FINE : ART_W; }
+
+    public static int artH(JsonObject c) { return fine(c) ? ART_H * FINE : ART_H; }
+
+    /** Changes to small squares, or back to big ones. The drawing stays. */
+    public static void fine(JsonObject c, boolean on) {
+        if (on == fine(c)) return;
+        int[] px = art(c);
+        int from = artW(c), w = on ? ART_W * FINE : ART_W, h = on ? ART_H * FINE : ART_H;
+        int[] out = new int[w * h];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) out[y * w + x] = on ? px[y / FINE * from + x / FINE] : px[y * FINE * from + x * FINE];
+        c.remove("hd");
+        c.remove("hpal");
+        if (on) c.addProperty("hd", "");
+        art(c, out);
+    }
+
+    /** The drawing in a cape: a colour for each square, 0 where nothing is drawn. */
+    public static int[] art(JsonObject c) { return fine(c) ? art(Live.str(c, "hd"), Live.str(c, "hpal"), ART_W * ART_H * FINE * FINE) : art(Live.str(c, "art"), Live.str(c, "pal"), ART_W * ART_H); }
+
+    /** A letter for each square, with a number behind it when there are more in a row. */
+    private static int[] art(String art, String pal, int size) {
+        int[] px = new int[size];
         if (art.isEmpty() || pal.isEmpty()) return px;
         String[] p = pal.split(",");
         int[] col = new int[p.length];
         for (int i = 0; i < p.length; i++) try { col[i] = 0xFF000000 | Integer.parseInt(p[i].trim(), 16); } catch (NumberFormatException e) { col[i] = 0; }
-        for (int i = 0; i < Math.min(px.length, art.length()); i++) { int n = art.charAt(i) - 'a'; if (n >= 0 && n < col.length) px[i] = col[n]; }
+        for (int i = 0, at = 0; i < art.length() && at < size; ) {
+            char ch = art.charAt(i++);
+            int n = ch >= 'a' && ch <= 'z' ? ch - 'a' : ch >= 'A' && ch <= 'Z' ? ch - 'A' + 26 : -1, many = 0;
+            while (i < art.length() && Character.isDigit(art.charAt(i))) many = Math.min(size, many * 10 + art.charAt(i++) - '0');
+            for (int j = Math.max(1, many); j > 0 && at < size; j--) px[at++] = n >= 0 && n < col.length ? col[n] : 0;
+        }
         return px;
     }
 
     /** Keeps a drawing in a cape. A colour too many becomes the nearest one it already has. */
     public static void art(JsonObject c, int[] px) {
+        if (!fine(c)) { write(c, px, "art", "pal", ART_COLORS); return; }
+        write(c, px, "hd", "hpal", FINE_COLORS);
+        if (!c.has("hd")) c.addProperty("hd", "");   // nothing drawn, but the squares stay small
+    }
+
+    private static void write(JsonObject c, int[] px, String art, String colours, int most) {
         List<Integer> pal = new ArrayList<>();
         StringBuilder s = new StringBuilder();
         for (int v : px) {
             if (v == 0) { s.append('.'); continue; }
             int rgb = v & 0xFFFFFF, at = pal.indexOf(rgb);
-            if (at < 0 && pal.size() < ART_COLORS) { at = pal.size(); pal.add(rgb); }
+            if (at < 0 && pal.size() < most) { at = pal.size(); pal.add(rgb); }
             else if (at < 0) { at = 0; for (int i = 1; i < pal.size(); i++) if (far(pal.get(i), rgb) < far(pal.get(at), rgb)) at = i; }
-            s.append((char) ('a' + at));
+            s.append((char) (at < 26 ? 'a' + at : 'A' + at - 26));
         }
-        c.remove("art");
-        c.remove("pal");
+        c.remove(art);
+        c.remove(colours);
         if (pal.isEmpty()) return;
-        c.addProperty("art", s.toString());
-        c.addProperty("pal", String.join(",", pal.stream().map(v -> String.format("%06X", v)).toList()));
+        c.addProperty(art, art.equals("hd") ? shorter(s) : s.toString());
+        c.addProperty(colours, String.join(",", pal.stream().map(v -> String.format("%06X", v)).toList()));
+    }
+
+    /** "aaaab" as "a4b". */
+    private static String shorter(CharSequence s) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0, j; i < s.length(); i = j) {
+            for (j = i + 1; j < s.length() && s.charAt(j) == s.charAt(i); ) j++;
+            out.append(s.charAt(i));
+            if (j - i > 1) out.append(j - i);
+        }
+        return out.toString();
     }
 
     private static int far(int a, int b) {
@@ -210,53 +365,128 @@ public final class CapeArt {
 
     // ------------------------------------------------------------------ painting
 
-    /** What a sticker needs for each dot, worked out once. */
-    private record Placed(Sticker s, CapeMarks.Mask m, float x, float y, float w, float h, float cos, float sin) {}
+    /** What a sticker needs for each dot, worked out once. shown: how much of it is written already. */
+    private record Placed(Sticker s, CapeMarks.Mask m, float x, float y, float w, float h, float cos, float sin, boolean flip, int one, int two, int line, float strength, float shown, CapeMarks.Soft soft, float slantX, float slantY) {
+        static Placed of(Sticker still, float t) {
+            Sticker s = still.at(t);
+            CapeMarks.Mask m = s.mask();
+            if (m == null) return null;
+            Motion go = s.motion;
+            float x = s.x, y = s.y, wide = 1, high = 1, turn = s.turn, strength = s.strength, hue = 0, flash = 0, shown = 1;
+            boolean flip = s.flip;
+            for (String move : new String[]{go.move, go.second}) {
+                if (move.isEmpty()) continue;
+                float r = go.at(t), much = go.amount, wave = (float) Math.sin(r * 2 * Math.PI), round = (float) Math.cos(r * 2 * Math.PI);
+                switch (move) {
+                    case "Bob" -> y += 0.7f * wave * much;
+                    case "Side" -> x += 0.9f * wave * much;
+                    case "Spin" -> turn += 360 * r;
+                    case "Beat" -> { float b = 1 + 0.16f * much * (float) Math.pow(Math.max(0, Math.sin(r * 4 * Math.PI)), 2); wide *= b; high *= b; }
+                    case "Swing" -> turn += 14 * wave * much;
+                    case "Orbit" -> { x += 1.3f * round * much; y += 1.3f * wave * much; }
+                    case "Flip" -> { if (round < 0) flip = !flip; wide *= Math.max(0.03f, Math.abs(round)); }
+                    case "Shake" -> { x += 0.22f * much * (float) Math.sin(r * 18 * Math.PI); y += 0.16f * much * (float) Math.sin(r * 14 * Math.PI); }
+                    case "Bounce" -> y -= 1.6f * much * Math.abs(wave);
+                    case "Grow" -> { float b = Math.max(0.05f, 1 + 0.25f * wave * much); wide *= b; high *= b; }
+                    case "Squash" -> { wide *= Math.max(0.1f, 1 + 0.2f * wave * much); high *= Math.max(0.1f, 1 - 0.2f * wave * much); }
+                    case "Blink" -> strength *= r < 0.5f ? 1 : 0;
+                    case "Fade" -> strength *= 0.5f + 0.5f * round;
+                    case "Rainbow" -> hue = r;
+                    case "Flash" -> flash = 0.8f * Math.min(1, much) * (float) Math.pow(Math.max(0, wave), 6);
+                    case "Fall", "Rise" -> { float over = s.height(), all = 16 + 2 * over; y = frac((y + over) / all + (move.equals("Fall") ? r : -r)) * all - over; }
+                    case "Pass" -> { float over = s.width(), all = 10 + 2 * over; x = frac((x + over) / all + r) * all - over; }
+                    case "Write" -> shown = Math.min(1, r * 1.6f);
+                    default -> {}
+                }
+            }
+            double a = Math.toRadians(-turn), sl = Math.toRadians(s.style.slant);
+            Style k = s.style;
+            float w = s.width() * wide, h = s.height() * high;
+            return new Placed(s, m, x, y, w, h, (float) Math.cos(a), (float) Math.sin(a), flip, lit(s.color, hue, flash), lit(k.color2, hue, flash), lit(s.outlineColor, 0, flash), strength, shown,
+                    k.glow.isEmpty() ? null : CapeMarks.soft(m, k.glowSize / Math.max(0.2f, s.height())), (float) Math.sin(sl), (float) Math.cos(sl));
+        }
+
+        private static int lit(int c, float hue, float flash) { return mix(CapeArt.hue(c, hue), 0xFFFFFFFF, flash); }
+    }
+
+    /** One colour on another in one of the {@link #BLENDS}. */
+    static int blend(int under, int c, String how) {
+        if (how.isEmpty()) return c;
+        int out = 0xFF000000;
+        for (int sh = 0; sh <= 16; sh += 8) {
+            int a = under >> sh & 255, b = c >> sh & 255;
+            out |= Math.min(255, switch (how) {
+                case "Multiply" -> a * b / 255;
+                case "Screen" -> 255 - (255 - a) * (255 - b) / 255;
+                case "Overlay" -> a < 128 ? 2 * a * b / 255 : 255 - 2 * (255 - a) * (255 - b) / 255;
+                case "Add" -> a + b;
+                default -> b;
+            }) << sh;
+        }
+        return out;
+    }
 
     /** Works out the colour at any place of one cape. */
     private static final class Brush {
         final Look k;
         final List<Placed> placed = new ArrayList<>();
         final int[] art;
-        final float cos, sin, wide, high;
+        final int artW, artH;
+        final float cos, sin, wide, high, moveX, moveY, zoom;
         final int a, b, third, edgeColor;
         final float t, flow;   // how far through its round the cape is, 0 to 1
         final Print print;
+        final CapeEffects.Over over;
+        final boolean pushes, wobbles;
 
         Brush(Look k, float t) {
             this.k = k;
             this.t = t;
-            flow = k.anim.pattern.equals("Flow") ? t : 0;
-            float wave = (float) Math.sin(t * 2 * Math.PI);
-            for (Sticker s : k.stickers) {
-                CapeMarks.Mask m = s.mask();
-                double r = Math.toRadians(-s.turn - (s.move.equals("Spin") ? 360 * t : s.move.equals("Swing") ? 14 * wave : 0));
-                float big = s.move.equals("Beat") ? 1 + 0.16f * (float) Math.pow(Math.max(0, Math.sin(t * 4 * Math.PI)), 2) : 1;
-                if (m != null) placed.add(new Placed(s, m, s.x, s.y + (s.move.equals("Bob") ? 0.7f * wave : 0), s.width() * big, s.height() * big, (float) Math.cos(r), (float) Math.sin(r)));
-            }
+            Anim an = k.anim;
+            float go = an.speed == 1 ? t : frac(t * an.speed), wave = (float) Math.sin(go * 2 * Math.PI), round = (float) Math.cos(go * 2 * Math.PI);
+            flow = an.pattern.equals("Flow") ? go : an.pattern.equals("Back") ? frac(-go) : 0;
+            for (Sticker s : k.stickers) if (!s.hidden()) { Placed p = Placed.of(s, t); if (p != null && p.strength > 0) placed.add(p); }
             print = k.photo == null ? null : Print.of(k, t);
-            art = k.art.isEmpty() ? null : art(k.art, k.palette);
-            double r = Math.toRadians(-k.turn);
-            cos = k.turn == 0 ? 1 : (float) Math.cos(r);
-            sin = k.turn == 0 ? 0 : (float) Math.sin(r);
-            wide = Math.abs(cos) * 5 + Math.abs(sin) * 8;
-            high = Math.abs(cos) * 8 + Math.abs(sin) * 5;
+            artW = k.fine ? ART_W * FINE : ART_W;
+            artH = k.fine ? ART_H * FINE : ART_H;
+            art = k.art.isEmpty() ? null : art(k.art, k.palette, artW * artH);
+            float turn = k.turn + (an.pattern.equals("Turn") ? 360 * go : 0);
+            double r = Math.toRadians(-turn);
+            cos = turn == 0 ? 1 : (float) Math.cos(r);
+            sin = turn == 0 ? 0 : (float) Math.sin(r);
+            boolean spins = an.pattern.equals("Turn");
+            wide = spins ? 9.43f : Math.abs(cos) * 5 + Math.abs(sin) * 8;   // while it turns its size stays
+            high = spins ? 9.43f : Math.abs(cos) * 8 + Math.abs(sin) * 5;
+            moveX = k.adjust.x + (an.pattern.equals("Drift") ? 1.5f * wave : 0);
+            moveY = k.adjust.y + (an.pattern.equals("Drift") ? 1.5f * (1 - round) : 0);
+            zoom = an.pattern.equals("Zoom") ? 1 + 0.3f * (0.5f - 0.5f * round) : 1;
+            wobbles = an.pattern.equals("Wobble");
             int one = k.a, two = k.b, three = k.third, line = k.edgeColor;
-            if (k.anim.pattern.equals("Swap")) { float s = 0.5f - 0.5f * (float) Math.cos(t * 2 * Math.PI); one = mix(k.a, k.b, s); two = mix(k.b, k.a, s); }
-            if (k.anim.pattern.equals("Rainbow")) { one = hue(one, t); two = hue(two, t); three = hue(three, t); line = hue(line, t); }
+            switch (an.pattern) {
+                case "Swap" -> { float s = 0.5f - 0.5f * round; one = mix(k.a, k.b, s); two = mix(k.b, k.a, s); }
+                case "Rainbow" -> { one = hue(one, go); two = hue(two, go); three = hue(three, go); line = hue(line, go); }
+                case "Three" -> { one = wheel(frac(go) * 3, k.a, k.b, k.third); two = wheel(frac(go) * 3, k.b, k.third, k.a); three = wheel(frac(go) * 3, k.third, k.a, k.b); }
+                case "Pulse" -> { float s = 0.45f * (0.5f - 0.5f * round); one = mix(one, 0xFFFFFFFF, s); two = mix(two, 0xFFFFFFFF, s); three = mix(three, 0xFFFFFFFF, s); }
+                default -> {}
+            }
             a = one;
             b = k.strength >= 1 ? two : mix(one, two, k.strength);
             third = k.strength >= 1 ? three : mix(one, three, k.strength);
             edgeColor = line;
+            over = CapeEffects.Over.of(k, t, line);
+            pushes = over != null && over.pushes();
         }
 
         int at(float x, float y) {
+            if (pushes) x = Math.max(0, Math.min(9.999f, x + over.push(y)));
             if (art != null) {
-                int c = art[Math.min(ART_H - 1, (int) (y * ART_H / 16)) * ART_W + Math.min(ART_W - 1, (int) (x * ART_W / 10))];
+                int c = art[Math.min(artH - 1, (int) (y * artH / 16)) * artW + Math.min(artW - 1, (int) (x * artW / 10))];
                 if (c != 0) return c;
             }
             float edge = k.edgeWidth <= 0 ? 0 : edge(x, y);
-            float dx = x - 5, dy = y - 8, px = dx * cos - dy * sin, py = dx * sin + dy * cos;
+            float dx = (x - 5 - moveX) / zoom, dy = (y - 8 - moveY) / zoom;
+            if (wobbles) { double r = t * k.anim.speed * 2 * Math.PI; float w = (float) Math.sin(r + dy * 0.8) * 0.55f; dy += (float) Math.cos(r + dx * 0.8) * 0.55f; dx += w; }
+            float px = dx * cos - dy * sin, py = dx * sin + dy * cos;
             int col = pattern(px + 5, py + 8, clamp(px / (2 * wide) + 0.5f), clamp(py / (2 * high) + 0.5f), a, b, third, k.size, k.style, flow);
             if (print != null) col = print.over(x, y, col);
             for (Placed p : placed) if (p.s.many.equals("All over")) col = stick(p, x, y, col);   // these go on under the edge
@@ -273,6 +503,10 @@ public final class CapeArt {
                 case "Dashes" -> Math.max(side, top) < w || in < w && frac((along - (side < top ? 8 : 5)) / 2 + 0.25f) < 0.5f ? 1 : 0;
                 case "Stitches" -> Math.abs(in - w) < 0.14f && Math.max(side, top) > w - 0.14f && frac((along - (side < top ? 8 : 5)) + 0.3f) < 0.6f ? 1 : 0;
                 case "Glow" -> { float t = clamp(1 - in / (w * 2.5f)); yield t * t; }
+                case "Dots" -> { float step = Math.max(0.9f, w * 1.6f), f = (frac((along - (side < top ? 8 : 5)) / step) - 0.5f) * step, d = (float) Math.hypot(f, in - w * 0.8f); yield d < w * 0.45f ? 1 : 0; }
+                case "Corners" -> side + top < w * 4 && in < w ? 1 : 0;
+                case "Zigzag" -> in < w * (0.45f + 1.1f * Math.abs(frac((along - (side < top ? 8 : 5)) / 1.6f) - 0.5f)) ? 1 : 0;
+                case "Scallops" -> { float f = (frac((along - (side < top ? 8 : 5)) / 2) - 0.5f) * 2; yield in < w * 0.4f + w * (float) Math.sqrt(Math.max(0, 1 - f * f)) * 0.8f ? 1 : 0; }
                 default -> in < w ? 1 : 0;
             };
         }
@@ -290,17 +524,28 @@ public final class CapeArt {
         }
 
         private static int stamp(Placed p, float dx, float dy, int col) {
-            float line = p.s.outline ? 0.32f : 0;
+            Style k = p.s.style;
+            if (p.soft != null) {   // its shadow falls down and to the right, a glow is all around it
+                float off = k.glow.equals("Shadow") ? k.glowSize * 0.55f : 0, gx = dx - off, gy = dy - off;
+                float lx = gx * p.cos - gy * p.sin, ly = gx * p.sin + gy * p.cos;
+                if (p.shown < 1 && (p.flip ? -lx : lx) / p.w + 0.5f > p.shown) return col;
+                float in = p.soft.at((p.flip ? -lx : lx) / p.w + 0.5f, ly / p.h + 0.5f);
+                if (in > 0) col = mix(col, k.glowColor, Math.min(1, in * (off > 0 ? 0.8f : 1.5f)) * p.strength);
+            }
+            float line = p.s.outline ? k.line : 0;
             float lx = dx * p.cos - dy * p.sin, ly = dx * p.sin + dy * p.cos;
-            if (p.s.flip) lx = -lx;
+            if (p.flip) lx = -lx;
             if (Math.abs(lx) > p.w / 2 + line || Math.abs(ly) > p.h / 2 + line) return col;
             float u = lx / p.w + 0.5f, v = ly / p.h + 0.5f, in = p.m.at(u, v);
+            if (p.shown < 1 && u > p.shown) return col;
             if (line > 0 && in < 1) {
                 float near = in;
-                for (int i = 0; i < 12 && near < 1; i++) near = Math.max(near, p.m.at(u + ROUND[i * 2] * line / p.w, v + ROUND[i * 2 + 1] * line / p.h));
-                if (near > 0) col = mix(col, p.s.outlineColor, near * p.s.strength);
+                for (int ring = line > 0.5f ? 2 : 1; ring > 0; ring--) for (int i = 0; i < 12 && near < 1; i++) near = Math.max(near, p.m.at(u + ROUND[i * 2] * line / ring / p.w, v + ROUND[i * 2 + 1] * line / ring / p.h));
+                if (near > 0) col = mix(col, p.line, near * p.strength);
             }
-            return in > 0 ? mix(col, p.s.color, in * p.s.strength) : col;
+            if (in <= 0) return col;
+            int c = k.two ? mix(p.one, p.two, clamp(0.5f + (u - 0.5f) * p.slantX + (v - 0.5f) * p.slantY)) : p.one;
+            return mix(col, blend(col, c, k.blend), in * p.strength);
         }
     }
 
@@ -308,11 +553,13 @@ public final class CapeArt {
     static { for (int i = 0; i < 12; i++) { ROUND[i * 2] = (float) Math.cos(i * Math.PI / 6); ROUND[i * 2 + 1] = (float) Math.sin(i * Math.PI / 6); } }
 
     /** The back of a cape, w x h dots. Where colours meet, a dot is the average of 16 places in it. */
-    static int[] face(Look k, int w, int h) { return face(new Brush(k, 0), w, h); }
+    static int[] face(Look k, int w, int h) { return back(k, 0, w, h); }
+
+    /** The same, t of the way through its round. */
+    static int[] back(Look k, float t, int w, int h) { return face(new Brush(k, t), w, h); }
 
     private static int[] face(Brush b, int w, int h) {
         Look k = b.k;
-        Glint glint = Glint.of(b);
         float sx = 10f / w, sy = 16f / h;
         int[] one = new int[w * h], px = new int[w * h];
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) one[y * w + x] = b.at((x + 0.5f) * sx, (y + 0.5f) * sy);
@@ -329,7 +576,7 @@ public final class CapeArt {
                 }
                 c = 0xFF000000 | (r + 8) / 16 << 16 | (g + 8) / 16 << 8 | (l + 8) / 16;
             }
-            if (glint != null) c = glint.over(c, (x + 0.5f) * sx, (y + 0.5f) * sy);
+            if (b.over != null) c = b.over.over(c, (x + 0.5f) * sx, (y + 0.5f) * sy);
             px[i] = k.folds + k.dark + k.cloth + k.shine > 0 ? cloth(k, c, x, y, (x + 0.5f) * sx, (y + 0.5f) * sy) : c;
         }
         return px;
@@ -356,53 +603,36 @@ public final class CapeArt {
         return (round - 0.13f) * 0.5f + 0.05f * (noise(odd(x) == odd(y) ? (int) Math.floor(x) : (int) Math.floor(y), 5) - 0.5f);
     }
 
-    /** What passes over a moving cape: the light band, sparkles and the light running along the edge. */
-    private record Glint(Brush b, float band, float[] stars) {
-        static Glint of(Brush b) {
-            Anim m = b.k.anim;
-            if (!m.shine && !m.sparkles && !m.edge) return null;
-            float[] stars = new float[m.sparkles ? 22 * 3 : 0];
-            for (int i = 0; i < stars.length; i += 3) {
-                stars[i] = 0.4f + 9.2f * noise(i, 71);
-                stars[i + 1] = 0.4f + 15.2f * noise(i, 72);
-                stars[i + 2] = (float) Math.pow(Math.max(0, Math.sin((b.t + noise(i, 73)) * 2 * Math.PI)), 3) * (0.55f + 0.45f * noise(i, 74));
-            }
-            return new Glint(b, m.shine && b.t < 0.6f ? -3 + 25 * b.t / 0.6f : -99, stars);
-        }
-
-        int over(int c, float x, float y) {
-            if (band > -50) { float d = (x + y * 0.55f - band) / 1.1f; c = mix(c, 0xFFFFFFFF, 0.6f * (float) Math.exp(-d * d)); }
-            for (int i = 0; i < stars.length; i += 3) {
-                float s = stars[i + 2], dx = Math.abs(x - stars[i]), dy = Math.abs(y - stars[i + 1]);
-                if (s < 0.03f || dx > 0.9f || dy > 0.9f) continue;
-                float ray = Math.max(0, 1 - (dx + dy) / (0.85f * s)) * (float) Math.exp(-Math.min(dx, dy) * 14) + (float) Math.exp(-(dx * dx + dy * dy) * 45);
-                c = mix(c, 0xFFFFFFFF, Math.min(1, ray * s));
-            }
-            if (b.k.anim.edge) {
-                float w = Math.max(0.55f, b.k.edgeWidth), in = Math.min(Math.min(x, 10 - x), Math.min(y, 16 - y));
-                if (in < w * 1.6f) {
-                    float way = in == y ? x : in == 10 - x ? 10 + y : in == 16 - y ? 26 + 10 - x : 36 + 16 - y;   // once around is 52
-                    float behind = frac(b.t * 2 - way / 26);   // two lights, one on each side
-                    float light = Math.max((float) Math.exp(-behind * 7), (float) Math.exp(-(1 - behind) * 40)) * clamp((w * 1.6f - in) / (w * 0.6f));
-                    c = mix(c, b.k.edgeWidth > 0 ? 0xFFFFFFFF : mix(b.edgeColor, 0xFFFFFFFF, 0.35f), light * 0.95f);
-                }
-            }
-            return c;
-        }
-    }
-
     /** The picture on a cape, ready to be asked for its colour at any place. */
-    private record Print(Photo p, CapePictures.Ready img, int frame, float x, float y, float w, float h, float cos, float sin, float up, float turned, int one, int two, float detail) {
+    private record Print(Photo p, CapePictures.Ready img, int frame, float x, float y, float w, float h, float cos, float sin, float up, float turned, int one, int two, float detail, float strength, float flash) {
         static Print of(Look k, float t) {
             Photo p = k.photo;
             CapePictures.Ready img = CapePictures.ready(p.id, p.frames, p.cut);
             if (img == null) return null;
-            float wave = (float) Math.sin(t * 2 * Math.PI), big = p.move.equals("Zoom") ? 1.08f + 0.08f * wave : 1;
-            double r = Math.toRadians(-p.turn - (p.move.equals("Swing") ? 5 * wave : 0));
+            Motion go = p.motion;
+            float x = p.x, y = p.y, big = 1, turn = p.turn, up = 0, strength = p.strength, flash = 0;
+            for (String move : new String[]{go.move, go.second}) {
+                float r = go.at(t), much = go.amount, wave = (float) Math.sin(r * 2 * Math.PI), round = (float) Math.cos(r * 2 * Math.PI);
+                switch (move) {
+                    case "Scroll" -> up = r;
+                    case "Zoom" -> big *= 1 + 0.08f * much * (1 + wave);
+                    case "Swing" -> turn += 5 * wave * much;
+                    case "Side" -> x += 0.9f * wave * much;
+                    case "Bob" -> y += 0.7f * wave * much;
+                    case "Spin" -> turn += 360 * r;
+                    case "Shake" -> { x += 0.22f * much * (float) Math.sin(r * 18 * Math.PI); y += 0.16f * much * (float) Math.sin(r * 14 * Math.PI); }
+                    case "Fade" -> strength *= 0.5f + 0.5f * round;
+                    case "Flash" -> flash = 0.8f * Math.min(1, much) * (float) Math.pow(Math.max(0, wave), 6);
+                    default -> {}
+                }
+            }
+            double r = Math.toRadians(-turn);
             float w = p.width() * big, h = p.height() * big;
-            return new Print(p, img, Math.min(p.frames - 1, (int) (t * p.frames)), p.x, p.y, w, h, (float) Math.cos(r), (float) Math.sin(r), p.move.equals("Scroll") ? t : 0,
-                    k.anim.pattern.equals("Rainbow") ? t : 0, k.a, k.b, (p.file ? 64 : w) * (k.moves() ? S_MOVING : S));
+            return new Print(p, img, Math.min(p.frames - 1, (int) (t * p.frames)), x, y, w, h, (float) Math.cos(r), (float) Math.sin(r), up,
+                    k.anim.pattern.equals("Rainbow") ? frac(t * k.anim.speed) : 0, k.a, k.b, (p.file ? 64 : w) * k.dots(), strength, flash);
         }
+
+        private boolean scrolls() { return p.motion.move.equals("Scroll") || p.motion.second.equals("Scroll"); }
 
         int over(float px, float py, int col) {
             float u, v;
@@ -414,11 +644,11 @@ public final class CapeArt {
                 if (p.flip) u = -u;
                 u += 0.5f;
                 v += 0.5f + up;
-                boolean again = p.repeat || p.move.equals("Scroll");
+                boolean again = p.repeat || scrolls();
                 if (again) { u = p.repeat ? frac(u) : u; v = frac(v); }
                 if (u < 0 || v < 0 || u >= 1 || v >= 1) return col;
             }
-            return on(img.at(frame, u, v, detail, p.crisp, !p.file && (p.repeat || p.move.equals("Scroll"))), col);
+            return on(img.at(frame, u, v, detail, p.crisp, !p.file && (p.repeat || scrolls())), col);
         }
 
         /** Its colour, changed the way it's picked, on top of another. */
@@ -438,14 +668,15 @@ public final class CapeArt {
             else if (p.light > 1) { float up = p.light - 1; r += (255 - r) * up; g += (255 - g) * up; l += (255 - l) * up; }
             int out = 0xFF000000 | byteOf(r) << 16 | byteOf(g) << 8 | byteOf(l);
             if (turned > 0) out = hue(out, turned);
-            return mix(under, out, alpha / 255f * p.strength);
+            if (flash > 0) out = mix(out, 0xFFFFFFFF, flash);
+            return mix(under, out, alpha / 255f * strength);
         }
     }
 
     private static int byteOf(float v) { return Math.max(0, Math.min(255, Math.round(v))); }
 
     /** The colour turned around the colour wheel, t of the way, as bright as it was. */
-    private static int hue(int c, float t) {
+    static int hue(int c, float t) {
         if (t == 0) return c;
         float cos = (float) Math.cos(t * 2 * Math.PI), sin = (float) Math.sin(t * 2 * Math.PI), r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
         return 0xFF000000
@@ -489,6 +720,7 @@ public final class CapeArt {
             if (wingsDone) { int c = b.print.img.at(b.print.frame, cx / 64, cy / 32, w, k.photo.crisp, false); px[i] = c >>> 24 > 127 ? b.print.on(c | 0xFF000000, px[i]) : px[i] & 0xFFFFFF; }
             else if (!wing(cx, cy)) px[i] &= 0xFFFFFF;   // see-through, but still its colour, so no dark line shows around it from far away
         }
+        if (k.adjust.colours()) for (int y = 0; y < 22 * s; y++) for (int x = 0; x < 46 * s; x++) px[y * w + x] = k.adjust.on(px[y * w + x]);
         return px;
     }
 
@@ -654,13 +886,13 @@ public final class CapeArt {
     }
 
     /** The same "random" number from 0 to 1 for a place, every time. */
-    private static float noise(int x, int y) {
+    static float noise(int x, int y) {
         int n = x * 374761393 + y * 668265263;
         n = (n ^ n >>> 13) * 1274126177;
         return ((n ^ n >>> 16) & 0xFFFF) / 65535f;
     }
 
-    private static float cloud(float x, float y) {
+    static float cloud(float x, float y) {
         float sum = 0, part = 0.55f;
         for (int i = 0; i < 3; i++) {
             int ix = (int) Math.floor(x), iy = (int) Math.floor(y);
@@ -675,13 +907,13 @@ public final class CapeArt {
 
     private static boolean odd(float v) { return ((int) Math.floor(v) & 1) == 1; }
 
-    private static float frac(float v) { return v - (float) Math.floor(v); }
+    static float frac(float v) { return v - (float) Math.floor(v); }
 
-    private static float clamp(float v) { return Math.max(0, Math.min(1, v)); }
+    static float clamp(float v) { return Math.max(0, Math.min(1, v)); }
 
-    private static float smooth(float t) { return t * t * (3 - 2 * t); }
+    static float smooth(float t) { return t * t * (3 - 2 * t); }
 
-    private static int mix(int a, int b, float t) {
+    static int mix(int a, int b, float t) {
         if (t <= 0) return a;
         if (t >= 1) return b;
         int n = Math.round(t * 256), m = 256 - n;
@@ -694,7 +926,7 @@ public final class CapeArt {
     public static int[] patterns(JsonObject c, int w, int h) {
         int[] px = new int[w * h * STYLES.length];
         for (int i = 0; i < STYLES.length; i++) {
-            Look k = new Look(color(c, "a", 0x22C3E6), color(c, "b", 0x0F1620), color(c, "c", 0xFFFFFF), STYLES[i], 1, 0, 1, List.of(), "", "", "", 0, 0, 0, 0, 0, 0, false, false, null, Anim.of(new JsonObject()));
+            Look k = new Look(color(c, "a", 0x22C3E6), color(c, "b", 0x0F1620), color(c, "c", 0xFFFFFF), STYLES[i], 1, 0, 1, List.of(), false, "", "", "", 0, 0, 0, 0, 0, 0, false, false, null, Anim.of(new JsonObject()), Adjust.of(new JsonObject()));
             System.arraycopy(face(k, w, h), 0, px, i * w * h, w * h);
         }
         return px;
@@ -727,6 +959,28 @@ public final class CapeArt {
     /** Where a cape's symbols and words are, in order. */
     public static List<Sticker> stickers(JsonObject c) { return Look.of(c).stickers; }
 
+    /** One symbol or text as it's kept. */
+    public static Sticker sticker(JsonObject layer) { return Sticker.of(layer); }
+
+    /** Small pictures of every effect under each other, w x h dots each. */
+    public static int[] effects(int w, int h) {
+        int[] px = new int[w * h * CapeEffects.KINDS.size()];
+        for (int i = 0; i < CapeEffects.KINDS.size(); i++) {
+            JsonObject c = new JsonObject(), a = new JsonObject(), e = new JsonObject();
+            c.addProperty("a", "#1E293B");
+            c.addProperty("b", "#3B4B66");
+            String k = CapeEffects.KINDS.get(i).name();
+            c.addProperty("style", k.equals("Wave") || k.equals("Glitch") ? "Columns" : "Fade");
+            e.addProperty("k", k);
+            JsonArray fx = new JsonArray();
+            fx.add(e);
+            a.add("fx", fx);
+            c.add("anim", a);
+            System.arraycopy(back(Look.of(c), k.equals("Lightning") ? 0.02f : 0.3f, w, h), 0, px, i * w * h, w * h);
+        }
+        return px;
+    }
+
     /** Its picture, or null. */
     public static Photo photo(JsonObject c) { return Photo.of(c); }
 
@@ -735,7 +989,7 @@ public final class CapeArt {
     /** The cape as a file: one picture, or all of a moving one under each other. The same files can be put on a cape again. */
     public static byte[] file(JsonObject c) {
         Look k = Look.of(c);
-        int n = k.frames(), s = k.moves() ? 8 : S, one = 64 * s * 32 * s;
+        int n = Math.min(24, k.frames()), s = k.moves() ? 8 : S, one = 64 * s * 32 * s;
         int[] all = new int[one * n];
         for (int i = 0; i < n; i++) System.arraycopy(paint(k, (float) i / n, s), 0, all, i * one, one);
         for (int i = 0; i < all.length; i++) if (all[i] >>> 24 == 0) all[i] = 0;
