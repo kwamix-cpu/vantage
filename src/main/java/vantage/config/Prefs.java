@@ -29,7 +29,7 @@ public final class Prefs {
 
     public static final class Appearance {
         public static final ColorOption ACCENT = new ColorOption("app.accent", "Accent colour",
-                "The highlight colour used across the menu and HUD", 0xFF62EFC1, false);
+                "The highlight colour used across the menu and HUD", 0xFF8F9BFF, false);
         /** Exclusive menu themes the owner hands out or unlocks for giveaways (cosmetics in client.json). */
         public static final ChoiceOption EXCLUSIVE_THEME = new ChoiceOption("app.exclusiveTheme", "Exclusive theme",
                 "A menu theme from the Overglow team. Only shows once it's been given to you or unlocked in a giveaway", 0,
@@ -52,6 +52,14 @@ public final class Prefs {
                 if (ACCENT.get() == OLD_ACCENT) ACCENT.reset();
                 ACCENT_MOVED.set(true);
             }
+            look2();
+            // 2.0.1: the starting colour is purple-blue instead of Aurora's green
+            if (LOOK_3.on()) return;
+            if (ACCENT.get() == 0xFF62EFC1) ACCENT.reset();
+            LOOK_3.set(true);
+        }
+
+        private static void look2() {
             if (LOOK_2.on()) return;
             // 2.0.0: what was still as 1.3 shipped it takes the new look; anything you changed stays yours
             if (ACCENT.get() == 0xFF22C3E6) ACCENT.reset();
@@ -65,12 +73,13 @@ public final class Prefs {
 
         /** Set once the settings that were never changed have moved to the 2.0.0 look. Not shown anywhere. */
         static final BoolOption LOOK_2 = new BoolOption("app.look2", "", "", false);
+        static final BoolOption LOOK_3 = new BoolOption("app.look3", "", "", false);
         /** 2.0.0: which of Aurora's backgrounds the main menu shows. */
         public static final ChoiceOption SCENE = new ChoiceOption("app.scene", "Main menu background",
                 "The place behind the main menu, from Aurora", 0, vantage.ui.Scenes.NAMES);
         // 1.3.15-beta.9; Minecraft's own is the default since beta.10
-        public static final ChoiceOption MENU_FONT = new ChoiceOption("app.menuLetters", "Menu font", "The letters in Overglow's menus", 1, "Minecraft", "Smooth");
-        public static final ChoiceOption HUD_FONT = new ChoiceOption("app.hudFont", "HUD font", "The letters in your HUD mods", 1, "Minecraft", "Smooth");
+        public static final ChoiceOption MENU_FONT = new ChoiceOption("app.menuLetters", "Menu font", "The letters in Overglow's menus", 1, vantage.ui.Face.NAMES);
+        public static final ChoiceOption HUD_FONT = new ChoiceOption("app.hudFont", "HUD font", "The letters in your HUD mods", 1, vantage.ui.Face.NAMES);
         public static final BoolOption BLUR = new BoolOption("app.blur", "Blur behind menus",
                 "Blur the game behind Overglow's menu (off: just darken it)", true);
         public static final IntOption DIM = new IntOption("app.dim", "Background dim",

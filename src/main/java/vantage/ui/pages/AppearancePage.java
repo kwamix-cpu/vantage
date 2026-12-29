@@ -15,8 +15,8 @@ public final class AppearancePage extends Page {
     @Override public Theme.Icon icon() { return Theme.Icon.BRUSH; }
 
     /** Ready-made looks: the accent and the menu's glass. */
-    private static final String[] THEMES = {"Aurora", "Vantage", "Midnight", "Crimson", "Emerald", "Violet", "Sunset", "Rose", "Mono"};
-    private static final int[][] THEME_COLORS = {{0xFF62EFC1, 0xFF0E1724}, {0xFF22C3E6, 0xFF0C1219}, {0xFF6C8CFF, 0xFF0A0D1C}, {0xFFFF4D5E, 0xFF170B0E}, {0xFF2FD180, 0xFF0A1512},
+    private static final String[] THEMES = {"Overglow", "Midnight", "Crimson", "Emerald", "Violet", "Sunset", "Rose", "Mono"};
+    private static final int[][] THEME_COLORS = {{0xFF8F9BFF, 0xFF0E1724}, {0xFF6C8CFF, 0xFF0A0D1C}, {0xFFFF4D5E, 0xFF170B0E}, {0xFF2FD180, 0xFF0A1512},
             {0xFFA56BFF, 0xFF120C1C}, {0xFFFF9A3D, 0xFF17100A}, {0xFFFF7AB6, 0xFF180D14}, {0xFFE6ECF5, 0xFF101113}};
 
     private static int themeNow() {

@@ -63,6 +63,8 @@ public class HudEditorScreen extends VScreen {
 
     // ------------------------------------------------------------------ the logo and the Mods button
 
+    /** Behind the buttons, light enough to see the game through; a bit more solid under the mouse. */
+    private static final int GLASS = 0x730E1724, GLASS_HOT = 0xA6213047;
     private static final int LOGO = 34, LOGO_GAP = 7, MODS_W = 132, MODS_H = 24, NAME_W = 44;
     private float modsHover, homeAlpha = 1f;
     /** The Open Vantage key has been let go since this opened: pressing it again closes the editor. */
@@ -98,7 +100,7 @@ public class HudEditorScreen extends VScreen {
         int[] mid = vantage.crosshair.Crosshair.centre2();
         int x = modsX(), y = modsY();
         vantage.ui.Logo.drawCentred(g, mid[0], Math.round((2 * (y - LOGO_GAP) - LOGO) * g.pixelScale()), LOGO, homeAlpha);
-        Theme.frame(g, x, y, MODS_W, MODS_H, Theme.fade(Theme.mix(0xE60E1724, 0xF2213047, modsHover), homeAlpha),
+        Theme.frame(g, x, y, MODS_W, MODS_H, Theme.fade(Theme.mix(GLASS, GLASS_HOT, modsHover), homeAlpha),
                 Theme.fade(Theme.mix(0x40FFFFFF, Theme.accent(), modsHover), homeAlpha));
         String t = "Mods";
         int tw = Theme.width(font, t) + 13, tx = x + (MODS_W - tw) / 2;
@@ -146,7 +148,7 @@ public class HudEditorScreen extends VScreen {
     }
 
     private void square(Gfx g, int x, int y, Theme.Icon icon, boolean hot, float a) {
-        Theme.frame(g, x, y, SQ, SQ, Theme.fade(hot ? 0xF2213047 : 0xE60E1724, a), Theme.fade(hot ? Theme.accent() : 0x40FFFFFF, a));
+        Theme.frame(g, x, y, SQ, SQ, Theme.fade(hot ? GLASS_HOT : GLASS, a), Theme.fade(hot ? Theme.accent() : 0x40FFFFFF, a));
         Theme.icon(g, icon, x + 8, y + 8, Theme.fade(hot ? Theme.TEXT : Theme.accentSoft(), a));
     }
 

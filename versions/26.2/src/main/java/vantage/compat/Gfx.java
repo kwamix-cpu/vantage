@@ -45,7 +45,7 @@ public final class Gfx {
         }
         net.minecraft.util.FormattedCharSequence seq = VISUAL.get(line);
         if (seq == null) {
-            seq = lang.getVisualOrder(net.minecraft.network.chat.FormattedText.of(s, style));
+            seq = lang.getVisualOrder(vantage.ui.Face.text(s, style));
             VISUAL.put(line, seq);
         }
         return seq;

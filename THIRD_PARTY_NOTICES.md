@@ -96,6 +96,13 @@ Vantage's jar also carries Fabric Language Kotlin by FabricMC (Apache License 2.
 https://github.com/FabricMC/fabric-language-kotlin.
 
 
+## Text fonts
+
+The Menu font and HUD font settings offer Inter, Roboto, Open Sans, Lato, Montserrat, Poppins, Arimo, Carlito, Source Sans 3 and
+Rubik (`assets/vantage/font`). Each is used under the SIL Open Font License 1.1; the licence with its copyright line is beside
+the fonts in `assets/vantage/licenses`. Lato, Carlito and Source Sans are the unchanged original files. The others only carry the
+Latin letters.
+
 ## Aurora Client
 
 The main menu's background pictures (`assets/vantage/panoramas`) come from Aurora Client by Kalib, and so do the way they're
