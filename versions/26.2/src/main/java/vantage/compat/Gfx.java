@@ -165,13 +165,14 @@ public final class Gfx {
 
     /**
      * A standing player in this skin and its cape, as tall as fits in (x, y, w, h), turned by {@code turn} degrees: 0 faces you, 180
-     * shows the cape, or an elytra with {@code wings}. Works without a world. The game draws it on top of the box, not through a scaled or moved drawing space, so
+     * shows the cape, or an elytra with {@code wings}. back: the Vantage wings, or null. Works without a world. The game draws it on top of the box, not through a scaled or moved drawing space, so
      * the corners are worked out here.
      */
-    public void player(net.minecraft.world.entity.player.PlayerSkin skin, float turn, boolean wings, int x, int y, int w, int h) {
+    public void player(net.minecraft.world.entity.player.PlayerSkin skin, float turn, boolean wings, vantage.badge.Wings.Worn back, int x, int y, int w, int h) {
         var state = new net.minecraft.client.renderer.entity.state.AvatarRenderState();
         state.entityType = net.minecraft.world.entity.EntityTypes.PLAYER;
         state.skin = skin;
+        ((vantage.badge.Wings.Wearer) state).vantage$wings(back);
         state.bodyRot = 180 + turn;
         state.scale = state.ageScale = 1;
         state.boundingBoxWidth = 0.6f;

@@ -115,7 +115,7 @@ final class CapeDesigner {
     // ------------------------------------------------------------------ what the parts are made of
 
     /** A slider for one number of o. */
-    private static Widget slider(JsonObject o, String k, String name, String what, int def, int least, int most, int step, String unit) {
+    static Widget slider(JsonObject o, String k, String name, String what, int def, int least, int most, int step, String unit) {
         Supplier<Long> now = () -> o.has(k) ? num(o, k) : def;
         return slide(name, what, now, v -> o.addProperty(k, v), least, most, step, unit);
     }

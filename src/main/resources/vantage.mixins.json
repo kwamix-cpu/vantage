@@ -20,6 +20,8 @@
     "RoleBadgeMixin",
     "NickTextMixin",
     "NickSkinMixin",
+    "WingsMixin",
+    "WingsStateMixin",
     "TextDisplayBadgeMixin",
     "TabBadgeMixin",
     "TextDisplayCacheAccessor",

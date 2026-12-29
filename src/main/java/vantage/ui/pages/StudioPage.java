@@ -22,13 +22,13 @@ import static vantage.ui.pages.StaffTools.args;
 import static vantage.ui.pages.StaffTools.str;
 
 /**
- * The designer (1.3.15-beta.9): capes, themes, seasonal looks, sound packs and, for the owner, roles. For the owner, and since 1.3.17 for staff whose role
+ * The designer (1.3.15-beta.9): capes, wings, themes, seasonal looks, sound packs and, for the owner, roles. For the owner, and since 1.3.17 for staff whose role
  * may design (managers, unless the owner takes it away). It only works in Mod Mode, for the owner too. The list on the left has the kinds, or the
  * parts of the one that's open; the right always shows how it looks, with Save under it.
  */
 final class StudioPage extends Page {
-    private static final String[] KINDS = {"capes", "themes", "looks", "sounds", "roles"}, ONE = {"cape", "theme", "look", "sound pack", "role"};
-    private static final Theme.Icon[] ICONS = {Theme.Icon.SHIRT, Theme.Icon.BRUSH, Theme.Icon.SUN, Theme.Icon.NOTE, Theme.Icon.SHIELD};
+    private static final String[] KINDS = {"capes", "wings", "themes", "looks", "sounds", "roles"}, ONE = {"cape", "wings", "theme", "look", "sound pack", "role"};
+    private static final Theme.Icon[] ICONS = {Theme.Icon.SHIRT, Theme.Icon.WINGS, Theme.Icon.BRUSH, Theme.Icon.SUN, Theme.Icon.NOTE, Theme.Icon.SHIELD};
     private static int kind;
 
     static boolean makes(String id) { return List.of(KINDS).contains(id); }
@@ -84,7 +84,7 @@ final class StudioPage extends Page {
 
     @Override public Tool navButton() {
         if (!modMode()) return null;
-        return open() ? new Tool(Theme.Icon.BACK, "All " + (kind == 4 ? "roles" : StaffCreate.name(KINDS[kind]).toLowerCase(java.util.Locale.ROOT)), false, () -> { StaffCreate.close(); fresh(); })
+        return open() ? new Tool(Theme.Icon.BACK, "All " + (KINDS[kind].equals("roles") ? "roles" : StaffCreate.name(KINDS[kind]).toLowerCase(java.util.Locale.ROOT)), false, () -> { StaffCreate.close(); fresh(); })
                 : new Tool(Theme.Icon.PLUS, "New " + ONE[kind], false, StudioPage::create);
     }
 
@@ -116,7 +116,7 @@ final class StudioPage extends Page {
         l.tight();
         if (StaffTools.needSignIn(s, l)) return true;
         if (!modMode()) {
-            l.add(new MoreWidgets.Empty(Theme.Icon.SHIELD, "Turn on Mod Mode to design", "Capes, themes, looks, sounds and roles can only be made in Mod Mode."));
+            l.add(new MoreWidgets.Empty(Theme.Icon.SHIELD, "Turn on Mod Mode to design", "Capes, wings, themes, looks, sounds and roles can only be made in Mod Mode."));
             l.add(new Widgets.Button(() -> "Turn on Mod Mode", Theme.Icon.SHIELD, true, () -> true, () -> {
                 ModMode.set(true);
                 s.toast("Mod Mode on.");
@@ -165,11 +165,12 @@ final class StudioPage extends Page {
         if (o == null || !modMode()) return;
         l.tight();
         l.add(new Widgets.Heading("How it looks", null));
-        switch (kind) {
-            case 0 -> CapeDesigner.side(s, l);
-            case 1 -> l.add(new MoreWidgets.ThemeView(o));
-            case 2 -> l.add(new MoreWidgets.LookView(o));
-            case 4 -> RoleDesigner.side(l);
+        switch (KINDS[kind]) {
+            case "capes" -> CapeDesigner.side(s, l);
+            case "wings" -> WingsDesigner.side(l);
+            case "themes" -> l.add(new MoreWidgets.ThemeView(o));
+            case "looks" -> l.add(new MoreWidgets.LookView(o));
+            case "roles" -> RoleDesigner.side(l);
             default -> {
                 for (String[] x : new String[][]{{"hit", "Play a hit"}, {"crit", "Play a critical hit"}, {"kill", "Play a kill"}})
                     l.add(new Widgets.Button(() -> x[1], Theme.Icon.PLAY, false, () -> !str(o, x[0]).isEmpty(), () -> SoundPacks.play(o, str(o, x[0]))));

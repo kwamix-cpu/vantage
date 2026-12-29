@@ -41,8 +41,8 @@ public final class Live {
     private static volatile Map<String, Roles.Tag> tags = Map.of();
     private static volatile Map<String, Temp> temp = Map.of();
     private static volatile Set<String> verified = Set.of();
-    private static volatile Map<UUID, String> clans = Map.of(), capes = Map.of();
-    /** Unreleased capes that players around you wear, by id. They come with the check-in and are never in your own list. */
+    private static volatile Map<UUID, String> clans = Map.of(), capes = Map.of(), wings = Map.of();
+    /** Unreleased capes and wings that players around you wear, by id. They come with the check-in and are never in your own list. */
     private static volatile Map<String, JsonObject> looks = Map.of();
     private static volatile long version = -1, wanted = -1;
     private static volatile boolean asking;
@@ -156,6 +156,7 @@ public final class Live {
             if (e.getValue() instanceof JsonObject c) l.put(e.getKey(), c.equals(looks.get(e.getKey())) ? looks.get(e.getKey()) : c);   // the same one stays the same object: it's painted already
         looks = Map.copyOf(l);
         capes = people(j, "capes", capes);
+        wings = people(j, "wings", wings);
         if (j.has("fresh")) version = -1;
     }
 
@@ -251,16 +252,24 @@ public final class Live {
 
     /** The cape this player shows: yours as picked, others' as their check-in said. Null for none. */
     public static JsonObject cape(UUID id) {
-        if (id == null || !Prefs.Community.CAPES.on()) return null;
+        return id == null || !Prefs.Community.CAPES.on() ? null : worn(id, "capes", Prefs.Community.CAPE.get(), capes);
+    }
+
+    /** The wings this player shows, the same way. */
+    public static JsonObject wings(UUID id) {
+        return id == null || !Prefs.Community.SHOW_WINGS.on() ? null : worn(id, "wings", Prefs.Community.WINGS.get(), wings);
+    }
+
+    private static JsonObject worn(UUID id, String list, String mine, Map<UUID, String> others) {
         Minecraft mc = Minecraft.getInstance();
         // on a server without Mojang accounts you have another id than your own
         if (mc.getUser() != null && id.equals(mc.getUser().getProfileId()) || mc.player != null && id.equals(mc.player.getUUID())) {
-            JsonObject c = byId("capes", Prefs.Community.CAPE.get());
+            JsonObject c = byId(list, mine);
             return bool(c, "own") ? c : null;
         }
-        String c = capes.get(id);
+        String c = others.get(id);
         if (c == null) return null;
-        JsonObject released = byId("capes", c);
+        JsonObject released = byId(list, c);
         return released != null ? released : looks.get(c);
     }
 
