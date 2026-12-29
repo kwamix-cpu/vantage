@@ -318,7 +318,11 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
 
     /** Ids of the owner-made themes and capes this player may use: open to them, or given to them. */
     async owned(a, me) {
-      const got = new Set((await this.cosmetics(a.u)).map((c) => c.item)), out = new Set(), now = Date.now();
+      const got = new Set((await this.cosmetics(a.u)).map((c) => c.item)), out = new Set(), now = Date.now(), gifts = this.cfg.gifts;
+      if (gifts) {
+        for (const x of Object.hasOwn(gifts.names, a.n.toLowerCase()) ? gifts.names[a.n.toLowerCase()] : []) got.add(x);
+        if (!gifts.until || gifts.until > now) for (const x of gifts.everyone) got.add(x);
+      }
       for (const [k, pre] of [["themes", "theme:"], ["capes", "cape:"]])
         for (const x of this.cols[k])
           if (a.role === "owner" || got.has(pre + slug(x.name)) || (this.running(x, now) && this.fits(x.who, me))) out.add(x.id);

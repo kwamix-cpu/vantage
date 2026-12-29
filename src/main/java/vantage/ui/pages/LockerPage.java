@@ -27,7 +27,7 @@ public final class LockerPage extends Page {
     private static final String[] KINDS = {"capes", "themes", "sounds"}, NAMES = {"Capes", "Themes", "Hit sounds"};
     private static final Theme.Icon[] ICONS = {Theme.Icon.SHIRT, Theme.Icon.BRUSH, Theme.Icon.NOTE};
     /** The two colours each of Vantage's own themes moves between, as their cards show them. */
-    private static final String[][] THEME_COLORS = {{}, {"#FF6666", "#66B3FF"}, {"#E8BA3A", "#FFE08A"}, {"#7B5CFF", "#22C3E6"}, {"#FF5A1F", "#FFB020"}};
+    static final String[][] THEME_COLORS = {{}, {"#FF6666", "#66B3FF"}, {"#E8BA3A", "#FFE08A"}, {"#7B5CFF", "#22C3E6"}, {"#FF5A1F", "#FFB020"}};
     private static int kind;
 
     @Override public String title() { return "Cosmetics"; }
