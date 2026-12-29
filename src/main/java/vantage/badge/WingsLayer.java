@@ -40,28 +40,39 @@ public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel
         float up = s.showCape && s.skin.cape() != null ? 6 + s.capeLean / 2 + s.capeFlap : 6, lift = Math.clamp((up - 6) / 70, 0f, 1f);
         flap += lift * (13 - 0.45f * (flap - 9));
         lie = Math.max(lie, Math.min(up, 110) + (up > 20 ? 25 : 8 + (up - 6) * 17 / 14));
-        // They grow out of the back, through a cape hanging on it: the bone starts inside and comes out before it gets to the arms.
-        float in = 0.012f + 0.05f * Math.min(1, d.sweep() / 18f);
+        // They join at the collar, on the outside of what's worn. Further in or down, armor and a cape cover the inner half, and what's left seems to float behind you.
+        boolean cape = s.showCape && s.skin.cape() != null, armor = !s.chestEquipment.isEmpty();
+        float down = Math.max(0.01f, (0.08f - d.up() / 16f) * (1 - Math.min(1, lift * 1.5f))), y = down, z = armor ? 0.175f : 0.115f;
+        if (cape) {   // a cape turns round its top edge, so there it never leaves the back
+            double turned = Math.toRadians(Math.min(up, 110));
+            float sin = (float) Math.sin(turned), cos = (float) Math.cos(turned), thick = 0.05f;
+            y = (armor ? -0.053f : 0) + down * cos - thick * sin;
+            z = (armor ? 0.194f : 0.125f) + down * sin + thick * cos;
+        }
         pose.pushPose();
         getParentModel().body.translateAndRotate(pose);   // leans with the body
-        if (!s.chestEquipment.isEmpty()) pose.translate(0, 0, 0.04f);   // out of the armor, but still in the skin
         for (int side = 1; side >= -1; side -= 2) {
             pose.pushPose();
-            // Always in the skin, just under the shoulders at most, so raised wings miss the head.
-            pose.translate(side * 0.1f, Math.max(0.01f, 0.16f * (1 - Math.min(1, lift * 1.5f)) - d.up() / 16f), 0.125f - in);
+            pose.translate(side * 0.09f, y, z);
             pose.scale(size, size, size);
+            if (d.bone()) {   // the shoulder: goes straight into the back and doesn't flap
+                pose.pushPose();
+                turn(pose, Axis.XP.rotationDegrees(90));
+                bar(pose, out, type, lit, side, new float[]{ROOT_X, ROOT_Y - 60, ROOT_X, ROOT_Y + 12}, new float[]{ROOT_X, ROOT_Y, WRIST_X, WRIST_Y}, 3.2f, 2.2f);
+                pose.popPose();
+            }
             turn(pose, Axis.YP.rotationDegrees(-side * d.sweep()));
             turn(pose, Axis.ZP.rotationDegrees(-side * flap));
             turn(pose, Axis.XP.rotationDegrees(lie));
             turn(pose, Axis.ZP.rotationDegrees(side * BONE));
             piece(pose, out, type, lit, side, FOLD_TOP, TOP, INNER, TOP, INNER, BOTTOM, FOLD_BOTTOM, BOTTOM);
-            if (d.bone()) bone(pose, out, type, lit, side, ROOT_X, ROOT_Y, WRIST_X, WRIST_Y);
-            float x = side * x(WRIST_X), y = y(WRIST_Y), ax = side * x(SPAR_X) - x, ay = y(SPAR_Y) - y, len = (float) Math.sqrt(ax * ax + ay * ay);
-            pose.translate(x, y, 0);
+            if (d.bone()) bone(pose, out, type, lit, side, ROOT_X, ROOT_Y, WRIST_X, WRIST_Y, 2, 1.1f);
+            float wx = side * x(WRIST_X), wy = y(WRIST_Y), ax = side * x(SPAR_X) - wx, ay = y(SPAR_Y) - wy, len = (float) Math.sqrt(ax * ax + ay * ay);
+            pose.translate(wx, wy, 0);
             turn(pose, new Quaternionf().rotationAxis((float) Math.toRadians(-side * fold), ax / len, ay / len, 0));
-            pose.translate(-x, -y, 0);
+            pose.translate(-wx, -wy, 0);
             piece(pose, out, type, lit, side, FOLD_TOP, TOP, FOLD_BOTTOM, BOTTOM, OUTER, BOTTOM, OUTER, TOP);
-            if (d.bone()) bone(pose, out, type, lit, side, WRIST_X, WRIST_Y, TIP_X, TIP_Y);
+            if (d.bone()) bone(pose, out, type, lit, side, WRIST_X, WRIST_Y, TIP_X, TIP_Y, 1.1f, 0.6f);
             pose.popPose();
         }
         pose.popPose();
@@ -85,18 +96,24 @@ public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel
         });
     }
 
-    /** A thin bar from one dot of the picture to another, so a wing seen from its edge isn't a line. It takes its color from the bone in the picture. */
-    private static void bone(PoseStack pose, SubmitNodeCollector out, RenderType type, int light, int side, float ax, float ay, float bx, float by) {
-        float len = (float) Math.hypot(bx - ax, by - ay), px = -(by - ay) / len * THICK, py = (bx - ax) / len * THICK, z = THICK * DOT;
+    /** The front bone from one dot of the picture to another, getting thinner, so a wing seen from its edge isn't a line. */
+    private static void bone(PoseStack pose, SubmitNodeCollector out, RenderType type, int light, int side, float ax, float ay, float bx, float by, float thickA, float thickB) {
+        float[] line = {ax, ay, bx, by};
+        bar(pose, out, type, light, side, line, line, thickA, thickB);
+    }
+
+    /** A bar from one dot to another (x, y, x, y). Its color comes from the same or another line in the picture. */
+    private static void bar(PoseStack pose, SubmitNodeCollector out, RenderType type, int light, int side, float[] l, float[] color, float thickA, float thickB) {
+        float len = (float) Math.hypot(l[2] - l[0], l[3] - l[1]), px = -(l[3] - l[1]) / len * THICK, py = (l[2] - l[0]) / len * THICK, z = THICK * DOT;
         float[][] round = {{px, py, z}, {px, py, -z}, {-px, -py, -z}, {-px, -py, z}};
         out.submitCustomGeometry(pose, type, (at, to) -> {
             for (int f = 0; f < 6; f++) for (int n = 0; n < 4; n++) {
                 int i = side > 0 ? 3 - n : n;
                 boolean far = f == 5 || f < 4 && (i == 1 || i == 2);
                 float[] c = round[f < 4 ? (f + i / 2) % 4 : f == 4 ? i : 3 - i];
-                float x = far ? bx : ax, y = far ? by : ay, in = far ? 0.9f : 0.1f;
-                to.addVertex(at, side * x(x + c[0]), y(y + c[1]), c[2]).setColor(-1)
-                    .setUv((ax + (bx - ax) * in + c[0] * 0.2f) / Wings.W, (ay + (by - ay) * in + c[1] * 0.2f) / Wings.H)
+                float in = far ? 0.9f : 0.25f, k = far ? thickB : thickA;
+                to.addVertex(at, side * x(l[far ? 2 : 0] + c[0] * k), y(l[far ? 3 : 1] + c[1] * k), c[2] * k).setColor(-1)
+                    .setUv((color[0] + (color[2] - color[0]) * in + c[0] * 0.2f) / Wings.W, (color[1] + (color[3] - color[1]) * in + c[1] * 0.2f) / Wings.H)
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, 0, 0, 1);
             }
         });
