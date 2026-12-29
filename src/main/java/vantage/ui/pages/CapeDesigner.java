@@ -245,7 +245,7 @@ final class CapeDesigner {
 
     private static void put(CapePictures.Taken g) {
         CapePictures.Pic p = g.pic();
-        JsonObject o = args("id", p.id(), "n", g.frames(), "x", 50, "y", 80, "s", 100, "file", g.file(), "crisp", Math.max(p.w(), p.h() / g.frames()) <= 64);
+        JsonObject o = args("id", p.id(), "n", g.frames(), "x", 50, "y", 80, "s", 100, "file", g.file(), "crisp", Math.max(p.w(), p.h() / g.frames()) <= 64, "shp", 120);   // a little sharper: it's seen on cloth, from a few blocks away
         cape().add("photo", o);
         if (g.ms() > 0) anim().addProperty("sec", Math.max(5, Math.min(100, g.ms() / 100)));
         if (g.file()) for (String k : new String[]{"folds", "dark", "cloth"}) cape().addProperty(k, 0);   // a finished cape has its own
@@ -282,6 +282,7 @@ final class CapeDesigner {
             r.row(new Widgets.Button("Fill the cape", Theme.Icon.CHECK, false, () -> fit(o, 100)),
                     new Widgets.Button("Show all of it", Theme.Icon.CHECK, false, () -> { float a = now.ratio(); fit(o, (int) Math.floor(100 * Math.min(16, 10 / a) / Math.max(16, 10 / a))); }));
             r.add(slider(o, "s", "Size", "", 100, 5, 400, 5, "%"));
+            r.add(slider(o, "wide", "Stretch sideways", "", 100, 25, 400, 5, "%"));
             r.add(slider(o, "r", "Turn", "", 0, 0, 359, 1, "\u00b0"));
             r.add(onOff(s, o, "flip", "Mirror it"));
             r.add(onOff(s, o, "many", "Repeat it all over"));
@@ -295,9 +296,11 @@ final class CapeDesigner {
         }
         l.add(new Widgets.Heading("Look", null));
         l.add(new Widgets.Chips(TONES, () -> Math.max(0, List.of(TONES).indexOf(str(o, "tone"))), i -> o.addProperty("tone", i == 0 ? "" : TONES[i])));
-        l.add(slider(o, "light", "Brightness", "", 100, 0, 200, 5, "%"));
-        l.add(slider(o, "vivid", "Colour", "0 is grey", 100, 0, 200, 5, "%"));
+        l.grid(2, List.of(slider(o, "light", "Brightness", "", 100, 0, 200, 5, "%"), slider(o, "con", "Contrast", "", 100, 0, 200, 5, "%"),
+                slider(o, "vivid", "Colour", "0 is grey", 100, 0, 200, 5, "%"), slider(o, "hue", "Change the colours", "", 0, 0, 355, 5, "\u00b0")));
+        if (!bool(o, "crisp")) l.add(slider(o, "shp", "Sharpness", "Under 100 makes it blurry", 100, 0, 200, 5, "%"));
         l.add(slider(o, "see", "How strong", "Lower lets the pattern show through", 100, 10, 100, 5, "%"));
+        l.add(slider(o, "fade", "Fade out at the edges", "Shows the pattern around it", 0, 0, 100, 5, "%"));
     }
 
     private static void fit(JsonObject o, int size) {
@@ -319,7 +322,7 @@ final class CapeDesigner {
 
     private static final String[] PATTERN_MOVES = {"Nothing", "Move forwards", "Colours swap", "Rainbow", "Move backwards", "Turn", "Zoom in and out", "Wobble", "Drift", "Three colours", "Bright and dark"},
             MARK_MOVES = {"Stay still", "Up and down", "Spin", "Heartbeat", "Swing", "Side to side", "Circle", "Turn over", "Shake", "Bounce", "Grow and shrink", "Squash", "Blink", "Fade", "Rainbow", "Flash", "Fall", "Rise", "Fly past", "Write itself"},
-            PHOTO_MOVES = {"Stay still", "Scroll", "Zoom in and out", "Swing", "Side to side", "Up and down", "Spin", "Shake", "Fade", "Flash"};
+            PHOTO_MOVES = {"Stay still", "Scroll", "Zoom in and out", "Swing", "Side to side", "Up and down", "Spin", "Shake", "Fade", "Flash", "Scroll sideways", "Scroll down", "Circle", "Bounce", "Heartbeat", "Turn over", "Under water", "Swirl", "Glitch", "Rainbow"};
 
     /** Chips with friendly names for the words that are kept. */
     private static void moves(MenuScreen s, Layout l, JsonObject o, String k, String[] names, String[] kept) {
@@ -332,7 +335,7 @@ final class CapeDesigner {
         if (str(o, "mv").isEmpty() && str(o, "mv2").isEmpty()) return;
         l.add(new Widgets.Heading("At the same time", null));
         moves(s, l, o, "mv2", names, kept);
-        l.grid(2, List.of(slider(o, "ms", "How often each round", "", 1, 1, 4, 1, "x"),
+        l.grid(2, List.of(slider(o, "ms", "How often", "", 1, 1, 4, 1, "x"),
                 slider(o, "ma", "How much", "", 100, 10, 300, 10, "%")));
         l.add(slider(o, "mo", "Starts later", "So things don't all move together", 0, 0, 95, 5, "%"));
     }
@@ -358,7 +361,11 @@ final class CapeDesigner {
             if (!CapeEffects.colourless(k)) l.add(colour(o, "col", "Colour"));
             l.grid(2, List.of(slider(o, "n", "How much", "", 100, 10, 300, 10, "%"),
                     slider(o, "s", "Size", "", 100, 25, 300, 5, "%")));
-            l.add(slider(o, "sp", "How often each round", "", 1, 1, 4, 1, "x"));
+            l.grid(2, List.of(slider(o, "see", "How strong", "", 100, 10, 100, 5, "%"), slider(o, "sp", "How often", "", 1, 1, 4, 1, "x")));
+            Widget later = slider(o, "o", "Starts later", "", 0, 0, 95, 5, "%");
+            if (CapeEffects.windy(k)) l.grid(2, List.of(later, slider(o, "w", "Wind", "Left or right", 0, -100, 100, 10, "")));
+            else l.add(later);
+            l.add(new Widgets.Chips(CapeEffects.PLACES, () -> Math.max(0, List.of(CapeEffects.PLACES).indexOf(str(o, "at"))), at -> { if (at == 0) o.remove("at"); else o.addProperty("at", CapeEffects.PLACES[at]); s.requestRebuild(); }));
         }
     }
 
@@ -371,10 +378,11 @@ final class CapeDesigner {
         if ((p.equals("Flow") || p.equals("Back")) && !CapeArt.FLOWS.contains(str(cape(), "style"))) l.add(new Widgets.Note(() -> "This pattern can't do that. Pick another one, like Waves, Flames or Spiral."));
         if (p.equals("Rainbow")) l.add(new Widgets.Note(() -> "Works best with strong colours. Black, white and grey stay as they are."));
         if (p.equals("Three")) l.add(colour(cape(), "c", "Third colour"));
-        if (!p.isEmpty()) l.add(slider(a, "ps", "How often each round", "", 1, 1, 4, 1, "x"));
+        if (!p.isEmpty()) l.add(slider(a, "ps", "How often", "", 1, 1, 4, 1, "x"));
         if (cape().get("photo") instanceof JsonObject o && !bool(o, "file")) {
             l.add(new Widgets.Heading("Your picture", null));
             motion(s, l, o, PHOTO_MOVES, CapeArt.PHOTO_MOVES);
+            if (num(o, "n") > 1) l.add(onOff(s, o, "back", "Play it backwards"));
         }
         JsonArray all = layers();
         if (!all.isEmpty()) {

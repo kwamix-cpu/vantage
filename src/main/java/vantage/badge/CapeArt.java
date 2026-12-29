@@ -16,6 +16,8 @@ public final class CapeArt {
     public static final int S = 16;
     /** The same for a cape that moves: it's many pictures, so each is a little smaller. */
     public static final int S_MOVING = 12;
+    /** The same for one that stands still, which is only one picture, so it can be far sharper: without and with a picture of your own (1.3.18-beta.5). */
+    static final int S_STILL = 24, S_PICTURE = 32;
     /** The size of a drawing made by hand, and how many colours it can have. */
     public static final int ART_W = 20, ART_H = 32, ART_COLORS = 24;
     /** A finer drawing has four squares for each of those, and more colours (1.3.17-beta.11). */
@@ -117,7 +119,7 @@ public final class CapeArt {
 
     /** What a symbol, a picture or the pattern can do on a cape that moves. The first of each is nothing. Older versions know the first few. */
     public static final String[] MARK_MOVES = {"Still", "Bob", "Spin", "Beat", "Swing", "Side", "Orbit", "Flip", "Shake", "Bounce", "Grow", "Squash", "Blink", "Fade", "Rainbow", "Flash", "Fall", "Rise", "Pass", "Write"},
-            PHOTO_MOVES = {"Still", "Scroll", "Zoom", "Swing", "Side", "Bob", "Spin", "Shake", "Fade", "Flash"},
+            PHOTO_MOVES = {"Still", "Scroll", "Zoom", "Swing", "Side", "Bob", "Spin", "Shake", "Fade", "Flash", "Slide", "Fall", "Circle", "Bounce", "Beat", "Turn over", "Water", "Swirl", "Glitch", "Rainbow"},
             PATTERN_MOVES = {"Still", "Flow", "Swap", "Rainbow", "Back", "Turn", "Zoom", "Wobble", "Drift", "Three", "Pulse"};
 
     private static String moves(String s, String[] known) { return List.of(known).indexOf(s) > 0 ? s : ""; }
@@ -125,14 +127,17 @@ public final class CapeArt {
     /**
      * A picture on the cape (1.3.16). x, y: its middle. size: 1 just covers the cape. frames: how many are under each other in the picture.
      * file: it's a cape file for the game, so every part goes where that file has it. cut: how much is taken out as background, 0 for nothing.
+     * wide: how much it's stretched sideways. sharp: 1 is as it is, less is blurry. fade: over how much of the cape its edges fade out.
      */
     public record Photo(String id, int frames, float x, float y, float size, int turn, boolean flip, boolean repeat, boolean crisp, boolean file,
-                        String tone, float light, float vivid, float strength, int cut, Motion motion) {
+                        String tone, float light, float vivid, float strength, int cut, Motion motion,
+                        float wide, float sharp, float contrast, int hue, float fade, boolean backwards) {
         static Photo of(JsonObject c) {
             if (!(c.get("photo") instanceof JsonObject o) || Live.str(o, "id").isEmpty()) return null;
             return new Photo(Live.str(o, "id"), (int) number(o, "n", 1, 1, 24), number(o, "x", 50, -300, 400) / 10f, number(o, "y", 80, -400, 560) / 10f, number(o, "s", 100, 5, 800) / 100f,
                     (int) number(o, "r", 0, 0, 360), Live.bool(o, "flip"), Live.bool(o, "many"), Live.bool(o, "crisp"), Live.bool(o, "file"), Live.str(o, "tone"),
-                    number(o, "light", 100, 0, 200) / 100f, number(o, "vivid", 100, 0, 200) / 100f, number(o, "see", 100, 0, 100) / 100f, (int) number(o, "cut", 0, 0, 100), Motion.of(o, PHOTO_MOVES));
+                    number(o, "light", 100, 0, 200) / 100f, number(o, "vivid", 100, 0, 200) / 100f, number(o, "see", 100, 0, 100) / 100f, (int) number(o, "cut", 0, 0, 100), Motion.of(o, PHOTO_MOVES),
+                    number(o, "wide", 100, 25, 400) / 100f, number(o, "shp", 100, 0, 200) / 100f, number(o, "con", 100, 0, 200) / 100f, (int) number(o, "hue", 0, 0, 360), number(o, "fade", 0, 0, 100) / 100f, Live.bool(o, "back"));
         }
 
         /** How wide it is for its height. */
@@ -141,7 +146,17 @@ public final class CapeArt {
         /** Its height on the cape. */
         public float height() { return Math.max(16, 10 / ratio()) * size; }
 
-        public float width() { return height() * ratio(); }
+        public float width() { return height() * ratio() * wide; }
+
+        /** Whether it's over the whole cape while it stands still. */
+        boolean covers() {
+            double r = Math.toRadians(-turn), cos = Math.cos(r), sin = Math.sin(r);
+            for (int i = 0; i < 4; i++) {
+                double dx = i % 2 * 10 - x, dy = i / 2 * 16 - y;
+                if (Math.abs(dx * cos - dy * sin) > width() / 2 + 0.02 || Math.abs(dx * sin + dy * cos) > height() / 2 + 0.02) return false;
+            }
+            return true;
+        }
     }
 
     /** What moves, all together in rounds of so many milliseconds. fluid: more pictures a second, each a bit less sharp. */
@@ -226,6 +241,9 @@ public final class CapeArt {
             boolean parts = photo != null && photo.frames > 1;
             return anim.fluid ? parts ? S_MOVING : 8 : parts ? S : S_MOVING;
         }
+
+        /** The same when it stands still. */
+        int still() { return photo == null ? S_STILL : S_PICTURE; }
 
         /** Whether its picture is here, if it has one. */
         boolean ready() { return photo == null || CapePictures.get(photo.id) != null; }
@@ -615,13 +633,15 @@ public final class CapeArt {
     }
 
     /** The picture on a cape, ready to be asked for its colour at any place. */
-    private record Print(Photo p, CapePictures.Ready img, int frame, float x, float y, float w, float h, float cos, float sin, float up, float turned, int one, int two, float detail, float strength, float flash) {
+    private record Print(Photo p, CapePictures.Ready img, int frame, float x, float y, float w, float h, float cos, float sin, float up, float turned, int one, int two, float detail, float strength, float flash,
+                         float across, float phase, float water, float swirl, float glitch, boolean covers) {
         static Print of(Look k, float t) {
             Photo p = k.photo;
-            CapePictures.Ready img = CapePictures.ready(p.id, p.frames, p.cut);
+            CapePictures.Ready img = CapePictures.ready(p.id, p.frames, p.cut, p.crisp ? 1 : p.sharp, p.file);
             if (img == null) return null;
             Motion go = p.motion;
-            float x = p.x, y = p.y, big = 1, turn = p.turn, up = 0, strength = p.strength, flash = 0;
+            float x = p.x, y = p.y, big = 1, turn = p.turn, up = 0, strength = p.strength, flash = 0, across = 0, phase = 0, water = 0, swirl = 0, glitch = 0, over = 1;
+            float turned = k.anim.pattern.equals("Rainbow") ? t * k.anim.speed : 0;
             for (String move : new String[]{go.move, go.second}) {
                 float r = go.at(t), much = go.amount, wave = (float) Math.sin(r * 2 * Math.PI), round = (float) Math.cos(r * 2 * Math.PI);
                 switch (move) {
@@ -634,33 +654,77 @@ public final class CapeArt {
                     case "Shake" -> { x += 0.22f * much * (float) Math.sin(r * 18 * Math.PI); y += 0.16f * much * (float) Math.sin(r * 14 * Math.PI); }
                     case "Fade" -> strength *= 0.5f + 0.5f * round;
                     case "Flash" -> flash = 0.8f * Math.min(1, much) * (float) Math.pow(Math.max(0, wave), 6);
+                    case "Slide" -> across = r;
+                    case "Fall" -> up = -r;
+                    case "Circle" -> { x += 0.8f * much * wave; y += 0.8f * much * (1 - round); }
+                    case "Bounce" -> y -= 1.8f * much * (float) Math.abs(Math.sin(r * 2 * Math.PI));
+                    case "Beat" -> big *= 1 + 0.14f * much * ((float) Math.exp(-Math.pow((r - 0.15) / 0.05, 2)) + 0.6f * (float) Math.exp(-Math.pow((r - 0.34) / 0.06, 2)));
+                    case "Turn over" -> over *= Math.abs(round) < 0.02f ? 0.02f : round;
+                    case "Water" -> { water = 0.28f * much; phase = r; }
+                    case "Swirl" -> swirl = 0.9f * much * wave;
+                    case "Glitch" -> { glitch = much; phase = r; }
+                    case "Rainbow" -> turned += r;
                     default -> {}
                 }
             }
             double r = Math.toRadians(-turn);
-            float w = p.width() * big, h = p.height() * big;
-            return new Print(p, img, Math.min(p.frames - 1, (int) (t * p.frames)), x, y, w, h, (float) Math.cos(r), (float) Math.sin(r), up,
-                    k.anim.pattern.equals("Rainbow") ? frac(t * k.anim.speed) : 0, k.a, k.b, (p.file ? 64 : w) * k.dots(), strength, flash);
+            float w = p.width() * big * over, h = p.height() * big;
+            int part = Math.min(p.frames - 1, (int) (t * p.frames));
+            return new Print(p, img, p.backwards ? p.frames - 1 - part : part, x, y, w, h, (float) Math.cos(r), (float) Math.sin(r), up,
+                    frac(turned + p.hue / 360f), k.a, k.b, (p.file ? 64 : Math.abs(w)) * (k.moves() ? k.dots() : k.still()), strength, flash, across, phase, water, swirl, glitch, !p.motion.still() && !p.file && p.covers());
         }
 
-        private boolean scrolls() { return p.motion.move.equals("Scroll") || p.motion.second.equals("Scroll"); }
+        private boolean does(String move) { return p.motion.move.equals(move) || p.motion.second.equals(move); }
+
+        private boolean scrolls() { return does("Scroll") || does("Fall"); }
 
         int over(float px, float py, int col) {
-            float u, v;
+            float u, v, seen = p.fade == 0 ? 1 : Math.min(Math.min(px, 10 - px), Math.min(py, 16 - py)), split = 0;
             if (p.file) { u = (px + 1) / 64; v = (py + 1) / 32; }
             else {
                 float dx = px - x, dy = py - y;
+                if (water != 0) {
+                    double a = phase * 2 * Math.PI;
+                    float side = water * (float) (Math.sin(py * 1.3 + a) + 0.5 * Math.sin(py * 2.9 - a));
+                    dy += water * 0.8f * (float) Math.sin(px * 1.1 + a);
+                    dx += side;
+                }
+                if (swirl != 0) {
+                    double a = swirl * Math.exp(-(dx * dx + dy * dy) / 22);
+                    float c = (float) Math.cos(a), s = (float) Math.sin(a), was = dx;
+                    dx = dx * c - dy * s;
+                    dy = was * s + dy * c;
+                }
+                if (glitch != 0) {
+                    int step = (int) (phase * 12), row = (int) Math.floor(py / 1.1f);
+                    if (noise(step, 5) > 0.45f && noise(row, step + 31) > 0.7f) dx += (noise(row, step + 57) - 0.5f) * 4 * glitch;
+                    if (noise(step, 9) > 0.4f) split = 0.22f * glitch;
+                }
                 u = (dx * cos - dy * sin) / w;
                 v = (dx * sin + dy * cos) / h;
                 if (p.flip) u = -u;
                 u += 0.5f;
                 v += 0.5f + up;
-                boolean again = p.repeat || scrolls();
-                if (again) { u = p.repeat ? frac(u) : u; v = frac(v); }
+                u += across;
+                if (p.repeat || does("Slide")) u = frac(u);
+                if (p.repeat || scrolls()) v = frac(v);
+                if (covers && !does("Turn over")) {   // moving it aside never shows a bar of the colour under it: the picture goes on, mirrored
+                    if (u < 0) u = -u; else if (u >= 1) u = 1.9999f - u;
+                    if (v < 0) v = -v; else if (v >= 1) v = 1.9999f - v;
+                }
                 if (u < 0 || v < 0 || u >= 1 || v >= 1) return col;
+                if (p.fade > 0) {
+                    if (!p.repeat && !does("Slide")) seen = Math.min(seen, Math.min(u, 1 - u) * Math.abs(w));
+                    if (!p.repeat && !scrolls()) seen = Math.min(seen, Math.min(v, 1 - v) * h);
+                }
             }
-            return on(img.at(frame, u, v, detail, p.crisp, !p.file && (p.repeat || scrolls())), col);
+            int c = dot(u, v);
+            if (split != 0) c = c & 0xFF00FF00 | dot(u + split / w, v) & 0xFF0000 | dot(u - split / w, v) & 0xFF;   // red and blue beside each other
+            c = on(c, col);
+            return p.fade == 0 ? c : mix(col, c, smooth(clamp(seen / (5 * p.fade))));
         }
+
+        private int dot(float u, float v) { return img.at(frame, u, v, detail, p.crisp, !p.file && (p.repeat || scrolls() || does("Slide"))); }
 
         /** Its colour, changed the way it's picked, on top of another. */
         int on(int c, int under) {
@@ -675,6 +739,7 @@ public final class CapeArt {
                 default -> {}
             }
             if (p.vivid != 1) { r = grey + (r - grey) * p.vivid; g = grey + (g - grey) * p.vivid; l = grey + (l - grey) * p.vivid; }
+            if (p.contrast != 1) { r = 128 + (r - 128) * p.contrast; g = 128 + (g - 128) * p.contrast; l = 128 + (l - 128) * p.contrast; }
             if (p.light < 1) { r *= p.light; g *= p.light; l *= p.light; }
             else if (p.light > 1) { float up = p.light - 1; r += (255 - r) * up; g += (255 - g) * up; l += (255 - l) * up; }
             int out = 0xFF000000 | byteOf(r) << 16 | byteOf(g) << 8 | byteOf(l);
@@ -705,17 +770,19 @@ public final class CapeArt {
         int w = 64 * s;
         int[] px = new int[w * 32 * s], back = face(b, 10 * s, 16 * s);
         int side = k.edgeWidth > 0 && !k.edge.equals("Stitches") ? b.edgeColor : b.b;
-        for (int y = 0; y < 22 * s; y++) for (int x = 0; x < 22 * s; x++) px[y * w + x] = side;
+        // a picture folds over the edges of the cape, as if it was printed on the whole cloth: nothing of the colours under it shows there
+        boolean folds = b.print != null && (k.edgeWidth <= 0 || k.edge.equals("Stitches"));
+        for (int y = 0; y < 22 * s; y++) for (int x = 0; x < 22 * s; x++) px[y * w + x] = folds ? back[fold(x, y, s)] : side;
         for (int y = 0; y < 16 * s; y++) for (int x = 0; x < 10 * s; x++) {
             px[(y + s) * w + x + s] = back[y * 10 * s + x];
             px[(y + s) * w + x + 12 * s] = k.plainInside ? b.b : back[y * 10 * s + x];
         }
         for (int y = 0; y < 22 * s; y++) for (int x = 22 * s; x < 46 * s; x++) px[y * w + x] = mix(b.a, b.b, Math.min(1f, (float) y / s / 21f));
         boolean own = b.print != null && k.photo.file, wingsDone = false;
-        if (own) {   // a cape file has its own sides, inside and maybe wings
+        if (own) {   // a cape file has its own inside and maybe wings. Its sides are often a line of another colour, or missing
             for (int y = 0; y < 17 * s; y++) for (int x = 0; x < 22 * s; x++) {
                 float cx = (x + 0.5f) / s, cy = (y + 0.5f) / s;
-                if (cy >= 1 && (cx >= 1 && cx < 11 || k.plainInside && cx >= 12)) continue;
+                if (cy < 1 || cx < 12 || k.plainInside) continue;
                 int c = b.print.img.at(b.print.frame, cx / 64, cy / 32, w, true, false);
                 if (c >>> 24 > 127) px[y * w + x] = b.print.on(c, px[y * w + x]);
             }
@@ -733,6 +800,19 @@ public final class CapeArt {
         }
         if (k.adjust.colours()) for (int y = 0; y < 22 * s; y++) for (int x = 0; x < 46 * s; x++) px[y * w + x] = k.adjust.on(px[y * w + x]);
         return px;
+    }
+
+    /** Which dot of the back comes at this place around it when the picture goes on over the edge: mirrored, so it meets without a line. */
+    static int fold(int x, int y, int s) {
+        int w = 10 * s, h = 16 * s, col, row;
+        if (y < s && x >= 11 * s) {   // the bottom of the cape: its lower side in the picture is against the back
+            col = Math.min(w - 1, x - 11 * s);
+            row = h - s + y;
+        } else {
+            col = x < s ? s - 1 - x : x < 11 * s ? x - s : x < 12 * s ? w - 1 - (x - 11 * s) : x - 12 * s;
+            row = y < s ? s - 1 - y : y < 17 * s ? y - s : h - 1 - (y - 17 * s);
+        }
+        return row * w + col;
     }
 
     /** Where the game's own elytra begins and ends on each row from the third, so the wings have its shape and not a box's. */
@@ -1000,7 +1080,7 @@ public final class CapeArt {
     /** The cape as a file: one picture, or all of a moving one under each other. The same files can be put on a cape again. */
     public static byte[] file(JsonObject c) {
         Look k = Look.of(c);
-        int n = Math.min(24, k.frames()), s = k.moves() ? S_MOVING : S, one = 64 * s * 32 * s;
+        int n = Math.min(24, k.frames()), s = k.moves() ? S_MOVING : k.still(), one = 64 * s * 32 * s;
         int[] all = new int[one * n];
         for (int i = 0; i < n; i++) System.arraycopy(paint(k, (float) i / n, s), 0, all, i * one, one);
         for (int i = 0; i < all.length; i++) if (all[i] >>> 24 == 0) all[i] = 0;

@@ -125,7 +125,7 @@ class CapesTest {
         int[] px = new int[900 * 1400];
         for (int i = 0; i < px.length; i++) px[i] = 0xFF000000 | r.nextInt(0x1000000);
         CapePictures.Taken t = CapePictures.take(Png.write(px, 900, 1400));
-        assertTrue(CapePictures.toSend(t.pic().id()).length() < 700_000, "the server takes 700 000");
+        assertTrue(CapePictures.toSend(t.pic().id()).length() <= 1_620_000, "what the server takes");
         assertEquals(900 / 1400f, t.pic().w() / (float) t.pic().h(), 0.02);
         assertThrows(IllegalArgumentException.class, () -> CapePictures.take("not a picture".getBytes()));
     }
@@ -211,7 +211,7 @@ class CapesTest {
     }
 
     @Test void everyEffectAndMoveGoesRound() {
-        for (CapeEffects.Kind e : CapeEffects.KINDS) if (!e.name().equals("Lightning") && !e.name().equals("Glitch")) for (int speed : new int[]{1, 3}) round(json("{\"a\":\"#102030\",\"b\":\"#305080\",\"style\":\"Checks\",\"anim\":{\"fx\":[{\"k\":\"" + e.name() + "\",\"sp\":" + speed + "}]}}"), e.name());
+        for (CapeEffects.Kind e : CapeEffects.KINDS) if (!e.name().equals("Lightning") && !e.name().equals("Glitch") && !e.name().equals("TV noise")) for (int speed : new int[]{1, 3}) round(json("{\"a\":\"#102030\",\"b\":\"#305080\",\"style\":\"Checks\",\"anim\":{\"fx\":[{\"k\":\"" + e.name() + "\",\"sp\":" + speed + "}]}}"), e.name());
         for (String m : CapeArt.PATTERN_MOVES) if (!m.equals("Still")) round(json("{\"a\":\"#102030\",\"b\":\"#305080\",\"c\":\"#FF0000\",\"style\":\"Diagonal\",\"pt\":7,\"anim\":{\"p\":\"" + m + "\",\"ps\":2}}"), m);   // turned a little, so no dots lie exactly on an edge
         for (String m : CapeArt.MARK_MOVES) if (!m.equals("Still") && !m.equals("Write") && !m.equals("Blink"))   // these two start over at once
             round(json("{\"style\":\"Plain\",\"layers\":[{\"k\":\"symbol\",\"v\":\"Crown\",\"col\":\"#FF3300\",\"mv\":\"" + m + "\",\"ms\":2,\"mo\":15}]}"), m);
@@ -312,6 +312,76 @@ class CapesTest {
         CapePictures.Pic p = CapePictures.take(art).pic();
         assertEquals(20, p.w());
         assertEquals(32 * 4, p.h());
+    }
+
+    /** A picture with something else at every place, so nothing about it can go wrong unseen. */
+    private static CapePictures.Taken busy() throws Exception {
+        int[] px = new int[300 * 480];
+        for (int y = 0; y < 480; y++) for (int x = 0; x < 300; x++) px[y * 300 + x] = 0xFF000000 | (100 + x * 150 / 300) << 16 | (90 + y * 160 / 480) << 8 | ((x / 30 + y / 30) % 2 == 0 ? 220 : 110);
+        return CapePictures.take(Png.write(px, 300, 480));
+    }
+
+    @Test void aPictureGoesOverTheEdges() throws Exception {
+        for (boolean file : new boolean[]{false, true}) {
+            int[] own = new int[64 * 32];
+            for (int y = 0; y < 17; y++) for (int x = 0; x < 22; x++) own[y * 64 + x] = (x >= 1 && x < 11 || x >= 12) && y >= 1 ? 0xFFC0A000 + x * 8 : 0xFF000000;   // black sides, like many have
+            JsonObject c = photo(file ? CapePictures.take(Png.write(own, 64, 32)) : busy(), "");
+            c.addProperty("a", "#000000");
+            c.addProperty("b", "#000000");
+            int s = 8, w = 64 * s;
+            int[] all = CapeArt.paint(CapeArt.Look.of(c), 0, s);
+            for (int y = 0; y < 22 * s; y++) for (int x = 0; x < 22 * s; x++) assertTrue((all[y * w + x] >> 16 & 255) > 60, "no line of the colour under it at " + x + ", " + y);
+            for (int x = 0; x < 10 * s; x++) {
+                assertEquals(all[s * w + s + x], all[(s - 1) * w + s + x], "the top meets the back");
+                assertEquals(all[(17 * s - 1) * w + s + x], all[(s - 1) * w + 11 * s + x], "the bottom meets the back");
+            }
+            for (int y = s; y < 17 * s; y++) {
+                assertEquals(all[y * w + s], all[y * w + s - 1], "one side");
+                assertEquals(all[y * w + 11 * s - 1], all[y * w + 11 * s], "the other side");
+            }
+            c.addProperty("ew", 10);
+            c.addProperty("ec", "#00FF00");
+            assertEquals(0xFF00FF00, CapeArt.paint(CapeArt.Look.of(c), 0, s)[5 * s * w + s / 2], "an edge you chose stays");
+        }
+    }
+
+    @Test void picturesMoveAndGoRound() throws Exception {
+        CapePictures.Taken t = busy();
+        for (String m : CapeArt.PHOTO_MOVES) if (!m.equals("Still") && !m.equals("Glitch")) round(photo(t, ",\"mv\":\"" + m + "\",\"ms\":2"), m);
+        for (String m : CapeArt.PHOTO_MOVES) if (!m.equals("Turn over") && !m.equals("Fade")) {
+            JsonObject c = photo(t, ",\"mv\":\"" + m + "\"");
+            c.addProperty("a", "#00FF00");
+            for (float at = 0; at < 1; at += 0.13f) for (int d : CapeArt.back(CapeArt.Look.of(c), at, 20, 32)) assertTrue(d != 0xFF00FF00, m + " shows no bar of the colour under it");
+        }
+        CapeArt.Look g = CapeArt.Look.of(photo(t, ",\"mv\":\"Glitch\""));
+        assertTrue(java.util.stream.IntStream.range(0, 12).mapToObj(i -> Arrays.hashCode(CapeArt.paint(g, (i + 0.5f) / 12, 4))).distinct().count() > 3, "it jumps about");
+    }
+
+    @Test void pictureSettingsChangeIt() throws Exception {
+        CapePictures.Taken t = busy();
+        int[] usual = back(photo(t, ""));
+        for (String more : new String[]{"shp\":0", "shp\":200", "con\":40", "hue\":120", "fade\":50", "wide\":200"}) assertFalse(Arrays.equals(usual, back(photo(t, ",\"" + more))), more);
+        int[] flat = new int[100 * 100];
+        Arrays.fill(flat, 0xFF336699);
+        for (float sharp : new float[]{0, 0.5f, 1.5f, 2}) assertArrayEquals(flat, CapePictures.sharpen(flat, 100, 100, sharp), "one colour stays that colour");
+    }
+
+    @Test void effectSettingsChangeThem() {
+        String at = "{\"a\":\"#102030\",\"b\":\"#305080\",\"anim\":{\"fx\":[{\"k\":\"Snow\",\"n\":300";
+        CapeArt.Look usual = CapeArt.Look.of(json(at + "}]}}"));
+        for (String more : new String[]{"\"see\":30", "\"at\":\"Top\"", "\"at\":\"Bottom\"", "\"at\":\"Middle\"", "\"at\":\"Edges\"", "\"o\":40", "\"w\":60"}) {
+            JsonObject c = json(at + "," + more + "}]}}");
+            assertFalse(Arrays.equals(CapeArt.paint(usual, 0.3f, 4), CapeArt.paint(CapeArt.Look.of(c), 0.3f, 4)), more);
+            round(c, more);
+        }
+        assertEquals(usual, CapeArt.Look.of(json(at + ",\"see\":100,\"o\":0,\"w\":0}]}}")));
+    }
+
+    @Test void bigPicturesKeepTheirDetail() throws Exception {
+        int[] px = new int[1920 * 1080];
+        for (int i = 0; i < px.length; i++) px[i] = 0xFF000000 | i % 1920 / 8 << 16 | i / 1920 / 5 << 8 | 90;
+        CapePictures.Pic p = CapePictures.take(Png.write(px, 1920, 1080)).pic();
+        assertTrue(p.h() >= 16 * CapeArt.S_PICTURE, "enough dots to cover a cape: " + p.h());
     }
 
     @Test void fewerColoursStayClose() {
