@@ -19,6 +19,9 @@
 //
 // Players: POST /report, /reply, /replay/share, /spectate/push (all need "tok"); POST /crash; POST /board.
 //
+// GET /push (a WebSocket, with the session in the "x-tok" header): the server says "now" on it when something is waiting for
+// this player, like a gift or a message, and "all" when it's for everyone. The client then checks in right away.
+//
 // Betas: POST /beta/latest {"tok", "mc"} -> {"v", "size", "sha", "parts"} or {"none": true}, and
 // POST /beta/part {"tok", "mc", "v", "i"} -> that piece of the jar. Only for signed-in staff and testers in
 // roles.json and the names under "betas" in client.json. The release workflow puts them here (POST /beta/up and
@@ -184,6 +187,10 @@ export default {
       "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", "referrer-policy": "no-referrer" } });
     if (url.pathname === "/") return new Response("Vantage check-in server", { status: 200 });
     if (["/beta/latest", "/beta/part", "/beta/up", "/beta/publish"].includes(url.pathname)) return beta(request, env, url);
+    if (url.pathname === "/push") {
+      if (request.headers.get("upgrade") !== "websocket" || !request.headers.get("x-tok")) return json({ error: "not a push connection" }, 426);
+      return env.PRESENCE.get(env.PRESENCE.idFromName("global")).fetch(request);
+    }
     const paths = ["/sync", "/auth/start", "/auth/finish", "/auth/key", "/staff", "/report", "/reply", "/crash", "/board",
       "/replay/share", "/spectate/push", "/live", "/do", "/web/login"];
     if (!paths.includes(url.pathname)) return json({ error: "not found" }, 404);
@@ -202,9 +209,9 @@ const PERSIST_MS = 60 * 1000;
 
 export class Presence {
   constructor(state, env) {
+    this.state = state;
     this.storage = state.storage;
     this.env = env;
-    this.fresh = new Set(); // uuids whose cosmetics just changed
     this.seen = new Map(); // uuid -> last check-in time
     this.ranks = new Map(); // uuid -> shared tiers
     this.mods = new Set(); // uuids with Mod Mode on
@@ -316,6 +323,7 @@ export class Presence {
   async fetch(request) {
     const at = new URL(request.url);
     if (at.pathname === "/beta/up") return this.betaUp(at.searchParams, await request.arrayBuffer());
+    if (at.pathname === "/push") return this.push(request);
     let body;
     try {
       body = await request.json();
@@ -712,7 +720,10 @@ export class Presence {
         out.inbox = inbox;
         await this.storage.delete("in:" + me);
       }
-      if (this.fresh.delete(me)) out.fresh = true;
+      if (await this.storage.get("fresh:" + me)) {   // what they own changed
+        out.fresh = true;
+        await this.storage.delete("fresh:" + me);
+      }
       if (await this.storage.get("pm:" + me)) out.party = true;
       out.staff = auth.staff;
       if (auth.out) out.out = auth.out;
@@ -977,11 +988,36 @@ export class Presence {
     for (let i = 0; i < drop.length; i += 128) await this.storage.delete(drop.slice(i, i + 128));
   }
 
+  // One open connection per signed-in player. Cloudflare holds it while this object sleeps, so waiting costs nothing.
+  async push(request) {
+    await this.load();
+    await this.countHit(false);
+    const a = await this.who(request.headers.get("x-tok"));
+    if (!a) return json({ error: "sign in first" }, 401);
+    for (const old of this.state.getWebSockets(a.u)) try { old.close(1000, "opened again"); } catch {}
+    const [client, server] = Object.values(new WebSocketPair());
+    this.state.acceptWebSocket(server, [a.u]);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  webSocketMessage() {}   // clients have nothing to say here
+
+  webSocketClose(ws) { try { ws.close(); } catch {} }
+
+  webSocketError() {}
+
+  /** Has this player's game check in right away, or everyone's (they spread it over a few seconds). Older versions wait for their next check-in. */
+  poke(u) {
+    if (!this.state.getWebSockets) return;
+    for (const ws of u ? this.state.getWebSockets(u) : this.state.getWebSockets()) try { ws.send(u ? "now" : "all"); } catch {}
+  }
+
   async deliver(u, msg) {
     const box = (await this.storage.get("in:" + u)) || [];
     box.push(msg);
     while (box.length > 30) box.shift();
     await this.storage.put("in:" + u, box);
+    this.poke(u);
   }
 
   // ------------------------------------------------------------------ replays and spectating

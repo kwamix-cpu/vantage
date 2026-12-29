@@ -80,6 +80,11 @@ public final class Presence {
         lastSync = 0;
     }
 
+    /** The server has something for you: check in at the next second, but still not in the middle of a fight. */
+    public static void now() { waiting = true; }
+
+    private static volatile boolean waiting;
+
     public static boolean isOnline(UUID id) {
         return id != null && online.contains(id);
     }
@@ -127,10 +132,11 @@ public final class Presence {
         }
         // not during a fight, unless it goes on so long that the server would forget you
         if (vantage.net.Quiet.fighting() && now - lastSync < 2 * EVERY_MS) return;
-        boolean heartbeat = now - lastSync >= EVERY_MS;
+        boolean heartbeat = waiting || now - lastSync >= EVERY_MS;
         boolean due = heartbeat || (someoneDue && now - lastSync >= MIN_GAP_MS);
         if (!due || !busy.compareAndSet(false, true)) return;
         lastSync = now;
+        waiting = false;
         for (UUID id : near) {
             long[] a = asks.get(id);
             if (a != null && now >= a[1]) { a[0]++; a[1] = now + RETRY_MS; }

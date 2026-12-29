@@ -920,7 +920,7 @@ public final class StaffPage extends Page {
     private static String cosPick = "";
     private static int cosGiveaway = 2;
     private static final String[] GIVEAWAY = {"1 hour", "1 day", "7 days", "Forever"};
-    private static final long[] GIVEAWAY_MS = {3_600_000L, 86_400_000L, 7 * 86_400_000L, 0};
+    private static final int[] GIVEAWAY_H = {1, 24, 168, 0};
 
     private void cosmetics(MenuScreen s, Layout l) {
         if (needLoad(l, "Cosmetics")) return;
@@ -941,45 +941,38 @@ public final class StaffPage extends Page {
         String about = aboutPick();
         if (!about.isEmpty()) a.add(new Widgets.Note(() -> about));
         a.add(new Widgets.TextBox("staff.cosName", "Player name", () -> cosName, v -> cosName = v.trim(), 16, Theme.Icon.PEOPLE));
-        a.row(new Widgets.Button(() -> "Give", Theme.Icon.SHIELD, true, () -> !cosName.isEmpty() && !cosPick.isEmpty(), () -> {
-                    JsonObject m = client.get("cosmetics") instanceof JsonObject x ? x : new JsonObject();
-                    JsonArray have = new JsonArray();
-                    for (String k : new ArrayList<>(m.keySet())) if (k.equalsIgnoreCase(cosName) && m.get(k) instanceof JsonArray h) { have = h; m.remove(k); }
-                    boolean already = false;
-                    for (JsonElement e : have) if (e.getAsString().equalsIgnoreCase(cosPick)) already = true;
-                    if (!already) have.add(cosPick);
-                    m.add(cosName, have);
-                    client.add("cosmetics", m);
-                    clientChanged = true;
-                    s.toast(cosName + " gets " + cosmeticName(cosPick) + " (not saved yet).");
-                    s.requestRebuild();
-                }));
+        a.row(new Widgets.Button(() -> "Give", Theme.Icon.SHIELD, true, () -> !cosName.isEmpty() && !cosPick.isEmpty(), () ->
+                StaffTools.act(s, "cos_give", StaffTools.args("player", cosName, "item", cosPick), cosName + " got " + cosmeticName(cosPick) + ".", "cos_list")));
+        JsonObject given = StaffTools.get("cos_list", null, 60_000);
+        if (given != null && given.has("error")) a.add(new Widgets.Note(() -> "Couldn't load who has what: " + StaffTools.str(given, "error")));
+        for (JsonElement e : StaffTools.rows(given)) {
+            if (!(e instanceof JsonObject r)) continue;
+            String name = StaffTools.str(r, "n");
+            a.add(new Widgets.ActionRow(name, cosmeticNames(r.get("items")), "Take all", false, () ->
+                    StaffTools.act(s, "cos_take", StaffTools.args("u", StaffTools.str(r, "u")), "Took them back from " + name + ".", "cos_list")));
+        }
+        // given before 1.3.18, in client.json: these still need Save to GitHub
         if (client.get("cosmetics") instanceof JsonObject m) {
             for (var e : m.entrySet()) {
                 String name = e.getKey();
-                a.add(new Widgets.ActionRow(name, cosmeticNames(e.getValue()), "Take all", false, () -> { m.remove(name); clientChanged = true; s.requestRebuild(); }));
+                a.add(new Widgets.ActionRow(name, cosmeticNames(e.getValue()), "Take all", false, () -> { m.remove(name); clientChanged = true; s.toast("Press Save to GitHub to finish."); s.requestRebuild(); }));
             }
         }
         a.end();
 
         b.card("Giveaway", null);
-        JsonObject g = client.get("giveaway") instanceof JsonObject x ? x : null;
-        b.add(new Widgets.Note(() -> g == null || g.has("until") && g.get("until").getAsLong() <= System.currentTimeMillis() ? "No giveaway running." : "Now: " + cosmeticNames(g.get("items")) + (g.has("until") ? ", ends in "
-                + duration(Math.max(0, g.get("until").getAsLong() - System.currentTimeMillis())) : ", no end")));
+        JsonObject old = client.get("giveaway") instanceof JsonObject x && !(x.has("until") && x.get("until").getAsLong() <= System.currentTimeMillis()) ? x : null;
+        JsonObject g = given != null && given.get("give") instanceof JsonObject x ? x : old;
+        long until = vantage.remote.Live.num(g, "until");
+        b.add(new Widgets.Note(() -> g == null || until > 0 && until <= System.currentTimeMillis() ? "No giveaway running." : "Now: " + cosmeticNames(g.get("items"))
+                + (until > 0 ? ", ends in " + duration(Math.max(0, until - System.currentTimeMillis())) : ", no end")));
         b.add(new Widgets.Chips(GIVEAWAY, () -> cosGiveaway, i -> { cosGiveaway = i; s.requestRebuild(); }));
-        b.row(new Widgets.Button(() -> "Unlock for everyone", Theme.Icon.PLAY, true, () -> !cosPick.isEmpty(), () -> {
-                    JsonObject ng = g != null ? g : new JsonObject();
-                    JsonArray it = ng.get("items") instanceof JsonArray x ? x : new JsonArray();
-                    boolean has = false;
-                    for (JsonElement e : it) if (e.getAsString().equals(cosPick)) has = true;
-                    if (!has) it.add(cosPick);
-                    ng.add("items", it);
-                    if (GIVEAWAY_MS[cosGiveaway] > 0) ng.addProperty("until", System.currentTimeMillis() + GIVEAWAY_MS[cosGiveaway]); else ng.remove("until");
-                    client.add("giveaway", ng);
-                    clientChanged = true;
-                    s.requestRebuild();
-                }),
-                new Widgets.Button(() -> "End giveaway", Theme.Icon.TRASH, false, () -> g != null, () -> { client.remove("giveaway"); clientChanged = true; s.requestRebuild(); }));
+        b.row(new Widgets.Button(() -> "Unlock for everyone", Theme.Icon.PLAY, true, () -> !cosPick.isEmpty(), () ->
+                        StaffTools.act(s, "cos_all", StaffTools.args("item", cosPick, "hours", GIVEAWAY_H[cosGiveaway]), "Everyone has " + cosmeticName(cosPick) + " now.", "cos_list")),
+                new Widgets.Button(() -> "End giveaway", Theme.Icon.TRASH, false, () -> g != null, () -> {
+                    if (old != null) { client.remove("giveaway"); clientChanged = true; s.toast("Press Save to GitHub to finish."); s.requestRebuild(); }
+                    if (g != old) StaffTools.act(s, "cos_all", StaffTools.args("off", true), "The giveaway is over.", "cos_list");
+                }));
         b.end();
         l.join(a, b);
     }
