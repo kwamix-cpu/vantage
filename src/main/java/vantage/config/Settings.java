@@ -147,7 +147,7 @@ public final class Settings {
 
     /** What Vantage has already done or told you, and what you wear: about you, not about how a profile is set up. */
     private static final java.util.Set<String> NOTES = java.util.Set.of(MOVED_PING, "app.accentMovedV20", "app.openKeyMoved",
-            "community.usageTold", "community.install", "community.language", "community.cape", "community.wings");
+            "community.usageTold", "community.install", "community.language", "community.cape", "community.wings", "community.wave");
 
     /** Stays when you switch profiles: an old copy of it would sign you out, ask you again or take your cape and wings off. */
     static boolean yours(String id) {

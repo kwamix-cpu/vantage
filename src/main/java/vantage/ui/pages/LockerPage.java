@@ -118,7 +118,14 @@ public final class LockerPage extends Page {
         if (cards.isEmpty()) l.add(new MoreWidgets.Empty(ICONS[kind], "Nothing here yet", kind <= WINGS ? NAMES[kind] + " from the Vantage team show up here." : "New ones from the Vantage team show up here."));
         else l.grid(sideWidth() > 0 && l.width() < 380 ? 3 : 4, cards);
         l.gap(6);
-        if (kind == CAPES) l.add(Widgets.option(Prefs.Community.CAPES));
+        if (kind == CAPES) {
+            l.add(Widgets.option(Prefs.Community.CAPES));
+            if (Live.verified(net.minecraft.client.Minecraft.getInstance().getUser().getName())) l.add(new Widgets.SwitchRow(Prefs.Community.WAVE.label, Prefs.Community.WAVE.description, Prefs.Community.WAVE::on, () -> {
+                Prefs.Community.WAVE.toggle();
+                Settings.save();
+                vantage.badge.Presence.soon();   // the others see it right away
+            }));
+        }
         if (kind == WINGS) l.add(Widgets.option(Prefs.Community.SHOW_WINGS));
         if (kind == THEMES) l.add(Widgets.option(Prefs.Community.LOOKS));
         if (kind == SOUNDS && !Prefs.Community.SOUND_PACK.get().isEmpty()) l.add(new Widgets.Button("Play the hit sound", Theme.Icon.NOTE, false, () -> vantage.remote.SoundPacks.hit(true)));

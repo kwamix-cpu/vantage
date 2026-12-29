@@ -714,7 +714,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       const st = (inf && inf.st) || (pf && pf.st) || null, ov = (this.cfg.overrides || {})[p.u], r = this.ranks.get(p.u);
       const c = await this.clan(p.u);
       return { n: p.n, st, w: row ? row.w : 0, l: row ? row.l : 0, pts: row ? row.pts : 0, tier: ov ? ov.tier : (this.cfg.hidetier || {})[p.u] ? null : (r && r.o) || (row && row.tier) || null,
-        clan: c ? c.name : null, verified: this.cols.verified.some((v) => v.name.toLowerCase() === p.n.toLowerCase()), ach: ((await this.storage.get("ach:" + p.u)) || []).length };
+        clan: c ? c.name : null, verified: this.isVerified(p.n), ach: ((await this.storage.get("ach:" + p.u)) || []).length };
     },
   };
 

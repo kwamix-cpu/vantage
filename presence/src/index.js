@@ -618,6 +618,9 @@ export class Presence {
 
   // ------------------------------------------------------------------ check-in
 
+  /** Verified players have a check mark on their logo and a cape that waves. */
+  isVerified(name) { return !!name && this.cols.verified.some((v) => v.name.toLowerCase() === name.toLowerCase()); }
+
   async sync(body) {
     const now = Date.now();
     const auth = await this.who(body.tok);
@@ -651,6 +654,7 @@ export class Presence {
     const viewer = await this.viewer(auth, info.mc);
     // without signing in (some mods take away the key it needs) you can still wear what's open to everyone
     if (typeof body.cape === "string" && body.cape && (await this.wearable(auth, viewer)).has(body.cape)) info.cape = body.cape;
+    if (auth && body.wave === true && info.cape) info.wave = true;   // it only counts while they're verified
     if (typeof body.wings === "string" && body.wings && (await this.wearable(auth, viewer, "wings")).has(body.wings)) info.wings = body.wings;
     this.info.set(me, info);
     // a server without Mojang accounts gives everyone another id (version 3, made from the name): that's the one players there ask about
@@ -679,7 +683,7 @@ export class Presence {
     const online = [];
     const tiers = {};
     const mods = [];
-    const clans = {}, capes = {}, wings = {}, looks = {};
+    const clans = {}, capes = {}, wings = {}, looks = {}, waves = [];
     const see = Array.isArray(body.see) ? body.see.slice(0, MAX_SEE) : [];
     const ov = this.cfg.overrides || {};
     const hide = this.cfg.hidetier || {};
@@ -701,6 +705,7 @@ export class Presence {
       if (this.mods.has(id)) mods.push(asked);
       if (inf && inf.cape) {
         capes[asked] = inf.cape;
+        if (inf.wave && this.isVerified(inf.n)) waves.push(asked);
         // an unreleased cape isn't in what players get from /live, so how it looks goes along while someone near them wears it
         const c = this.cols.capes.find((x) => x.id === inf.cape);
         if (c && c.hid) looks[c.id] = c;
@@ -712,7 +717,7 @@ export class Presence {
       }
       if (this.clanTags.has(id)) clans[asked] = this.clanTags.get(id);
     }
-    const out = { online, tiers, mods, clans, capes, wings, looks, lv: this.cfg.lv || 0 };
+    const out = { online, tiers, mods, clans, capes, wings, looks, waves, lv: this.cfg.lv || 0 };
     out.self = { tier: ov[me] ? ov[me].tier : null, hidetier: !!hide[me] };
     if (ban) out.ban = { scope: ban.scope, reason: ban.reason || "", until: ban.until || 0 };
     // broadcasts (popups to everyone) the client hasn't shown yet

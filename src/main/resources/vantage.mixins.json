@@ -22,6 +22,7 @@
     "NickSkinMixin",
     "WingsMixin",
     "WingsStateMixin",
+    "CapeWaveMixin",
     "TextDisplayBadgeMixin",
     "TabBadgeMixin",
     "TextDisplayCacheAccessor",

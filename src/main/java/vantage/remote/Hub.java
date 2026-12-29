@@ -428,6 +428,7 @@ public final class Hub {
         var sd = mc.getCurrentServer();
         if (show == 2 && sd != null) body.addProperty("srv", sd.ip);
         if (!Prefs.Community.CAPE.get().isEmpty()) body.addProperty("cape", Prefs.Community.CAPE.get());
+        if (Live.waving()) body.addProperty("wave", true);
         if (!Prefs.Community.WINGS.get().isEmpty()) body.addProperty("wings", Prefs.Community.WINGS.get());
         if (Prefs.Tweaks.SHARE_TIER.on()) {
             int[] all = Store.record(false);

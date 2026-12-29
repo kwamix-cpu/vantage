@@ -63,6 +63,10 @@ public final class Roles {
     static final FontDescription FONT = new FontDescription.Resource(Identifier.fromNamespaceAndPath("vantage", "badge"));
     private static final String GLYPH = "";
 
+    /** The logo with room for a check mark, the check mark, and one dot back and on. */
+    private static final String CHECKED = "\uE200", CHECK = "\uE201", BACK = "\uE202", ON = "\uE203";
+    private static final int CHECK_COLOR = 0x2EF27E;
+
     /** Lower-case in-game name to role. Swapped whole, so the render thread never sees half a list. */
     private static volatile Map<String, Role> byName = Map.of();
     /** The check-in server's address ("presence" in roles.json), or null for none. */
@@ -237,7 +241,7 @@ public final class Roles {
             Looked was = LOOKED.get(k);
             long step = own.step();
             if (was != null && was.look == own && was.step == step) return was.out;
-            MutableComponent m = start(r);
+            MutableComponent m = start(r, false, -1);
             appendTier(m, r, tier);
             if (LOOKED.size() > 512) LOOKED.clear();
             LOOKED.put(k, new Looked(own, step, m));
@@ -255,14 +259,25 @@ public final class Roles {
         return m;
     }
 
+    /** The same with the check mark verified players have on their logo. */
+    public static Component label(Role r, String tier, boolean verified) {
+        if (r == null || !verified) return label(r, tier);
+        MutableComponent m = start(r, true, -1);
+        appendTier(m, r, tier);
+        return m;
+    }
+
     /** What was built for a role the owner gave a look, at one moment. */
     private record Looked(RoleLook look, long step, Component out) {}
 
     private static final Map<String, Looked> LOOKED = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** The logo or the role's own icon, and its word when it shows one. */
-    private static MutableComponent start(Role r) {
-        MutableComponent m = Component.empty().append(badge(r)).append(" ");
+    /** The logo or the role's own icon, and its word when it shows one. verified: with a check mark. rainbow: the colour animated flair has now, or -1. */
+    private static MutableComponent start(Role r, boolean verified, int rainbow) {
+        MutableComponent m = Component.empty();
+        if (verified) m.append(checked(r, rainbow));
+        else m.append(rainbow < 0 ? badge(r) : glyph(GLYPH, rainbow)).append(" ");
+        if (rainbow >= 0) return m;
         RoleLook own = vantage.remote.Live.look(r);
         if (own != null && !own.text().isEmpty()) m.append(own.letters(own.step())).append(" ");
         return m;
@@ -336,8 +351,7 @@ public final class Roles {
         String key = name.toLowerCase(Locale.ROOT);
         Object[] c = EXTRA.get(key);
         if (c != null && c[0] == base && (long) c[1] == step && c[2] == t && java.util.Objects.equals(c[4], clan) && (boolean) c[5] == real) return (Component) c[3];
-        MutableComponent m = anim ? Component.empty().append(Component.literal(GLYPH).withStyle(Style.EMPTY.withFont(FONT).withColor(rainbow(step)))).append(" ") : start(r);
-        if (real) m.append(Component.literal("\u2714 ").withStyle(Style.EMPTY.withColor(0x55AAFF)));
+        MutableComponent m = start(r, real, anim ? rainbow(step) : -1);
         if (clan != null) m.append(Component.literal("[" + clan + "] ").withStyle(Style.EMPTY.withColor(0xAAAAAA)));
         if (t != null) m.append(t.look.draw(step)).append(" ");
         appendTier(m, r, TierTags.shown(id));
@@ -353,6 +367,17 @@ public final class Roles {
         if (c < 0 && roleNamed(plain) instanceof Role r && vantage.remote.Live.look(r) instanceof RoleLook b) c = b.nameColor();
         if (c < 0) return name;
         return Component.literal(name.getString()).withStyle(Style.EMPTY.withColor(c));
+    }
+
+    private static MutableComponent glyph(String g, int color) { return Component.literal(g).withStyle(Style.EMPTY.withFont(FONT).withColor(color)); }
+
+    /** The logo, or the role's own icon, with a green check mark over its top right corner, and the space after it. The logo makes room for the check. */
+    private static Component checked(Role r, int rainbow) {
+        RoleLook own = vantage.remote.Live.look(r);
+        Component icon = own == null || rainbow >= 0 ? null : own.iconAt(own.step());
+        int back = icon == null ? 9 : Minecraft.getInstance().font.width(icon);   // to where the icon started; the logo is 9 wide
+        if (icon == null) icon = glyph(CHECKED, rainbow >= 0 ? rainbow : own != null ? own.at(0, own.step()) : r.color);
+        return Component.empty().append(icon).append(glyph(BACK.repeat(back) + CHECK + ON, CHECK_COLOR));
     }
 
     /** The logo tinted for a role. */
