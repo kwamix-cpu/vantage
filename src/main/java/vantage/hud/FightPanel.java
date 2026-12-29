@@ -66,7 +66,7 @@ public final class FightPanel extends HudModule {
         }
     }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.LIST; }
+    @Override public Theme.Icon icon() { return Theme.Icon.SWORDS; }
 
     private String lastName = "-";
 

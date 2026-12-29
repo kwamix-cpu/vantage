@@ -65,6 +65,25 @@ class SwapperTest {
         assertEquals(List.of("broken.jar", "vantage-1.3.14+26.3.jar", "vantage-26.2.jar", "vantage-addon.jar"), mods());
     }
 
+    @Test void overglowTakesThePlaceOfVantage() throws Exception {
+        // the updater of an older Vantage: its own file gets the new jar
+        Path mine = jar("mods/vantage-1.3.17+26.2.jar", "vantage", "1.3.17+26.2");
+        run(mine, jar("update/a.jar", "vantage", "2.0.0+26.2"));
+        assertEquals(List.of("vantage-1.3.17+26.2.jar"), mods());
+        assertEquals("2.0.0+26.2", Swapper.version(mine));
+        // someone puts the new jar in by hand: the old one goes
+        Path byHand = jar("mods/overglow-2.0.1+26.2.jar", "vantage", "2.0.1+26.2");
+        run(byHand, null);
+        assertEquals(List.of("overglow-2.0.1+26.2.jar"), mods());
+    }
+
+    @Test void theUpdaterKnowsBothNames() {
+        assertEquals("2.0.0+26.2", Updater.versionIn("overglow-2.0.0+26.2.jar", "26.2"));
+        assertEquals("1.3.17+26.2", Updater.versionIn("vantage-1.3.17+26.2.jar", "26.2"));
+        assertNull(Updater.versionIn("overglow-2.0.0+26.3.jar", "26.2"));
+        assertNull(Updater.versionIn("other-2.0.0+26.2.jar", "26.2"));
+    }
+
     @Test void noDownloadLeavesTheOldJar() throws Exception {
         Path old = jar("mods/vantage-26.2.jar", "vantage", "1.3.17+26.2");
         assertFalse(Swapper.swap(old, dir.resolve("gone.jar"), 1));

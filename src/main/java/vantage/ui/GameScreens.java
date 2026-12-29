@@ -194,7 +194,7 @@ public final class GameScreens {
         Font font = Minecraft.getInstance().font;
         int size = 22, tx = x + Logo.widthFor(size) + 8;
         Logo.draw(g, x, y, size, 1f);
-        Theme.text(g, font, "VANTAGE", tx, y + 2, Theme.accent());
+        Theme.text(g, font, Brand.NAME, tx, y + 2, Theme.accent());
         Theme.text(g, font, title, tx, y + 13, Theme.TEXT);
     }
 
@@ -225,8 +225,7 @@ public final class GameScreens {
         String key = key(b.getMessage());
         if (!b.active) Theme.frame(g, x, y, w, h, 0x5A10161F, 0x18FFFFFF);
         else if (PRIMARY.contains(key) || key.equals("selectWorld.create") && !(Mc.screen() instanceof SelectWorldScreen)) {
-            int a = hot ? Theme.lighten(Theme.accent()) : Theme.accent();
-            Theme.gradientBox(g, x, y, w, h, a, Theme.mix(a, Theme.ACCENT2, 0.6f));
+            Theme.box(g, x, y, w, h, Theme.underWhite(hot));
         } else if (DANGER.contains(key)) Theme.frame(g, x, y, w, h, hot ? 0xE05A1F2A : 0xC03A1620, hot ? Theme.BAD : Theme.alpha(Theme.BAD, 0x70));
         else Theme.frame(g, x, y, w, h, hot ? 0xF0243145 : 0xE0161E2A, hot ? Theme.accent() : Theme.BORDER);
         if (b instanceof CycleButton<?> c && w >= 80) setting(g, b, c.getValue());
@@ -239,7 +238,7 @@ public final class GameScreens {
         int x = b.getX(), y = b.getY(), w = b.getWidth(), h = b.getHeight();
         boolean hot = b.isHoveredOrFocused() && b.active;
         if (!b.active) Theme.frame(g, x, y, w, h, 0x5A10161F, 0x18FFFFFF);
-        else if (green > red) Theme.gradientBox(g, x, y, w, h, hot ? Theme.lighten(Theme.accent()) : Theme.accent(), Theme.mix(Theme.accent(), Theme.ACCENT2, 0.6f));
+        else if (green > red) Theme.box(g, x, y, w, h, Theme.underWhite(hot));
         else if (red > green && !(b.getMessage().equals(Component.translatable("ias.add.offline"))))
             Theme.frame(g, x, y, w, h, hot ? 0xE05A1F2A : 0xC03A1620, hot ? Theme.BAD : Theme.alpha(Theme.BAD, 0x70));
         else Theme.frame(g, x, y, w, h, hot ? 0xF0243145 : 0xE0161E2A, hot ? Theme.accent() : Theme.BORDER);
@@ -259,9 +258,9 @@ public final class GameScreens {
         int room;
         if (value instanceof Boolean on) {
             int sx = x + w - 28, sy = y + (h - 10) / 2;
-            if (on && b.active) Theme.gradientPill(g, sx, sy, 20, 10, Theme.accent(), Theme.accent2());
+            if (on && b.active) Theme.pill(g, sx, sy, 20, 10, Theme.accent());
             else Theme.pill(g, sx, sy, 20, 10, Theme.OFF);
-            Theme.pill(g, on ? sx + 11 : sx + 1, sy + 1, 8, 8, on && b.active ? 0xFFFFFFFF : Theme.LABEL);
+            Theme.pill(g, on ? sx + 11 : sx + 1, sy + 1, 8, 8, on && b.active ? Theme.onAccent() : Theme.LABEL);
             room = w - 42;
         } else {
             v = Theme.fit(f, v, Math.max(w / 3, w - 28 - Theme.width(f, name)));

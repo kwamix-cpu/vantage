@@ -47,7 +47,7 @@ class Tabbed extends Page {
         int at = at();
         for (int i = 0; i < parts.size(); i++) {
             int to = i;
-            if (!parts.get(i).gone()) out.add(new Section(parts.get(i).name, parts.get(i).key(), i == at, () -> tab = to));
+            if (!parts.get(i).gone()) out.add(new Section(parts.get(i).name, parts.get(i).page.icon(), parts.get(i).key(), i == at, () -> tab = to));
         }
         return out;
     }

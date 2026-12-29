@@ -14,7 +14,7 @@ public final class SessionPlayer {
 
     public static SessionPlayer active() { return null; }
 
-    public static String open(SessionInfo info, long startAt) { return "Session replays need the Minecraft 26.2 build of Vantage for now."; }
+    public static String open(SessionInfo info, long startAt) { return "Session replays need the Minecraft 26.2 build of Overglow for now."; }
 
     public static void tick(Minecraft mc) {}
 

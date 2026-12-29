@@ -49,6 +49,7 @@
     "SessionRemotePlayerMixin",
     "SessionSpectatorMixin",
     "TitleMenuMixin",
+    "TitlePanoramaMixin",
     "SoundPacketMixin",
     "HudLayerMixin",
     "GuiStateAccessor",

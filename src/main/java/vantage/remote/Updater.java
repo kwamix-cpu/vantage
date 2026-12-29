@@ -241,7 +241,7 @@ public final class Updater {
                         ready = v;
                         latest = v;
                         state = State.READY;
-                        tell("Vantage " + base(v) + " is ready! It installs when you close the game.");
+                        tell("Overglow " + base(v) + " is ready! It installs when you close the game.");
                     } else {
                         Files.deleteIfExists(p); // already installed, or not a Vantage jar
                     }
@@ -279,7 +279,7 @@ public final class Updater {
             Path mine = ownJar();
             if (mine == null) {
                 state = State.UNSUPPORTED;
-                detail = "Auto-update only works for the Vantage jar in your mods folder";
+                detail = "Auto-update only works for the Overglow jar in your mods folder";
                 return;
             }
             JsonObject upd = Live.updates(), back = upd.get("back") instanceof JsonObject o ? o : null;
@@ -313,7 +313,8 @@ public final class Updater {
             JsonObject rel = res.statusCode() == 200 ? JsonParser.parseString(res.body()).getAsJsonObject() : new JsonObject(); // 404: no releases yet
             if (rel.has("draft") && rel.get("draft").getAsBoolean() || rel.has("prerelease") && rel.get("prerelease").getAsBoolean()) rel = new JsonObject();
 
-            // the jar built for this Minecraft version: vantage-1.3.6+26.2.jar
+            // the jar built for this Minecraft version: overglow-2.0.0+26.2.jar (releases also carry it as vantage-..., the
+            // only name versions before 2.0.0 look for)
             String url = null, release = null;
             // GitHub writes the repo's name as it is now ("Vantage" since the rename), so compare without case:
             // 1.3.6 and 1.3.7 compared it exactly, saw no jar, and said "up to date" to everyone
@@ -321,9 +322,10 @@ public final class Updater {
             if (rel.has("assets")) for (JsonElement a : rel.getAsJsonArray("assets")) {
                 JsonObject o = a.getAsJsonObject();
                 String n = o.get("name").getAsString();
-                if (n.startsWith("vantage-") && n.endsWith("+" + mc + ".jar")) {
+                String v = versionIn(n, mc);
+                if (v != null) {
                     url = o.get("browser_download_url").getAsString();
-                    if (url.toLowerCase(Locale.ROOT).startsWith(from)) release = n.substring("vantage-".length(), n.length() - ".jar".length());
+                    if (url.toLowerCase(Locale.ROOT).startsWith(from)) release = v;
                     break;
                 }
             }
@@ -354,7 +356,7 @@ public final class Updater {
             }
             if (how == How.AUTO && mode != 0) {
                 state = State.AVAILABLE;
-                tell("Vantage " + base(version) + " is out! Open Vantage > Settings > General and press Update.");
+                tell("Overglow " + base(version) + " is out! Open Overglow > Settings > General and press Update.");
                 fails = 0;
                 return;
             }
@@ -380,7 +382,7 @@ public final class Updater {
             String inJar = jarVersion(part);
             if (inJar == null || !inJar.equals(version)) {
                 Files.deleteIfExists(part);
-                throw new IllegalStateException("the download wasn't the right Vantage jar");
+                throw new IllegalStateException("the download wasn't the right Overglow jar");
             }
             Path jar = dir().resolve(name), before = downloaded;
             Files.move(part, jar, StandardCopyOption.REPLACE_EXISTING);
@@ -392,8 +394,8 @@ public final class Updater {
             if (how == How.TAKE) offer = null;
             state = State.READY;
             fails = 0;
-            tell(newer(version, Vantage.VERSION) ? "Vantage " + base(version) + " is ready! It installs when you close the game."
-                    : "This version has a problem, so Vantage goes back to " + base(version) + " when you restart Minecraft.");
+            tell(newer(version, Vantage.VERSION) ? "Overglow " + base(version) + " is ready! It installs when you close the game."
+                    : "This version has a problem, so Overglow goes back to " + base(version) + " when you restart Minecraft.");
         } catch (Throwable t) {
             detail = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
             state = downloaded != null ? State.READY : State.FAILED;
@@ -442,8 +444,8 @@ public final class Updater {
     public static void tick(Minecraft mc) {
         boolean inWorld = mc.player != null;
         if (inWorld && !wasInWorld && toSay == null && told) {
-            if (state == State.READY && ready != null) toSay = "Vantage " + base(ready) + " is ready! It installs when you close the game.";
-            else if (state == State.AVAILABLE && !waiting && latest != null) toSay = "Vantage " + base(latest) + " is out! Open Vantage > Settings > General and press Update.";
+            if (state == State.READY && ready != null) toSay = "Overglow " + base(ready) + " is ready! It installs when you close the game.";
+            else if (state == State.AVAILABLE && !waiting && latest != null) toSay = "Overglow " + base(latest) + " is out! Open Overglow > Settings > General and press Update.";
         }
         if (wasInWorld && !inWorld && mc.getConnection() == null && System.currentTimeMillis() - checkedAt > LEFT_MS) nextAt = 0;
         wasInWorld = inWorld;
@@ -455,7 +457,7 @@ public final class Updater {
         String m = toSay;
         if (m == null || !inWorld) return;
         toSay = null;
-        Mc.chat(Component.literal("\u00a75\u00a7l[Vantage] \u00a7e\u00a7lUpdate: \u00a7f" + m));
+        Mc.chat(Component.literal("\u00a75\u00a7l[Overglow] \u00a7e\u00a7lUpdate: \u00a7f" + m));
     }
 
     private static net.minecraft.client.gui.screens.Screen lastScreen;
@@ -540,6 +542,14 @@ public final class Updater {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /** "2.0.0+26.2" from a release's file "overglow-2.0.0+26.2.jar" (or "vantage-...", as before 2.0.0); null for any other file. */
+    static String versionIn(String file, String mc) {
+        if (!file.endsWith("+" + mc + ".jar")) return null;
+        for (String name : new String[]{"overglow-", "vantage-"})
+            if (file.startsWith(name)) return file.substring(name.length(), file.length() - ".jar".length());
+        return null;
     }
 
     /** The version in a jar's fabric.mod.json, if it is a Vantage jar; else null. */

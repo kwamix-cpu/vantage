@@ -142,4 +142,9 @@ public final class Mc {
         var key = com.mojang.blaze3d.platform.InputConstants.getKey(k.saveString());
         return key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM && keyDown(key.getValue());
     }
+
+    /** The biome's colour for a block that has one (grass, leaves, water), or -1. */
+    public static int tint(net.minecraft.world.level.block.state.BlockState state, net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.core.BlockPos pos) {
+        return Minecraft.getInstance().getBlockColors().getColor(state, level, pos, 0);
+    }
 }

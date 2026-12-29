@@ -108,14 +108,14 @@ public final class LockerPage extends Page {
         l.tight();
         List<Widget> cards = new ArrayList<>();
         for (Thing t : things(kind)) cards.add(new MoreWidgets.LookCard(t.look, KINDS[kind], t.on, t.owned, null, () -> {
-            if (!t.owned) { s.toast("You don't have " + str(t.look, "name") + " yet. The Vantage team gives them out in events and rewards."); return; }
+            if (!t.owned) { s.toast("You don't have " + str(t.look, "name") + " yet. The Overglow team gives them out in events and rewards."); return; }
             t.flip.run();
             Settings.save();
             if (kind <= WINGS) vantage.badge.Presence.soon();
             if (kind == SOUNDS && !t.on) vantage.remote.SoundPacks.hit(true);
             s.requestRebuild();
         }));
-        if (cards.isEmpty()) l.add(new MoreWidgets.Empty(ICONS[kind], "Nothing here yet", kind <= WINGS ? NAMES[kind] + " from the Vantage team show up here." : "New ones from the Vantage team show up here."));
+        if (cards.isEmpty()) l.add(new MoreWidgets.Empty(ICONS[kind], "Nothing here yet", kind <= WINGS ? NAMES[kind] + " from the Overglow team show up here." : "New ones from the Overglow team show up here."));
         else l.grid(sideWidth() > 0 && l.width() < 380 ? 3 : 4, cards);
         l.gap(6);
         if (kind == CAPES) {
@@ -131,13 +131,19 @@ public final class LockerPage extends Page {
         if (kind == SOUNDS && !Prefs.Community.SOUND_PACK.get().isEmpty()) l.add(new Widgets.Button("Play the hit sound", Theme.Icon.NOTE, false, () -> vantage.remote.SoundPacks.hit(true)));
     }
 
+    /** The cape or the wings you have on, or null. */
+    public static JsonObject wearing(boolean wings) {
+        if (wings) return Prefs.Community.SHOW_WINGS.on() ? Live.byId("wings", Prefs.Community.WINGS.get()) : null;
+        return Prefs.Community.CAPES.on() ? Live.byId("capes", Prefs.Community.CAPE.get()) : null;
+    }
+
     @Override public int sideWidth() { return 150; }
 
     @Override public void buildSide(MenuScreen s, Layout l) {
         l.tight();
         l.add(new Widgets.Heading("Your loadout", null));
-        l.add(new MoreWidgets.Player(170, () -> Prefs.Community.CAPES.on() ? Live.byId("capes", Prefs.Community.CAPE.get()) : null).back(() -> {
-            JsonObject on = Prefs.Community.SHOW_WINGS.on() ? Live.byId("wings", Prefs.Community.WINGS.get()) : null;
+        l.add(new MoreWidgets.Player(170, () -> wearing(false)).back(() -> {
+            JsonObject on = wearing(true);
             return on == null ? null : vantage.badge.Wings.of(on);
         }));
         for (int i = 0; i < KINDS.length; i++) {

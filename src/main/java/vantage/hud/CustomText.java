@@ -28,7 +28,7 @@ public final class CustomText extends HudModule {
     final vantage.config.BoolOption colourValues;
 
     CustomText(int slot) {
-        super("custom" + (slot + 1), "Custom text " + (slot + 1), "A line of text from the Vantage team", true, 2, -6, 6, true, 0);
+        super("custom" + (slot + 1), "Custom text " + (slot + 1), "A line of text from the Overglow team", true, 2, -6, 6, true, 0);
         textLook();
         this.slot = slot;
         String p = "hud.custom" + (slot + 1) + ".";
@@ -49,7 +49,7 @@ public final class CustomText extends HudModule {
 
     @Override public String displayDescription() {
         String d = MenuEdits.custom(slot, 2);
-        return d.isBlank() ? "Made by the Vantage team: " + source() : d;
+        return d.isBlank() ? "Made by the Overglow team: " + source() : d;
     }
 
     /** The lines: "|" starts a new one. */

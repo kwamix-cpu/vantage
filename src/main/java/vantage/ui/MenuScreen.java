@@ -24,7 +24,7 @@ import vantage.compat.VScreen;
  */
 public class MenuScreen extends VScreen {
     /** Sidebar width, top bar height and the tabs/title row under it. */
-    private static final int SIDE_W = 128, TOP_H = 38, HEAD_H = 30;
+    private static final int SIDE_W = 132, TOP_H = 42, HEAD_H = 30;
 
     private List<Page> pages = sidebarPages();
     private Page root;                          // the sidebar page that's open
@@ -87,7 +87,7 @@ public class MenuScreen extends VScreen {
     public static int opens;
 
     public MenuScreen(Page open) {
-        super(Component.literal("Vantage"));
+        super(Component.literal(Brand.NAME));
         opens++;
         // opening the menu starts on the Mods page; only a page asked for opens elsewhere
         root = open != null && !open.gone() ? Pages.home(open) : pages.get(0);
@@ -135,6 +135,12 @@ public class MenuScreen extends VScreen {
 
     private Page shownPage;
 
+    /** Whether the open page's panel on the right has room now. */
+    public boolean hasSide() { return sw > 0; }
+
+    /** The panel on the right shows something else now: from its top. */
+    public void freshSide() { sideScroll = 0; rebuildRequested = true; }
+
     /** Types into the search box (used by tests). */
     public void devSearch(String q) {
         query = q;
@@ -144,7 +150,7 @@ public class MenuScreen extends VScreen {
     // ------------------------------------------------------------------ navigation
 
     public void open(Page p) {
-        if (p.gone()) { toast("The Vantage team locked " + p.title() + " for now."); return; }
+        if (p.gone()) { toast("The Overglow team locked " + p.title() + " for now."); return; }
         query = filter = "";
         Pages.left();
         p = Pages.home(p);
@@ -265,36 +271,22 @@ public class MenuScreen extends VScreen {
         wy = (vh - wh) / 2;
         int px = wx + SIDE_W + 16, pw = wx + ww - 16 - px;
         int sideW = query.isBlank() ? p.sideWidth() : 0;
-        if (sideW > 0 && pw - sideW - 10 < 240) sideW = 0;   // too narrow: no side panel
+        if (sideW > 0 && pw - sideW - 10 < p.leastWidth()) sideW = 0;   // too narrow: no side panel
         sw = sideW;
         cx = px;
         cw = sideW > 0 ? pw - sideW - 10 : pw;
         cy = wy + TOP_H + HEAD_H + 10;
         ch = wy + wh - 12 - cy;
         sectionTabs = null;
-        tabsScroll = false;
-        List<Page.Section> sections = query.isBlank() ? p.sections() : null;
-        if (sections != null && sections.size() > 1) {
-            sectionTabs = MoreWidgets.Picks.sections(sections, this::openSection);
-            sectionTabs.x = cx;
-            sectionTabs.y = wy + TOP_H + 6 + HEAD_H + 2;
-            sectionTabs.w = cw;
-            sectionTabs.measure(font);
-            int down = sectionTabs.y + sectionTabs.h - cy;
-            if (ch - down >= 90) {
-                cy += down;
-                ch -= down;
-            } else tabsScroll = true;
-        }
+        List<Page.Section> sections = query.isBlank() && stack.isEmpty() && !deeper(p) ? p.sections() : null;
+        if (sections != null && sections.size() > 1) sectionTabs = new MoreWidgets.Tabs(sections, this::openSection);
         sx = cx + cw + 10;
         sy = wy + TOP_H + 4;
         sh = wy + wh - 8 - sy;
     }
 
-    /** The page's sections, in a row (or two) under its name; null for a page without any. */
-    private MoreWidgets.Picks sectionTabs;
-    /** A small window: the tabs are at the top of the page and scroll with it, so there's room for the rest. */
-    private boolean tabsScroll;
+    /** The page's sections, in place of its name; null for a page without any, and while something is open in one. */
+    private MoreWidgets.Tabs sectionTabs;
 
     private void openSection(Page.Section to) {
         query = "";
@@ -348,10 +340,9 @@ public class MenuScreen extends VScreen {
         drag = 0;
         MenuEdits.page = pageKey(shownPage);
         Layout l = new Layout(widgets, font, cx, cy + 2, cw - 8);
-        if (tabsScroll) l.add(sectionTabs);
         if (filtering()) l.filter(filter);
         shownPage.build(this, l);
-        if (sw == 0 && query.isBlank() && shownPage.sideWidth() > 0) {   // no room beside the page: under it
+        if (sw == 0 && query.isBlank() && shownPage.sideWidth() > 0 && shownPage.sideBelow()) {   // no room beside the page: under it
             l.end();
             l.gap(8);
             shownPage.buildSide(this, l);
@@ -616,7 +607,7 @@ public class MenuScreen extends VScreen {
             drawTools(g, mx, my);
             return;
         }
-        Theme.small(g, font, own ? current().title().toUpperCase(java.util.Locale.ROOT) : "PROFILES", x + 2, wy + TOP_H + 12, Theme.DIM);
+        Theme.small(g, font, own ? railName(current()) : "Profiles", x + 2, wy + TOP_H + 12, Theme.DIM);
         navScroll = Math.max(0, Math.min(maxNav(), navScroll));
         int ny = top - (int) Math.round(navScroll);
         g.enableScissor(wx + 1, top, wx + SIDE_W, bottom);
@@ -721,6 +712,8 @@ public class MenuScreen extends VScreen {
         String t = p.title();
         return switch (t) {
             case "Replay Settings" -> "Replays";
+            case "HUD" -> "Mods";
+            case "Waypoints" -> "Map";
             default -> t;
         };
     }
@@ -780,7 +773,7 @@ public class MenuScreen extends VScreen {
         for (int i = 0; i < pages.size(); i++) {
             Page p = pages.get(i);
             boolean sel = p == root && query.isBlank(), hot = Theme.inside(mx, my, navX[i], y, navW[i], BAR_H);
-            if (sel) Theme.box(g, navX[i], y, navW[i], BAR_H, Theme.alpha(Theme.accent(), 0x38));
+            if (sel) Theme.box(g, navX[i], y, navW[i], BAR_H, Theme.CONTROL);
             else if (hot) Theme.box(g, navX[i], y, navW[i], BAR_H, 0x12FFFFFF);
             boolean locked = vantage.remote.Locks.marked("page:" + p.key()), hidden = MenuEdits.hidden("page:" + p.key());
             int c = locked || hidden ? Theme.WARN : sel ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL;
@@ -807,7 +800,7 @@ public class MenuScreen extends VScreen {
             boolean hot = Theme.inside(mx, my, x, toolY(i), w, BAR_H);
             Widgets.button(g, font, x, toolY(i), w, BAR_H, TOOLS[i], null, i == 0, hot, on[i]);
             if (hot) chromeTip = switch (i) {
-                case 0 -> "Commit your menu edits to client.json: every Vantage player gets them";
+                case 0 -> "Commit your menu edits to client.json: every Overglow player gets them";
                 case 1 -> "Throw away what you haven't saved";
                 case 2 -> "Clear every edit: the menu as it ships. Save to give it to everyone";
                 default -> "Stop editing the menu";
@@ -1043,17 +1036,22 @@ public class MenuScreen extends VScreen {
     private void drawTopBar(Gfx g, int mx, int my) {
         int y = barY();
         // the logo, VANTAGE and the version
-        Logo.draw(g, wx + 11, wy + 9, 20, 1f);
-        int bx = wx + 11 + Logo.widthFor(20) + 7;
-        Theme.text(g, font, "VANTAGE", bx, wy + 10, Theme.TEXT);
-        Theme.small(g, font, versionLabel(), bx, wy + 21, Theme.DIM);
+        Logo.draw(g, wx + 11, wy + 9, 24, 1f);
+        int bx = wx + 11 + Logo.widthFor(24) + 7;
+        float big = Math.min(1.35f, (wx + SIDE_W - 8 - bx) / (float) Math.max(1, Theme.width(font, Brand.NAME)));
+        g.push();
+        g.translate(bx, wy + 21 - 4 * big);
+        g.scale(big, big);
+        Theme.text(g, font, Brand.NAME, 0, 0, Theme.TEXT);
+        g.pop();
+        if (Theme.inside(mx, my, wx + 8, wy + 6, SIDE_W - 16, TOP_H - 10)) chromeTip = Brand.NAME + " " + versionLabel().substring(1);
         layoutTop();
         drawPages(g, mx, my);
         if (MenuEdits.allowed() && !MenuEdits.editing()) {
             boolean eHot = Theme.inside(mx, my, editX(), y, BAR_H, BAR_H);
             Theme.frame(g, editX(), y, BAR_H, BAR_H, eHot ? Theme.ROW_HOVER : Theme.alpha(Theme.accent(), 0x30), eHot ? Theme.BORDER_HOT : Theme.alpha(Theme.accent(), 0x90));
             Theme.icon(g, Theme.Icon.BRUSH, editX() + 5, y + 5, eHot ? Theme.TEXT : Theme.accentSoft());
-            if (eHot) chromeTip = "Edit the menu for every Vantage player: rename, move and hide things";
+            if (eHot) chromeTip = "Edit the menu for every Overglow player: rename, move and hide things";
         }
 
         // Settings and Keybinds
@@ -1163,16 +1161,16 @@ public class MenuScreen extends VScreen {
         if (tabs != null) {
             if (tabX.length != tabs.size()) { tabX = new int[tabs.size()]; tabW = new int[tabs.size()]; }
             boolean sort = p.sortName() != null && !MenuEdits.editing();   // editing drags cards around in their default order
-            int pad = 7, gap = 4, need = sort ? 24 + 22 * p.tools(this).size() : 0;
-            for (String t : tabs) need += Theme.width(font, MenuEdits.upper(t)) + 2 * pad + gap;
-            if (need + 80 > right - x) { pad = 4; gap = 3; need -= tabs.size() * 7; }
-            if (need + 24 > right - x) tabs = tabs.stream().map(t -> t.replaceAll(" \\[\\d+]$", "")).toList();   // smaller still: without the counts   // a small window: closer together
+            int pad = 6, gap = 4, need = sort ? 24 + 22 * p.tools(this).size() : 0;
+            for (String t : tabs) need += Theme.width(font, tabName(t)) + 2 * pad + gap;
+            if (need + 80 > right - x) { pad = 4; gap = 3; need -= tabs.size() * 5; }
+            if (need + 24 > right - x) tabs = tabs.stream().map(t -> t.replaceAll(" \\[\\d+]$", "").replace("Enabled", "On")).toList();   // smaller still: without the counts   // a small window: closer together
             int room = right - x - need - 6, w0 = room >= 60 ? Math.min(130, room) : typing ? 110 : 19;
             find(g, find, right - w0, w0, mx, my);
             right -= w0 + 5;
             int last = right - (sort ? 24 + 22 * p.tools(this).size() : 0), from = firstTab(tabs, p.selectedTab(), pad, gap, last - x);
             for (int i = 0; i < tabs.size(); i++) {
-                String t = MenuEdits.upper(tabs.get(i));
+                String t = tabName(tabs.get(i));
                 int w = Theme.width(font, t) + 2 * pad;
                 if (i < from || x + w > last && i > from) {   // no room for it now
                     tabW[i] = 0;
@@ -1183,8 +1181,7 @@ public class MenuScreen extends VScreen {
                 tabW[i] = w;
                 boolean sel = p.selectedTab() == i, hot = Theme.inside(mx, my, x, y, w, HEAD_H - 9);
                 int th = HEAD_H - 11;   // a button like Sort's; the open tab is filled with the accent colour
-                if (sel) Theme.box(g, x, y + 2, w, th, Theme.mix(Theme.accent(), 0xFF0F1620, 0.25f));
-                else Theme.box(g, x, y + 2, w, th, hot ? Theme.ROW_HOVER : Theme.ROW);
+                if (sel) Theme.pill(g, x + pad, y + HEAD_H - 8, w - 2 * pad, 2, Theme.accent());
                 Theme.text(g, font, t, x + pad, y + 2 + (th - 8) / 2, sel ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL);
                 x += w + gap;
             }
@@ -1192,11 +1189,22 @@ public class MenuScreen extends VScreen {
                 drawSort(g, p.sortName(), right, mx, my);
                 drawTools(g, sortX - 3, mx, my);
             }
+        } else if (sectionTabs != null) {
+            tabX = new int[0];
+            // the search box is only its icon when the tabs need the room
+            int room = right - x - sectionTabs.least(font) - 8, w0 = room >= 60 ? Math.min(110, room) : typing ? 110 : 19;
+            find(g, find, right - w0, w0, mx, my);
+            right -= w0 + 8;
+            sectionTabs.x = x;
+            sectionTabs.y = y + 1;
+            sectionTabs.w = right - x;
+            sectionTabs.measure(font);
+            sectionTabs.render(ctx);
         } else {
             tabX = new int[0];
             List<Crumb> way = query.isBlank() ? way() : List.of(new Crumb(p.title(), null));
             int ty = y + 7, names = way.size() > 1 ? 26 : 0;
-            for (Crumb c : way) names += Theme.width(font, MenuEdits.upper(c.name)) + 19;
+            for (Crumb c : way) names += Theme.width(font, tabName(c.name)) + 19;
             // a long way here: the search box is only its icon until you click it
             int w0 = Math.min(130, (right - x) / 3);
             if (!typing && names > right - x - w0 - 5 - 22 * (query.isBlank() ? p.tools(this).size() : 0)) w0 = 19;
@@ -1214,8 +1222,8 @@ public class MenuScreen extends VScreen {
             if (crumbX.length != way.size() + 1) crumbX = new int[way.size() + 1];
             int most = right - 6;
             for (int i = 0; i < way.size(); i++) {
-                boolean last = i == way.size() - 1, hot = !last && Theme.inside(mx, my, x - 2, ty - 5, Theme.width(font, MenuEdits.upper(way.get(i).name)) + 4, 18);
-                String name = Theme.fit(font, MenuEdits.upper(way.get(i).name), Math.max(20, most - x));
+                boolean last = i == way.size() - 1, hot = !last && Theme.inside(mx, my, x - 2, ty - 5, Theme.width(font, tabName(way.get(i).name)) + 4, 18);
+                String name = Theme.fit(font, tabName(way.get(i).name), Math.max(20, most - x));
                 crumbX[i] = x;
                 Theme.text(g, font, name, x, ty, last || hot ? Theme.TEXT : Theme.DIM);
                 x += Theme.width(font, name) + 7;
@@ -1227,18 +1235,17 @@ public class MenuScreen extends VScreen {
             crumbX[way.size()] = x;
         }
         g.fill(cx, y + HEAD_H - 3, line, y + HEAD_H - 2, Theme.LINE);
-        if (sectionTabs != null && !tabsScroll) {
-            setCtx(g, mx, my, 0);
-            sectionTabs.render(ctx);
-        }
     }
+
+    /** Capitals only in Minecraft's letters, where small ones look thin. */
+    private static String tabName(String t) { return Face.smooth() ? MenuEdits.t(t) : MenuEdits.upper(t); }
 
     /** The first tab to show when they don't all fit: as few as can be are left out, and never the one before the open one, so you can go both ways. */
     private int firstTab(List<String> tabs, int open, int pad, int gap, int room) {
         int from = 0, end = Math.min(tabs.size() - 1, Math.max(0, open) + 1);
         while (from < open - 1) {
             int need = 0;
-            for (int i = from; i <= end; i++) need += Theme.width(font, MenuEdits.upper(tabs.get(i))) + 2 * pad + gap;
+            for (int i = from; i <= end; i++) need += Theme.width(font, tabName(tabs.get(i))) + 2 * pad + gap;
             if (need - gap <= room) break;
             from++;
         }
@@ -1386,7 +1393,7 @@ public class MenuScreen extends VScreen {
                     return true;
                 }
             }
-            if (sectionTabs != null && !tabsScroll) {
+            if (sectionTabs != null) {
                 setCtx(null, (int) mx, (int) my, 0);
                 if (sectionTabs.over(ctx) && sectionTabs.click(ctx, button)) return true;
             }

@@ -26,11 +26,11 @@ public final class GeneralPage extends Page {
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         if (vantage.remote.Hub.asPlayer) {
-            a.card("You see Vantage as a player");
+            a.card("You see Overglow as a player");
             a.add(new Widgets.Button("Back to owner", Theme.Icon.SHIELD, true, () -> { vantage.remote.Hub.asPlayer = false; s.toast("Your staff tools are back."); s.requestRebuild(); }));
             a.end();
         }
-        a.card("Opening Vantage");
+        a.card("Opening Overglow");
         options(a, Prefs.Appearance.OPENS);
         a.add(new Widgets.ActionRow("Keybinds", "", "Edit", false, () -> s.open(new KeybindsPage())));
         a.end();
@@ -54,12 +54,12 @@ public final class GeneralPage extends Page {
         }));
         b.end();
 
-        b.card("Tell the Vantage team", null);
+        b.card("Tell the Overglow team", null);
         b.add(new Widgets.Chips(REPORT_KINDS, () -> reportKind, i -> { reportKind = i; s.requestRebuild(); }));
         if (reportKind == 3) {
             vantage.data.FightRecord last = lastReplay();
             b.add(new Widgets.Note(() -> last == null ? "No 3D replays yet. Fight someone first."
-                    : "Sends your last fight (against " + last.opponent + ") to the Vantage team, so staff can watch the replay."));
+                    : "Sends your last fight (against " + last.opponent + ") to the Overglow team, so staff can watch the replay."));
             b.add(new Widgets.TextBox("general.shareNote", "Note for staff (optional), like Look at his reach", () -> reportText, v -> reportText = v, 200, Theme.Icon.PAGE));
             b.add(new Widgets.Button(() -> "Share with staff", Theme.Icon.PLAY, true, () -> last != null, () -> {
                 vantage.remote.SharedReplays.share(last, reportText.isBlank() ? null : reportText.trim(), s::toast);
@@ -89,7 +89,7 @@ public final class GeneralPage extends Page {
         b.end();
 
         b.card("About");
-        b.add(new Widgets.InfoRow("Vantage", "", () -> vantage.Vantage.VERSION));
+        b.add(new Widgets.InfoRow("Overglow", "", () -> vantage.Vantage.VERSION));
         b.add(new Widgets.InfoRow("Made by", "", () -> "KwamiX", () -> Theme.accentSoft()));
         l.join(a, b);
     }

@@ -14,8 +14,8 @@ import vantage.compat.Mc;
 import vantage.compat.VScreen;
 
 /**
- * What the Open Vantage key shows (1.3.14-beta.3): the live game with your HUD on it, the logo in place of the crosshair and a Mods
- * button under it that opens the menu. Only mods that are on are here, with sample data where they need some.
+ * What the Open Vantage key shows (1.3.14-beta.3): the live game with your HUD on it, a Mods button in place of the crosshair that opens
+ * the menu, and the logo above it. Only mods that are on are here, with sample data where they need some.
  * Drag to move (snaps to the centre lines and to other modules' centres and edges; hold Ctrl to move freely), drag the corner or scroll to resize, double-click
  * for a module's settings, right-click to turn it off, arrows nudge, left Shift+R resets.
  */
@@ -63,17 +63,19 @@ public class HudEditorScreen extends VScreen {
 
     // ------------------------------------------------------------------ the logo and the Mods button
 
-    private static final int LOGO = 34, MODS_DOWN = 30, MODS_W = 132, MODS_H = 24, NAME_W = 44;
+    private static final int LOGO = 34, LOGO_GAP = 7, MODS_W = 132, MODS_H = 24, NAME_W = 44;
     private float modsHover, homeAlpha = 1f;
     /** The Open Vantage key has been let go since this opened: pressing it again closes the editor. */
     private boolean armed;
 
     private int modsX() { return modsX(width); }
 
-    /** Mods itself in the middle, under the logo; the shirt beside it doesn't move it. */
+    /** Mods itself in the middle of the screen, where the crosshair is; the shirt beside it doesn't move it. */
     static int modsX(int width) { return (width - MODS_W) / 2; }
 
-    private int modsY() { return height / 2 + MODS_DOWN; }
+    private int modsY() { return modsY(height); }
+
+    static int modsY(int height) { return (height - MODS_H) / 2; }
 
     private boolean overMods(double mx, double my) {
         if (clean || dragging != null || selected != null) return false;
@@ -94,9 +96,9 @@ public class HudEditorScreen extends VScreen {
         homeAlpha += (to - homeAlpha) * step;
         modsHover += ((overMods(mx, my) ? 1f : 0f) - modsHover) * step;
         int[] mid = vantage.crosshair.Crosshair.centre2();
-        vantage.ui.Logo.drawCentred(g, mid[0], mid[1], LOGO, homeAlpha);
         int x = modsX(), y = modsY();
-        Theme.frame(g, x, y, MODS_W, MODS_H, Theme.fade(Theme.mix(0xE60C1219, 0xF21C2735, modsHover), homeAlpha),
+        vantage.ui.Logo.drawCentred(g, mid[0], Math.round((2 * (y - LOGO_GAP) - LOGO) * g.pixelScale()), LOGO, homeAlpha);
+        Theme.frame(g, x, y, MODS_W, MODS_H, Theme.fade(Theme.mix(0xE60E1724, 0xF2213047, modsHover), homeAlpha),
                 Theme.fade(Theme.mix(0x40FFFFFF, Theme.accent(), modsHover), homeAlpha));
         String t = "Mods";
         int tw = Theme.width(font, t) + 13, tx = x + (MODS_W - tw) / 2;
@@ -113,7 +115,7 @@ public class HudEditorScreen extends VScreen {
     static int extraX(int i, int width) { return i == 0 ? modsX(width) + MODS_W + 5 : EDGE + (i - 1) * (SQ + 5); }
 
     /** Help and the eye; {@link #modsY} for Cosmetics. */
-    static int extraY(int i, int height) { return i == 0 ? height / 2 + MODS_DOWN : height - SQ - EDGE; }
+    static int extraY(int i, int height) { return i == 0 ? modsY(height) : height - SQ - EDGE; }
 
     private int extraX(int i) { return extraX(i, width); }
 
@@ -144,7 +146,7 @@ public class HudEditorScreen extends VScreen {
     }
 
     private void square(Gfx g, int x, int y, Theme.Icon icon, boolean hot, float a) {
-        Theme.frame(g, x, y, SQ, SQ, Theme.fade(hot ? 0xF21C2735 : 0xE60C1219, a), Theme.fade(hot ? Theme.accent() : 0x40FFFFFF, a));
+        Theme.frame(g, x, y, SQ, SQ, Theme.fade(hot ? 0xF2213047 : 0xE60E1724, a), Theme.fade(hot ? Theme.accent() : 0x40FFFFFF, a));
         Theme.icon(g, icon, x + 8, y + 8, Theme.fade(hot ? Theme.TEXT : Theme.accentSoft(), a));
     }
 
@@ -162,7 +164,7 @@ public class HudEditorScreen extends VScreen {
 
     private void drawHelp(Gfx g) {
         int w = 250, h = 26 + KEYS.length * 14, x = EDGE, y = Math.max(4, extraY(1) - h - 6);
-        Theme.frame(g, x, y, w, h, 0xF20C1219, Theme.BORDER);
+        Theme.frame(g, x, y, w, h, 0xF20E1724, Theme.BORDER);
         Theme.text(g, font, "Keys and mouse", x + 10, y + 9, Theme.TEXT);
         for (int i = 0; i < KEYS.length; i++) {
             Theme.text(g, font, KEYS[i][0], x + 10, y + 24 + i * 14, Theme.accentSoft());
@@ -231,45 +233,77 @@ public class HudEditorScreen extends VScreen {
 
     // ------------------------------------------------------------------ the selected mod's buttons
 
-    private static final int TOOL = 16;
-    private static final Theme.Icon[] TOOLS = {Theme.Icon.GEAR, Theme.Icon.POWER};
-    private static final String[] TOOL_TIPS = {"Settings", "Turn off"};
+    /** 2.0.0: a small box of settings beside the selected mod, in place of the two buttons over it. */
+    private static final int BOX_W = 172, HEAD = 26;
+    private final java.util.List<Widget> rows = new java.util.ArrayList<>();
+    private int rowsFor, rowsH, boxAtX, boxAtY;
+    private Widget held;
+    private float knob = 1;
 
-    private int toolsX(HudModule.Box b) { return Math.max(2, Math.min(width - TOOLS.length * (TOOL + 2) - 2, b.x() + b.w() / 2 - TOOLS.length * (TOOL + 2) / 2)); }
+    private boolean boxShown() { return selected != null && dragging == null && !clean && pop == null; }
 
-    private int toolsY(HudModule.Box b) { return b.y() - TOOL - 5 >= 2 ? b.y() - TOOL - 5 : Math.min(height - TOOL - 2, b.y() + b.h() + 5); }
-
-    private int toolAt(double mx, double my) {
-        if (selected == null || dragging != null) return -1;
-        HudModule.Box b = box(selected);
-        for (int i = 0; i < TOOLS.length; i++) if (Theme.inside(mx, my, toolsX(b) + i * (TOOL + 2), toolsY(b), TOOL, TOOL)) return i;
-        return -1;
-    }
-
-    private void drawTools(Gfx g, int mx, int my) {
-        if (selected == null || dragging != null) return;
-        HudModule.Box b = box(selected);
-        int x = toolsX(b), y = toolsY(b), hot = toolAt(mx, my);
-        for (int i = 0; i < TOOLS.length; i++) {
-            Theme.frame(g, x, y, TOOL, TOOL, i == hot ? Theme.BUTTON_HOVER : Theme.overlayFill(), i == hot ? Theme.BORDER_HOT : Theme.BORDER);
-            Theme.icon(g, TOOLS[i], x + 4, y + 4, i == hot ? Theme.TEXT : Theme.LABEL);
-            x += TOOL + 2;
-        }
-        if (hot >= 0) label(g, TOOL_TIPS[hot], toolsX(b) + hot * (TOOL + 2) + TOOL / 2, y - 14 >= 2 ? y - 14 : y + TOOL + 3);
-    }
-
-    private void label(Gfx g, String t, int cx, int y) {
-        int w = Theme.width(font, t) + 8, x = Math.max(2, Math.min(width - w - 2, cx - w / 2));
-        Theme.box(g, x, y, w, 12, 0xD00C1219);
-        Theme.text(g, font, t, x + 4, y + 2, Theme.TEXT);
-    }
-
-    private void useTool(int i) {
+    /** A few of its settings: its size, then the first ones of its own that change something now. */
+    private void fillBox() {
+        java.util.List<vantage.config.Option<?>> o = new java.util.ArrayList<>(java.util.List.of(selected.scale));
+        for (var x : selected.ownOptions())
+            if (o.size() < 4 && selected.matters(x) && !(x instanceof vantage.config.ColorOption) && x.getClass() != vantage.config.TextOption.class) o.add(x);
+        if (o.size() < 5 && selected.lookOptions().contains(selected.background) && selected.matters(selected.background)) o.add(selected.background);
+        int now = java.util.Objects.hash(selected.id, o, width, height);
+        if (now == rowsFor && !rows.isEmpty()) return;
+        rowsFor = now;
+        rows.clear();
+        var l = new vantage.ui.Layout(rows, font, 7, HEAD, BOX_W - 14).tight();
+        l.options(o);
+        l.gap(2);
         HudModule m = selected;
-        switch (i) {
-            case 0 -> { Settings.save(); Mc.setScreen(new MenuScreen(new ModulePage(m)).from(this)); }
-            default -> turnOff(m);
+        l.add(new Widgets.Button("All settings", Theme.Icon.GEAR, false, () -> { Settings.save(); Mc.setScreen(new MenuScreen(new ModulePage(m)).from(this)); }));
+        l.end();
+        rowsH = 0;
+        for (Widget r : rows) rowsH = Math.max(rowsH, r.y + r.h);
+        rowsH += 7;
+        knob = 1;
+    }
+
+    /** Beside the mod where there's room, else under or over it; it stays put while you drag one of its sliders. */
+    static int[] boxSpot(HudModule.Box b, int w, int h, int sw, int sh) {
+        int gap = 8, x, y = Math.max(4, Math.min(sh - h - 4, b.y()));
+        if (b.x() + b.w() + gap + w <= sw - 4) x = b.x() + b.w() + gap;
+        else if (b.x() - gap - w >= 4) x = b.x() - gap - w;
+        else {
+            x = Math.max(4, Math.min(sw - w - 4, b.x() + (b.w() - w) / 2));
+            y = b.y() + b.h() + gap + h <= sh - 4 ? b.y() + b.h() + gap : Math.max(4, b.y() - gap - h);
         }
+        return new int[]{x, y};
+    }
+
+    private boolean overBox(double mx, double my) { return boxShown() && !rows.isEmpty() && Theme.inside(mx, my, boxAtX, boxAtY, BOX_W, rowsH); }
+
+    private void drawBox(Gfx g, int mx, int my) {
+        if (!boxShown()) return;
+        fillBox();
+        if (held == null) {
+            int[] at = boxSpot(box(selected), BOX_W, rowsH, width, height);
+            boxAtX = at[0];
+            boxAtY = at[1];
+        }
+        Theme.frame(g, boxAtX, boxAtY, BOX_W, rowsH, 0xF50E1724, Theme.BORDER_HOT);
+        g.push();
+        g.translate(boxAtX, boxAtY);
+        Theme.icon(g, selected.icon(), 10, 9, Theme.accent());
+        Theme.text(g, font, Theme.fit(font, vantage.ui.MenuEdits.word(selected.displayName()), BOX_W - 62), 23, 9, Theme.TEXT);
+        knob += ((selected.enabled.on() ? 1 : 0) - knob) * 0.3f;
+        Widgets.switchKnob(g, BOX_W - 34, 6, knob, true);
+        var c = ctx(g, mx - boxAtX, my - boxAtY);
+        for (Widget r : rows) r.render(c);
+        g.pop();
+    }
+
+    private void clickBox(double mx, double my, int b) {
+        double x = mx - boxAtX, y = my - boxAtY;
+        if (b != 0) return;
+        if (y < HEAD && x > BOX_W - 40) { Widget.clickSound(); turnOff(selected); return; }
+        var c = ctx(null, x, y);
+        for (Widget r : java.util.List.copyOf(rows)) if (r.over(c) && r.click(c, b)) { held = r; return; }
     }
 
     private void turnOff(HudModule m) {
@@ -277,6 +311,12 @@ public class HudEditorScreen extends VScreen {
         if (selected == m) selected = null;
         group.remove(m);
         Settings.save();
+    }
+
+    private void label(Gfx g, String t, int cx, int y) {
+        int w = Theme.width(font, t) + 8, x = Math.max(2, Math.min(width - w - 2, cx - w / 2));
+        Theme.box(g, x, y, w, 12, 0xD00E1724);
+        Theme.text(g, font, t, x + 4, y + 2, Theme.TEXT);
     }
 
     /** Only mods that are on, and that you have, are in the editor at all. */
@@ -348,13 +388,12 @@ public class HudEditorScreen extends VScreen {
         }
         // the name and size of the one you're pointing at or moving, and nothing for the rest
         HudModule named = dragging != null ? dragging : hover;
-        if (named != null && !overMods(mx, my) && toolAt(mx, my) < 0) {
+        if (named != null && named != selected && !overMods(mx, my) && !overBox(mx, my) || dragging != null) {
             HudModule.Box b = box(named);
             label(g, vantage.ui.MenuEdits.word(named.displayName()) + "  " + named.scale.i() + "%", b.x() + b.w() / 2,
-                    named == selected && dragging == null ? (toolsY(b) < b.y() ? Math.min(height - 14, b.y() + b.h() + 5) : Math.max(2, b.y() - 16))
-                            : b.y() - 16 >= 2 ? b.y() - 16 : b.y() + b.h() + 5);
+                    b.y() - 16 >= 2 ? b.y() - 16 : b.y() + b.h() + 5);
         }
-        drawTools(g, mx, my);
+        drawBox(g, mx, my);
         if (help) drawHelp(g);
         if (boxFrom != null) {
             int x1 = Math.min(boxFrom[0], boxX), y1 = Math.min(boxFrom[1], boxY), bw = Math.abs(boxX - boxFrom[0]), bh = Math.abs(boxY - boxFrom[1]);
@@ -393,12 +432,12 @@ public class HudEditorScreen extends VScreen {
     private void button(Gfx g, int x, String text, boolean primary, int mx, int my) {
         boolean hot = Theme.inside(mx, my, x, btnY(), 60, 18);
         if (primary) {
-            int a = hot ? Theme.lighten(Theme.accent()) : Theme.accent();
-            Theme.gradientBox(g, x, btnY(), 60, 18, a, Theme.mix(a, Theme.accent2(), 0.55f));
+            Theme.box(g, x, btnY(), 60, 18, hot ? Theme.lighten(Theme.accent()) : Theme.accent());
         } else {
             Theme.card(g, x, btnY(), 60, 18, hot ? Theme.BUTTON_HOVER : Theme.overlayFill(), hot);
         }
-        Theme.centered(g, font, text, x + 30, btnY() + 5, Theme.TEXT);
+        if (primary) Theme.textFlat(g, font, text, x + 30 - Theme.width(font, text) / 2, btnY() + 5, Theme.onAccent());
+        else Theme.centered(g, font, text, x + 30, btnY() + 5, Theme.TEXT);
     }
 
     private HudModule moduleAt(double mx, double my) {
@@ -441,9 +480,8 @@ public class HudEditorScreen extends VScreen {
             pop.y = Math.max(4, Math.min(height - pop.h - 4, pop.y));
             return true;
         }
+        if (overBox(mx, my)) { clickBox(mx, my, evB); return true; }
         if (evB == 0) {
-            int tool = toolAt(mx, my);
-            if (tool >= 0) { Widget.clickSound(); useTool(tool); return true; }
             int extra = extraAt(mx, my);
             if (extra >= 0) { Widget.clickSound(); useExtra(extra); return true; }
             if (overMods(mx, my)) {
@@ -508,6 +546,7 @@ public class HudEditorScreen extends VScreen {
 
     @Override
     protected boolean onDrag(double evX, double evY, int evB, double dx, double dy) {
+        if (held != null) { held.drag(ctx(null, evX - boxAtX, evY - boxAtY)); return true; }
         if (boxFrom != null) {
             boxX = (int) evX;
             boxY = (int) evY;
@@ -547,6 +586,12 @@ public class HudEditorScreen extends VScreen {
 
     @Override
     protected boolean onRelease(double evX, double evY, int evB) {
+        if (held != null) {
+            held.release(ctx(null, evX - boxAtX, evY - boxAtY));
+            held = null;
+            Settings.save();
+            return true;
+        }
         if (boxFrom != null) {
             int x1 = Math.min(boxFrom[0], boxX), y1 = Math.min(boxFrom[1], boxY), x2 = Math.max(boxFrom[0], boxX), y2 = Math.max(boxFrom[1], boxY);
             boxFrom = null;
@@ -574,6 +619,7 @@ public class HudEditorScreen extends VScreen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+        if (overBox(mx, my)) return true;
         HudModule m = moduleAt(mx, my);
         if (m == null) m = selected;
         if (m == null || scrollY == 0) return super.mouseScrolled(mx, my, scrollX, scrollY);

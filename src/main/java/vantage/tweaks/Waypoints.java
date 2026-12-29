@@ -62,10 +62,15 @@ public final class Waypoints {
     private static String here;
     private static boolean wasDead;
     private static KeyMapping add, toggle;
+    /** Opens the world map (2.0.0). */
+    public static KeyMapping map;
+    /** The place you're being shown the way to: it stays on your screen until you get there (2.0.0). Not saved. */
+    public static Point tracked;
 
     static void init() {
         add = vantage.Binds.add("Add a waypoint", "Saves the place you stand at and opens it, to name it", 66); // B
         toggle = vantage.Binds.add("Toggle waypoints", "Shows or hides every waypoint", -1);
+        map = vantage.Binds.add("World map", "Everywhere you've been, with your waypoints on it", 77); // M
     }
 
     static void tick(Minecraft mc) {
@@ -73,6 +78,13 @@ public final class Waypoints {
             connection = mc.getConnection();
             here = null;
             wasDead = false;
+            tracked = null;
+        }
+        vantage.map.WorldMap.tick(mc);
+        while (map.consumeClick()) if (Mc.screen() == null) vantage.map.WorldMapScreen.open();
+        if (tracked != null) {
+            Double far = away(tracked);
+            if (far != null && far < 4 || !list().contains(tracked)) tracked = null;
         }
         while (toggle.consumeClick()) ENABLED.toggle();
         while (add.consumeClick()) {
@@ -87,7 +99,7 @@ public final class Waypoints {
     // ------------------------------------------------------------------ the places
 
     /** What the places here are saved under: the server's address, or the world's folder. Null when you're in neither. */
-    private static String where() {
+    public static String where() {
         if (here != null) return here;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return null;
@@ -239,7 +251,7 @@ public final class Waypoints {
     // ------------------------------------------------------------------ on your screen
 
     /** Where a place shows in this dimension, or null when it doesn't: {x, y, z}. */
-    static double[] spot(Point p, String dimension, boolean linked) {
+    public static double[] spot(Point p, String dimension, boolean linked) {
         if (p.dimension.equals(dimension)) return new double[]{p.x + 0.5, p.y, p.z + 0.5};
         if (!linked) return null;
         // eight blocks in the Overworld are one in the Nether; heights aren't linked
@@ -295,10 +307,11 @@ public final class Waypoints {
         double scale = h / 2.0 / Math.tan(Math.toRadians(Zoom.worldFov()) / 2);
         List<Mark> found = new ArrayList<>();
         for (Point p : list()) {
-            double[] at = p.hidden ? null : spot(p, dimension, NETHER.on());
+            double[] at = p.hidden && p != tracked ? null : spot(p, dimension, NETHER.on());
             if (at == null) continue;
             double dx = at[0] - eye.x, dy = at[1] + 1.2 - eye.y, dz = at[2] - eye.z, distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (NEAR.i() > 0 && distance < NEAR.i() || FAR.i() > 0 && distance > FAR.i()) continue;
+            boolean way = p == tracked;
+            if (!way && (NEAR.i() > 0 && distance < NEAR.i() || FAR.i() > 0 && distance > FAR.i())) continue;
             double depth = dx * ahead.x() + dy * ahead.y() + dz * ahead.z();
             double right = -(dx * left.x() + dy * left.y() + dz * left.z()), above = dx * up.x() + dy * up.y() + dz * up.z();
             boolean seen = depth > 0.05;
@@ -311,8 +324,8 @@ public final class Waypoints {
                 double topDepth = depth + 60 * ahead.y();
                 top = topDepth > 0.05 ? (float) (h / 2.0 - (above + 60 * up.y()) / topDepth * scale) : -10;
             }
-            if (!seen && !EDGE.on()) continue;
-            if (EDGE.on() && (!seen || x < 14 || x > w - 14 || y < 26 || y > h - 26)) {
+            if (!seen && !EDGE.on() && !way) continue;
+            if ((EDGE.on() || way) && (!seen || x < 14 || x > w - 14 || y < 26 || y > h - 26)) {
                 double[] e = edge(right, above, w, h);
                 found.add(new Mark(p, distance, (float) e[0], (float) e[1], 0, true));
             } else found.add(new Mark(p, distance, x, y, top, false));
@@ -348,7 +361,7 @@ public final class Waypoints {
         diamond(g, 4, Theme.fade(color, a));
         diamond(g, 1, Theme.fade(0xFFFFFFFF, a));
         boolean looked = Math.abs(m.x - w / 2f) < 22 && Math.abs(m.y - h / 2f) < 22;
-        String name = NAMES.i() == 0 || NAMES.i() == 1 && looked ? m.p.title() + (m.more > 0 ? " +" + m.more : "") : "";
+        String name = m.p == tracked || NAMES.i() == 0 || NAMES.i() == 1 && looked ? m.p.title() + (m.more > 0 ? " +" + m.more : "") : "";
         String far = DISTANCE.on() ? far(m.distance) : "";
         if (!name.isEmpty() || !far.isEmpty()) {
             int gap = name.isEmpty() || far.isEmpty() ? 0 : 4, nw = Theme.width(f, name), tw = nw + gap + Theme.width(f, far), x = -tw / 2;

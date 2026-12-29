@@ -284,7 +284,7 @@ public final class MenuEdits {
                 }
                 GitHubFiles.save("client.json", j, c.sha(), "Edit the Vantage menu");
                 saved = j;
-                msg = "Saved. Every Vantage player sees the new menu within about 10 minutes.";
+                msg = "Saved. Every Overglow player sees the new menu within about 10 minutes.";
             } catch (Throwable e) {
                 msg = "Couldn't save: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             }
@@ -614,7 +614,7 @@ public final class MenuEdits {
         Card prev = null;
         for (Card c : titled) {
             boolean joins = prev != null && prev.bg.x == c.bg.x && prev.bg.w == c.bg.w
-                    && Math.abs(c.bg.y - (prev.bg.y + prev.bg.h + Layout.gap(prev.bg.plain))) <= 2;
+                    && Math.abs(c.bg.y - (prev.bg.y + prev.bg.h + Layout.gap(prev.bg.tight))) <= 2;
             if (!joins) { run = new Run(); runs.add(run); }
             run.cards.add(c);
             prev = c;
@@ -634,7 +634,7 @@ public final class MenuEdits {
                     shown.add(c);
                 }
             }
-            int y = top, gap = Layout.gap(old.get(0).bg.plain);
+            int y = top, gap = Layout.gap(old.get(0).bg.tight);
             for (Card c : shown) {
                 int dy = y - c.bg.y;
                 if (dy != 0) {

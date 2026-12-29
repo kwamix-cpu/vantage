@@ -44,7 +44,7 @@ public final class HitMap extends HudModule {
         super("hitmap", "Hit map", "Their hitbox with a dot for each swing: green hits, red misses", false, 3, 178, 0, true, 0);
     }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.CROSSHAIR; }
+    @Override public Theme.Icon icon() { return Theme.Icon.TARGET; }
 
     @Override public int width(Font f) { return W; }
 

@@ -34,7 +34,7 @@ public final class SharedReplays {
     /** withId: gets the shared replay's id instead of done, when it worked. */
     public static void share(FightRecord f, String note, Consumer<String> done, Consumer<String> withId) {
         if (f == null || !f.has3d()) { done.accept("That fight has no 3D replay to share."); return; }
-        if (Hub.blockedOnline()) { done.accept("You're blocked from Vantage's online features."); return; }
+        if (Hub.blockedOnline()) { done.accept("You're blocked from Overglow's online features."); return; }
         String fight = GSON.toJson(f);
         String arenaName = f.arena;
         String opp = f.opponent != null ? f.opponent : "";
@@ -61,7 +61,7 @@ public final class SharedReplays {
                 Hub.call("/replay/share", null, b, r -> {
                     if (withId != null && Remote.str(r, "id") != null) { withId.accept(Remote.str(r, "id")); return; }
                     done.accept(r.has("error") ? "Couldn't share: " + r.get("error").getAsString()
-                        : "Shared your fight against " + opp + " with the Vantage team.");
+                        : "Shared your fight against " + opp + " with the Overglow team.");
                 });
             } catch (Throwable e) {
                 net.minecraft.client.Minecraft.getInstance().execute(() -> done.accept("Couldn't share: " + Hub.msg(e)));

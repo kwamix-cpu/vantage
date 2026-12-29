@@ -421,7 +421,7 @@ public final class Replay3D {
             r.stopReason = "Replay stopped: you took damage.";
             r.stop();
             if (Mc.screen() instanceof Replay3DScreen) Mc.setScreen(null);
-            Mc.chat(net.minecraft.network.chat.Component.literal("§c[Vantage] " + r.stopReason));
+            Mc.chat(net.minecraft.network.chat.Component.literal("§c[Overglow] " + r.stopReason));
             return;
         }
         r.tick();

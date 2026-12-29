@@ -33,7 +33,7 @@ public final class ComboCounter extends HudModule {
         textLook();
     }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.BOLT; }
+    @Override public Theme.Icon icon() { return Theme.Icon.FLAME; }
 
     private String wordText() { return word.text(); }
 

@@ -20,7 +20,7 @@ public final class ClockHud extends InfoLine {
 
     ClockHud() { super("clock", "Clock", "The real time on your computer", 8, -78); stackedAt(2, -6, 70); }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.BULB; }
+    @Override public Theme.Icon icon() { return Theme.Icon.CLOCK; }
 
     @Override boolean likeKeys() { return true; }
 

@@ -116,7 +116,7 @@ public final class DefaultProfile {
                 GitHubFiles.save(FILE, j, old.sha(), profile == null ? "Remove the default profile" : "Set the default profile to " + profile);
                 current = profile == null ? null : j;
                 fetched = true;
-                msg = profile == null ? "New players start with Vantage's own settings again." : "Saved to GitHub. New players now start with " + profile + ".";
+                msg = profile == null ? "New players start with Overglow's own settings again." : "Saved to GitHub. New players now start with " + profile + ".";
             } catch (Throwable e) {
                 msg = "Couldn't save: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             }

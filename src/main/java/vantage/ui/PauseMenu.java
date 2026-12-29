@@ -43,7 +43,7 @@ final class PauseMenu {
             confirm(screen);
             stats = world = lan = null;
             record = null;
-            Hooks.addButton(screen, vantage = Button.builder(Component.literal("Vantage"), b -> Mc.setScreen(new MenuScreen(screen))).bounds(0, 0, 100, 20).build());
+            Hooks.addButton(screen, vantage = Button.builder(Component.literal(Brand.NAME), b -> Mc.setScreen(new MenuScreen(screen))).bounds(0, 0, 100, 20).build());
         } else if (screen instanceof OptionsScreen) options(screen);
     }
 

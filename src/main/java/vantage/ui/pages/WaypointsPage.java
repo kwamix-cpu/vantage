@@ -122,6 +122,8 @@ public final class WaypointsPage extends Page {
 
     @Override public List<Tool> tools(MenuScreen s) {
         List<Tool> out = new ArrayList<>();
+        if (!settings && Minecraft.getInstance().level != null && vantage.config.Extras.Maps.ENABLED.on())
+            out.add(new Tool(Theme.Icon.LAND, "Open the world map", false, vantage.map.WorldMapScreen::open));
         if (!settings && Minecraft.getInstance().level != null) {
             out.add(new Tool(Theme.Icon.SORT, "Sort: " + SORTS[sort], false, () -> { sort = (sort + 1) % SORTS.length; s.requestRebuild(); }));
             out.add(new Tool(Theme.Icon.PAGE, "Paste a waypoint someone sent you", false, () -> paste(s)));
@@ -150,7 +152,7 @@ public final class WaypointsPage extends Page {
             return;
         }
         List<Point> all = Waypoints.list();
-        if (!all.contains(open)) open = null;
+        if (open != null && !all.contains(open)) open = null;   // an empty List.of() throws when asked for null
         if (!Points.ENABLED.on()) l.add(new Widgets.ActionRow("Waypoints are off", "They don't show on your screen", "Turn on", true, () -> { Points.ENABLED.set(true); s.requestRebuild(); }));
         List<Point> shown = new ArrayList<>(all);
         if (dimension != null) shown.removeIf(p -> !p.dimension.equals(dimension));
@@ -187,7 +189,7 @@ public final class WaypointsPage extends Page {
         }));
         l.add(new Widgets.Button("Copy to share", Theme.Icon.PAGE, false, () -> {
             Minecraft.getInstance().keyboardHandler.setClipboard(Waypoints.share(p));
-            s.toast("Copied. Anyone with Vantage can paste it here.");
+            s.toast("Copied. Anyone with Overglow can paste it here.");
         }));
         l.row(new Widgets.Button("Delete", Theme.Icon.TRASH, false, () -> {
             Waypoints.remove(p);

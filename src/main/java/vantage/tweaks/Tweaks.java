@@ -96,6 +96,7 @@ public final class Tweaks {
         while (sneakKey.consumeClick()) Prefs.Tweaks.TOGGLE_SNEAK.toggle();
         while (brightKey.consumeClick()) vantage.config.Extras.Light.FULLBRIGHT.toggle();
         while (streamKey.consumeClick()) vantage.config.Extras.Stream.ENABLED.toggle();
+        if (mc.level != null) vantage.ui.Scenes.inWorld();
         Zoom.tick(mc);
         Waypoints.tick(mc);
         MotionBlur.tick();

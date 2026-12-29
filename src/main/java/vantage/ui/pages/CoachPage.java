@@ -14,6 +14,7 @@ public final class CoachPage extends Page {
     @Override public boolean showsFights() { return true; }
 
     private static final String[] TABS = {"Overview", "Techniques", "Advice", "Strategy", "Settings"};
+    private static final java.util.List<Theme.Icon> ICONS = java.util.List.of(Theme.Icon.HOME, Theme.Icon.SWORD, Theme.Icon.BULB, Theme.Icon.BRAIN, Theme.Icon.GEAR);
     private static int tab;
     /** Advice groups shown open; the rest are folded to their heading. */
     private static final java.util.Set<String> OPEN = new java.util.HashSet<>();
@@ -61,8 +62,7 @@ public final class CoachPage extends Page {
     @Override public void build(MenuScreen s, Layout l) {
         CoachMode m = viewing();
         // the tabs first
-        l.add(new Widgets.Chips(TABS, () -> tab, i -> { tab = i; s.requestRebuild(); }));
-        l.gap(6);
+        l.add(new vantage.ui.MoreWidgets.Picks(java.util.List.of(TABS), ICONS, () -> tab, i -> { tab = i; s.requestRebuild(); }));
         gamemode(s, l, m);
         switch (tab) {
             case 1 -> grouped(s, l, "Techniques", m.label + " · " + m.techniques().length, m.techniques(), false);
@@ -77,15 +77,7 @@ public final class CoachPage extends Page {
         CoachMode[] modes = CoachMode.values();
         CoachMode playing = CoachMode.current();
         l.card("Gamemode", m == playing ? m.label + " · coaching now" : "viewing " + m.label + " · coaching " + playing.label);
-        int per = l.width() >= 600 ? 6 : 4;
-        for (int start = 0; start < modes.length; start += per) {
-            int from = start, n = Math.min(per, modes.length - start);
-            String[] names = new String[n];
-            for (int i = 0; i < n; i++) names[i] = modes[from + i].label;
-            l.add(new Widgets.Chips(names, () -> viewing().ordinal() - from,
-                    i -> { viewing = modes[from + i]; s.requestRebuild(); }));
-            l.gap(3);
-        }
+        l.add(new Widgets.Chips(java.util.Arrays.stream(modes).map(x -> x.label).toArray(String[]::new), () -> viewing().ordinal(), i -> { viewing = modes[i]; s.requestRebuild(); }));
         if (m != playing) {
             l.add(new Widgets.ActionRow("Coach me in " + m.label, "You're viewing it. The coach stays on " + playing.label + " until you pick this"
                     + (Prefs.Coach.AUTO_MODE.on() ? " or your kit changes" : ""), "Pick", true,
@@ -204,28 +196,24 @@ public final class CoachPage extends Page {
      * (the fight in 3D, your stats and the coach's insights).
      */
     static void replays(MenuScreen s, Layout root) {
-        Layout[] c = cols(root, 2);
-        Layout l = c[0];
+        Layout l = root.tight();
         java.util.List<vantage.data.FightRecord> list = new java.util.ArrayList<>();
         for (vantage.data.FightRecord f : vantage.data.Store.fights()) if (f.has3d()) list.add(f);
         list.sort((a, b) -> Long.compare(b.start, a.start));
         int max = Math.min(40, list.size());
-        l.card(list.isEmpty() ? "No replays yet" : list.size() + (list.size() == 1 ? " replay" : " replays"), null);
+        l.card(list.isEmpty() ? "No replays yet" : Theme.count(list.size(), "replay"), list.isEmpty() ? null : "newest first");
+        l.add(Widgets.option(Prefs.Coach.REPLAY_PAUSE));
         if (list.isEmpty()) l.add(new Widgets.Note(() -> "Have a fight and it shows up here."));
+        java.util.List<vantage.ui.Widget> rows = new java.util.ArrayList<>();
         for (int i = 0; i < max; i++) {
             vantage.data.FightRecord f = list.get(i);
             String kit = FightsPage.kitLabel(f);
-            String desc = Theme.ago(f.start) + " · " + Theme.count(f.hitsDealt, "hit") + " · " + Theme.clock(f.durationMs) + " · " + summary(vantage.replay.CoachReplay.build(f));
-            l.add(new Widgets.ActionRow(f.resultText() + "  vs " + f.opponent + (kit == null ? "" : " · " + kit), desc, "Watch", i == 0, () -> FightsPage.watch3d(s, f)));
+            rows.add(new vantage.ui.Cards.Person(f.opponent, f.resultText().charAt(0) + f.resultText().substring(1).toLowerCase(java.util.Locale.ROOT) + (kit == null ? "" : ", " + kit) + ", " + Theme.clock(f.durationMs) + ", " + Theme.ago(f.start),
+                    f.resultColor(), null, new vantage.ui.Cards.Act("Watch", Theme.Icon.PLAY, i == 0, false, () -> FightsPage.watch3d(s, f))).tip(summary(vantage.replay.CoachReplay.build(f)).replace(" \u00b7 ", ", ")));
         }
+        l.grid(l.width() >= 420 ? 2 : 1, rows);
         if (list.size() > max) l.add(new Widgets.Note(() -> "Showing the latest " + max + ". Older fights are in the Fights tab."));
         l.end();
-
-        l = c[1];
-        l.card("Watching");
-        l.add(Widgets.option(Prefs.Coach.REPLAY_PAUSE));
-        l.end();
-        joinCols(root, c);
     }
 
     private static void settings(MenuScreen s, Layout root, CoachMode m) {

@@ -46,7 +46,7 @@ public final class SpeedHud extends InfoLine {
 
     SpeedHud() { super("speed", "Speed", "How fast you're moving, in blocks per second", 8, -96); stackedAt(2, -6, 52); }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.MOVE; }
+    @Override public Theme.Icon icon() { return Theme.Icon.GAUGE; }
 
     @Override String label() { return "Speed"; }
 

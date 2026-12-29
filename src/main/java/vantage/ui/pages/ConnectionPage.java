@@ -31,8 +31,8 @@ final class ConnectionPage extends Page {
         a.add(Widgets.described(Prefs.HitReg.FAST_ADDRESS));
         a.add(Widgets.described(Prefs.HitReg.NO_MISS_DELAY));
         a.add(new Widgets.Note(() -> LinkHealth.throughProxy()
-                ? "You're connected through a program on this PC, like a proxy. Vantage can't speed up its connection to the server."
-                : "No mod can shorten the distance to a server. This keeps your PC and Vantage from adding to it."));
+                ? "You're connected through a program on this PC, like a proxy. Overglow can't speed up its connection to the server."
+                : "No mod can shorten the distance to a server. This keeps your PC and Overglow from adding to it."));
         a.end();
 
         a.card("How hits are judged");

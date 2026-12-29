@@ -12,7 +12,7 @@ import java.util.List;
  * behind everything added in between.
  */
 public final class Layout {
-    public static final int GAP = 6, CARD_PAD = 9, CARD_GAP = 14, TIGHT_GAP = 10;
+    public static final int GAP = 6, CARD_PAD = 9, CARD_GAP = 10, TIGHT_GAP = 8;
     /** Sections are cards (1.3.4-beta.9), so their rows sit this far inside the card's edges. */
     private static final int SIDE_PAD = 9;
 
@@ -52,7 +52,7 @@ public final class Layout {
 
     private int space() { return tight ? 4 : GAP; }
 
-    private int pad() { return tight ? 4 : CARD_PAD; }
+    private int pad() { return tight ? 6 : CARD_PAD; }
 
     /** Low rows for these settings, two or three beside each other. */
     public void options(List<? extends Option<?>> os) { for (Option<?> o : os) add(Widgets.option(o)); }
@@ -254,7 +254,7 @@ public final class Layout {
             out = new ArrayList<>();
         }
         card = new Widgets.CardBg();
-        card.plain = tight;
+        card.tight = tight;
         cardTitle = title == null ? "" : title;
         cardRows = 0;
         cardFrom = out.size();

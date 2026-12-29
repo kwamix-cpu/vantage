@@ -177,8 +177,14 @@ public final class Keystrokes extends HudModule {
         if (!label.isEmpty()) {
             int col = Theme.mix(keyText.argb(), pressedText.argb(), lit * 0.85f);
             // centred on the letter's ink: its width already counts the shadow, and 8 px is the letter plus shadow
-            text(g, f, label, x + Math.round((w - Theme.width(f, label)) / 2f), y + (h - 8) / 2, col);
+            ink(g, f, label, x + Math.round((w - Theme.width(f, label)) / 2f), y + (h - 8) / 2, col, lit);
         }
+    }
+
+    /** Without the shadow on a held key: dark on the light fill, it would only smudge the letter. */
+    private void ink(Gfx g, Font f, String s, int x, int y, int col, float lit) {
+        if (lit > 0.5f) g.text(f, vantage.ui.MenuEdits.t(s), x, y, col, false);
+        else text(g, f, s, x, y, col);
     }
 
     private void mouseKey(Gfx g, Font f, int x, int y, int w, String label, int cps, float lit) {
@@ -187,7 +193,7 @@ public final class Keystrokes extends HudModule {
         String s = cps + " CPS";
         if (!mouseCps.on()) {
             label = vantage.ui.MenuEdits.t(label);
-            text(g, f, label, x + Math.round((w - Theme.width(f, label)) / 2f), y + (K - 8) / 2, col);
+            ink(g, f, label, x + Math.round((w - Theme.width(f, label)) / 2f), y + (K - 8) / 2, col, lit);
             return;
         }
         g.push();
