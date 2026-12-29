@@ -39,7 +39,7 @@ public abstract class TextDisplayBadgeMixin {
                 if (p == null) role = null;
                 else {
                     owner = p.getName().getString();
-                    label = Roles.label(role, p.getUUID());
+                    label = Roles.label(role, p.getUUID(), owner);
                     // Mod Mode: its own line on top of the server's tag
                     mod = vantage.remote.ModMode.tagFor(p);
                     if (mod != null) vantage.remote.ModMode.markInDisplay(p);

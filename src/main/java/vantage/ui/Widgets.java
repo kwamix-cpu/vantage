@@ -638,18 +638,40 @@ public final class Widgets {
             compact = described = true;
         }
 
+        private java.util.function.IntConsumer nudge;
+
+        /** With a - and a + for one step at a time. */
+        public NumberRow nudge(java.util.function.IntConsumer by) { nudge = by; return this; }
+
+        private static final int NUDGE = 12;
+
+        /** -1 on the -, 1 on the +, else 0. */
+        private int nudgeAt(Ctx c) {
+            if (nudge == null || c.my < y + 3 || c.my >= y + 15) return 0;
+            int right = x + w - PAD + 3;
+            return c.mx >= right - NUDGE && c.mx < right ? 1 : c.mx >= right - NUDGE * 2 && c.mx < right - NUDGE ? -1 : 0;
+        }
+
         @Override public void measure(Font f) { h = 27; }
 
         @Override public void render(Ctx c) {
             Theme.card(c.g, x, y, w, h, hoverColor(c, Theme.ROW, Theme.ROW_HOVER), hover > 0.5f || dragging);
             String v = text.get();
-            Theme.text(c.g, c.font, Theme.fit(c.font, label, w - PAD * 3 - Theme.width(c.font, v)), x + PAD, y + 6, Theme.TEXT);
-            Theme.right(c.g, c.font, v, x + w - PAD, y + 6, Theme.TEXT);
+            int end = x + w - PAD - (nudge == null ? 0 : NUDGE * 2);
+            Theme.text(c.g, c.font, Theme.fit(c.font, label, end - x - PAD * 2 - Theme.width(c.font, v)), x + PAD, y + 6, Theme.TEXT);
+            Theme.right(c.g, c.font, v, end, y + 6, Theme.TEXT);
+            if (nudge != null) {
+                int hot = nudgeAt(c), right = x + w - PAD + 3;
+                Theme.centered(c.g, c.font, "-", right - NUDGE - NUDGE / 2, y + 6, hot < 0 ? Theme.accentSoft() : Theme.LABEL);
+                Theme.centered(c.g, c.font, "+", right - NUDGE / 2, y + 6, hot > 0 ? Theme.accentSoft() : Theme.LABEL);
+            }
             track(c.g, x + PAD, y + 18, w - PAD * 2, share.get(), dragging || over(c));
         }
 
         @Override public boolean click(Ctx c, int button) {
             if (button != 0) return false;
+            int by = nudgeAt(c);
+            if (by != 0) { clickSound(); nudge.accept(by); use.run(); return true; }
             if (c.my < y + 12) return true;
             dragging = true;
             drag(c);

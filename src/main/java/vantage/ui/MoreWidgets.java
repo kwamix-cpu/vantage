@@ -94,7 +94,7 @@ public final class MoreWidgets {
             text = vantage.remote.Live.str(o, "text");
             at = vantage.remote.Live.num(o, "at");
             int c = Theme.TEXT;
-            for (var r : vantage.badge.Roles.Role.values()) if (r.key.equals(vantage.remote.Live.str(o, "role"))) c = Theme.lighten(0xFF000000 | r.color);
+            for (var r : vantage.badge.Roles.Role.values()) if (r.key.equals(vantage.remote.Live.str(o, "role"))) c = Theme.lighten(0xFF000000 | vantage.badge.Roles.color(r));
             color = c;
         }
 
@@ -272,6 +272,59 @@ public final class MoreWidgets {
         @Override public void drag(Ctx c) { turn = from - (c.mx - grabbed) * 1.6f; }
     }
 
+    /** A role that's being made, the way it shows over a head, in the tab list and in the Mod Mode line (1.3.17-beta.11). */
+    public static final class RoleView extends Widget {
+        private final java.util.function.Supplier<JsonObject> item;
+
+        public RoleView(java.util.function.Supplier<JsonObject> item) { super(74); this.item = item; }
+
+        public static vantage.badge.RoleLook look(JsonObject o) {
+            JsonObject l = o.get("look") instanceof JsonObject x ? x : null;
+            return vantage.badge.RoleLook.of(base(o) != null && (l == null || !Live.bool(l, "word")) ? "" : Live.str(o, "name"), Live.color(o, "color", 0xFFFFFF), l);
+        }
+
+        /** The role of Vantage's own that it changes, or null. */
+        public static vantage.badge.Roles.Role base(JsonObject o) {
+            for (var r : vantage.badge.Roles.Role.values()) if (r.key.equals(Live.str(o, "base"))) return r;
+            return null;
+        }
+
+        /** A nametag in the middle of a box, as big as fits up to this. */
+        static void tag(Ctx c, net.minecraft.network.chat.Component t, int x, int y, int w, int h, float most) {
+            int tw = c.font.width(t);
+            float k = Math.min(most, (w - 6) / (float) Math.max(1, tw + 4));
+            c.g.push();
+            c.g.translate(x + w / 2f, y + h / 2f);
+            c.g.scale(k, k);
+            c.g.fill(-tw / 2 - 2, -6, tw / 2 + 2, 5, 0x50000000);
+            c.g.text(c.font, t, -tw / 2, -4, 0xFFFFFFFF, true);
+            c.g.pop();
+        }
+
+        @Override public void render(Ctx c) {
+            JsonObject o = item.get();
+            String me = net.minecraft.client.Minecraft.getInstance().getUser().getName();
+            var shown = vantage.badge.Roles.example(look(o), base(o), me, null);
+            String[] where = {"Over their head", "In the tab list"};
+            for (int i = 0; i < 2; i++) {
+                int top = y + i * 37;
+                Theme.small(c.g, c.font, where[i], x + 2, top, Theme.DIM);
+                Theme.box(c.g, x, top + 9, w, 24, 0xFF5B7A9A);
+                if (i == 0) tag(c, shown, x, top + 9, w, 24, 1.6f);
+                else {
+                    c.g.fill(x + 6, top + 15, x + w - 6, top + 27, 0x60000000);
+                    int tw = c.font.width(shown);
+                    float k = Math.min(1, (w - 18) / (float) Math.max(1, tw));
+                    c.g.push();
+                    c.g.translate(x + 9, top + 17);
+                    c.g.scale(k, k);
+                    c.g.text(c.font, shown, 0, 0, 0xFFFFFFFF, true);
+                    c.g.pop();
+                }
+            }
+        }
+    }
+
     /** How a theme looks on the menu: a small window in its two colours, moving like the real one. */
     static void theme(Gfx g, JsonObject t, int x, int y, int w, int h) {
         int a = 0xFF000000 | Live.color(t, "a", 0x22C3E6), b = 0xFF000000 | Live.color(t, "b", 0x8B5CF6);
@@ -346,6 +399,10 @@ public final class MoreWidgets {
                 }
                 case "themes" -> theme(c.g, item, px, py, pw, ph);
                 case "looks" -> { Theme.box(c.g, px, py, pw, ph, 0xFF0F1620); Seasonal.box(c.g, item, px, py, pw, ph, 14); }
+                case "roles" -> {
+                    Theme.box(c.g, px, py, pw, ph, 0x40000000);
+                    RoleView.tag(c, vantage.badge.Roles.example(RoleView.look(item), RoleView.base(item), "Steve", null), px, py, pw, ph, 1.5f);
+                }
                 default -> {
                     Theme.gradientBox(c.g, px, py, pw, ph, Theme.alpha(Live.color(item, "a", Theme.accent()), 0x38), Theme.alpha(Live.color(item, "b", Theme.accent2()), 0x18));
                     c.g.push();

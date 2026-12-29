@@ -90,7 +90,7 @@ final class StaffCreate {
             {
                     new Col("temp", "Temporary staff", "A role that ends by itself", true, false, text("name", "Player", 16), new F("role", "Role", "pick", 12, "mod", "admin", "dev", "manager", "tester", "creator", "partner")),
                     new Col("people", "One person", "Give or take single permissions, on top of their role", true, false, text("name", "Player", 16), new F("add", "Also allowed", "perms", 400), new F("del", "Not allowed", "perms", 400)),
-                    new Col("roles", "Your own roles", "A tag with permissions, for the players you list", true, false, text("name", "Role name", 16), new F("color", "Colour", "color", 7), text("names", "Players, with commas", 1000), new F("perms", "Can do", "perms", 400)),
+                    new Col("roles", "Role designer", "What goes in front of a name, with what they can do", true, false, text("name", "Role name", 16), new F("color", "Colour", "color", 7), text("names", "Players, with commas", 1000), new F("perms", "Can do", "perms", 400)),
                     new Col("groups", "Groups", "Lists of players you can send things to", false, false, text("name", "Name", 24), text("names", "Players, with commas", 4000)),
                     new Col("verified", "Verified players", "A \u2714 next to their name", false, false, text("name", "Player", 16)),
                     new Col("words", "Word filter", "Words nobody can send on Vantage", false, false, text("word", "Word", 40)),
@@ -150,6 +150,7 @@ final class StaffCreate {
     static void create(String id) {
         open("", new JsonObject());
         if (id.equals("capes")) CapeDesigner.start(draft, true);
+        if (id.equals("roles")) RoleDesigner.start(draft);
     }
 
     static void edit(String id, JsonObject o) {
@@ -175,7 +176,7 @@ final class StaffCreate {
     static String line(String id, JsonObject o) { return line(col(id), o); }
 
     /** The parts an item is made in. */
-    static String[] steps(String id) { return id.equals("capes") ? CapeDesigner.STEPS : id.equals("themes") ? new String[]{"Start from", "Colours", "Who and when"} : new String[]{"Design", "Who and when"}; }
+    static String[] steps(String id) { return id.equals("capes") ? CapeDesigner.STEPS : id.equals("roles") ? RoleDesigner.steps() : id.equals("themes") ? new String[]{"Start from", "Colours", "Who and when"} : new String[]{"Design", "Who and when"}; }
 
     static int step() { return step; }
 
@@ -189,7 +190,8 @@ final class StaffCreate {
         else if (id.equals("capes")) {
             if (step == 0) for (F f : c.f) field(s, l, c, f);
             CapeDesigner.part(s, l, step);
-        } else if (id.equals("themes") && step == 0) startTheme(s, l);
+        } else if (id.equals("roles")) RoleDesigner.part(s, l, step);
+        else if (id.equals("themes") && step == 0) startTheme(s, l);
         else {
             l.card(steps[step], null);
             for (F f : c.f) field(s, l, c, f);
@@ -214,7 +216,7 @@ final class StaffCreate {
         Widgets.TextBox.focused = null;
     }
 
-    static void close() { editing = null; draft = null; sure = false; Widgets.TextBox.focused = null; }
+    static void close() { vantage.badge.Capes.held = -1; editing = null; draft = null; sure = false; Widgets.TextBox.focused = null; }
 
     private static String head(Col c, JsonObject o) {
         String t = str(o, c.f[0].k);
@@ -237,6 +239,7 @@ final class StaffCreate {
             for (int i = 0; i < opts.length; i++) p.add(opts[i].trim() + " " + (i < t.size() && !t.get(i).isJsonNull() ? t.get(i).getAsLong() : 0));
         }
         if (c.id.equals("codes")) p.add("used " + num(o, "used") + (num(o, "uses") > 0 ? " of " + num(o, "uses") : " times"));
+        if (c.id.equals("roles")) p.add(str(o, "base").isEmpty() ? (int) java.util.Arrays.stream(str(o, "names").split(",")).filter(x -> !x.isBlank()).count() + " players" : "how " + str(o, "base") + " looks");
         if (!str(o, "by").isEmpty()) p.add("by " + str(o, "by"));
         return String.join(", ", p);
     }
@@ -261,7 +264,7 @@ final class StaffCreate {
         row.add(new Widgets.Button("Save", Theme.Icon.PAGE, true, () -> save(s, c)));
         if (c.id.equals("capes")) row.add(new Widgets.Button(() -> released() ? "Hide from players" : "Release to players", Theme.Icon.EYE, false, () -> true, () -> release(s, c, !released())));
         if (!StudioPage.makes(c.id)) row.add(new Widgets.Button("Back", Theme.Icon.BACK, false, () -> { close(); s.fresh(); }));
-        if (c.id.equals("capes") && !editing.isEmpty()) row.add(new Widgets.Button("Make a copy", Theme.Icon.PLUS, false, () -> { copy(); s.toast("This is a copy now. The first one stays as it was saved."); s.fresh(); }));
+        if ((c.id.equals("capes") || c.id.equals("roles")) && !editing.isEmpty()) row.add(new Widgets.Button("Make a copy", Theme.Icon.PLUS, false, () -> { copy(); s.toast("This is a copy now. The first one stays as it was saved."); s.fresh(); }));
         if (!editing.isEmpty()) row.add(new Widgets.Button(() -> sure ? "Sure?" : "Delete", Theme.Icon.TRASH, false, () -> true, () -> {
             if (!sure) { sure = true; s.requestRebuild(); return; }
             Hub.staff("col_set", args("c", c.id, "id", editing, "remove", true, "mod", StudioPage.modMode()), r -> done(s, c, r, "Deleted."));
@@ -327,6 +330,7 @@ final class StaffCreate {
         if (!editing.isEmpty()) a.addProperty("id", editing);
         String pic = c.id.equals("capes") && draft.get("photo") instanceof JsonObject p ? vantage.badge.CapePictures.toSend(str(p, "id")) : null;
         if (pic != null) a.addProperty("pic", pic);
+        if (c.id.equals("roles") && str(draft, "name").isBlank()) { s.toast("Give it a name first."); return; }
         Hub.staff("col_set", a, r -> done(s, c, r, ok));
     }
 
@@ -549,13 +553,13 @@ final class StaffCreate {
         return out;
     }
 
-    private static List<String> list(String k) {
+    static List<String> list(String k) {
         List<String> out = new ArrayList<>();
         for (String x : str(draft, k).split(",")) if (!x.isBlank()) out.add(x.trim());
         return out;
     }
 
-    private static void toggle(String k, String v) {
+    static void toggle(String k, String v) {
         List<String> l = list(k);
         if (!l.remove(v)) l.add(v);
         put(k, String.join(",", l));

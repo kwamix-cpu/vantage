@@ -73,7 +73,7 @@ public final class StaffPage extends Page {
 
     /** A tool that edits one of the lists in {@link StaffCreate}. */
     private static Tool list(String id, Theme.Icon icon) {
-        return new Tool(StaffCreate.name(id), StaffCreate.what(id), icon, StudioPage.makes(id) ? "design" : "owner", (p, s, l) -> StaffCreate.build(s, l, id));
+        return new Tool(StaffCreate.name(id), StaffCreate.what(id), icon, StudioPage.makes(id) && !id.equals("roles") ? "design" : "owner", (p, s, l) -> StaffCreate.build(s, l, id));
     }
 
     /** A tool that edits roles.json or client.json, under the GitHub buttons. */
@@ -500,7 +500,7 @@ public final class StaffPage extends Page {
             Roles.Role role = listedRole(name);
             boolean mod = Presence.isMod(id) || (mc.player != null && mc.player.getUUID().equals(id) && ModMode.active());
             l.add(new Widgets.InfoRow(name, (role != null ? ROLE_NAMES[role.ordinal()] : "Vantage player") + (mod ? ", Mod Mode on" : ""),
-                    () -> role != null ? ROLE_NAMES[role.ordinal()] : "No role", () -> role == null ? Theme.DIM : 0xFF000000 | role.color));
+                    () -> role != null ? ROLE_NAMES[role.ordinal()] : "No role", () -> role == null ? Theme.DIM : 0xFF000000 | Roles.color(role)));
             if (roles != null) {
                 l.add(new Widgets.Chips(choices, () -> {
                     Roles.Role lr = listedRole(name);

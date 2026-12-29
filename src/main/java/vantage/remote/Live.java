@@ -116,7 +116,11 @@ public final class Live {
         cols = Map.copyOf(m);
         Map<String, Roles.Tag> tg = new HashMap<>();
         if (o.get("tags") instanceof JsonArray a) for (JsonElement e : a) if (e instanceof JsonObject t && Remote.str(t, "n") != null && Remote.str(t, "text") != null)
-            tg.putIfAbsent(low(Remote.str(t, "n")), new Roles.Tag(Remote.str(t, "text"), color(t, "color", 0xFFFFFF)));
+            tg.putIfAbsent(low(Remote.str(t, "n")), new Roles.Tag(Remote.str(t, "text"), color(t, "color", 0xFFFFFF), vantage.badge.RoleLook.of(Remote.str(t, "text"), color(t, "color", 0xFFFFFF), t.get("look") instanceof JsonObject l ? l : null)));
+        Map<Roles.Role, vantage.badge.RoleLook> lk = new java.util.EnumMap<>(Roles.Role.class);
+        if (o.get("rl") instanceof JsonArray a) for (JsonElement e : a) if (e instanceof JsonObject t) for (Roles.Role r : Roles.Role.values())
+            if (r.key.equals(Remote.str(t, "base"))) lk.putIfAbsent(r, vantage.badge.RoleLook.of(t.get("look") instanceof JsonObject l && bool(l, "word") ? str(t, "text") : "", color(t, "color", r.color), t.get("look") instanceof JsonObject l ? l : null));
+        roleLooks = lk;
         tags = Map.copyOf(tg);
         Map<String, Temp> tp = new HashMap<>();
         if (o.get("temp") instanceof JsonArray a) for (JsonElement e : a) if (e instanceof JsonObject t && Remote.str(t, "n") != null)
@@ -219,6 +223,11 @@ public final class Live {
     public static boolean applyOpen() { return bool(now, "apply"); }
 
     public static Roles.Tag tag(String name) { return name == null || tags.isEmpty() ? null : tags.get(low(name)); }
+
+    private static volatile Map<Roles.Role, vantage.badge.RoleLook> roleLooks = Map.of();
+
+    /** The look the owner gave one of Vantage's own roles, or null. */
+    public static vantage.badge.RoleLook look(Roles.Role r) { return r == null || roleLooks.isEmpty() ? null : roleLooks.get(r); }
 
     /** A role given for a while, or null. */
     public static Roles.Role role(String name) {
