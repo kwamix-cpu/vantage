@@ -23,7 +23,9 @@ public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel
     static final float SPAR_X = 110.6f, SPAR_Y = 363.9f;          // the bottom end of the fold
     /** The front bone goes up in the picture; this much back and it points straight out, with the bone it folds along straight behind it. */
     private static final float BONE = (float) Math.toDegrees(Math.atan2(ROOT_Y - WRIST_Y, ROOT_X - WRIST_X));
-    private static final float SIZE = 0.455f, SWEEP = 45, LONGER = 1.35f;   // measured in KwamiX's picture of how they should look
+    private static final float SIZE = 0.5f, LONGER = 1.31f;   // measured in KwamiX's video, like the way they flap
+    /** They turn round a point on the front bone, this far out. What's further in is inside the body. */
+    private static final float INSIDE = 0.158f;
     static final float TIP_X = 48, TIP_Y = 96;                      // the front bone's far end
     private static final float FOLD_TOP = 235.9f, FOLD_BOTTOM = 105.2f, TOP = 80, BOTTOM = 376, INNER = 444, OUTER = 36;
 
@@ -35,22 +37,23 @@ public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel
         Wings.Design d = w.design();
         RenderType type = RenderTypes.entityTranslucent(w.tex());
         int lit = d.glow() ? 0xF000F0 : light;
-        float flap = Wings.flapAt(s.ageInTicks), fold = Wings.foldAt(s.ageInTicks), lie = 90 + Wings.tiltAt(s.ageInTicks);
+        float flap = Wings.flapAt(s.ageInTicks), sweep = Wings.sweepAt(s.ageInTicks), fold = Wings.foldAt(s.ageInTicks), lie = 90 + Wings.tiltAt(s.ageInTicks);
         // A cape lifts when you move. The wings stay in the back, but go up to where the cape starts and beat above it, or it would cover them.
         float up = s.showCape && s.skin.cape() != null ? 6 + s.capeLean / 2 + s.capeFlap : 6, lift = Math.clamp((up - 6) / 70, 0f, 1f);
         flap += lift * (22 - 0.45f * flap);
         lie = Math.max(lie, Math.min(up, 110) + (up > 20 ? 25 : 8 + (up - 6) * 17 / 14));
-        // Just under the shoulder line, measured in KwamiX's pictures. A little higher with a cape, which would cover part of them.
-        float neck = s.showCape && s.skin.cape() != null ? 0.02f : 0.055f;
+        // They turn where they come out of the back, a little further out with armor or a cape on, which would cover part of them.
+        float back = 0.154f + (s.chestEquipment.isEmpty() ? 0 : 0.03f) + (s.showCape && s.skin.cape() != null ? 0.03f : 0);
         pose.pushPose();
         getParentModel().body.translateAndRotate(pose);   // leans with the body
         for (int side = 1; side >= -1; side -= 2) {
             pose.pushPose();
-            pose.translate(side * 0.085f, Math.max(-0.02f, neck - 0.05f * lift), 0.05f);   // inside the body, so they grow out of it in every movement
+            pose.translate(side * 0.092f, 0.034f - 0.04f * lift, back);
             pose.scale(SIZE, SIZE, SIZE);
-            turn(pose, Axis.YP.rotationDegrees(-side * SWEEP));
             turn(pose, Axis.ZP.rotationDegrees(-side * flap));
+            turn(pose, Axis.YP.rotationDegrees(-side * sweep));
             turn(pose, Axis.XP.rotationDegrees(lie));
+            pose.translate(-side * INSIDE, 0, 0);
             turn(pose, Axis.ZP.rotationDegrees(side * BONE));
             piece(pose, out, type, lit, side, FOLD_TOP, TOP, INNER, TOP, INNER, BOTTOM, FOLD_BOTTOM, BOTTOM);
             float x = side * x(WRIST_X), y = y(WRIST_Y), ax = side * x(SPAR_X) - x, ay = y(SPAR_Y) - y, len = (float) Math.sqrt(ax * ax + ay * ay);
