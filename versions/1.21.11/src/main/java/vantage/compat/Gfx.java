@@ -173,6 +173,7 @@ public final class Gfx {
         state.entityType = net.minecraft.world.entity.EntityType.PLAYER;
         state.skin = skin;
         ((vantage.badge.Wings.Wearer) state).vantage$wings(back);
+        ((vantage.badge.CapeWave.Wearer) state).vantage$waves(vantage.remote.Live.waving());
         state.bodyRot = 180 + turn;
         state.scale = state.ageScale = 1;
         state.boundingBoxWidth = 0.6f;

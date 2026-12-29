@@ -93,7 +93,7 @@ final class StaffCreate {
                     new Col("people", "One person", "Give or take single permissions, on top of their role", true, false, text("name", "Player", 16), new F("add", "Also allowed", "perms", 400), new F("del", "Not allowed", "perms", 400)),
                     new Col("roles", "Role designer", "What goes in front of a name, with what they can do", true, false, text("name", "Role name", 16), new F("color", "Colour", "color", 7), text("names", "Players, with commas", 1000), new F("perms", "Can do", "perms", 400)),
                     new Col("groups", "Groups", "Lists of players you can send things to", false, false, text("name", "Name", 24), text("names", "Players, with commas", 4000)),
-                    new Col("verified", "Verified players", "A \u2714 next to their name", false, false, text("name", "Player", 16)),
+                    new Col("verified", "Verified players", "A check mark on their Vantage logo, and a cape that waves", false, false, text("name", "Player", 16)),
                     new Col("words", "Word filter", "Words nobody can send on Vantage", false, false, text("word", "Word", 40)),
                     new Col("fixes", "Crash fixes", "Tells a player how to fix a crash they had", false, false, text("match", "Words in the crash report", 160), text("text", "What to do", 300)),
                     new Col("replies", "Saved replies", "Answers you use often", false, false, text("text", "Reply", 256)),

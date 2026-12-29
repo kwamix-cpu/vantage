@@ -337,6 +337,8 @@ public final class Prefs {
                 "A tip from the Vantage team in chat after you lose a fight", true);
         public static final BoolOption CAPES = new BoolOption("community.capes", "Vantage capes",
                 "Show the capes other Vantage players picked, and yours", true);
+        public static final BoolOption WAVE = new BoolOption("community.wave", "Waving cape",
+                "Your Vantage cape moves like cloth, for everyone who sees it. For verified players", true);
         public static final BoolOption SHOW_WINGS = new BoolOption("community.showWings", "Vantage wings",
                 "Show the wings other Vantage players picked, and yours", true);
         public static final BoolOption CLAN_TAGS = new BoolOption("community.clanTags", "Clan tags",

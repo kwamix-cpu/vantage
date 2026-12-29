@@ -85,7 +85,7 @@ final class NametagsPage extends Page {
                 if (r == null) r = Roles.Role.MEMBER;
                 String tier = id != null ? vantage.badge.TierTags.shown(id) : null;
                 if (tier == null && Prefs.Tweaks.SHOW_TIERS.on()) tier = "HT3"; // an example, until you have a skill tier
-                m.append(Roles.label(r, tier));
+                m.append(Roles.label(r, tier, vantage.remote.Live.verified(name)));
             }
             m.append(Component.literal(name));
             return NameTagStyle.stats(m, Prefs.Tweaks.TAG_HEALTH.on() ? 20 : -1, 20f, Prefs.Tweaks.TAG_PING.on() ? 42 : -1);

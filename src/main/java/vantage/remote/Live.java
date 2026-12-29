@@ -41,6 +41,8 @@ public final class Live {
     private static volatile Map<String, Roles.Tag> tags = Map.of();
     private static volatile Map<String, Temp> temp = Map.of();
     private static volatile Set<String> verified = Set.of();
+    /** Players around you whose cape waves, as the check-in server says. */
+    private static volatile Set<UUID> waves = Set.of();
     private static volatile Map<UUID, String> clans = Map.of(), capes = Map.of(), wings = Map.of();
     /** Unreleased capes and wings that players around you wear, by id. They come with the check-in and are never in your own list. */
     private static volatile Map<String, JsonObject> looks = Map.of();
@@ -157,6 +159,9 @@ public final class Live {
         looks = Map.copyOf(l);
         capes = people(j, "capes", capes);
         wings = people(j, "wings", wings);
+        Set<UUID> w = new HashSet<>();
+        if (j.get("waves") instanceof JsonArray a) for (JsonElement e : a) if (e.isJsonPrimitive() && vantage.badge.Presence.id(e.getAsString()) instanceof UUID id) w.add(id);
+        waves = Set.copyOf(w);
         if (j.has("fresh")) version = -1;
     }
 
@@ -260,10 +265,20 @@ public final class Live {
         return id == null || !Prefs.Community.SHOW_WINGS.on() ? null : worn(id, "wings", Prefs.Community.WINGS.get(), wings);
     }
 
-    private static JsonObject worn(UUID id, String list, String mine, Map<UUID, String> others) {
+    /** You're verified and didn't turn your cape's wave off. */
+    public static boolean waving() { return Prefs.Community.WAVE.on() && verified(Minecraft.getInstance().getUser().getName()); }
+
+    /** Whether this player's Vantage cape waves: yours as you set it, others' as their check-in said. */
+    public static boolean waves(UUID id) { return id != null && (mine(id) ? waving() : waves.contains(id)); }
+
+    /** It's you. On a server without Mojang accounts you have another id than your own. */
+    private static boolean mine(UUID id) {
         Minecraft mc = Minecraft.getInstance();
-        // on a server without Mojang accounts you have another id than your own
-        if (mc.getUser() != null && id.equals(mc.getUser().getProfileId()) || mc.player != null && id.equals(mc.player.getUUID())) {
+        return mc.getUser() != null && id.equals(mc.getUser().getProfileId()) || mc.player != null && id.equals(mc.player.getUUID());
+    }
+
+    private static JsonObject worn(UUID id, String list, String mine, Map<UUID, String> others) {
+        if (mine(id)) {
             JsonObject c = byId(list, mine);
             return bool(c, "own") ? c : null;
         }
