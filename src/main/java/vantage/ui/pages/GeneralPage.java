@@ -40,7 +40,7 @@ public final class GeneralPage extends Page {
         a.end();
 
         a.card("Privacy");
-        options(a, Prefs.Tweaks.CHECK_IN, Prefs.Tweaks.SHARE_TIER, Prefs.Updates.CRASH_REPORTS, Prefs.Community.SHOW, Prefs.Community.USAGE, Prefs.Community.TIPS);
+        options(a, Prefs.Tweaks.CHECK_IN, Prefs.Tweaks.SHARE_TIER, Prefs.Updates.CRASH_REPORTS, Prefs.Community.SHOW, Prefs.Community.BRING, Prefs.Community.FOLLOW, Prefs.Community.USAGE, Prefs.Community.TIPS);
         a.end();
 
         b.card("Updates");

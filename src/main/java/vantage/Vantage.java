@@ -89,6 +89,7 @@ public class Vantage implements ModInitializer {
         // 1.3.15-beta.4
         barKey = Binds.add("Command bar", "Type to open a page, change a setting or act on a player", -1);
         quickKey = Binds.add("Quick actions", "A short list of actions, picked with the number keys", -1);
+        vantage.remote.PartyTrip.init();
         vantage.tweaks.Tweaks.init();
         vantage.badge.Roles.init();
         vantage.remote.Live.init();
@@ -215,6 +216,7 @@ public class Vantage implements ModInitializer {
             if (!vantage.tweaks.Zoom.hidesHud()) Hud.render(g);
             vantage.tweaks.Zoom.draw(g);
             vantage.session.SessionHud.draw(g);
+            vantage.ui.PartyGo.hud(g);
         });
 
         Commands.register();
@@ -289,6 +291,8 @@ public class Vantage implements ModInitializer {
             vantage.remote.Hub.tick(mc);
             vantage.remote.Live.tick(mc);
             vantage.remote.Community.tick(mc);
+            vantage.remote.Chats.tick(mc);
+            vantage.ui.FriendsPanel.tick(mc);
             vantage.ui.Accounts.tick();
             vantage.ui.pages.ModKeys.tick();
         } catch (Throwable t) {

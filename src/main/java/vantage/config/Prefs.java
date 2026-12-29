@@ -370,6 +370,10 @@ public final class Prefs {
     public static final class Community {
         public static final ChoiceOption SHOW = new ChoiceOption("community.show", "Friends can see",
                 "What your Overglow friends see about you while you play", 1, "Nothing", "That I'm online", "My server too");
+        public static final BoolOption BRING = new BoolOption("community.bring", "Bring my party along",
+                "When you lead a party and join a server, the others are asked along: they get a countdown and join you unless they pick Stay here", true);
+        public static final BoolOption FOLLOW = new BoolOption("community.follow", "Follow the party leader",
+                "When your party's leader joins a server, you go there too after a short countdown. Stay here stops it", true);
         public static final BoolOption TIPS = new BoolOption("community.tips", "Tips after a loss",
                 "A tip from the Overglow team in chat after you lose a fight", true);
         public static final BoolOption CAPES = new BoolOption("community.capes", "Overglow capes",
@@ -386,6 +390,8 @@ public final class Prefs {
                 "Once a week, adds which Overglow mods are on and which settings you changed to totals for the Overglow team. The totals don't say who", true);
         /** Said once before anything is counted. Not on any page. */
         public static final BoolOption USAGE_TOLD = new BoolOption("community.usageTold", "", "", false);
+        /** Said once before the replay of a leaderboard win is sent. Not on any page. */
+        public static final BoolOption FIGHTS_TOLD = new BoolOption("community.fightsTold", "", "", false);
         // ids of things the owner made, picked on the Community page
         public static final TextOption CAPE = new TextOption("community.cape", "", "", "");
         public static final TextOption WINGS = new TextOption("community.wings", "", "", "");

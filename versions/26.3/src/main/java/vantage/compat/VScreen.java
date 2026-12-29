@@ -39,14 +39,14 @@ public abstract class VScreen extends Screen {
     protected final void drawVanillaBackground(Gfx g, int mx, int my, float delta) { super.extractBackground(g.raw, mx, my, delta); }
 
     @Override
-    public final void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) { vantage.ui.Theme.refresh(); vantage.ui.Theme.guiScale(); draw(new Gfx(g), mx, my, delta); }
+    public final void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) { vantage.ui.Theme.refresh(); vantage.ui.Theme.guiScale(); draw(new Gfx(g), mx, my, delta); vantage.ui.PartyGo.over(new Gfx(g), mx, my); }
 
     @Override
     public final void extractBackground(GuiGraphicsExtractor g, int mx, int my, float delta) { vantage.ui.Theme.refresh(); vantage.ui.Theme.guiScale(); drawBackground(new Gfx(g), mx, my, delta); }
 
     @Override
     public final boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e, boolean doubled) {
-        return onClick(e.x(), e.y(), Keys.buttonToGlfw(e.button()), doubled) || super.mouseClicked(e, doubled);
+        return vantage.ui.PartyGo.click(e.x(), e.y()) || onClick(e.x(), e.y(), Keys.buttonToGlfw(e.button()), doubled) || super.mouseClicked(e, doubled);
     }
 
     @Override

@@ -386,6 +386,7 @@ public final class Live {
             if (t != null) say("\u00a7bTip: \u00a7f" + t);
         }
         if (r.result != FightRecord.WIN && r.result != FightRecord.LOSS || r.opponent == null) return;
+        Boards.fightEnded();
         Long since = duels.get(low(r.opponent));
         if (since != null && System.currentTimeMillis() - since < 3_600_000L) {
             duels.remove(low(r.opponent));

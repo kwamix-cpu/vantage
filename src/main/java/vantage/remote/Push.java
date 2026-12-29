@@ -14,8 +14,9 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * An open line to the check-in server, so a gift or a message reaches you right away instead of at your next check-in.
- * The server only ever says "now" (something is waiting for you) or "all" (something changed for everyone); what it is
- * comes with the check-in that follows. Without this line everything still arrives, just later.
+ * The server says "now" (something is waiting for you) or "all" (something changed for everyone), and what it is comes with
+ * the check-in that follows; "chat" and "party" (something new there); and "board:" with the leaderboard you're looking at.
+ * The game only says which leaderboard that is. Without this line everything still arrives, just later.
  */
 final class Push {
     private Push() {}
@@ -29,6 +30,35 @@ final class Push {
     /** When to check in because the server said so; 0 for not waiting. */
     private static volatile long checkInAt;
     private static String openFor;
+    /** The leaderboard you're looking at, said again on a new line. */
+    private static volatile String watching;
+
+    static boolean open() { return line != null; }
+
+    /** "board <season or -> <tournament or ->", or null for none. */
+    static void watch(String board) {
+        watching = board;
+        WebSocket w = line;
+        if (w != null) say(w, board == null ? "board off" : board);
+    }
+
+    private static void say(WebSocket w, String s) {
+        try {
+            w.sendText(s, true);
+        } catch (RuntimeException e) {   // still sending the one before; the page asks by itself then
+            Vantage.LOG.debug("couldn't say {}", s, e);
+        }
+    }
+
+    /** Words that aren't about checking in. */
+    private static boolean heard(String word) {
+        Minecraft mc = Minecraft.getInstance();
+        if (word.equals("chat")) mc.execute(Chats::soon);
+        else if (word.equals("party")) mc.execute(Community::soon);
+        else if (word.startsWith("board:")) mc.execute(() -> Boards.said(word.substring(6)));
+        else return false;
+        return true;
+    }
     private static long pingedAt;
 
     /** Game thread, every tick. */
@@ -53,7 +83,7 @@ final class Push {
             }
             return;
         }
-        if (!want || opening || now < nextTry || mc.player == null) return;
+        if (!want || opening || now < nextTry || mc.player == null && !Community.in() && !Chats.looking()) return;
         opening = true;
         openFor = tok;
         pingedAt = now;
@@ -95,15 +125,19 @@ final class Push {
         @Override public void onOpen(WebSocket ws) {
             heardAt = openedAt = System.currentTimeMillis();
             line = ws;
+            String b = watching;
+            if (b != null) say(ws, b);
             ws.request(1);
         }
 
         @Override public CompletionStage<?> onText(WebSocket ws, CharSequence data, boolean last) {
             heardAt = System.currentTimeMillis();
-            if (word.length() < 64) word.append(data);
+            if (word.length() < 500_000) word.append(data);
             if (last) {
-                long d = delay(word.toString());
+                String w = word.toString();
                 word.setLength(0);
+                word.trimToSize();
+                long d = heard(w) ? -1 : delay(w);
                 long at = heardAt + d;
                 if (d >= 0 && (checkInAt == 0 || at < checkInAt)) checkInAt = at;
             }
