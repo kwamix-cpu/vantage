@@ -42,7 +42,7 @@ import java.util.function.Consumer;
 public final class Hub {
     private Hub() {}
 
-    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     // sign-in
     private static volatile String token;
@@ -681,6 +681,7 @@ public final class Hub {
         long now = System.currentTimeMillis();
         checkAccount(mc);
         ensureSignedIn();
+        Push.tick(mc);
         if (crashFix != null && mc.player != null) {
             Live.say("\u00a7fAbout your last crash: \u00a7e" + crashFix);
             crashFix = null;

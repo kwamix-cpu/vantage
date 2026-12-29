@@ -12,6 +12,7 @@ const HOOK = /^https:\/\/(?:discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const PLAYER = /^[A-Za-z0-9_]{1,16}$/;
 const ITEM = /^(theme|crosshair|cape):[a-z0-9_-]{1,40}$/;
+const UUID32 = /^[0-9a-f]{32}$/;
 const FREE_REQUESTS = 100000;
 
 // What the owner can write in game. A number is a text's longest length, "n" a whole number, "b" yes or no, "c" a colour,
@@ -300,7 +301,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
         apply: !!this.cfg.apply, points: this.points(), invite: this.cfg.invite || null };
       if (a) {
         out.ach = await this.achievements(a);   // first: it can hand out cosmetics
-        out.cos = await this.cosmetics(a.u);
+        out.cos = (await this.cosmetics(a.u)).concat(this.everyone());
         out.done = (await this.storage.get("chd:" + day(now) + ":" + a.u)) || [];
       }
       return json(out);
@@ -313,12 +314,18 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       return all.filter((c) => !c.until || c.until > now);
     },
 
+    /** What a giveaway unlocked for everyone, while it runs. */
+    everyone() {
+      const g = this.cfg.give;
+      return g && (!g.until || g.until > Date.now()) ? g.items.map((item) => ({ item, until: g.until })) : [];
+    },
+
     /** May this player design? They're the only ones who get capes that aren't released. */
     designs(a) { return !!a && (a.role === "owner" || (a.perms || []).includes("design")); },
 
     /** Ids of the owner-made themes and capes this player may use: open to them, or given to them. */
     async owned(a, me) {
-      const got = new Set((await this.cosmetics(a.u)).map((c) => c.item)), out = new Set(), now = Date.now(), gifts = this.cfg.gifts;
+      const got = new Set((await this.cosmetics(a.u)).concat(this.everyone()).map((c) => c.item)), out = new Set(), now = Date.now(), gifts = this.cfg.gifts;
       if (gifts) {
         for (const x of Object.hasOwn(gifts.names, a.n.toLowerCase()) ? gifts.names[a.n.toLowerCase()] : []) got.add(x);
         if (!gifts.until || gifts.until > now) for (const x of gifts.everyone) got.add(x);
@@ -340,11 +347,24 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       return new Set(this.cols.capes.filter((x) => (x.hid ? designs : has.has(x.id))).map((x) => x.id));
     },
 
-    async grant(u, item, days) {
+    /** What this player owns changed: their game asks again. Kept in storage, since this object may be unloaded before they check in. */
+    async renew(u) {
+      await this.storage.put("fresh:" + u, 1);
+      this.poke(u);
+    },
+
+    /** "cape:red-dragon" as "the Red dragon cape". */
+    itemName(item) {
+      const [kind, id] = item.split(":"), x = (this.cols[kind + "s"] || []).find((c) => slug(c.name) === id), s = id.replace(/[-_]/g, " ");
+      return "the " + (x ? x.name : s.charAt(0).toUpperCase() + s.slice(1)) + " " + kind;
+    },
+
+    /** by: the player's name when staff gave it, so the staff page can list it. */
+    async grant(u, item, days, by) {
       const have = (await this.cosmetics(u)).filter((c) => c.item !== item);
-      have.push({ item, until: days > 0 ? Date.now() + days * DAY : 0 });
+      have.push(Object.assign({ item, until: days > 0 ? Date.now() + days * DAY : 0 }, by ? { n: by } : {}));
       await this.storage.put("cos:" + u, have.slice(-60));
-      this.fresh.add(u);
+      await this.renew(u);
     },
 
     async achievements(a) {
@@ -1340,10 +1360,42 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
         this.cfg.ttags = (this.cfg.ttags || []).filter((x) => x.until > now && x.n !== p.n.toLowerCase());
         this.cfg.ttags.push({ n: p.n.toLowerCase(), text: t, color: HEX.test(b.color) ? b.color : "#FFFFFF", until: now + (days || 3650) * DAY });
         await this.changed();
-      } else if (ITEM.test(b.item)) await this.grant(p.u, b.item, days);
+      } else if (ITEM.test(b.item)) await this.grant(p.u, b.item, days, p.n);
       else return { error: "that isn't a cosmetic, like theme:gold" };
-      await this.deliver(p.u, { k: "sys", text: "The Vantage team gave you " + (b.tag ? "a tag" : "a cosmetic") + (days ? " for " + days + " days." : "."), at: now });
+      await this.deliver(p.u, { k: "sys", text: "The Vantage team gave you " + (b.tag ? "a tag" : this.itemName(b.item)) + (days ? " for " + days + " days." : ".") + (b.tag ? "" : " Put it on under Cosmetics."), at: now });
       await this.audit(a, "gave", p.n, (b.tag || b.item) + (days ? " for " + days + " days" : ""));
+      return ok;
+    } },
+    cos_list: { perm: own, async run() {
+      const rows = [], now = Date.now();
+      for (const [k, all] of await this.storage.list({ prefix: "cos:" })) {
+        const got = all.filter((c) => c.n && (!c.until || c.until > now));
+        if (got.length) rows.push({ u: k.slice(4), n: got[got.length - 1].n, items: got.map((c) => c.item) });
+      }
+      rows.sort((x, y) => x.n.localeCompare(y.n));
+      const g = this.everyone();
+      return { rows: rows.slice(0, 200), give: g.length ? { items: g.map((c) => c.item), until: g[0].until } : null };
+    } },
+    /** Takes back what staff gave a player. What they won or got with a code stays. */
+    cos_take: { perm: own, async run(a, b) {
+      const all = UUID32.test(b.u) ? await this.storage.get("cos:" + b.u) : null, got = (all || []).filter((c) => c.n);
+      if (!got.length) return { error: "they have nothing to take back" };
+      await this.storage.put("cos:" + b.u, all.filter((c) => !c.n));
+      await this.renew(b.u);
+      await this.audit(a, "took back", got[got.length - 1].n, got.map((c) => c.item).join(", "));
+      return ok;
+    } },
+    /** Unlocks one for everyone, on top of what's unlocked already; the new end counts for all of it. */
+    cos_all: { perm: own, async run(a, b) {
+      if (b.off === true) this.cfg.give = null;
+      else {
+        if (!ITEM.test(b.item)) return { error: "that isn't a cosmetic, like theme:gold" };
+        const items = this.everyone().map((c) => c.item).filter((x) => x !== b.item).concat([b.item]).slice(-60), hours = int(b.hours, 0, 87600);
+        this.cfg.give = { items, until: hours ? Date.now() + hours * 3600000 : 0 };
+      }
+      await this.changed();
+      this.poke(null);
+      await this.audit(a, b.off === true ? "ended the giveaway" : "gave everyone", "", b.off === true ? "" : b.item);
       return ok;
     } },
     bulk: { perm: own, async run(a, b) {
