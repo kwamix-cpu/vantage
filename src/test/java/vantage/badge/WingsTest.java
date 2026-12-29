@@ -11,7 +11,7 @@ class WingsTest {
     private static Wings.Design design(String w) { return Wings.Design.of(JsonParser.parseString("{\"w\":" + w + "}").getAsJsonObject()); }
 
     @Test void nothingSetIsHowTheyWereMade() {
-        assertEquals(new Wings.Design(new Wings.Paint("rose", 0, 100, 100, null), 100, 100, 100, 100, 10, 0, 100, false), Wings.Design.PLAIN);
+        assertEquals(new Wings.Design(new Wings.Paint("rose", 0, 100, 100, null), 100, 100, 100, 100, 18, 0, 100, false), Wings.Design.PLAIN);
         assertEquals(Wings.Design.PLAIN, design("{}"));
     }
 

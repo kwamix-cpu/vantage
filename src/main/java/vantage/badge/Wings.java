@@ -35,7 +35,7 @@ public final class Wings {
             JsonObject w = item != null && item.get("w") instanceof JsonObject o ? o : new JsonObject();
             String look = Live.str(w, "look");
             return new Design(new Paint(LOOKS.contains(look) ? look : LOOKS.get(0), Math.floorMod(n(w, "hue", 0, 0, 360), 360), n(w, "sat", 100, 0, 200), n(w, "lit", 100, 30, 170), WingsPhoto.of(w)),
-                    n(w, "speed", 100, 0, 300), n(w, "flap", 100, 0, 200), n(w, "fold", 100, 0, 200), n(w, "size", 100, 50, 200), n(w, "sweep", 10, 0, 70), n(w, "up", 0, -4, 4), n(w, "flat", 100, 0, 100), Live.bool(w, "glow"));
+                    n(w, "speed", 100, 0, 300), n(w, "flap", 100, 0, 200), n(w, "fold", 100, 0, 200), n(w, "size", 100, 50, 200), n(w, "sweep", 18, 0, 70), n(w, "up", 0, -4, 4), n(w, "flat", 100, 0, 100), Live.bool(w, "glow"));
         }
 
         static int n(JsonObject o, String k, int def, int least, int most) { return o.has(k) ? (int) Math.max(least, Math.min(most, Live.num(o, k))) : def; }

@@ -64,7 +64,7 @@ final class WingsDesigner {
         l.add(new Widgets.SwitchRow("Glow in the dark", "", () -> bool(w(), "glow"), () -> w().addProperty("glow", !bool(w(), "glow"))));
         l.add(new Widgets.Heading("Size and place", null));
         l.add(slider(w(), "size", "Size", "", 100, 50, 200, 5, "%"));
-        l.grid(2, List.of(slider(w(), "up", "Higher or lower", "", 0, -4, 4, 1, ""), slider(w(), "sweep", "Pointing back", "", 10, 0, 70, 5, "\u00b0")));
+        l.grid(2, List.of(slider(w(), "up", "Higher or lower", "", 0, -4, 4, 1, ""), slider(w(), "sweep", "Pointing back", "", 18, 0, 70, 2, "\u00b0")));
         l.add(slider(w(), "flat", "Lying flat", "All the way: they lie back from the shoulders. None: they hang down your back", 100, 0, 100, 5, "%"));
     }
 
