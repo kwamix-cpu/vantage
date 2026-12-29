@@ -22,12 +22,12 @@ import static vantage.ui.pages.StaffTools.bool;
 import static vantage.ui.pages.StaffTools.num;
 import static vantage.ui.pages.StaffTools.str;
 
-/** Making wings: which picture they have and its colours (1.3.18). Where they sit and how they flap is the same for everyone. */
+/** Making wings: which picture they have, its colours and what moves on it (1.3.18). Where they sit and how they flap is the same for everyone. */
 final class WingsDesigner {
     private WingsDesigner() {}
 
-    static final String[] STEPS = {"Look", "Picture", "Who and when"};
-    private static final int PICTURE = 1;
+    static final String[] STEPS = {"Look", "Picture", "Animation", "Who and when"};
+    private static final int PICTURE = 1, ANIMATION = 2;
 
     static void start(JsonObject o) {
         if (!(o.get("w") instanceof JsonObject)) o.add("w", args("look", Wings.LOOKS.get(0)));
@@ -38,6 +38,7 @@ final class WingsDesigner {
     static void part(MenuScreen s, Layout l, int step) {
         l.card(null, null);
         if (step == PICTURE) picture(s, l);
+        else if (step == ANIMATION) animation(s, l);
         else look(s, l);
         l.end();
     }
@@ -58,6 +59,22 @@ final class WingsDesigner {
         l.add(new Widgets.SwitchRow("Glow in the dark", "", () -> bool(w(), "glow"), () -> w().addProperty("glow", !bool(w(), "glow"))));
     }
 
+    private static JsonObject anim() {
+        if (!(w().get("anim") instanceof JsonObject)) w().add("anim", new JsonObject());
+        return w().getAsJsonObject("anim");
+    }
+
+    private static void animation(MenuScreen s, Layout l) {
+        JsonObject a = anim();
+        l.add(new WingsView(110, StaffCreate::draft, () -> null));
+        l.add(new Widgets.SwitchRow("Rainbow", "The colours keep changing. Black, white and grey stay as they are.", () -> bool(a, "rainbow"), () -> { a.addProperty("rainbow", !bool(a, "rainbow")); s.requestRebuild(); }));
+        CapeDesigner.effects(s, l, a, "wings", 150);   // a wing is smaller than a cape, so they'd hardly be seen
+        if (Wings.Design.of(StaffCreate.draft()).paint().moves()) {
+            l.add(new Widgets.Heading("Speed", null));
+            CapeDesigner.round(l, a);
+        }
+    }
+
     // ------------------------------------------------------------------ your own picture
 
     private static volatile boolean reading;
@@ -73,9 +90,12 @@ final class WingsDesigner {
         s.fresh();
         vantage.data.Io.run(() -> {
             JsonObject got = null;
+            int ms = 0;
             String wrong = null;
             try {
-                got = WingsPhoto.place(CapePictures.takeWings(file).pic());
+                CapePictures.Taken t = CapePictures.takeWings(file);
+                got = WingsPhoto.place(t.pic(), t.frames());
+                ms = t.ms();
             } catch (IllegalArgumentException e) {
                 wrong = e.getMessage();
             } catch (Exception | OutOfMemoryError e) {
@@ -84,11 +104,13 @@ final class WingsDesigner {
             }
             JsonObject g = got;
             String no = wrong;
+            int round = ms;
             net.minecraft.client.Minecraft.getInstance().execute(() -> {
                 reading = false;
                 if (no != null) s.toast(no);
                 else if (StaffCreate.isOpen() && StaffCreate.draft() == on) {
                     w().add("photo", g);
+                    if (round > 0) anim().addProperty("sec", Math.max(5, Math.min(200, round / 100)));   // as fast as the GIF is
                     for (String k : new String[]{"hue", "sat", "lit"}) w().remove(k);   // the picture as it is
                 }
                 s.requestRebuild();
@@ -109,8 +131,8 @@ final class WingsDesigner {
     private static void picture(MenuScreen s, Layout l) {
         JsonObject o = photo();
         if (o == null) {
-            l.add(new CapeWidgets.Drop("PNG or JPG", () -> reading, () -> choose(s)));
-            l.add(new Widgets.Note(() -> "A picture of wings goes on as it is: a pair, or just the left one. Any other picture fills the shape of our wings."));
+            l.add(new CapeWidgets.Drop("PNG, JPG or GIF", () -> reading, () -> choose(s)));
+            l.add(new Widgets.Note(() -> "A picture of wings goes on as it is: a pair, or just the left one. Any other picture fills the shape of our wings. A GIF makes animated wings."));
             return;
         }
         l.add(new WingsView(110, StaffCreate::draft, WingsDesigner::photo));
@@ -134,7 +156,7 @@ final class WingsDesigner {
     private static void again(MenuScreen s, JsonObject o, boolean own, int cut) {
         CapePictures.Pic p = CapePictures.get(str(o, "id"));
         if (p == null) { s.toast("The picture is still loading."); return; }
-        w().add("photo", WingsPhoto.place(p, own, cut));
+        w().add("photo", WingsPhoto.place(p, Math.max(1, (int) num(o, "n")), own, cut));
         s.requestRebuild();
     }
 

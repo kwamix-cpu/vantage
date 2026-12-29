@@ -109,7 +109,7 @@ public final class CapePictures {
         return take(Files.readAllBytes(from));
     }
 
-    /** Reads a picture for wings: a still one, kept as sharp as it can be sent. */
+    /** Reads a picture or a GIF for wings, kept as sharp as it can be sent. */
     public static Taken takeWings(Path from) throws Exception {
         if (!Files.isRegularFile(from)) throw new IllegalArgumentException("That isn't a picture file.");
         if (Files.size(from) > MOST_READ) throw new IllegalArgumentException("That file is too big. Use one under 24 MB.");
@@ -117,7 +117,13 @@ public final class CapePictures {
     }
 
     static Taken takeWings(byte[] data) throws Exception {
-        if (gifFrames(data) > 0) throw new IllegalArgumentException("Wings can't be a GIF. Use a PNG or JPG.");
+        int parts = gifFrames(data);
+        if (parts > 1) {
+            Gif g = gif(data, parts);
+            int k = blocks(g.px, g.w, g.h, g.frames), w = g.w / k, one = g.h / k;
+            int[] px = k == 1 ? g.px : own(g.px, g.w, k, w, one * g.frames);
+            return finish(px, w, one * g.frames, g.frames, g.ms, false, Math.min(1, 1024f / Math.max(w, one)));
+        }
         int[][] size = new int[1][];
         int[] px = read(data, size);
         int w = size[0][0], h = size[0][1];
@@ -170,9 +176,7 @@ public final class CapePictures {
         if (frames > 1 && !file) {   // pixel art that was made bigger: back to its own dots, so they stay sharp
             int k = blocks(px, w, h / frames, frames);
             if (k > 1) {
-                int[] own = new int[w / k * (h / k)];
-                for (int y = 0; y < h / k; y++) for (int x = 0; x < w / k; x++) own[y * (w / k) + x] = px[y * k * w + x * k];
-                px = own;
+                px = own(px, w, k, w / k, h / k);
                 w /= k;
                 h /= k;
             }
@@ -214,6 +218,13 @@ public final class CapePictures {
         MINE.put(p.id, png);
         try { store(p.id, png); } catch (java.io.IOException | RuntimeException e) { Vantage.LOG.debug("couldn't keep a cape's picture", e); }
         return new Taken(p, frames, ms, file);
+    }
+
+    /** Pixel art that was made k times bigger, back in its own dots: nw x nh of them. */
+    private static int[] own(int[] px, int w, int k, int nw, int nh) {
+        int[] out = new int[nw * nh];
+        for (int y = 0; y < nh; y++) for (int x = 0; x < nw; x++) out[y * nw + x] = px[y * k * w + x * k];
+        return out;
     }
 
     /** How many times bigger than its own dots pixel art was made: every square of that size is one colour. 1 for anything else. */
