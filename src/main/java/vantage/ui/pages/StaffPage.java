@@ -917,32 +917,41 @@ public final class StaffPage extends Page {
     // ------------------------------------------------------------------ Cosmetics (client.json)
 
     private static String cosName = "";
-    private static int cosItem, cosGiveaway = 2;
+    private static String cosPick = "";
+    private static int cosGiveaway = 2;
     private static final String[] GIVEAWAY = {"1 hour", "1 day", "7 days", "Forever"};
     private static final long[] GIVEAWAY_MS = {3_600_000L, 86_400_000L, 7 * 86_400_000L, 0};
 
     private void cosmetics(MenuScreen s, Layout l) {
         if (needLoad(l, "Cosmetics")) return;
-        String[] items = vantage.ui.Cosmetics.ITEMS;
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         a.card("Give a cosmetic", null);
-        String[] names = new String[items.length];
-        for (int i = 0; i < items.length; i++) names[i] = cosmeticName(items[i]);
-        if (cosItem >= items.length) cosItem = 0;
-        a.add(new Widgets.Chips(names, () -> cosItem, i -> { cosItem = i; s.requestRebuild(); }));
+        List<vantage.ui.Widget> capes = new ArrayList<>(), themes = new ArrayList<>();
+        for (JsonObject o : vantage.remote.Live.all("capes")) capes.add(cosmetic(s, "capes", "cape:" + StaffCreate.slug(StaffTools.str(o, "name")), o));
+        String[] own = vantage.ui.Cosmetics.THEME_NAMES;
+        for (int i = 1; i < own.length; i++) themes.add(cosmetic(s, "themes", "theme:" + own[i].toLowerCase(java.util.Locale.ROOT), StaffTools.args("name", own[i], "a", LockerPage.THEME_COLORS[i][0], "b", LockerPage.THEME_COLORS[i][1])));
+        for (JsonObject o : vantage.remote.Live.all("themes")) themes.add(cosmetic(s, "themes", "theme:" + StaffCreate.slug(StaffTools.str(o, "name")), o));
+        a.add(new Widgets.Heading("Capes", null));
+        if (capes.isEmpty()) a.add(new Widgets.Note(() -> "None yet. Capes you make in the designer show here."));
+        else a.grid(a.width() > 250 ? 5 : 3, capes);
+        a.add(new Widgets.Heading("Themes", null));
+        a.grid(a.width() > 250 ? 5 : 3, themes);
+        a.gap(4);
+        String about = aboutPick();
+        if (!about.isEmpty()) a.add(new Widgets.Note(() -> about));
         a.add(new Widgets.TextBox("staff.cosName", "Player name", () -> cosName, v -> cosName = v.trim(), 16, Theme.Icon.PEOPLE));
-        a.row(new Widgets.Button(() -> "Give", Theme.Icon.SHIELD, true, () -> !cosName.isEmpty(), () -> {
+        a.row(new Widgets.Button(() -> "Give", Theme.Icon.SHIELD, true, () -> !cosName.isEmpty() && !cosPick.isEmpty(), () -> {
                     JsonObject m = client.get("cosmetics") instanceof JsonObject x ? x : new JsonObject();
                     JsonArray have = new JsonArray();
                     for (String k : new ArrayList<>(m.keySet())) if (k.equalsIgnoreCase(cosName) && m.get(k) instanceof JsonArray h) { have = h; m.remove(k); }
                     boolean already = false;
-                    for (JsonElement e : have) if (e.getAsString().equalsIgnoreCase(items[cosItem])) already = true;
-                    if (!already) have.add(items[cosItem]);
+                    for (JsonElement e : have) if (e.getAsString().equalsIgnoreCase(cosPick)) already = true;
+                    if (!already) have.add(cosPick);
                     m.add(cosName, have);
                     client.add("cosmetics", m);
                     clientChanged = true;
-                    s.toast(cosName + " gets " + cosmeticName(items[cosItem]) + " (not saved yet).");
+                    s.toast(cosName + " gets " + cosmeticName(cosPick) + " (not saved yet).");
                     s.requestRebuild();
                 }));
         if (client.get("cosmetics") instanceof JsonObject m) {
@@ -958,12 +967,12 @@ public final class StaffPage extends Page {
         b.add(new Widgets.Note(() -> g == null || g.has("until") && g.get("until").getAsLong() <= System.currentTimeMillis() ? "No giveaway running." : "Now: " + cosmeticNames(g.get("items")) + (g.has("until") ? ", ends in "
                 + duration(Math.max(0, g.get("until").getAsLong() - System.currentTimeMillis())) : ", no end")));
         b.add(new Widgets.Chips(GIVEAWAY, () -> cosGiveaway, i -> { cosGiveaway = i; s.requestRebuild(); }));
-        b.row(new Widgets.Button(() -> "Unlock for everyone", Theme.Icon.PLAY, true, () -> true, () -> {
+        b.row(new Widgets.Button(() -> "Unlock for everyone", Theme.Icon.PLAY, true, () -> !cosPick.isEmpty(), () -> {
                     JsonObject ng = g != null ? g : new JsonObject();
                     JsonArray it = ng.get("items") instanceof JsonArray x ? x : new JsonArray();
                     boolean has = false;
-                    for (JsonElement e : it) if (e.getAsString().equals(items[cosItem])) has = true;
-                    if (!has) it.add(items[cosItem]);
+                    for (JsonElement e : it) if (e.getAsString().equals(cosPick)) has = true;
+                    if (!has) it.add(cosPick);
                     ng.add("items", it);
                     if (GIVEAWAY_MS[cosGiveaway] > 0) ng.addProperty("until", System.currentTimeMillis() + GIVEAWAY_MS[cosGiveaway]); else ng.remove("until");
                     client.add("giveaway", ng);
@@ -973,6 +982,23 @@ public final class StaffPage extends Page {
                 new Widgets.Button(() -> "End giveaway", Theme.Icon.TRASH, false, () -> g != null, () -> { client.remove("giveaway"); clientChanged = true; s.requestRebuild(); }));
         b.end();
         l.join(a, b);
+    }
+
+    /** One you can pick to give, with how it looks. */
+    private static vantage.ui.Widget cosmetic(MenuScreen s, String kind, String item, JsonObject look) {
+        return new vantage.ui.MoreWidgets.LookCard(look, kind, item.equals(cosPick), true, item.equals(cosPick) ? "Picked" : "Click to pick it", () -> { cosPick = item; s.requestRebuild(); });
+    }
+
+    /** What to know about the picked one before giving it, or nothing. */
+    private static String aboutPick() {
+        if (cosPick.isEmpty()) return "Pick a cape or a theme, then type who gets it.";
+        for (String k : new String[]{"capes", "themes"}) for (JsonObject o : vantage.remote.Live.all(k)) {
+            if (!cosPick.equals((k.equals("capes") ? "cape:" : "theme:") + StaffCreate.slug(StaffTools.str(o, "name")))) continue;
+            if (StaffTools.bool(o, "hid")) return "This one is unreleased. They get it once you release it.";
+            String who = StaffTools.str(o, "who");
+            if (who.isEmpty() || who.equals("everyone")) return "Everyone has this one already. To give it to some players only, pick \"Only who I give it to\" under Who and when in the designer.";
+        }
+        return "";
     }
 
     /** "theme:rainbow" as "Rainbow theme", for any kind of cosmetic (themes and capes). */

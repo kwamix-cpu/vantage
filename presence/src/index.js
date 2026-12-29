@@ -364,11 +364,23 @@ export class Presence {
     try {
       const res = await fetch(CLIENT_URL + "?b=" + Math.floor(now / 60000), { headers: { "User-Agent": "Vantage" } });
       if (res.ok) {
-        const list = (await res.json()).betas;
+        const all = await res.json(), list = all.betas;
+        await this.keepGifts(all);
         this.betas = { at: now, names: new Set((Array.isArray(list) ? list : []).filter((n) => typeof n === "string").map((n) => n.trim().toLowerCase())) };
       }
     } catch {}
     return this.betas ? this.betas.names : new Set();
+  }
+
+  /** Cosmetics given out in client.json ("cosmetics" by name, and the "giveaway"): the owner's capes and themes are handed out here. */
+  async keepGifts(all) {
+    const items = (l) => (Array.isArray(l) ? l : []).filter((x) => typeof x === "string").map((x) => x.toLowerCase());
+    const names = {}, g = all.giveaway && typeof all.giveaway === "object" ? all.giveaway : null;
+    for (const [n, l] of Object.entries(all.cosmetics && typeof all.cosmetics === "object" ? all.cosmetics : {})) names[n.toLowerCase()] = items(l);
+    const gifts = { names, everyone: g ? items(g.items) : [], until: g && Number(g.until) || 0 };
+    if (JSON.stringify(gifts) === JSON.stringify(this.cfg.gifts || { names: {}, everyone: [], until: 0 })) return;
+    this.cfg.gifts = gifts;
+    await this.changed();   // everyone asks again for what they have
   }
 
   async betaAllowed(body) {
@@ -605,6 +617,7 @@ export class Presence {
     if (!me) return json({ error: "bad uuid" }, 400);
     const ban = this.banOf(me);
     this.seen.set(me, now);
+    this.betaNames().catch(() => {});   // looks at client.json once a minute, beside this
     const rank = cleanRank(body.rank);
     if (rank) this.ranks.set(me, rank);
     else this.ranks.delete(me);
