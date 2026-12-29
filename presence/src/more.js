@@ -596,6 +596,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
         this.cfg.dayDone = d;
         await this.saveCfg();
         await this.backup("Daily backup", "Vantage", true);
+        await this.socialChores(now);
         const old = [...(await this.storage.list({ prefix: "du:", limit: 1000 })).keys()].filter((k) => k.slice(3, 13) < day(now - 2 * DAY));
         for (let i = 0; i < old.length; i += 128) await this.storage.delete(old.slice(i, i + 128));
         if (new Date(now).getUTCDay() === 1) {
@@ -690,10 +691,13 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       await this.storage.delete("pm:" + u);
       if (!p) return;
       delete p.m[u];
+      delete p.go;
+      this.tell(u, "party");
       const left = Object.keys(p.m);
-      if (!left.length) { await this.storage.delete("pt:" + p.id); return; }
+      if (!left.length) { await this.storage.delete(["pt:" + p.id, "pc:" + p.id]); return; }
       if (p.lead === u) p.lead = left[0];
       await this.storage.put("pt:" + p.id, p);
+      this.tellParty(p);
     },
 
     async clan(u) { const c = await this.storage.get("cm:" + u); return c ? (await this.storage.get("clan:" + c)) || null : null; },
@@ -828,17 +832,14 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
     // ---- friends
     friends: { async run(a) {
       const f = (await this.storage.get("fr:" + a.u)) || { f: {}, in: {} };
-      const rows = Object.entries(f.f).map(([u, n]) => {
-        const i = this.info.get(u) || {}, show = i.fs || 0, on = this.isOnline(u) && show > 0;
-        return { u, n, on, srv: on && show > 1 ? i.srv || null : null };
-      });
-      rows.sort((x, y) => y.on - x.on || x.n.localeCompare(y.n));
-      return { rows, asks: Object.entries(f.in).map(([u, n]) => ({ u, n })) };
+      return { rows: await this.friendRows(a), asks: Object.entries(f.in).map(([u, n]) => ({ u, n })), blocked: Object.entries(await this.blocks(a.u)).map(([u, n]) => ({ u, n })) };
     } },
     friend_add: { async run(a, b) {
       if (await this.limited("fr:" + a.u, 30, 3600000)) return { error: "slow down" };
       const p = await this.findPlayer(b.player);
       if (!p || p.u === a.u) return { error: "no such player" };
+      if (await this.hasBlocked(a.u, p.u)) return { error: "you blocked them. Unblock them first" };
+      if (await this.hasBlocked(p.u, a.u)) return { ok: true, now: false };   // they don't hear about it, and neither do you
       const mine = (await this.storage.get("fr:" + a.u)) || { f: {}, in: {} }, theirs = (await this.storage.get("fr:" + p.u)) || { f: {}, in: {} };
       if (mine.f[p.u]) return { error: "you're friends already" };
       if (Object.keys(mine.f).length >= 200) return { error: "your friends list is full" };
@@ -850,7 +851,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
         await this.deliver(p.u, { k: "sys", text: a.n + " is now your friend on Vantage.", at: Date.now() });
       } else {
         if (Object.keys(theirs.in).length >= 50) return { error: "they have too many requests right now" };
-        if (!theirs.in[a.u]) await this.deliver(p.u, { k: "sys", text: a.n + " wants to be your friend. Answer on Vantage > Community.", at: Date.now() });
+        if (!theirs.in[a.u]) await this.deliver(p.u, { k: "sys", text: a.n + " wants to be your friend. Answer in your friends list.", at: Date.now() });
         theirs.in[a.u] = a.n;
       }
       await this.storage.put("fr:" + p.u, theirs);
@@ -872,13 +873,15 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
     party: { async run(a, b) {
       const p = await this.party(a.u), asks = (await this.storage.get("pa:" + a.u)) || [];
       const chat = p ? ((await this.storage.get("pc:" + p.id)) || []).filter((c) => c.id > int(b.since, 0, 1e12)) : [];
-      return { party: p ? { id: p.id, lead: p.lead, m: Object.entries(p.m).map(([u, n]) => ({ u, n, on: this.isOnline(u) })) } : null,
+      const go = p && p.go && Date.now() - p.go.at < 120000 && p.lead !== a.u ? { id: p.go.id, addr: p.go.addr, by: p.go.by, ago: Date.now() - p.go.at } : undefined;
+      return { go, party: p ? { id: p.id, lead: p.lead, m: Object.entries(p.m).map(([u, n]) => ({ u, n, on: this.isOnline(u) })) } : null,
         asks: asks.filter((x) => Date.now() - x.at < 10 * 60000), chat };
     } },
     party_invite: { async run(a, b) {
       if (await this.limited("pi:" + a.u, 30, 3600000)) return { error: "slow down" };
       const q = await this.findPlayer(b.player);
       if (!q || q.u === a.u) return { error: "no such player" };
+      if (await this.hasBlocked(q.u, a.u)) return { error: "they can't be invited right now" };
       let p = await this.party(a.u);
       if (!p) {
         p = { id: id(), lead: a.u, m: { [a.u]: a.n } };
@@ -903,6 +906,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       await this.storage.put("pt:" + p.id, p);
       await this.storage.put("pm:" + a.u, p.id);
       await this.lineIn("pc:" + p.id, { n: "Vantage" }, a.n + " joined.");
+      this.tellParty(p, a.u);
       return ok;
     } },
     party_leave: { async run(a, b) {
@@ -919,6 +923,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       const no = (await this.cantSay(a, t)) || ((await this.limited("pc:" + a.u, 30, 60000)) ? "slow down" : null);
       if (no) return { error: no };
       await this.lineIn("pc:" + p.id, a, t);
+      this.tellParty(p, a.u);
       return ok;
     } },
 
@@ -997,7 +1002,8 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (await this.limited("du:" + a.u, 30, 3600000)) return { error: "slow down" };
       const p = await this.findPlayer(b.player);
       if (!p || p.u === a.u) return { error: "no such player" };
-      if (!this.isOnline(p.u)) return { error: p.n + " isn't on Vantage right now" };
+      if (!this.isOnline(p.u)) return { error: p.n + " isn't on Overglow right now" };
+      if (await this.hasBlocked(p.u, a.u)) return { error: "they can't be challenged right now" };
       const no = await this.cantSay(a, "");
       if (no) return { error: no };
       const d = { id: id(), a: a.u, an: a.n, b: p.u, bn: p.n, at: Date.now() };
@@ -1300,6 +1306,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       for (const k of Object.keys(COLS)) { this.cols[k] = (await this.storage.get("bkc:" + x.id + ":" + k)) || []; await this.storage.put("col:" + k, this.cols[k]); }
       await this.changed();
       this.boardCache.clear();
+      this.boardsMoved();
       await this.audit(a, "went back to backup", x.name, "");
       return ok;
     } },
@@ -1494,6 +1501,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
         if (!row) return { error: "that's gone already" };
         if (b.yes === true) { delete row.held; row.okay = row.w; await this.storage.put(k, row); } else await this.storage.delete(k);
         this.boardCache.clear();
+        this.boardsMoved();
         await this.audit(a, b.yes === true ? "allowed stats of" : "removed stats of", row.n, row.w + " wins, " + row.l + " losses");
         return ok;
       }
@@ -1513,6 +1521,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       row.at = Date.now();
       await this.storage.put(k, row);
       this.boardCache.clear();
+      this.boardsMoved();
       await this.audit(a, "fixed stats of", p.n, (dw >= 0 ? "+" : "") + dw + " wins, " + (dl >= 0 ? "+" : "") + dl + " losses", { kind: "score", k, prev });
       return { ok: true, row };
     } },
@@ -1563,5 +1572,5 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
     } },
   };
 
-  return { methods, STAFF_DO };
+  return { methods, DO, STAFF_DO };
 }
