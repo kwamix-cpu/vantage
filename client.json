@@ -72,5 +72,8 @@
       "value": false,
       "who": "players"
     }
+  },
+  "partners": {
+    "stray.gg": ""
   }
 }
