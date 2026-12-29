@@ -40,13 +40,13 @@ public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel
         float up = s.showCape && s.skin.cape() != null ? 6 + s.capeLean / 2 + s.capeFlap : 6, lift = Math.clamp((up - 6) / 70, 0f, 1f);
         flap += lift * (22 - 0.45f * flap);
         lie = Math.max(lie, Math.min(up, 110) + (up > 20 ? 25 : 8 + (up - 6) * 17 / 14));
-        // At the neck: over the top edge of armor and a cape, which would cover part of them further down.
-        float neck = !s.chestEquipment.isEmpty() ? -0.065f : s.showCape && s.skin.cape() != null ? -0.012f : 0.025f;
+        // Just under the shoulder line, measured in KwamiX's pictures. A little higher with a cape, which would cover part of them.
+        float neck = s.showCape && s.skin.cape() != null ? 0.02f : 0.055f;
         pose.pushPose();
         getParentModel().body.translateAndRotate(pose);   // leans with the body
         for (int side = 1; side >= -1; side -= 2) {
             pose.pushPose();
-            pose.translate(side * 0.085f, neck, 0.05f);   // inside the body, so they grow out of it in every movement
+            pose.translate(side * 0.085f, Math.max(-0.02f, neck - 0.05f * lift), 0.05f);   // inside the body, so they grow out of it in every movement
             pose.scale(SIZE, SIZE, SIZE);
             turn(pose, Axis.YP.rotationDegrees(-side * SWEEP));
             turn(pose, Axis.ZP.rotationDegrees(-side * flap));
