@@ -3,14 +3,16 @@ package vantage.ui.pages;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.minecraft.client.Minecraft;
 import vantage.remote.Hub;
+import vantage.ui.Cards;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
 import vantage.ui.Page;
 import vantage.ui.Theme;
 import vantage.ui.Widgets;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -24,7 +26,7 @@ public final class LeaderboardPage extends Page {
 
     @Override public Theme.Icon icon() { return Theme.Icon.LIST; }
 
-    @Override public String subtitle() { return "Vantage players this season"; }
+    @Override public String subtitle() { return "Overglow players this season"; }
 
     @Override public void build(MenuScreen s, Layout l) {
         if (vantage.remote.Remote.paused()) {
@@ -34,7 +36,7 @@ public final class LeaderboardPage extends Page {
             return;
         }
         JsonObject bd = StaffTools.board(null);
-        Layout[] c = l.columns();
+        Layout[] c = l.wide() ? l.split(0.66f) : new Layout[]{l, l};
         Layout a = c[0], b = c[1];
         if (event != null) {
             JsonObject ev = eventBoard(event);
@@ -97,7 +99,7 @@ public final class LeaderboardPage extends Page {
         if (bd.has("hidden") && bd.get("hidden").getAsBoolean()) l.add(new Widgets.Note(() -> "Hidden from players right now."));
         JsonArray rows = bd.get("rows") instanceof JsonArray r ? r : new JsonArray();
         if (rows.isEmpty()) l.add(new Widgets.Note(() -> "Nobody has points yet. Win a fight while signed in to get on it."));
-        String me = Minecraft.getInstance().getUser().getName();
+        List<Cards.Ranked> all = new ArrayList<>();
         int i = 0;
         for (JsonElement e : rows) {
             JsonObject o = e.getAsJsonObject();
@@ -108,9 +110,11 @@ public final class LeaderboardPage extends Page {
                     + (pinned ? ", pinned" : "");
             String label = (pinned ? "\u2605 " : "#" + place + "  ") + n;
             if (pin != null) l.add(new Widgets.ActionRow(label, line + ", " + StaffTools.num(o, "pts") + " pts", pinned ? "Unpin" : "Pin", false, () -> pin.accept(n)));
-            else l.add(new Widgets.InfoRow(label, line, () -> StaffTools.num(o, "pts") + " pts",
-                    () -> n.equalsIgnoreCase(me) ? Theme.accentSoft() : place <= 3 ? 0xFFE8BA3A : Theme.TEXT));
+            else all.add(new Cards.Ranked(place, n, StaffTools.num(o, "w") + "W " + StaffTools.num(o, "l") + "L", StaffTools.str(o, "tier"), StaffTools.num(o, "pts"), pinned));
         }
+        // the first three on the podium, everyone else under it (three or fewer only make a podium)
+        if (all.size() >= 3) l.add(new Cards.Podium(all));
+        for (Cards.Ranked r : all.subList(all.size() >= 3 ? 3 : 0, all.size())) l.add(new Cards.Rank(r, all.get(0).points()));
         l.end();
     }
 }

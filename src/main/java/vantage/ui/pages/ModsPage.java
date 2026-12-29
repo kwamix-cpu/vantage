@@ -87,6 +87,8 @@ public final class ModsPage extends Page {
         m.add(game("Hitboxes", "Your own hitboxes, with or without F3 + B", Theme.Icon.HUD, Prefs.Tweaks.HITBOX, ExtrasPage::hitboxes));
         // 1.3.14-beta.11
         m.add(game("Zoom", "Look closer with a key, scroll to go closer still", Theme.Icon.SEARCH, Extras.Zoom.ENABLED, ExtrasPage::zoom));
+        m.add(game("World map", "Everywhere you've been, on the M key", Theme.Icon.LAND, Extras.Maps.ENABLED,
+                () -> new OptionsPage("World map", Theme.Icon.LAND, null, Extras.Maps.ENABLED)));
         m.add(game("Waypoints", "Places you save, shown on your screen", Theme.Icon.MAP, Extras.Points.ENABLED, () -> Pages.WAYPOINTS));
         m.add(game("Motion blur", "Camera, trail, film, echo or speed blur", Theme.Icon.FILM, Extras.Blur.ENABLED, ExtrasPage::blur));
         m.add(game("Chat", "Stack repeats, timestamps, hide words", Theme.Icon.CHAT, Extras.Chat.ENABLED, ExtrasPage::chat));
@@ -149,12 +151,12 @@ public final class ModsPage extends Page {
 
     @Override public List<String> tabs() {
         List<String> t = new ArrayList<>();
-        t.add("All [" + total() + "]");
+        t.add(tiles() ? "All" : "All [" + total() + "]");
         t.add("Enabled [" + enabledCount() + "]");
         for (String c : CATS) {
             int n = 0;
             for (Mod m : mods()) if (m.cat.equals(c) && listed(m)) n++;
-            t.add(c + " [" + n + "]");
+            t.add(tiles() ? c : c + " [" + n + "]");
         }
         return t;
     }
@@ -213,23 +215,74 @@ public final class ModsPage extends Page {
         List<Widget> cards = new ArrayList<>();
         for (Mod m : sorted(vantage.ui.MenuEdits.sort("hud", mods(), x -> x.name), how, x -> vantage.ui.MenuEdits.t(x.shownName()), onFirst::contains))
             if (shows(m) && listed(m)) cards.add(new Card(m, s));
-        if (selected == null && !mods().isEmpty()) selected = mods().get(0);
+        if (selected == null || !listed(selected)) selected = mods().stream().filter(ModsPage::listed).sorted(Comparator.comparing(m -> !m.isOn() || m.module == null)).findFirst().orElse(null);
         if (cards.isEmpty()) {
             l.add(new Widgets.Note(() -> tab == 1 ? "Nothing is on yet." : "Nothing here."));
             return;
         }
-        l.grid(l.width() >= 380 ? 3 : 2, cards);
+        l.grid(tiles() ? Math.max(2, Math.min(5, (l.width() + 6) / 96)) : l.width() >= 380 ? 3 : 2, cards);
     }
 
-    @Override public int sideWidth() { return 0; }
+    /** 2.0.0: beside the big tiles, the settings of the one you clicked. */
+    @Override public int sideWidth() { return tiles() && selected != null && listed(selected) && !vantage.ui.MenuEdits.editing() ? 184 : 0; }
+
+    @Override public int leastWidth() { return 190; }
+
+    @Override public boolean sideBelow() { return false; }
+
+    /** Which rows the panel has: a switch in it can bring up more. */
+    @Override public int shape() {
+        if (sideWidth() == 0) return 0;
+        if (selected.module == null) return whole(selected) ? selected.name.hashCode() * 31 + pageOf(selected).shape() : 0;
+        int h = selected.name.hashCode();
+        for (Option<?> o : selected.module.ownOptions()) h = h * 31 + (selected.module.matters(o) ? 1 : 0);
+        for (Option<?> o : selected.module.lookOptions()) h = h * 31 + (selected.module.matters(o) ? 1 : 0);
+        return h;
+    }
 
     @Override public void buildSide(MenuScreen s, Layout l) {
-        Mod m = selected != null ? selected : mods().get(0);
+        Mod m = selected;
+        if (m == null) return;
+        l.tight();
         l.add(new Widgets.Heading(m.shownName(), null));
         l.add(new Preview(m));
-        if (m.on != null) l.add(Widgets.compact(m.on));
-        for (Option<?> o : m.options) l.add(Widgets.compact(o));
+        if (m.on != null && !whole(m)) l.add(Widgets.option(m.on, s::requestRebuild));
+        if (m.module != null) {
+            HudModule h = m.module;
+            l.add(Widgets.option(h.scale));
+            for (HudModule.Group g : h.groups()) for (Option<?> o : g.options()) if (h.matters(o)) l.add(Widgets.option(o));
+            for (Option<?> o : h.lookOptions()) if (h.matters(o) && o != h.scale) l.add(Widgets.option(o));
+        } else {
+            if (m.name.equals("Crosshair")) for (Option<?> o : CROSSHAIR) l.add(Widgets.option(o));
+            else if (m.name.equals("Waypoints")) for (Option<?> o : WAYPOINTS) l.add(Widgets.option(o));
+            else if (whole(m)) pageOf(m).build(s, l);
+            else l.add(new Widgets.Note(m::shownDesc));
+            l.end();
+        }
+        l.gap(4);
+        if (m.module != null) l.row(new Widgets.Button("Move", Theme.Icon.MOVE, false, () -> {
+            m.module.enabled.set(true);
+            vantage.compat.Mc.setScreen(new vantage.hud.HudEditorScreen(s).select(m.module));
+        }), new Widgets.Button("More", Theme.Icon.GEAR, false, () -> s.open(m.page.get())));
+        else if (!whole(m)) l.add(new Widgets.Button("All settings", Theme.Icon.GEAR, false, () -> s.open(m.page.get())));
     }
+
+    private static final List<Option<?>> CROSSHAIR = List.of(Prefs.Crosshair.SHAPE, Prefs.Crosshair.SIZE, Prefs.Crosshair.GAP, Prefs.Crosshair.THICKNESS, Prefs.Crosshair.CENTER_DOT,
+            Prefs.Crosshair.DEFAULT_COLOR, Prefs.Crosshair.ON_PLAYER_COLOR, Prefs.Crosshair.CRIT_COLOR, Prefs.Crosshair.HIT_FLASH, Prefs.Crosshair.OUTLINE);
+    private static final List<Option<?>> WAYPOINTS = List.of(Extras.Points.DEATH, Extras.Points.EDGE, Extras.Points.FIGHTS, Extras.Points.DISTANCE, Extras.Points.BEAM,
+            Extras.Points.NAMES, Extras.Points.SIZE);
+
+    /** The selected mod's own page, made once. */
+    private static Page beside;
+    private static Mod besideOf;
+
+    private static Page pageOf(Mod m) {
+        if (besideOf != m) { beside = m.page.get(); besideOf = m; }
+        return beside;
+    }
+
+    /** Its page is only settings, so all of it fits in the panel. */
+    private static boolean whole(Mod m) { return m.module == null && (pageOf(m) instanceof ExtrasPage || pageOf(m) instanceof OptionsPage || pageOf(m) instanceof NametagsPage); }
 
     // ------------------------------------------------------------------ the config panel's preview
 
@@ -248,11 +301,19 @@ public final class ModsPage extends Page {
                 Tile.preview(c, m.module, x, y, w, h);
                 return;
             }
-            Theme.gradientBox(c.g, x + w / 2 - 12, y + 10, 24, 24, Theme.mix(Theme.accent(), 0xFF0F1620, 0.3f), Theme.mix(Theme.accent2(), 0xFF0F1620, 0.3f));
+            if (m.name.equals("Crosshair")) {
+                c.g.push();
+                c.g.translate(x + w / 2, y + h / 2);
+                c.g.scale(2, 2);
+                vantage.crosshair.Crosshair.paint(c.g, vantage.crosshair.Crosshair.spans(1, Prefs.Crosshair.GAP.i(), 0, 0),
+                        vantage.crosshair.Crosshair.withOpacity(vantage.crosshair.Crosshair.colour(vantage.crosshair.Crosshair.State.DEFAULT)));
+                c.g.pop();
+                return;
+            }
             c.g.push();
-            c.g.translate(x + w / 2 - 8, y + 14);
-            c.g.scale(2, 2);
-            Theme.icon(c.g, m.icon, 0, 0, 0xFFFFFFFF);
+            c.g.translate(x + w / 2 - 9, y + 13);
+            c.g.scale(2.2f, 2.2f);
+            Theme.icon(c.g, m.icon, 0, 0, m.isOn() ? Theme.accent() : Theme.DIM);
             c.g.pop();
             List<String> lines = Theme.wrap(c.font, m.shownDesc(), w - 12);
             for (int i = 0; i < Math.min(2, lines.size()); i++) Theme.smallCentered(c.g, c.font, lines.get(i), x + w / 2, y + 40 + i * 9, Theme.LABEL);
@@ -302,10 +363,10 @@ public final class ModsPage extends Page {
             this.anim = ANIM.getOrDefault(m, m.isOn() ? 1f : 0f);
         }
 
-        /** A tile has its picture on top, the name under it, and a strip along the bottom with On or Off and the gear. */
+        /** A tile has its picture and its switch on top and its name at the bottom; its settings show beside the page. */
         private final boolean tile = tiles();
 
-        private static final int TILE_H = 78, STRIP = 20;
+        private static final int TILE_H = 58, SWITCH_W = 24;
 
         @Override public void measure(Font f) { h = tile ? TILE_H : 24; }
 
@@ -317,21 +378,26 @@ public final class ModsPage extends Page {
 
         int gearX() { return x + w - GEAR_W; }
 
-        boolean overGear(Ctx c) { return Theme.inside(c.mx, c.my, gearX(), tile ? y + h - STRIP : y, GEAR_W, tile ? STRIP : h); }
+        boolean overGear(Ctx c) { return !tile && Theme.inside(c.mx, c.my, gearX(), y, GEAR_W, h); }
+
+        private boolean overSwitch(Ctx c) { return Theme.inside(c.mx, c.my, x + w - SWITCH_W - 12, y, SWITCH_W + 12, 26); }
+
+        /** Its settings are the ones showing beside the page. */
+        private boolean open() { return m == selected && s.hasSide(); }
 
         @Override public void render(Ctx c) {
             boolean on = m.isOn(), hot = over(c);
             anim += ((on ? 1 : 0) - anim) * Math.min(1, c.dt * 14);
             ANIM.put(m, anim);
             boolean gear = hot && overGear(c);
+            if (tile) {
+                tile(c, on, hot);
+                return;
+            }
             // off: a quiet grey card; on: an edge and tint in the theme's colour, and a bright name
             int accent = Theme.accent();
             Theme.frame(c.g, x, y, w, h, Theme.mix(hot ? Theme.ROW_HOVER : Theme.ROW, Theme.alpha(accent, hot ? 0x4C : 0x36), anim),
                     Theme.mix(hot ? Theme.BORDER_HOT : Theme.BORDER, accent, anim));
-            if (tile) {
-                tile(c, on, hot, gear);
-                return;
-            }
             int mid = y + (h - 8) / 2;
             Theme.icon(c.g, m.icon, x + 9, mid, Theme.mix(hot ? Theme.LABEL : Theme.DIM, Theme.accentSoft(), anim));
             boolean locked = marked(m);
@@ -353,26 +419,32 @@ public final class ModsPage extends Page {
             }
         }
 
-        private void tile(Ctx c, boolean on, boolean hot, boolean gear) {
-            int accent = Theme.accent(), sy = y + h - STRIP;
+        private void tile(Ctx c, boolean on, boolean hot) {
+            boolean open = open(), locked = marked(m), hidden = vantage.ui.MenuEdits.hidden("hud:" + m.name);
+            Theme.frame(c.g, x, y, w, h, open ? Theme.CONTROL : hot ? Theme.ROW_HOVER : Theme.ROW, open ? Theme.accent() : hot ? Theme.BORDER_HOT : Theme.BORDER);
             c.g.push();
-            c.g.translate(x + w / 2f - 10, y + 12);
-            c.g.scale(2.4f, 2.4f);
-            Theme.icon(c.g, m.icon, 0, 0, Theme.mix(hot ? Theme.LABEL : Theme.DIM, Theme.accentSoft(), anim));
+            c.g.translate(x + 10, y + 9);
+            c.g.scale(1.8f, 1.8f);
+            Theme.icon(c.g, m.icon, 0, 0, Theme.mix(Theme.DIM, Theme.accent(), anim));
             c.g.pop();
+            if (locked || hidden) {
+                String t = locked ? "Locked" : "Hidden";
+                Theme.small(c.g, c.font, t, x + w - 8 - Math.round(Theme.width(c.font, t) * Theme.smallScale(c.g)), y + 11, Theme.WARN);
+            } else Widgets.switchKnob(c.g, x + w - SWITCH_W - 8, y + 8, anim, true);
             vantage.ui.MenuEdits.key("hud:" + m.name);
-            Theme.centered(c.g, c.font, Theme.fit(c.font, m.shownName(), w - 12), x + w / 2, y + 40, Theme.mix(hot ? Theme.TEXT : Theme.LABEL, 0xFFFFFFFF, anim));
+            Theme.text(c.g, c.font, Theme.fit(c.font, m.shownName(), w - 16), x + 9, y + h - 16, Theme.mix(Theme.LABEL, Theme.TEXT, Math.max(anim, hot ? 1 : 0)));
             vantage.ui.MenuEdits.key(null);
-            c.g.fill(x + 1, sy, x + w - 1, sy + 1, Theme.mix(Theme.BORDER, Theme.alpha(accent, 0x70), anim));
-            boolean locked = marked(m), hidden = vantage.ui.MenuEdits.hidden("hud:" + m.name);
-            Theme.small(c.g, c.font, locked ? "LOCKED" : hidden ? "HIDDEN" : on ? "ON" : "OFF", x + 9, sy + 8, locked || hidden ? Theme.WARN : Theme.mix(Theme.DIM, Theme.accentSoft(), anim));
-            Theme.icon(c.g, Theme.Icon.GEAR, gearX() + 8, sy + 6, gear ? 0xFFFFFFFF : Theme.LABEL);
         }
 
         @Override public boolean click(Ctx c, int b) {
             if (b != 0 && b != 1) return false;
             clickSound();
-            if (b == 0 && !overGear(c)) { m.flip(); s.requestRebuild(); return true; }
+            if (b == 0 && (tile ? overSwitch(c) : !overGear(c))) { m.flip(); s.requestRebuild(); return true; }
+            if (b == 0 && tile && s.hasSide()) {
+                selected = m;
+                s.freshSide();
+                return true;
+            }
             onFirst = null;   // it may be switched on or off in there
             s.open(m.page.get());
             return true;

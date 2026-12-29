@@ -55,15 +55,7 @@ public final class ProfilePage extends Page {
         names[0] = "All kits";
         for (int i = 0; i < modes.length; i++) names[i + 1] = modes[i].label;
         boolean wide = l.fullWidth() >= 600;
-        int per = wide ? 6 : 4;
-        for (int start = 0; start < names.length; start += per) {
-            int from = start, n = Math.min(per, names.length - start);
-            String[] row = new String[n];
-            System.arraycopy(names, from, row, 0, n);
-            l.add(new Widgets.Chips(row, () -> kitSel - from, i -> { kitSel = from + i; s.requestRebuild(); }));
-            l.gap(3);
-        }
-        l.gap(3);
+        l.add(new Widgets.Chips(names, () -> kitSel, i -> { kitSel = i; s.requestRebuild(); }));
 
         CoachMode kit = kit();
         Profile.Snapshot snap = Profile.snapshot(kit);

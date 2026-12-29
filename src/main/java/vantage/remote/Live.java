@@ -355,7 +355,7 @@ public final class Live {
         return id;
     }
 
-    public static void say(String text) { Mc.chat(Component.literal("\u00a75[Vantage] " + text)); }
+    public static void say(String text) { Mc.chat(Component.literal("\u00a75[Overglow] " + text)); }
 
     // ------------------------------------------------------------------ fights: tips, the coach, duels, sounds
 

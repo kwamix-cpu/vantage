@@ -16,7 +16,7 @@ public final class ServerHud extends InfoLine {
 
     ServerHud() { super("server", "Server", "The address of the server you're playing on", 1, 0, 8); stackedAt(8, -6, -24); }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.PEOPLE; }
+    @Override public Theme.Icon icon() { return Theme.Icon.SERVER; }
 
     @Override String label() { return "Server"; }
 

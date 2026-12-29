@@ -63,7 +63,7 @@ public final class StaffPage extends Page {
     }
 
     /** A tab on the Staff page, with its tools. */
-    private record Area(String name, Tool... tools) {
+    private record Area(String name, Theme.Icon icon, Tool... tools) {
         List<Tool> shown() {
             List<Tool> out = new ArrayList<>();
             for (Tool t : tools) if (t.open()) out.add(t);
@@ -95,24 +95,24 @@ public final class StaffPage extends Page {
 
     /** Everything staff can do, by what you want to do: a tab for each area (1.3.17-beta.10) and a chip for each tool in it. */
     private static final Area[] AREAS = {
-            new Area("Live",
+            new Area("Live", Theme.Icon.SIGNAL,
                     new Tool("Right now", "Players online and what's waiting for you", Theme.Icon.SIGNAL, "dashboard", LIVE, "Dashboard"),
                     new Tool("Growth", "Players per day and per week", Theme.Icon.SORT, "owner", GROWTH, "Players per day", "Last 7 days"),
                     new Tool("What players use", "The mods and settings they have on", Theme.Icon.HUD, "owner", GROWTH, "What players use"),
                     new Tool("Server and team", "How busy the server is, and what staff did", Theme.Icon.GLOBE, "owner", GROWTH, "Server", "What staff did"),
                     new Tool("Export stats", "A file with every day's numbers", Theme.Icon.PAGE, "stats", LIVE, "Stats export")),
-            new Area(PLAYERS,
+            new Area(PLAYERS, Theme.Icon.PEOPLE,
                     new Tool("Find a player", "Look someone up, message, give or block", Theme.Icon.SEARCH, "players", (p, s, l) -> StaffTools.players(s, l)),
                     new Tool("Blocked players", "Who's blocked, and blocks to approve", Theme.Icon.POWER, "moderate", REPORTS, "Blocks to approve", "Blocked players"),
                     new Tool("Many at once", "Do one thing for a list of players", Theme.Icon.LIST, "owner", (p, s, l) -> StaffMore.bulk(s, l))),
-            new Area(REPORTS_AREA,
+            new Area(REPORTS_AREA, Theme.Icon.CHAT,
                     new Tool("Reports", "Players reported by others", Theme.Icon.SHIELD, "reports", REPORTS, "Reports"),
                     new Tool("Tickets", "Questions and appeals from players", Theme.Icon.CHAT, "reports", SUPPORT, "Tickets"),
                     new Tool("Crash reports", "Crashes players' games sent", Theme.Icon.BOLT, "dashboard", REPORTS, "Crash reports"),
                     new Tool("Feedback", "What players told you", Theme.Icon.BULB, "dashboard", REPORTS, "Feedback"),
                     new Tool("Shared replays", "Replays players shared", Theme.Icon.FILM, "replays", REPORTS, "Shared replays"),
                     list("words", Theme.Icon.SEARCH), list("fixes", Theme.Icon.BOLT), list("replies", Theme.Icon.NOTE)),
-            new Area("Leaderboard",
+            new Area("Leaderboard", Theme.Icon.LIST,
                     new Tool("The board", "The leaderboard, with pins", Theme.Icon.LIST, "events,board,tiers", BOARD, Layout.FIRST, "Seasons"),
                     new Tool("Season", "Start, end or name a season", Theme.Icon.SUN, "board", BOARD, "Season"),
                     new Tool("Leaderboard events", "An event with its own board", Theme.Icon.STAR, "events", BOARD, "Events"),
@@ -121,21 +121,21 @@ public final class StaffPage extends Page {
                     new Tool("Tier tests", "Players waiting for a test", Theme.Icon.SWORD, "tiers", BOARD, "Tier test queue"),
                     new Tool("Tiers set by hand", "Tiers you gave yourself", Theme.Icon.SHIELD, "tiers", BOARD, "Tiers set by hand"),
                     new Tool("Clans", "Every clan", Theme.Icon.PEOPLE, "board", BOARD, "Clans")),
-            new Area("Posts",
+            new Area("Posts", Theme.Icon.PAGE,
                     list("news", Theme.Icon.STAR), list("welcome", Theme.Icon.HOME), list("guides", Theme.Icon.BULB), list("sections", Theme.Icon.PAGE), list("servers", Theme.Icon.GLOBE), list("training", Theme.Icon.SHIELD), list("langs", Theme.Icon.CHAT),
                     new Tool("Popups", "A message for everyone, now or later", Theme.Icon.NOTE, "announce", LIVE, "Popup now"),
                     file("Ask to update", "Tell players on an old version", Theme.Icon.NOTE, (p, s, l) -> p.news(s, l), "Ask old versions to update"),
                     file("Announcement", "A message in chat or on screen", Theme.Icon.NOTE, (p, s, l) -> p.news(s, l), "Announcement")),
-            new Area("Events",
+            new Area("Events", Theme.Icon.SWORDS,
                     list("polls", Theme.Icon.CHAT), list("giveaways", Theme.Icon.STAR), list("tours", Theme.Icon.SWORD), list("challenges", Theme.Icon.SUN), list("achievements", Theme.Icon.SHIELD), list("codes", Theme.Icon.KEYS), list("week", Theme.Icon.PEOPLE), list("fight", Theme.Icon.FILM)),
-            new Area("Looks",
+            new Area("Looks", Theme.Icon.SHIRT,
                     list("capes", Theme.Icon.SHIRT), list("wings", Theme.Icon.WINGS), list("themes", Theme.Icon.BRUSH), list("looks", Theme.Icon.SUN), list("sounds", Theme.Icon.NOTE),
                     file("Give cosmetics", "Give one to a player, or hold a giveaway", Theme.Icon.STAR, (p, s, l) -> p.cosmetics(s, l))),
-            new Area("Game settings",
+            new Area("Game settings", Theme.Icon.GEAR,
                     file("Locks", "Lock a setting for everyone", Theme.Icon.SHIELD, (p, s, l) -> p.locks(s, l)),
                     list("presets", Theme.Icon.LIST), list("flags", Theme.Icon.POWER), list("rules", Theme.Icon.GLOBE), list("notices", Theme.Icon.CHAT), list("library", Theme.Icon.STAR), list("kits", Theme.Icon.SWORD), list("coach", Theme.Icon.BULB), list("tips", Theme.Icon.NOTE),
                     new Tool("Menu and HUD", "Rename, move and hide things, or add your own HUD text", Theme.Icon.HUD, "owner", (p, s, l) -> p.menuAndHud(s, l))),
-            new Area("Team",
+            new Area("Team", Theme.Icon.SHIELD,
                     new Tool("Chat", "Talk with your team, and with the other owners", Theme.Icon.CHAT, "chat", (p, s, l) -> StaffTools.chats(s, l)),
                     new Tool("To-do", "Jobs for the staff team", Theme.Icon.LIST, "reports,chat,owner", SUPPORT, "Staff to-do list"),
                     file("Roles", "Who's owner, admin, mod or tester", Theme.Icon.PEOPLE, (p, s, l) -> { p.roles(s, l); p.players(s, l); }),
@@ -145,23 +145,23 @@ public final class StaffPage extends Page {
                     new Tool("Applications", "Staff applications, and a prize for inviting", Theme.Icon.PEOPLE, "owner", SAFETY, "Players"),
                     file("Partners", "Servers that work with you", Theme.Icon.GLOBE, (p, s, l) -> p.partners(s, l)),
                     new Tool("Staff log", "Everything staff did", Theme.Icon.PAGE, "audit", OWNER, "Audit log")),
-            new Area("Updates",
+            new Area("Updates", Theme.Icon.RESET,
                     new Tool("Release", "Your version, and sending a new one", Theme.Icon.STAR, "owner", UPDATES, "GitHub", "Updates", "Release"),
                     new Tool("Betas", "The betas testers can get", Theme.Icon.POTION, "owner", UPDATES, "Betas"),
                     new Tool("Go back a version", "Take back a version with a problem", Theme.Icon.BACK, "owner", UPDATES, "Go back a version"),
                     new Tool("Slow rollout", "Give an update to some players first", Theme.Icon.SIGNAL, "owner", UPDATES, "Slow rollout"),
                     new Tool("Planned release", "Pick when an update opens", Theme.Icon.SUN, "owner", UPDATES, "Planned release"),
                     file("Beta testers", "Who can get betas", Theme.Icon.PEOPLE, (p, s, l) -> p.betas(s, l), "Beta testers")),
-            new Area("Safety",
+            new Area("Safety", Theme.Icon.KEYS,
                     new Tool("Pause staff tools", "Turn them off in an emergency", Theme.Icon.POWER, "owner", SAFETY, "Staff tools"),
                     new Tool("Your PIN", "Asked before the big things", Theme.Icon.KEYS, "owner", SAFETY, "Your PIN"),
                     new Tool("Alerts", "What you get told about", Theme.Icon.BULB, "owner", SAFETY, "Alerts"),
                     new Tool("Backups", "Put everything back as it was", Theme.Icon.RESET, "owner", SAFETY, "Backups"),
                     file("History", "Every change, and undoing one", Theme.Icon.FILM, (p, s, l) -> history(s, l)),
-                    file("Maintenance", "Close Vantage's online parts for a while", Theme.Icon.POWER, (p, s, l) -> p.betas(s, l), "Maintenance mode"),
+                    file("Maintenance", "Close Overglow's online parts for a while", Theme.Icon.POWER, (p, s, l) -> p.betas(s, l), "Maintenance mode"),
                     new Tool("Phone page", "Your tools on your phone", Theme.Icon.GLOBE, "owner", SAFETY, "Phone page"),
                     new Tool("Discord", "Posts in your Discord", Theme.Icon.CHAT, "owner", SAFETY, "Discord posts")),
-            new Area("Mod Mode",
+            new Area("Mod Mode", Theme.Icon.POWER,
                     new Tool("Mod Mode", "", Theme.Icon.POWER, "", (p, s, l) -> p.modMode(s, l)),
                     new Tool("See it as a player", "Hide your tools for a moment", Theme.Icon.EYE, "owner", SAFETY, "Try it as a player")),
     };
@@ -202,7 +202,7 @@ public final class StaffPage extends Page {
 
     @Override public Theme.Icon icon() { return Theme.Icon.SHIELD; }
 
-    @Override public String subtitle() { return owner() ? "Owner tools: live control of every Vantage client" : "Mod Mode and staff tools"; }
+    @Override public String subtitle() { return owner() ? "Owner tools: live control of every Overglow client" : "Mod Mode and staff tools"; }
 
     /** Every tool you can open, so the command bar finds them by name. */
     private static List<Runnable> opens = List.of();
@@ -236,7 +236,7 @@ public final class StaffPage extends Page {
     @Override public List<Section> sections() {
         settle();
         List<Section> out = new ArrayList<>();
-        for (Area a : AREAS) if (!a.shown().isEmpty()) out.add(new Section(a.name, null, a == area, () -> { up(0); area = a; picked = true; }));
+        for (Area a : AREAS) if (!a.shown().isEmpty()) out.add(new Section(a.name, a.icon, null, a == area, () -> { up(0); area = a; picked = true; }));
         return out;
     }
 
@@ -292,7 +292,7 @@ public final class StaffPage extends Page {
         Hub.chatOpen = tool != null && tool.name.equals("Chat");
         if (tool == null) return;
         List<Tool> tools = area.shown();
-        if (tools.size() > 1) l.add(new vantage.ui.MoreWidgets.Picks(tools.stream().map(Tool::name).toList(), () -> tools.indexOf(tool), i -> { up(2); tool = tools.get(i); picked = true; s.fresh(); }));
+        if (tools.size() > 1) l.add(new vantage.ui.MoreWidgets.Picks(tools.stream().map(Tool::name).toList(), tools.stream().map(Tool::icon).toList(), () -> tools.indexOf(tool), i -> { up(2); tool = tools.get(i); picked = true; s.fresh(); }));
         StaffMore.top(s, l);
         String kind = StudioPage.kindNamed(tool.name);
         if (kind != null) { Pages.STUDIO.list(s, l, kind); return; }
@@ -334,7 +334,7 @@ public final class StaffPage extends Page {
 
         b.card("Staff commands", null);
         for (String[] x : new String[][]{{"modmode", "Mod Mode on or off"}, {"vanish", "Vanish or reappear"}, {"sc <text>", "Staff chat"}, {"msg <player> <text>", "Message a player"},
-                {"checkin", "Check in now"}, {"signin", "Sign in again"}}) b.add(new Widgets.InfoRow("/vantage " + x[0], "", () -> x[1]));
+                {"checkin", "Check in now"}, {"signin", "Sign in again"}}) b.add(new Widgets.InfoRow("/overglow " + x[0], "", () -> x[1]));
         b.end();
         l.join(a, b);
     }
@@ -470,7 +470,7 @@ public final class StaffPage extends Page {
     private static boolean needLoad(Layout l, String what) {
         if (roles != null) return false;
         l.card(what);
-        l.add(new Widgets.Note(() -> "Press Load from GitHub above to start. Changes reach every Vantage player within about 10 minutes, no new jar needed."));
+        l.add(new Widgets.Note(() -> "Press Load from GitHub above to start. Changes reach every Overglow player within about 10 minutes, no new jar needed."));
         l.end();
         return true;
     }
@@ -479,7 +479,7 @@ public final class StaffPage extends Page {
 
     /** Vantage players you can see right now: you, plus everyone the check-in server says runs Vantage. */
     private void players(MenuScreen s, Layout l) {
-        l.card("Vantage players here", null);
+        l.card("Overglow players here", null);
         Minecraft mc = Minecraft.getInstance();
         List<String[]> rows = new ArrayList<>(); // name, uuid
         if (mc.player != null) rows.add(new String[]{mc.player.getName().getString(), mc.player.getUUID().toString()});
@@ -490,7 +490,7 @@ public final class StaffPage extends Page {
             if (n == null && mc.level != null && mc.level.getPlayerByUUID(id) != null) n = mc.level.getPlayerByUUID(id).getName().getString();
             if (n != null) rows.add(new String[]{n, id.toString()});
         }
-        if (rows.isEmpty()) l.add(new Widgets.Note(() -> "Join a server to see the Vantage players around you."));
+        if (rows.isEmpty()) l.add(new Widgets.Note(() -> "Join a server to see the Overglow players around you."));
         String[] choices = new String[ROLE_NAMES.length + 1];
         System.arraycopy(ROLE_NAMES, 0, choices, 0, ROLE_NAMES.length);
         choices[ROLE_NAMES.length] = "None";
@@ -499,7 +499,7 @@ public final class StaffPage extends Page {
             UUID id = UUID.fromString(r[1]);
             Roles.Role role = listedRole(name);
             boolean mod = Presence.isMod(id) || (mc.player != null && mc.player.getUUID().equals(id) && ModMode.active());
-            l.add(new Widgets.InfoRow(name, (role != null ? ROLE_NAMES[role.ordinal()] : "Vantage player") + (mod ? ", Mod Mode on" : ""),
+            l.add(new Widgets.InfoRow(name, (role != null ? ROLE_NAMES[role.ordinal()] : "Overglow player") + (mod ? ", Mod Mode on" : ""),
                     () -> role != null ? ROLE_NAMES[role.ordinal()] : "No role", () -> role == null ? Theme.DIM : 0xFF000000 | Roles.color(role)));
             if (roles != null) {
                 l.add(new Widgets.Chips(choices, () -> {
@@ -677,7 +677,7 @@ public final class StaffPage extends Page {
         l.add(new Widgets.Heading("Who", null));
         l.add(new Widgets.Chips(new String[]{"Everyone", "Players, not staff"}, () -> draftWho, i -> { draftWho = i; s.requestRebuild(); }));
         l.add(new Widgets.Chips(MC, () -> draftMc, i -> { draftMc = i; s.requestRebuild(); }));
-        l.add(new Widgets.TextBox("staff.below", "Only Vantage versions below... (empty: every version)", () -> draftBelow, v -> draftBelow = v.trim(), 20, Theme.Icon.PAGE));
+        l.add(new Widgets.TextBox("staff.below", "Only Overglow versions below... (empty: every version)", () -> draftBelow, v -> draftBelow = v.trim(), 20, Theme.Icon.PAGE));
         l.add(new Widgets.Heading("Ends", draftExpires < 0 ? "now ends in " + duration(Math.max(0, draftKeepUntil - System.currentTimeMillis())) : null));
         l.add(new Widgets.Chips(EXPIRES, () -> draftExpires, i -> { draftExpires = i; s.requestRebuild(); }));
         l.add(new Widgets.TextBox("staff.note", "Note players see on the locked setting (optional)", () -> draftNote, v -> draftNote = v, 80, Theme.Icon.PAGE));
@@ -890,7 +890,7 @@ public final class StaffPage extends Page {
         b.add(new Widgets.TextBox("staff.flairName", "Player name", () -> flairName, v -> flairName = v.trim(), 16, Theme.Icon.PEOPLE));
         b.add(new Widgets.Chips(new String[]{"Animated logo", "Still logo"}, () -> flairAnim ? 0 : 1, i -> { flairAnim = i == 0; s.requestRebuild(); }));
         b.add(new Widgets.Chips(NAME_COLORS, () -> flairColor, i -> { flairColor = i; s.requestRebuild(); }));
-        b.add(new Widgets.TextBox("staff.flairBanner", "Banner, like Founder of Vantage (shown on their name card)", () -> flairBanner, v -> flairBanner = v, 48, Theme.Icon.PAGE));
+        b.add(new Widgets.TextBox("staff.flairBanner", "Banner, like Founder of Overglow (shown on their name card)", () -> flairBanner, v -> flairBanner = v, 48, Theme.Icon.PAGE));
         b.row(new Widgets.Button(() -> "Give flair", Theme.Icon.SHIELD, true, () -> !flairName.isEmpty(), () -> {
                     JsonObject m = roles.get("flair") instanceof JsonObject x ? x : new JsonObject();
                     JsonObject f = new JsonObject();
@@ -1255,6 +1255,9 @@ public final class StaffPage extends Page {
         return null;
     }
 
+    /** What a version is called on GitHub: it was Vantage until 2.0.0. */
+    private static String clientName(String version) { return Updater.newer("2.0.0-0", version) ? "Vantage" : vantage.ui.Brand.NAME; }
+
     private static void publish(String version, List<String> lines) {
         working = true;
         relStatus = "Releasing " + version + "...";
@@ -1265,15 +1268,15 @@ public final class StaffPage extends Page {
             if (onMain == null) throw new IllegalStateException("couldn't find mod_version in gradle.properties");
             if (!onMain.equals(version)) {
                 String text = props.text().replaceFirst("(?m)^mod_version=.*$", "mod_version=" + version);
-                GitHubFiles.saveText("gradle.properties", text, props.sha(), "Vantage " + version + ": version");
+                GitHubFiles.saveText("gradle.properties", text, props.sha(), clientName(version) + " " + version + ": version");
             }
             // 2. the release notes (plain lines, no names or PR numbers)
             String path = ".github/release-notes/v" + version + ".md";
             GitHubFiles.Text old = GitHubFiles.loadText(path);
             if (!lines.isEmpty()) {
-                StringBuilder md = new StringBuilder("Vantage " + version + " for Minecraft 26.3, 26.2 and 1.21.11.\n\n");
+                StringBuilder md = new StringBuilder(clientName(version) + " " + version + " for Minecraft 26.3, 26.2 and 1.21.11.\n\n");
                 for (String line : lines) md.append("- ").append(line).append('\n');
-                GitHubFiles.saveText(path, md.toString(), old.sha(), "Vantage " + version + ": release notes");
+                GitHubFiles.saveText(path, md.toString(), old.sha(), clientName(version) + " " + version + ": release notes");
             } else if (old.text() == null) {
                 throw new IllegalStateException("add at least one release notes line first");
             }
@@ -1284,7 +1287,7 @@ public final class StaffPage extends Page {
             Minecraft.getInstance().execute(() -> {
                 relMain = version;
                 relNotes.clear();
-                relStatus = beta ? "Started. Testers get " + version + " in about 4 minutes." : "Release started. Vantage " + version + " is on GitHub in about 3 minutes, and players get it when they restart.";
+                relStatus = beta ? "Started. Testers get " + version + " in about 4 minutes." : "Release started. Overglow " + version + " is on GitHub in about 3 minutes, and players get it when they restart.";
             });
         });
     }
@@ -1340,7 +1343,7 @@ public final class StaffPage extends Page {
                 String sha = GitHubFiles.save("client.json", c, cs, "Update client config from the Staff page");
                 Minecraft.getInstance().execute(() -> { clientSha = sha; clientChanged = !c.equals(client); Remote.saved(c); });
             }
-            Minecraft.getInstance().execute(() -> status = "Saved. Every Vantage player gets it within about 10 minutes.");
+            Minecraft.getInstance().execute(() -> status = "Saved. Every Overglow player gets it within about 10 minutes.");
         });
     }
 

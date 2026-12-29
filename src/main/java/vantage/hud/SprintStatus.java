@@ -28,7 +28,7 @@ public final class SprintStatus extends HudModule {
         own(Prefs.Tweaks.SNEAK_OFF_FLYING);
     }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.MOVE; }
+    @Override public Theme.Icon icon() { return Theme.Icon.STEPS; }
 
     /** "Sprinting (toggled)" as {"Sprinting", "toggled"}; no second part for "Riding". */
     private static String[] split(String s) {

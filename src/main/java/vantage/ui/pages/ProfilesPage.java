@@ -60,13 +60,13 @@ public final class ProfilesPage extends Page {
                 new Widgets.Button("Open folder", Theme.Icon.LIST, false, () -> vantage.replay.FightExport.open(Settings.dir().resolve("backups"))));
         b.row(new Widgets.Button("Copy settings", Theme.Icon.PAGE, false, () -> {
                     net.minecraft.client.Minecraft.getInstance().keyboardHandler.setClipboard(Settings.export());
-                    s.toast("Your settings are copied. Paste them into Vantage on another PC, or send them to a friend.");
+                    s.toast("Your settings are copied. Paste them into Overglow on another PC, or send them to a friend.");
                 }),
                 new Widgets.Button("Paste settings", Theme.Icon.RESET, false, () -> {
                     String had = Settings.backup();
                     boolean ok = Settings.paste(net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard());
                     if (!ok && had != null) Settings.deleteBackup(had);
-                    s.toast(ok ? "Pasted. What you had is under Backup" + (had == null ? "." : " as " + had + ".") : "Copy Vantage settings first.");
+                    s.toast(ok ? "Pasted. What you had is under Backup" + (had == null ? "." : " as " + had + ".") : "Copy Overglow settings first.");
                     s.requestRebuild();
                 }));
         int shown = 0;
@@ -89,7 +89,7 @@ public final class ProfilesPage extends Page {
                 }),
                 new Widgets.Button("Reset keybinds", Theme.Icon.KEYS, false, () -> {
                     for (vantage.Binds.Bind bind : vantage.Binds.all()) vantage.compat.Hooks.resetBind(bind.key());
-                    s.toast("Every Vantage keybind is back to its default.");
+                    s.toast("Every Overglow keybind is back to its default.");
                 }));
         b.add(new Widgets.ActionRow("Reset every setting", "", sureReset ? "Sure?" : "Reset", false, () -> {
             if (!sureReset) { sureReset = true; s.requestRebuild(); return; }
@@ -116,7 +116,7 @@ public final class ProfilesPage extends Page {
         java.util.List<String> all = Profiles.list();
         if (pick == null || !all.contains(pick)) pick = Profiles.active();
         b.card("Default for new players");
-        b.add(new Widgets.InfoRow("Default now", "", () -> DefaultProfile.name() == null ? "Vantage's own" : DefaultProfile.name()));
+        b.add(new Widgets.InfoRow("Default now", "", () -> DefaultProfile.name() == null ? "Overglow's own" : DefaultProfile.name()));
         b.add(new Widgets.Chips(all.toArray(new String[0]), () -> all.indexOf(pick), i -> { pick = all.get(i); sure = false; s.requestRebuild(); }));
         b.add(new Widgets.Button(() -> DefaultProfile.saving() ? "Saving..." : sure ? "Sure? Press again to save" : "Set " + pick + " for everyone", Theme.Icon.PEOPLE, true,
                 () -> !DefaultProfile.saving(), () -> {

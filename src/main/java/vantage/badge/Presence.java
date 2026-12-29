@@ -95,7 +95,7 @@ public final class Presence {
         if (url == null) return "No check-in server set in roles.json yet.";
         if (!Prefs.Tweaks.CHECK_IN.on()) return "Check-in is off (Nametags page).";
         String when = lastResultAt == 0 ? "" : " " + ((System.currentTimeMillis() - lastResultAt) / 1000) + "s ago";
-        return "Server " + url + ". Last check-in" + when + ": " + lastResult + ". Vantage players seen: " + online.size() + ".";
+        return "Server " + url + ". Last check-in" + when + ": " + lastResult + ". Overglow players seen: " + online.size() + ".";
     }
 
     private static void reset() {

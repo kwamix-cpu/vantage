@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import vantage.data.FightRecord;
 import vantage.data.Store;
 import vantage.hud.HudEditorScreen;
+import vantage.ui.Cards;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
 import vantage.ui.Page;
@@ -48,12 +49,24 @@ public final class OverviewPage extends Page {
                 "Best combo", String.valueOf(best)};
     }
 
+    private static final Theme.Icon[] ICONS = {Theme.Icon.SWORDS, Theme.Icon.SHIELD, Theme.Icon.SIGNAL, Theme.Icon.STAR, Theme.Icon.TARGET, Theme.Icon.FLAME};
+
+    /** The same six numbers, all time and big, with this session's under each. */
+    private static java.util.List<Cards.Number> numbers() {
+        String[] all = stats(false), now = stats(true);
+        boolean played = !now[1].equals("0");
+        java.util.List<Cards.Number> out = new java.util.ArrayList<>();
+        for (int i = 0; i < ICONS.length; i++) {
+            String session = now[i * 2 + 1];
+            out.add(new Cards.Number(ICONS[i], all[i * 2], all[i * 2 + 1].replaceAll(" \u00b7 \\d+ ended$", ""), played && !session.equals("-") ? session + " this session" : "", Theme.accent()));
+        }
+        return out;
+    }
+
     @Override public void build(MenuScreen s, Layout l) {
-        int[] colors = {0, Theme.TEXT, Theme.GOOD, Theme.INFO, 0, Theme.WARN};
-        l.row(new Widgets.StatGrid("This session", () -> stats(true), colors),
-                new Widgets.StatGrid("All time", () -> stats(false), colors));
+        l.add(new Cards.Numbers(OverviewPage::numbers));
         l.add(new Insights());
-        l.gap(6);
+        l.gap(4);
 
         // two columns: the last fight on the left, quick actions on the right
         Layout[] c = l.columns();
@@ -123,8 +136,8 @@ public final class OverviewPage extends Page {
 
         @Override public void render(Ctx c) {
             refresh();
-            Theme.card(c.g, x, y, w, h, Theme.ROW, false);
-            Theme.text(c.g, c.font, "COACH INSIGHTS", x + 8, y + 6, Theme.TEXT);
+            Theme.frame(c.g, x, y, w, h, 0x0EBFD6F5, 0x14FFFFFF);
+            Theme.text(c.g, c.font, "Coach insights", x + 8, y + 6, Theme.TEXT);
             int count = Math.min(RECENT, Store.fights().size());
             String last = count == 1 ? "your last fight" : "your last " + count + " fights";
             Theme.small(c.g, c.font, last, x + w - 8 - Math.round(Theme.width(c.font, last) * Theme.smallScale(c.g)), y + 7, Theme.DIM);

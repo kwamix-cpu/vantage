@@ -13,43 +13,41 @@ public final class MoreWidgets {
     /** "#RRGGBB" from hue, saturation and brightness. */
     public static String color(float hue, float sat, float val) { return Widgets.hex(Widgets.ColorPopover.fromHsv(hue, sat, val)); }
 
-    /** Names to pick one of, on as many lines as they need: a page's sections (tabs), or the tools in one of them (small boxes). */
+    /** What's in the open section: a button for each, going on to another line when they don't fit. With pictures while one line is enough. */
     public static final class Picks extends Widget {
-        private static final int H = 16, STEP = 19, GAP = 4;
+        private static final int H = 18, STEP = 22, GAP = 4;
         private final java.util.List<String> names;
+        private final java.util.List<Theme.Icon> icons;
         private final java.util.function.IntSupplier on;
         private final java.util.function.IntConsumer pick;
         private int[] px = new int[0], pw = new int[0], line = new int[0];
-        /** What the owner hides each by, for tabs; null for boxes. */
-        private final java.util.List<String> keys;
+        private boolean pictures;
 
         public Picks(java.util.List<String> names, java.util.function.IntSupplier on, java.util.function.IntConsumer pick) { this(names, null, on, pick); }
 
-        /** A page's sections as tabs. */
-        static Picks sections(java.util.List<Page.Section> all, java.util.function.Consumer<Page.Section> go) {
-            return new Picks(all.stream().map(Page.Section::name).toList(), all.stream().map(Page.Section::key).toList(), () -> {
-                for (int i = 0; i < all.size(); i++) if (all.get(i).on()) return i;
-                return -1;
-            }, i -> go.accept(all.get(i)));
-        }
-
-        private Picks(java.util.List<String> names, java.util.List<String> keys, java.util.function.IntSupplier on, java.util.function.IntConsumer pick) {
+        public Picks(java.util.List<String> names, java.util.List<Theme.Icon> icons, java.util.function.IntSupplier on, java.util.function.IntConsumer pick) {
             super(H);
-            this.keys = keys;
             this.names = names;
+            this.icons = icons;
             this.on = on;
             this.pick = pick;
         }
 
         @Override public void measure(Font f) {
-            pw = names.stream().mapToInt(n -> Theme.width(f, n) + pad() * 2).toArray();
+            pictures = icons != null;
+            lay(f);
+            if (pictures && lines() > 1) { pictures = false; lay(f); }
+            h = (lines() - 1) * STEP + H + 2;
+        }
+
+        private int lines() { return line.length == 0 ? 1 : line[line.length - 1] + 1; }
+
+        private void lay(Font f) {
+            pw = names.stream().mapToInt(n -> Theme.width(f, n) + 14 + (pictures ? 13 : 0)).toArray();
             line = MenuScreen.lines(pw, GAP, w);
             px = new int[pw.length];
             for (int i = 1; i < px.length; i++) px[i] = line[i] == line[i - 1] ? px[i - 1] + pw[i - 1] + GAP : 0;
-            h = (line.length == 0 ? 0 : line[line.length - 1]) * STEP + H + 4;
         }
-
-        private int pad() { return keys == null ? 6 : 5; }
 
         private int at(Ctx c) {
             for (int i = 0; i < px.length; i++) if (Theme.inside(c.mx, c.my, x + px[i], y + line[i] * STEP, pw[i], H)) return i;
@@ -60,16 +58,10 @@ public final class MoreWidgets {
             int hot = at(c), sel = on.getAsInt();
             for (int i = 0; i < px.length; i++) {
                 int bx = x + px[i], by = y + line[i] * STEP;
-                int fill = i == sel ? Theme.mix(Theme.accent(), 0xFF0F1620, 0.6f) : i == hot ? Theme.ROW_HOVER : keys == null ? Theme.ROW : 0;
-                if (keys == null) Theme.frame(c.g, bx, by, pw[i], H, fill, i == sel ? Theme.accent() : i == hot ? Theme.BORDER_HOT : Theme.BORDER);
-                else {
-                    if (fill != 0) c.g.fill(bx, by, bx + pw[i], by + H, fill);
-                    if (i == sel) c.g.fill(bx, by + H - 1, bx + pw[i], by + H, Theme.accent());
-                    MenuEdits.key(keys.get(i));
-                }
-                boolean hidden = keys != null && MenuEdits.hidden(keys.get(i));   // only while the owner edits the menu
-                Theme.text(c.g, c.font, names.get(i), bx + pad(), by + 4, hidden ? Theme.DIM : i == sel ? 0xFFFFFFFF : i == hot ? Theme.TEXT : Theme.LABEL);
-                MenuEdits.key(null);
+                Widgets.chip(c.g, bx, by, pw[i], H, i == sel, i == hot);
+                int col = i == sel ? 0xFFFFFFFF : i == hot ? Theme.TEXT : Theme.LABEL;
+                if (pictures) Theme.icon(c.g, icons.get(i), bx + 7, by + 5, i == sel ? Theme.accent() : col);
+                Theme.text(c.g, c.font, names.get(i), bx + 7 + (pictures ? 13 : 0), by + 5, col);
             }
         }
 
@@ -78,6 +70,183 @@ public final class MoreWidgets {
             if (b != 0 || i < 0) return false;
             clickSound();
             pick.accept(i);
+            return true;
+        }
+    }
+
+    /**
+     * A page's sections (2.0.0): always one line, at the top of the page. Each has its picture while there's room, then
+     * only the names; the ones that still don't fit are in a list behind "More".
+     */
+    static final class Tabs extends Widget {
+        static final int H = 21;
+        private final java.util.List<Page.Section> all;
+        private final java.util.function.Consumer<Page.Section> go;
+        private int[] px = new int[0], pw = new int[0];
+        private boolean pictures;
+        private int pad, moreX, moreW;
+        /** Where the line under the open one is; it slides to the next one you open. */
+        private static float lineX = -1, lineW;
+        private static String lineOf = "";
+        private static long lineAt;
+
+        Tabs(java.util.List<Page.Section> all, java.util.function.Consumer<Page.Section> go) {
+            super(H);
+            this.all = all;
+            this.go = go;
+        }
+
+        private static String name(Page.Section s) { return Face.smooth() ? MenuEdits.t(s.name()) : s.name(); }
+
+        private int width(Font f, int i) { return Theme.width(f, name(all.get(i))) + 2 * pad + (pictures ? 12 : 0); }
+
+        private int total(Font f, boolean pictures, int pad) {
+            this.pictures = pictures;
+            this.pad = pad;
+            int t = 0;
+            for (int i = 0; i < all.size(); i++) t += width(f, i) + 2;
+            return t - 2;
+        }
+
+        /** The least room that shows them all, with their names close together. */
+        int least(Font f) { return total(f, false, 4); }
+
+        int open() {
+            for (int i = 0; i < all.size(); i++) if (all.get(i).on()) return i;
+            return 0;
+        }
+
+        @Override public void measure(Font f) {
+            int n = all.size();
+            px = new int[n];
+            pw = new int[n];
+            moreW = 0;
+            boolean fits = total(f, true, 8) <= w || total(f, true, 6) <= w || total(f, false, 8) <= w || total(f, false, 6) <= w || total(f, false, 4) <= w;
+            boolean[] shown = new boolean[n];
+            java.util.Arrays.fill(shown, true);
+            if (!fits) {
+                moreW = Theme.width(f, "More") + 20;
+                int[] widths = new int[n];
+                for (int i = 0; i < n; i++) widths[i] = width(f, i);
+                shown = kept(widths, 2, w - moreW - 2, open());
+            }
+            int at = 0;
+            for (int i = 0; i < n; i++) {
+                if (!shown[i]) continue;
+                px[i] = at;
+                pw[i] = width(f, i);
+                at += pw[i] + 2;
+            }
+            moreX = at;
+        }
+
+        /** Which tabs to show when they don't all fit: the first ones, and always the open one. */
+        static boolean[] kept(int[] widths, int gap, int room, int open) {
+            boolean[] out = new boolean[widths.length];
+            int left = room - (widths.length == 0 ? 0 : widths[open] + gap);
+            for (int i = 0; i < widths.length; i++) {
+                if (i == open) { out[i] = true; continue; }
+                if (left < widths[i] + gap) { left = 0; continue; }
+                out[i] = true;
+                left -= widths[i] + gap;
+            }
+            return out;
+        }
+
+        private int at(Ctx c) {
+            for (int i = 0; i < px.length; i++) if (pw[i] > 0 && Theme.inside(c.mx, c.my, x + px[i], y, pw[i], h)) return i;
+            return -1;
+        }
+
+        private boolean overMore(Ctx c) { return moreW > 0 && Theme.inside(c.mx, c.my, x + moreX, y, moreW, h); }
+
+        @Override public void render(Ctx c) {
+            int hot = at(c), sel = open();
+            for (int i = 0; i < px.length; i++) {
+                if (pw[i] == 0) continue;
+                Page.Section s = all.get(i);
+                int bx = x + px[i];
+                boolean hidden = MenuEdits.hidden(s.key());   // only while the owner edits the menu
+                if (i == sel) Theme.box(c.g, bx, y, pw[i], h - 3, Theme.alpha(Theme.accent(), 0x1E));
+                else if (i == hot) Theme.box(c.g, bx, y, pw[i], h - 3, 0x10FFFFFF);
+                int col = hidden ? Theme.DIM : i == sel ? 0xFFFFFFFF : i == hot ? Theme.TEXT : Theme.LABEL, tx = bx + pad;
+                if (pictures) {
+                    Theme.icon(c.g, s.icon(), tx, y + 5, i == sel ? Theme.accent() : i == hot ? Theme.TEXT : Theme.DIM);
+                    tx += 12;
+                }
+                MenuEdits.key(s.key());
+                Theme.text(c.g, c.font, s.name(), tx, y + 5, col);
+                MenuEdits.key(null);
+            }
+            if (moreW > 0) {
+                boolean over = overMore(c);
+                if (over) Theme.box(c.g, x + moreX, y, moreW, h - 3, 0x10FFFFFF);
+                Theme.text(c.g, c.font, "More", x + moreX + 5, y + 5, over ? Theme.TEXT : Theme.LABEL);
+                Theme.icon(c.g, Theme.Icon.DOWN, x + moreX + moreW - 11, y + 5, over ? Theme.TEXT : Theme.DIM);
+            }
+            if (sel >= px.length) return;
+            String of = all.get(0).name() + x;
+            boolean jump = !of.equals(lineOf) || lineX < 0 || !vantage.config.Prefs.Appearance.ANIMATIONS.on();
+            long now = System.nanoTime();   // own clock: the head row is drawn without a time step
+            float k = jump ? 1 : Math.min(1, (now - lineAt) / 1e9f * 16);
+            lineAt = now;
+            lineOf = of;
+            lineX += (px[sel] - lineX) * k;
+            lineW += (pw[sel] - lineW) * k;
+            Theme.pill(c.g, x + Math.round(lineX), y + h - 2, Math.round(lineW), 2, Theme.accent());
+        }
+
+        @Override public boolean click(Ctx c, int b) {
+            if (b != 0) return false;
+            if (overMore(c)) {
+                clickSound();
+                java.util.List<Page.Section> rest = new java.util.ArrayList<>();
+                for (int i = 0; i < pw.length; i++) if (pw[i] == 0) rest.add(all.get(i));
+                c.screen.openPopover(new More(rest, go, x + moreX, y + h + 2, c.font));
+                return true;
+            }
+            int i = at(c);
+            if (i < 0) return false;
+            clickSound();
+            go.accept(all.get(i));
+            return true;
+        }
+    }
+
+    /** The tabs that didn't fit, as a list. */
+    private static final class More extends Widget {
+        private static final int ROW = 18;
+        private final java.util.List<Page.Section> all;
+        private final java.util.function.Consumer<Page.Section> go;
+
+        More(java.util.List<Page.Section> all, java.util.function.Consumer<Page.Section> go, int x, int y, Font f) {
+            super(all.size() * ROW + 6);
+            this.all = all;
+            this.go = go;
+            this.x = x;
+            this.y = y;
+            for (Page.Section s : all) w = Math.max(w, Theme.width(f, s.name()) + 36);
+        }
+
+        private int at(Ctx c) { return Theme.inside(c.mx, c.my, x + 3, y + 3, w - 6, all.size() * ROW) ? (c.my - y - 3) / ROW : -1; }
+
+        @Override public void render(Ctx c) {
+            Theme.frame(c.g, x, y, w, h, Theme.POPUP, Theme.BORDER_HOT);
+            int hot = at(c);
+            for (int i = 0; i < all.size(); i++) {
+                int by = y + 3 + i * ROW;
+                if (i == hot) Theme.box(c.g, x + 3, by, w - 6, ROW, Theme.ROW_HOVER);
+                Theme.icon(c.g, all.get(i).icon(), x + 10, by + 5, i == hot ? Theme.accent() : Theme.DIM);
+                Theme.text(c.g, c.font, all.get(i).name(), x + 24, by + 5, i == hot ? 0xFFFFFFFF : Theme.LABEL);
+            }
+        }
+
+        @Override public boolean click(Ctx c, int b) {
+            int i = at(c);
+            if (b != 0 || i < 0) return true;
+            clickSound();
+            c.screen.closePopover();
+            go.accept(all.get(i));
             return true;
         }
     }

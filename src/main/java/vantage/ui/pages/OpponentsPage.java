@@ -23,14 +23,16 @@ public final class OpponentsPage extends Page {
     private static String noteWho = "", noteText = "";
 
     @Override public void build(MenuScreen s, Layout l) {
-        l.card("Reminders");
-        l.add(Widgets.option(Prefs.Opponents.REMINDERS));
-        l.end();
+        Layout[] c = l.columns();
+        Layout a = c[0], b = c[1];
+        b.card("Before a fight");
+        b.add(Widgets.option(Prefs.Opponents.REMINDERS));
+        b.end();
 
-        l.card("Write a note", null);
-        l.add(new Widgets.TextBox("opponents.noteWho", "Player name", () -> noteWho, v -> noteWho = v.trim(), 16, Theme.Icon.PEOPLE));
-        l.add(new Widgets.TextBox("opponents.noteText", "Note, like Strafes left a lot", () -> noteText, v -> noteText = v, 120, Theme.Icon.PAGE));
-        l.add(new Widgets.Button(() -> noteText.isBlank() ? "Clear note" : "Save note", Theme.Icon.PAGE, true, () -> !noteWho.isEmpty(), () -> {
+        a.card("Write a note", null);
+        a.add(new Widgets.TextBox("opponents.noteWho", "Player name", () -> noteWho, v -> noteWho = v.trim(), 16, Theme.Icon.PEOPLE));
+        a.add(new Widgets.TextBox("opponents.noteText", "Note, like Strafes left a lot", () -> noteText, v -> noteText = v, 120, Theme.Icon.PAGE));
+        a.add(new Widgets.Button(() -> noteText.isBlank() ? "Clear note" : "Save note", Theme.Icon.PAGE, true, () -> !noteWho.isEmpty(), () -> {
             if (noteText.isBlank() && Store.byName(noteWho) == null) {
                 s.toast("There's no note for " + noteWho + ".");
                 return;
@@ -42,7 +44,8 @@ public final class OpponentsPage extends Page {
             noteText = "";
             s.requestRebuild();
         }));
-        l.end();
+        a.end();
+        if (a != b) l.join(a, b);
 
         List<Opponent> list = Store.opponentsByRecent();
         l.card(list.size() + " in your notebook", "click a tag to change it");

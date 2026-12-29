@@ -24,20 +24,16 @@ public final class Widgets {
     public static void switchKnob(Gfx g, int x, int y, float anim, boolean enabled) {
         int track = Theme.mix(Theme.OFF, Theme.accent(), anim);
         if (!enabled) track = Theme.CONTROL;
-        if (anim > 0.02f) Theme.pill(g, x - 1, y - 1, 26, 14, Theme.alpha(Theme.accent(), Math.round(50 * anim)));  // a soft glow when on
         Theme.pill(g, x, y, 24, 12, track);
         if (anim < 0.98f) Theme.pill(g, x, y, 24, 12, Theme.alpha(0xFFFFFF, Math.round(14 * (1 - anim))));
         int kx = x + 2 + Math.round(anim * 12);
-        Theme.pill(g, kx, y + 2, 8, 8, enabled ? (anim > 0.5f ? 0xFFFFFFFF : Theme.LABEL) : Theme.DIM);
+        Theme.pill(g, kx, y + 2, 8, 8, enabled ? (anim > 0.5f ? Theme.onAccent() : Theme.LABEL) : Theme.DIM);
     }
 
     public static void button(Gfx g, Font f, int x, int y, int w, int h, String text, Theme.Icon icon,
                        boolean primary, boolean hot, boolean enabled) {
         if (enabled && primary) {
-            // the accent fading into its violet partner, like the mockup's highlighted buttons
-            int a = hot ? Theme.lighten(Theme.accent()) : Theme.accent(), b = hot ? Theme.lighten(Theme.accent2()) : Theme.accent2();
-            Theme.gradientBox(g, x, y, w, h, a, Theme.mix(a, b, 0.55f));
-            Theme.gloss(g, x, y, w, h);
+            Theme.box(g, x, y, w, h, hot ? Theme.lighten(Theme.accent()) : Theme.accent());
         } else {
             Theme.card(g, x, y, w, h, enabled && hot ? Theme.ROW_HOVER : Theme.CONTROL, enabled && hot);
         }
@@ -47,13 +43,18 @@ public final class Widgets {
         if (Theme.width(f, text) > room) text = Theme.fit(f, text, room);
         int tw = Theme.width(f, text) + (icon == null ? 0 : text.isEmpty() ? 8 : 11);
         int tx = x + (w - tw) / 2;
-        int col = !enabled ? Theme.DIM : primary && Theme.pale(Theme.accent()) ? 0xFF0B1018 : Theme.TEXT;
+        int col = !enabled ? Theme.DIM : primary ? Theme.onAccent() : Theme.TEXT;
         if (icon != null) {
             Theme.icon(g, icon, tx, y + (h - 8) / 2, col);
             tx += 11;
         }
-        if (col == 0xFF0B1018) Theme.textFlat(g, f, text, tx, y + (h - 8) / 2, col);   // a shadow behind dark letters only smudges them
+        if (primary && enabled) Theme.textFlat(g, f, text, tx, y + (h - 8) / 2, col);   // a shadow behind dark letters only smudges them
         else Theme.text(g, f, text, tx, y + (h - 8) / 2, col);
+    }
+
+    /** The box of something to pick: the picked one has the theme's edge and tint, like a mod that's on. */
+    static void chip(Gfx g, int x, int y, int w, int h, boolean on, boolean hot) {
+        Theme.frame(g, x, y, w, h, on ? Theme.alpha(Theme.accent(), 0x36) : hot ? Theme.ROW_HOVER : 0x0CFFFFFF, on ? Theme.accent() : hot ? Theme.BORDER_HOT : 0x12FFFFFF);
     }
 
     private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<String> HEX = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
@@ -110,7 +111,7 @@ public final class Widgets {
     private static Widget row(Option<?> o) {
         // locked for everyone by the Vantage team (client.json): show what it's locked to instead of a control
         if (o.locked()) {
-            InfoRow r = new InfoRow(o.label, "Locked by the Vantage team for now"
+            InfoRow r = new InfoRow(o.label, "Locked by the Overglow team for now"
                     + (o.lockNote() != null ? ": " + o.lockNote() : "."),
                     () -> "Locked: " + shown(o), () -> Theme.DIM);
             r.editKey = "opt:" + o.id;
@@ -170,11 +171,11 @@ public final class Widgets {
 
         /** The row behind the text. */
         void back(Ctx c, boolean hot) {
-            int fill = hoverColor(c, Theme.ROW, Theme.ROW_HOVER);
+            hoverColor(c, Theme.ROW, Theme.ROW_HOVER);
             if (dense) {
                 // no box of its own, so a page of settings isn't a wall of boxes; only the one you point at lights up
                 if (hover > 0.02f) Theme.box(c.g, x, y, w, h, Theme.alpha(0xFFFFFF, Math.round(16 * hover)));
-            } else Theme.card(c.g, x, y, w, h, fill, hot);
+            } else Theme.box(c.g, x, y, w, h, Theme.alpha(0xFFFFFF, Math.round(9 + 14 * hover)));
         }
 
         /** Width of the control on the right, known once the font is. */
@@ -823,7 +824,7 @@ public final class Widgets {
 
         @Override public void render(Ctx c) {
             // the title in capitals, like the replay viewer's panels, with a short accent underline
-            String t = MenuEdits.upper(text);
+            String t = Face.smooth() ? MenuEdits.t(text) : MenuEdits.upper(text);
             int tw = Theme.width(c.font, t);
             if (right != null) {
                 String r = Theme.fit(c.font, right, Math.max(0, w - tw - 16));
@@ -869,14 +870,14 @@ public final class Widgets {
         public CardBg() { super(0); }
 
         @Override public void render(Ctx c) {
-            // each section is a card on the page, like the cards in the replay viewer's panels
-            if (!plain) Theme.box(c.g, x, y, w, h, CARD_FILL);
+            // each section is a panel on the page; the rows in it have no box of their own (2.0.0)
+            Theme.frame(c.g, x, y, w, h, CARD_FILL, 0x14FFFFFF);
         }
 
-        /** On pages of settings a section has no box: its name and the space around it are enough. */
-        boolean plain;
+        /** Whether the cards around it are close together, as on pages of settings. */
+        boolean tight;
 
-        static final int CARD_FILL = 0x46141C28;
+        static final int CARD_FILL = 0x0EBFD6F5;
     }
 
     /** Behind the settings folded out under a switch. */
@@ -915,7 +916,7 @@ public final class Widgets {
 
         @Override public void render(Ctx c) {
             Theme.card(c.g, x, y, w, h, Theme.ROW, false);
-            Theme.text(c.g, c.font, MenuEdits.upper(title), x + PAD, y + 7, Theme.TEXT);
+            Theme.text(c.g, c.font, Face.smooth() ? MenuEdits.t(title) : MenuEdits.upper(title), x + PAD, y + 7, Theme.TEXT);
             Theme.hline(c.g, x + 1, x + w - 1, y + 19, Theme.LINE);
             long now = System.currentTimeMillis();
             if (shown == null || now - shownAt >= REFRESH_MS || now < shownAt) {
@@ -947,9 +948,8 @@ public final class Widgets {
             this.choose = choose;
         }
 
-        /** Each chip's offset from x and y, and each line's width; worked out for the width the layout gives. */
+        /** Each chip's offset from x and y; worked out for the width the layout gives. */
         private int[] ox = new int[0], oy = new int[0];
-        private int[] lineW = new int[0];
         private int laidW = -1;
 
         /** Lays the chips out left to right, starting a new line when the next one wouldn't fit. */
@@ -958,32 +958,26 @@ public final class Widgets {
             laidW = w;
             ox = new int[names.length];
             oy = new int[names.length];
-            java.util.List<Integer> widths = new java.util.ArrayList<>();
-            int xx = 2, line = 0;
+            int xx = 0, line = 0;
             for (int i = 0; i < names.length; i++) {
                 int cw = Theme.width(f, names[i]) + 12;
-                if (xx > 2 && w > 0 && xx + cw + 2 > w) { widths.add(xx); xx = 2; line++; }
+                if (xx > 0 && w > 0 && xx + cw > w) { line++; xx = 0; }
                 ox[i] = xx;
-                oy[i] = line * 18;
-                xx += cw + 2;
+                oy[i] = line * 20;
+                xx += cw + 4;
             }
-            widths.add(xx);
-            lineW = widths.stream().mapToInt(Integer::intValue).toArray();
-            h = 16 + line * 18;
+            h = 16 + line * 20;
         }
 
         @Override public void measure(Font f) { lay(f); }
 
         @Override public void render(Ctx c) {
             lay(c.font);
-            // a tab group like the replay viewer's: dark pills holding the tabs (wrapping onto more lines), the open one accent-edged
-            for (int ln = 0; ln < lineW.length; ln++) Theme.frame(c.g, x, y + ln * 18, Math.min(w, lineW[ln]), 16, 0xC0101722, 0x2E9FB8D0);
             for (int i = 0; i < names.length; i++) {
                 int cx = x + ox[i], cy = y + oy[i], cw = Theme.width(c.font, names[i]) + 12;
-                boolean sel = selected.getAsInt() == i, hot = Theme.inside(c.mx, c.my, cx, cy + 2, cw, 12);
-                if (sel) Theme.frame(c.g, cx, cy + 2, cw, 12, Theme.mix(0xFF101722, Theme.accent(), 0.35f), Theme.alpha(Theme.accent(), 0x90));
-                else if (hot) Theme.box(c.g, cx, cy + 2, cw, 12, 0x18FFFFFF);
-                Theme.text(c.g, c.font, names[i], cx + 6, cy + 5, sel ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL);
+                boolean sel = selected.getAsInt() == i, hot = Theme.inside(c.mx, c.my, cx, cy, cw, 16);
+                chip(c.g, cx, cy, cw, 16, sel, hot);
+                Theme.text(c.g, c.font, names[i], cx + 6, cy + 4, sel ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL);
             }
         }
 

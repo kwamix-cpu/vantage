@@ -95,6 +95,14 @@ Animatium's jar carries MixinConstraints by Moulberry and MixinSquared by Bawnor
 Vantage's jar also carries Fabric Language Kotlin by FabricMC (Apache License 2.0), which Animatium needs:
 https://github.com/FabricMC/fabric-language-kotlin.
 
+
+## Aurora Client
+
+The main menu's background pictures (`assets/vantage/panoramas`) come from Aurora Client by Kalib, and so do the way they're
+loaded (`vantage.ui.SceneLoader`), how a block becomes a colour on the map (`vantage.map.WorldMap`, after Aurora's
+`ChunkCapturer`) and the ideas for the minimap and world map. Aurora Client is released under the same MIT License as above
+(Copyright (c) 2026 Kalib).
+
 ## Vantage's own versions of other mods
 
 These parts of Vantage were written for it, with the settings and ideas of the mods named here. None of their code is in

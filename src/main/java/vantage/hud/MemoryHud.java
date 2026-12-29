@@ -15,7 +15,7 @@ public final class MemoryHud extends InfoLine {
 
     MemoryHud() { super("memory", "Memory", "How much memory the game is using", 0, 6, 194); stackedAt(8, -6, -6); }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.SIGNAL; }
+    @Override public Theme.Icon icon() { return Theme.Icon.MEMORY; }
 
     @Override String label() { return "Memory"; }
 

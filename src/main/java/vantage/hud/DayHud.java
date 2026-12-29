@@ -21,7 +21,7 @@ public final class DayHud extends InfoLine {
 
     DayHud() { super("day", "Day and time", "The in-game day and time of day", 8, -60); }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.BULB; }
+    @Override public Theme.Icon icon() { return Theme.Icon.SUN; }
 
     @Override String label() { return showDay.on() ? "Day" : ""; }
 

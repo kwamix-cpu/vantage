@@ -25,7 +25,7 @@ public final class UpdateScreen extends VScreen {
     private int x, y, w, h;
 
     public UpdateScreen(Screen parent) {
-        super(Component.literal("Vantage update"));
+        super(Component.literal("Overglow update"));
         this.parent = parent;
         version = Updater.offer();
         notes = Updater.notes();

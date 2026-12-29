@@ -32,7 +32,7 @@ public final class CpsCounter extends HudModule {
         textPlace();
     }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.BOLT; }
+    @Override public Theme.Icon icon() { return Theme.Icon.MOUSE; }
 
     private final java.util.ArrayDeque<Long> useClicks = new java.util.ArrayDeque<>();
     private boolean useWasDown;

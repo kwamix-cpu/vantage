@@ -283,16 +283,18 @@ public class Replay3DScreen extends VScreen {
         ReplayOverlay.drawPath(g, font, r, vw, vh, selKey);
         drawTopBar(g, mx, my);
         if (showR) drawRight(g, mx, my);
+        else if (tab == T_REPLAY && vw >= 470) drawDecided(g, mx, my);
         drawControls(g, mx, my);
         drawHitPill(g);
         drawTakenPill(g);
         drawTimeline(g, mx, my);
         drawWinner(g);
         if (notice != null && System.currentTimeMillis() - noticeAt < 8000) {
-            int nw = Math.min(cx1 - cx0 - 8, Theme.width(font, notice) + 12);
+            int right = tab == T_REPLAY && decidedOpen && vw >= 470 ? vw - M - 176 - 6 : cx1;   // beside What decided it
+            int nw = Math.min(right - cx0 - 8, Theme.width(font, notice) + 12), nx = Math.min(midX() - nw / 2, right - nw);
             int ny = ctrlY + 38;
-            Theme.box(g, midX() - nw / 2, ny, nw, 14, Theme.floating(0xE0101318));
-            g.text(font, Theme.fit(font, notice, nw - 12), midX() - nw / 2 + 6, ny + 3, Theme.WARN, true);
+            Theme.box(g, nx, ny, nw, 14, Theme.floating(0xE0101318));
+            g.text(font, Theme.fit(font, notice, nw - 12), nx + 6, ny + 3, Theme.WARN, true);
         }
         if (help) drawHelp(g);
     }
@@ -325,9 +327,9 @@ public class Replay3DScreen extends VScreen {
         // logo and name
         vantage.ui.Logo.draw(g, 8, 4, 18, 1f);
         int x = 8 + vantage.ui.Logo.widthFor(18) + 6;
-        g.text(font, "VANTAGE CLIENT", x, 5, Theme.TEXT, true);
+        g.text(font, vantage.ui.Brand.NAME, x, 5, Theme.TEXT, true);
         String ver = vantage.Vantage.VERSION;
-        int nameW = Theme.width(font, "VANTAGE CLIENT");
+        int nameW = Theme.width(font, vantage.ui.Brand.NAME);
         small(g, "v" + ver.replaceAll("\\+.*", ""), x + nameW + 4, 6, Theme.DIM);
         small(g, "REPLAY & SESSION ANALYSIS", x, 15, Theme.LABEL);
         int left = x + Math.max(nameW + 4 + smallW(g, "v" + ver.replaceAll("\\+.*", "")), smallW(g, "REPLAY & SESSION ANALYSIS")) + 10;
@@ -422,6 +424,56 @@ public class Replay3DScreen extends VScreen {
 
 
     // ------------------------------------------------------------------ right column
+
+    /** What decided it (2.0.0): on the plain replay, out of a click's way until its arrow opens it again. */
+    private java.util.List<Decided.Moment> moments;
+    private java.util.List<Decided.Row> compared;
+    private static boolean decidedOpen = true;
+
+    private void drawDecided(Gfx g, int mx, int my) {
+        if (moments == null) {
+            moments = Decided.moments(r.rec, 3);
+            compared = Decided.rows(r.rec);
+        }
+        if (r.rec.et == null || r.rec.et.length == 0) return;
+        int w = 176, x = vw - M - w, y = ctrlY + 20;
+        java.util.List<java.util.List<String>> said = new java.util.ArrayList<>();
+        int h = 24;
+        if (decidedOpen) {
+            for (var m : moments) {
+                var lines = Theme.wrap(font, m.text(), w - 52);
+                said.add(lines);
+                h += lines.size() * 11 + 9;
+            }
+            if (moments.isEmpty()) h += 26;
+            h += 8 + compared.size() * 14 + 4;
+        }
+        panel(g, x, y, w, h, "What decided it");
+        if (icon(g, mx, my, x + w - 20, y + 4, decidedOpen ? "–" : "+", true)) hots.add(new Hot(x + w - 20, y + 4, 16, 16, () -> decidedOpen = !decidedOpen));
+        if (!decidedOpen) return;
+        int cy = y + 24;
+        for (int i = 0; i < moments.size(); i++) {
+            var m = moments.get(i);
+            int mh = said.get(i).size() * 11 + 6;
+            if (Theme.inside(mx, my, x + 4, cy, w - 8, mh)) Theme.box(g, x + 4, cy, w - 8, mh, 0x30FFFFFF);
+            g.text(font, Theme.clock(m.at()), x + 9, cy + 4, m.yours() ? ReplayData.YOU : ReplayData.THEM, true);
+            for (int j = 0; j < said.get(i).size(); j++) g.text(font, said.get(i).get(j), x + 42, cy + 4 + j * 11, Theme.TEXT, true);
+            hots.add(new Hot(x + 4, cy, w - 8, mh, () -> { r.seekTo(m.at() - 1000); r.playing = true; }));
+            cy += mh + 3;
+        }
+        if (moments.isEmpty()) {
+            g.text(font, "Nobody got 3 hits in a row.", x + 9, cy + 6, Theme.LABEL, true);
+            cy += 26;
+        }
+        g.fill(x + 8, cy + 1, x + w - 8, cy + 2, 0x24FFFFFF);
+        cy += 7;
+        for (var c : compared) {
+            g.text(font, c.name(), x + 9, cy, Theme.LABEL, true);
+            g.text(font, c.you(), x + w - 58 - Theme.width(font, c.you()), cy, c.lead() >= 0 ? ReplayData.YOU : Theme.DIM, true);
+            g.text(font, c.them(), x + w - 12 - Theme.width(font, c.them()), cy, c.lead() <= 0 ? ReplayData.THEM : Theme.DIM, true);
+            cy += 14;
+        }
+    }
 
     private void drawRight(Gfx g, int mx, int my) {
         int x = vw - M - colW, y = TOP + M, w = colW, h = vh - M - y;

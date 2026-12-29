@@ -29,10 +29,10 @@ public final class Prefs {
 
     public static final class Appearance {
         public static final ColorOption ACCENT = new ColorOption("app.accent", "Accent colour",
-                "The highlight colour used across the menu and HUD", 0xFF22C3E6, false);
+                "The highlight colour used across the menu and HUD", 0xFF62EFC1, false);
         /** Exclusive menu themes the owner hands out or unlocks for giveaways (cosmetics in client.json). */
         public static final ChoiceOption EXCLUSIVE_THEME = new ChoiceOption("app.exclusiveTheme", "Exclusive theme",
-                "A menu theme from the Vantage team. Only shows once it's been given to you or unlocked in a giveaway", 0,
+                "A menu theme from the Overglow team. Only shows once it's been given to you or unlocked in a giveaway", 0,
                 vantage.ui.Cosmetics.THEME_NAMES);
         /** The blue accent every version before 1.3.3-beta.20 started with. */
         static final int OLD_ACCENT = 0xFF405DFF;
@@ -41,22 +41,38 @@ public final class Prefs {
 
         /** Set once Open Vantage has been moved from Insert to Right Shift (1.3.14-beta.3). Not shown anywhere. */
         public static final BoolOption OPEN_KEY_MOVED = new BoolOption("app.openKeyMoved", "", "", false);
-        public static final ChoiceOption OPENS = new ChoiceOption("app.opens", "Open Vantage key opens", "What the key shows first", 0, "HUD editor", "Mods menu");
+        public static final ChoiceOption OPENS = new ChoiceOption("app.opens", "Open Overglow key opens", "What the key shows first", 0, "HUD editor", "Mods menu");
 
         /**
          * 1.3.3-beta.20 changed the starting accent from blue to cyan. Settings files save every value, so
          * an accent that was never changed is still the old blue there: move it once, keep any other colour.
          */
         public static void migrate() {
-            if (ACCENT_MOVED.on()) return;
-            if (ACCENT.get() == OLD_ACCENT) ACCENT.reset();
-            ACCENT_MOVED.set(true);
+            if (!ACCENT_MOVED.on()) {
+                if (ACCENT.get() == OLD_ACCENT) ACCENT.reset();
+                ACCENT_MOVED.set(true);
+            }
+            if (LOOK_2.on()) return;
+            // 2.0.0: what was still as 1.3 shipped it takes the new look; anything you changed stays yours
+            if (ACCENT.get() == 0xFF22C3E6) ACCENT.reset();
+            if (GLASS.get() == 0xFF0C1219) GLASS.reset();
+            if (MENU_FONT.i() == 0) MENU_FONT.reset();
+            if (HUD_FONT.i() == 0) HUD_FONT.reset();
+            if (OPACITY.i() == 50) OPACITY.reset();
+            if (HUD_VIEW.i() == 0) HUD_VIEW.reset();
+            LOOK_2.set(true);
         }
+
+        /** Set once the settings that were never changed have moved to the 2.0.0 look. Not shown anywhere. */
+        static final BoolOption LOOK_2 = new BoolOption("app.look2", "", "", false);
+        /** 2.0.0: which of Aurora's backgrounds the main menu shows. */
+        public static final ChoiceOption SCENE = new ChoiceOption("app.scene", "Main menu background",
+                "The place behind the main menu, from Aurora", 0, vantage.ui.Scenes.NAMES);
         // 1.3.15-beta.9; Minecraft's own is the default since beta.10
-        public static final ChoiceOption MENU_FONT = new ChoiceOption("app.menuLetters", "Menu font", "The letters in Vantage's menus", 0, "Minecraft", "Smooth");
-        public static final ChoiceOption HUD_FONT = new ChoiceOption("app.hudFont", "HUD font", "The letters in your HUD mods", 0, "Minecraft", "Smooth");
+        public static final ChoiceOption MENU_FONT = new ChoiceOption("app.menuLetters", "Menu font", "The letters in Overglow's menus", 1, "Minecraft", "Smooth");
+        public static final ChoiceOption HUD_FONT = new ChoiceOption("app.hudFont", "HUD font", "The letters in your HUD mods", 1, "Minecraft", "Smooth");
         public static final BoolOption BLUR = new BoolOption("app.blur", "Blur behind menus",
-                "Blur the game behind Vantage's menu (off: just darken it)", true);
+                "Blur the game behind Overglow's menu (off: just darken it)", true);
         public static final IntOption DIM = new IntOption("app.dim", "Background dim",
                 "How dark the game gets behind the menu", 45, 0, 90, 5, Prefs::pct);
         public static final BoolOption SOUNDS = new BoolOption("app.sounds", "Click sounds",
@@ -65,18 +81,18 @@ public final class Prefs {
                 "Smooth hover and switch animations", true);
         // New id so a saved 100% from before 50% became the default doesn't keep the menu solid
         public static final IntOption OPACITY = new IntOption("app.menuOpacity", "Menu opacity",
-                "How solid Vantage's menus and panels are. Lower lets the game show through.", 50, 20, 100, 5, Prefs::pct);
+                "How solid Overglow's menus and panels are. Lower lets the game show through.", 95, 20, 100, 5, Prefs::pct);
         // New id so the Auto saved before 2 became the default doesn't keep overriding it
         public static final ChoiceOption MENU_SCALE = new ChoiceOption("app.menuScaleV2", "Menu scale",
-                "Size of Vantage's menu, like Minecraft's GUI Scale. Auto follows the game. Shrinks if it won't fit.",
+                "Size of Overglow's menu, like Minecraft's GUI Scale. Auto follows the game. Shrinks if it won't fit.",
                 2, "Auto", "1", "2", "3", "4");
         public static final BoolOption ROUNDED = new BoolOption("app.rounded", "Rounded corners",
                 "Round the corners of menus, buttons and HUD panels", true);
         public static final BoolOption TITLE_MENU = new BoolOption("app.titleMenu", "Custom main menu",
-                "Replace Minecraft's title screen with Vantage's menu. Its Vanilla menu button still opens the normal one.", true);
+                "Replace Minecraft's title screen with Overglow's menu. Its Vanilla menu button still opens the normal one.", true);
         // 1.3.14: more of how the menu looks and feels
         public static final ColorOption GLASS = new ColorOption("app.glass", "Menu colour",
-                "The colour of the menu's glass", 0xFF0C1219, false);
+                "The colour of the menu's glass", 0xFF0E1724, false);
         public static final IntOption ANIM_SPEED = new IntOption("app.animSpeed", "Animation speed",
                 "How quickly hovers and switches move", 100, 40, 300, 20, Prefs::pct);
         public static final IntOption CLICK_VOLUME = new IntOption("app.clickVolume", "Click volume",
@@ -85,19 +101,19 @@ public final class Prefs {
                 "How high the menu's clicks sound", 100, 50, 200, 10, Prefs::pct);
         public static final IntOption TOAST_SECONDS = new IntOption("app.toastSeconds", "Messages stay for",
                 "How long the menu's messages at the bottom stay", 5, 2, 15, 1, v -> v + " s");
-        public static final BoolOption PAUSE_MENU = new BoolOption("app.pauseMenu", "Vantage game menu",
-                "Give the Esc menu the Vantage look", true);
-        public static final BoolOption SERVER_LIST = new BoolOption("app.serverList", "Vantage server list",
-                "Give the multiplayer screen the Vantage look", true);
+        public static final BoolOption PAUSE_MENU = new BoolOption("app.pauseMenu", "Overglow game menu",
+                "Give the Esc menu the Overglow look", true);
+        public static final BoolOption SERVER_LIST = new BoolOption("app.serverList", "Overglow server list",
+                "Give the multiplayer screen the Overglow look", true);
         // 1.3.14-beta.7
-        public static final BoolOption MENUS = new BoolOption("app.vanillaMenus", "Vantage menus",
-                "Give Minecraft's other menus the Vantage look. Options stays Minecraft's own", true);
-        public static final BoolOption HUD_LOOK = new BoolOption("app.hudLook", "Vantage look on the game HUD",
-                "Hotbar, hearts, hunger, armour, XP bar, boss bar, chat, player list and tooltips in the Vantage look", false);
-        public static final BoolOption INVENTORIES = new BoolOption("app.inventoryLook", "Vantage look on inventories",
-                "Inventory, chests, crafting, furnace, anvil and the rest in the Vantage look", false);
-        public static final BoolOption KEY_MENU = new BoolOption("app.keyMenu", "Vantage keybind menu",
-                "Open Vantage's keybinds from Options > Controls > Key Binds, with search, conflicts and favourites", true);
+        public static final BoolOption MENUS = new BoolOption("app.vanillaMenus", "Overglow menus",
+                "Give Minecraft's other menus the Overglow look. Options stays Minecraft's own", true);
+        public static final BoolOption HUD_LOOK = new BoolOption("app.hudLook", "Overglow look on the game HUD",
+                "Hotbar, hearts, hunger, armour, XP bar, boss bar, chat, player list and tooltips in the Overglow look", false);
+        public static final BoolOption INVENTORIES = new BoolOption("app.inventoryLook", "Overglow look on inventories",
+                "Inventory, chests, crafting, furnace, anvil and the rest in the Overglow look", false);
+        public static final BoolOption KEY_MENU = new BoolOption("app.keyMenu", "Overglow keybind menu",
+                "Open Overglow's keybinds from Options > Controls > Key Binds, with search, conflicts and favourites", true);
         /** Keybinds with a star, and groups folded shut in the Keybinds menu, separated by |. Not shown anywhere. */
         public static final TextOption KEY_STARS = new TextOption("app.keyStars", "", "", "");
         public static final TextOption KEY_FOLDED = new TextOption("app.keyFolded", "", "", "");
@@ -105,7 +121,7 @@ public final class Prefs {
         public static final ChoiceOption HUD_SORT = new ChoiceOption("app.hudSort", "", "", 0,
                 "Default", "A to Z", "Z to A", "Enabled first");
         /** Whether the HUD page lists its mods as small rows or big tiles: the button beside Sort. Not in the settings lists. */
-        public static final ChoiceOption HUD_VIEW = new ChoiceOption("app.hudView", "", "", 0, "Small rows", "Big tiles");
+        public static final ChoiceOption HUD_VIEW = new ChoiceOption("app.hudView", "", "", 1, "Small rows", "Big tiles");
         public static final IntOption RADIUS = new IntOption("app.radius", "Corner radius",
                 "How round the corners are when Rounded corners is on", 6, 2, 8, 1, v -> v + " px");
     }
@@ -142,7 +158,7 @@ public final class Prefs {
     /** The custom crosshair (Crosshair page). Shapes, states and defaults follow KWAMSTER 1.1.0 (MIT, builtdoor). */
     public static final class Crosshair {
         public static final BoolOption ENABLED = new BoolOption("crosshair.enabled", "Custom crosshair",
-                "Replace the vanilla crosshair with Vantage's. Off gives you the vanilla one back.", true);
+                "Replace the vanilla crosshair with Overglow's. Off gives you the vanilla one back.", true);
         public static final ChoiceOption SHAPE = new ChoiceOption("crosshair.shape", "Shape",
                 "The crosshair's shape. The preview above shows it with your settings.", 0,
                 "Cross", "T", "X", "Circle", "Dot", "Square", "Circle + cross", "Chevron", "Diamond", "Custom");
@@ -292,37 +308,37 @@ public final class Prefs {
         public static final ChoiceOption VIDEO_QUALITY = new ChoiceOption("replay.videoQuality", "Video quality",
                 "Higher quality makes bigger files", 1, "Small", "Normal", "High");
         public static final TextOption FFMPEG = new TextOption("replay.ffmpeg", "ffmpeg path",
-                "Set with /vantage ffmpeg <path> (empty: look in the usual places)", "");
+                "Set with /overglow ffmpeg <path> (empty: look in the usual places)", "");
     }
 
     public static final class Share {
         public static final TextOption PAGE_URL = new TextOption("share.pageUrl", "Stats page address",
-                "Where shared links open. Empty: Vantage's own stats page. Set with /vantage site <address>.", "");
+                "Where shared links open. Empty: Overglow's own stats page. Set with /overglow site <address>.", "");
     }
 
     /** Updates and what the Vantage team sends to every client (General page; see vantage.remote). */
     public static final class Updates {
         public static final ChoiceOption AUTO_UPDATE = new ChoiceOption("updates.auto", "Auto-update",
-                "When a new Vantage release is out: download it and swap it in when you close the game, just tell you, or do nothing",
+                "When a new Overglow release is out: download it and swap it in when you close the game, just tell you, or do nothing",
                 0, "Install on restart", "Just tell me", "Off");
-        public static final BoolOption ANNOUNCEMENTS = new BoolOption("updates.announcements", "Vantage announcements",
-                "Show news from the Vantage team in chat when you join a world", true);
+        public static final BoolOption ANNOUNCEMENTS = new BoolOption("updates.announcements", "Overglow announcements",
+                "Show news from the Overglow team in chat when you join a world", true);
         /** Staff only: the Mod Mode tag above your name. Not shown on any page except the Staff page. */
         public static final BoolOption MOD_MODE = new BoolOption("staff.modMode", "Mod Mode",
-                "Show a MOD MODE tag above your name to every Vantage player (Vantage staff only)", false);
+                "Show a MOD MODE tag above your name to every Overglow player (Overglow staff only)", false);
         /** Staff only: hidden from the Vantage online list, logos, tiers and the leaderboard. Staff page only. */
         public static final BoolOption VANISH = new BoolOption("staff.vanish", "Vanish",
-                "Hide yourself from other Vantage players: no logo, tier or Mod Mode tag, and you're left out of the online list and leaderboard (Vantage staff only)", false);
+                "Hide yourself from other Overglow players: no logo, tier or Mod Mode tag, and you're left out of the online list and leaderboard (Overglow staff only)", false);
         /** Staff only: staff chat lines show in your game chat. Staff page only. */
         public static final BoolOption STAFF_CHAT = new BoolOption("staff.chat", "Staff chat in game chat",
-                "Show new Vantage staff chat messages in your game chat, on any server (Vantage staff only)", true);
+                "Show new Overglow staff chat messages in your game chat, on any server (Overglow staff only)", true);
         /** Staff and testers only. A new id in 1.3.17-beta.10: it's on now, and asks before it installs one ("updates.beta" was off). */
         public static final BoolOption BETA_CHANNEL = new BoolOption("updates.betaTell", "Tell me about new betas",
                 "When a new beta is out, asks if you want to update or skip it. Only for staff, testers and players the owner lets in", true);
         /** The beta you skipped. Not on any page. */
         public static final TextOption BETA_SKIPPED = new TextOption("updates.betaSkipped", "", "", "");
         public static final BoolOption CRASH_REPORTS = new BoolOption("updates.crashReports", "Send crash reports",
-                "When the game crashed because of Vantage, send the error (not your files or name) to the Vantage team at the next start", true);
+                "When the game crashed because of Overglow, send the error (not your files or name) to the Overglow team at the next start", true);
         /** Popups and pushed settings already shown. Not on any page. */
         public static final TextOption HUB_SEEN = new TextOption("updates.hubSeen", "", "", "");
         /** The last crash report looked at. Not on any page. */
@@ -332,21 +348,21 @@ public final class Prefs {
     /** The Community page and what the owner makes for players (1.3.15-beta.4). */
     public static final class Community {
         public static final ChoiceOption SHOW = new ChoiceOption("community.show", "Friends can see",
-                "What your Vantage friends see about you while you play", 1, "Nothing", "That I'm online", "My server too");
+                "What your Overglow friends see about you while you play", 1, "Nothing", "That I'm online", "My server too");
         public static final BoolOption TIPS = new BoolOption("community.tips", "Tips after a loss",
-                "A tip from the Vantage team in chat after you lose a fight", true);
-        public static final BoolOption CAPES = new BoolOption("community.capes", "Vantage capes",
-                "Show the capes other Vantage players picked, and yours", true);
+                "A tip from the Overglow team in chat after you lose a fight", true);
+        public static final BoolOption CAPES = new BoolOption("community.capes", "Overglow capes",
+                "Show the capes other Overglow players picked, and yours", true);
         public static final BoolOption WAVE = new BoolOption("community.wave", "Waving cape",
-                "Your Vantage cape moves like cloth, for everyone who sees it. For verified players", true);
-        public static final BoolOption SHOW_WINGS = new BoolOption("community.showWings", "Vantage wings",
-                "Show the wings other Vantage players picked, and yours", true);
+                "Your Overglow cape moves like cloth, for everyone who sees it. For verified players", true);
+        public static final BoolOption SHOW_WINGS = new BoolOption("community.showWings", "Overglow wings",
+                "Show the wings other Overglow players picked, and yours", true);
         public static final BoolOption CLAN_TAGS = new BoolOption("community.clanTags", "Clan tags",
-                "Show the clan tag next to a Vantage player's name", true);
+                "Show the clan tag next to an Overglow player's name", true);
         public static final BoolOption LOOKS = new BoolOption("community.looks", "Seasonal looks",
-                "Snow and other seasonal looks in the menu, when the Vantage team turns one on", true);
+                "Snow and other seasonal looks in the menu, when the Overglow team turns one on", true);
         public static final BoolOption USAGE = new BoolOption("community.usage", "Count what I use",
-                "Once a week, adds which Vantage mods are on and which settings you changed to totals for the Vantage team. The totals don't say who", true);
+                "Once a week, adds which Overglow mods are on and which settings you changed to totals for the Overglow team. The totals don't say who", true);
         /** Said once before anything is counted. Not on any page. */
         public static final BoolOption USAGE_TOLD = new BoolOption("community.usageTold", "", "", false);
         // ids of things the owner made, picked on the Community page
@@ -465,12 +481,12 @@ public final class Prefs {
                 "Players' health after their name", false);
         public static final BoolOption TAG_PING = new BoolOption("tweaks.tagPing", "Show ping",
                 "Players' ping after their name", false);
-        public static final BoolOption ROLE_BADGES = new BoolOption("tweaks.roleBadges", "Vantage badges",
-                "The Vantage logo next to the names of Vantage players, coloured by their role", true);
+        public static final BoolOption ROLE_BADGES = new BoolOption("tweaks.roleBadges", "Overglow badges",
+                "The Overglow logo next to the names of Overglow players, coloured by their role", true);
         public static final BoolOption TAB_BADGES = new BoolOption("tweaks.tabBadges", "Badges in the tab list",
-                "The Vantage logo before Vantage players' names in the tab list too", true);
+                "The Overglow logo before Overglow players' names in the tab list too", true);
         public static final BoolOption SHOW_TIERS = new BoolOption("tweaks.showTiers", "Tiers by names",
-                "Show Vantage players' skill tier before their name, like \"HT3 | Name\", on nametags and in the tab list", true);
+                "Show Overglow players' skill tier before their name, like \"HT3 | Name\", on nametags and in the tab list", true);
         public static final ChoiceOption TIER_SHOWN = new ChoiceOption("tweaks.tierShown", "Tier shown",
                 "Which skill tier shows by names: their highest kit, their overall skill tier, or one kit", 0, vantage.badge.TierTags.choices());
         public static final ChoiceOption TIER_COLORS = new ChoiceOption("tweaks.tierColors", "Tier colour",
@@ -479,15 +495,15 @@ public final class Prefs {
         public static final ChoiceOption TIER_SEPARATOR = new ChoiceOption("tweaks.tierSeparator", "Tier separator",
                 "What goes between the tier and the name", 0, "HT3 | Name", "HT3 • Name", "[HT3] Name", "HT3 Name");
         public static final BoolOption SHARE_TIER = new BoolOption("tweaks.shareTier", "Share my tier",
-                "Send your skill tiers with your check-in so other Vantage players can see your tier", true);
-        public static final BoolOption CHECK_IN = new BoolOption("tweaks.checkIn", "Show others you use Vantage",
-                "Check in with the Vantage server (your Minecraft UUID only) so Vantage players see each other's logo", true);
+                "Send your skill tiers with your check-in so other Overglow players can see your tier", true);
+        public static final BoolOption CHECK_IN = new BoolOption("tweaks.checkIn", "Show others you use Overglow",
+                "Check in with the Overglow server (your Minecraft UUID only) so Overglow players see each other's logo", true);
         public static final BoolOption NICK_HIDER = new BoolOption("tweaks.nickHider", "Nick hider",
                 "Show a nick in place of your name everywhere on your screen. Only you see it", false);
         public static final TextOption NICK = new TextOption("tweaks.nick", "Your nick",
-                "What your name turns into. Set with /vantage nick <name>", "");
+                "What your name turns into. Set with /overglow nick <name>", "");
         public static final TextOption SERVER_NICK = new TextOption("tweaks.serverNick", "Server nick",
-                "A nick the server gave you, hidden too. Set with /vantage servernick <name>", "");
+                "A nick the server gave you, hidden too. Set with /overglow servernick <name>", "");
         public static final BoolOption HIDE_SKIN = new BoolOption("tweaks.hideSkin", "Hide your skin",
                 "With the nick hider on, you wear the default skin on your own screen", false);
 
@@ -568,19 +584,19 @@ public final class Prefs {
     public static final class Performance {
         // 1.3.6-beta.19: HUD caching. Index 0 is every frame; the rest are refreshes per second
         public static final ChoiceOption HUD_REFRESH = new ChoiceOption("perf.hudRefresh", "HUD refresh rate",
-                "How often Vantage's HUD is drawn again. It's drawn as one picture, and in between the game just shows that picture, which costs almost nothing",
+                "How often Overglow's HUD is drawn again. It's drawn as one picture, and in between the game just shows that picture, which costs almost nothing",
                 2, "Every frame", "240 a second", "120 a second", "60 a second");
         // 1.3.6-beta.25: switches for the optimizations that used to be always on
         public static final BoolOption HUD_PICTURE = new BoolOption("perf.hudPicture", "Draw the HUD as one picture",
-                "Draw Vantage's HUD into one picture at the refresh rate below and show that picture in between. Off draws every element every frame", true);
+                "Draw Overglow's HUD into one picture at the refresh rate below and show that picture in between. Off draws every element every frame", true);
         public static final BoolOption HUD_BATCH = new BoolOption("perf.hudBatch", "Batch HUD boxes",
-                "Keep every rounded box Vantage draws in one shared texture, so the game draws them all at once instead of one by one (the idea of GUI batching mods like ImmediatelyFast)", true);
+                "Keep every rounded box Overglow draws in one shared texture, so the game draws them all at once instead of one by one (the idea of GUI batching mods like ImmediatelyFast)", true);
         public static final BoolOption TEXT_CACHE = new BoolOption("perf.textCache", "Keep HUD text layout",
                 "Remember how each piece of HUD text is laid out instead of working it out again every frame", true);
         public static final BoolOption NAMETAG_REUSE = new BoolOption("perf.nametagReuse", "Reuse nametag layout",
                 "When a player's nametag hasn't changed, hand the game last frame's copy so it keeps its text layout instead of redoing it", true);
         public static final BoolOption MOVING_CAPES = new BoolOption("perf.movingCapes", "Animated capes and wings",
-                "Off shows animated Vantage capes and wings without their animation, which uses less graphics memory", true);
+                "Off shows animated Overglow capes and wings without their animation, which uses less graphics memory", true);
         public static int hudRefreshHz() { return switch (HUD_REFRESH.i()) { case 1 -> 240; case 2 -> 120; case 3 -> 60; default -> 0; }; }
     }
 }

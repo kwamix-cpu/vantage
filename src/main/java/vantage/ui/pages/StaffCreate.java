@@ -53,7 +53,7 @@ final class StaffCreate {
     private static final String[] STAT = {"wins", "fights", "points", "challenges", "invites", "friends"};
     private static final Col[][] COLS = {
             {
-                    new Col("news", "What's new", "A page players see once, after they get this version", true, true, text("v", "Vantage version, like 1.3.15 (empty: everyone)", 24), text("title", "Title", 60), text("text", "Text", 1500), text("pic", "Picture in the repo, like pictures/new.png", 120)),
+                    new Col("news", "What's new", "A page players see once, after they get this version", true, true, text("v", "Overglow version, like 1.3.15 (empty: everyone)", 24), text("title", "Title", 60), text("text", "Text", 1500), text("pic", "Picture in the repo, like pictures/new.png", 120)),
                     new Col("welcome", "Welcome", "A page players see once when they open the menu", true, true, text("title", "Title", 60), text("text", "Text", 1000)),
                     new Col("guides", "Guides", "On Community > Help", true, true, text("title", "Title", 60), text("text", "Text", 3000)),
                     new Col("training", "Staff training", "Guides only staff can read", true, false, text("title", "Title", 60), text("text", "Text", 3000)),
@@ -67,7 +67,7 @@ final class StaffCreate {
                     new Col("notices", "Server notices", "A message when a player joins a server", true, true, text("host", "Server address, like example.net", 80), text("text", "Message", 240)),
                     new Col("presets", "Lock presets", "Locks a set of settings with one switch", true, true, text("name", "Name", 40), text("text", "Message", 160), new F("set", "Locked to my values", "lock", 0), new F("on", "On", "on", 0)),
                     new Col("library", "Ready-made settings", "Settings players can pick on Community > Extras", true, true, text("name", "Name", 40), text("text", "About it", 200), new F("set", "Settings", "set", 0)),
-                    new Col("kits", "Kits", "Tells Vantage which gamemode a kit is", false, true, text("name", "Name", 24), text("items", "Items, like diamond_sword, golden_apple", 300), new F("mode", "Gamemode", "pick", 24, CoachMode.labels())),
+                    new Col("kits", "Kits", "Tells Overglow which gamemode a kit is", false, true, text("name", "Name", 24), text("items", "Items, like diamond_sword, golden_apple", 300), new F("mode", "Gamemode", "pick", 24, CoachMode.labels())),
                     new Col("coach", "Coach lines", "Advice the coach gives at the start of a fight", true, true, text("text", "Advice", 160)),
                     new Col("tips", "Tips", "Short tips for players", true, true, text("text", "Tip", 200), new F("when", "Where", "pick", 8, "menu", "loss")),
             },
@@ -83,8 +83,8 @@ final class StaffCreate {
             },
             {
                     new Col("themes", "Themes", "Menu colours that move between two colours", true, true, text("name", "Name", 30), new F("a", "First colour", "color", 7), new F("b", "Second colour", "color", 7), new F("bg", "Menu background", "noColor", 7), n("speed", "Seconds for one wave")),
-                    new Col("capes", "Capes", "Capes other Vantage players see", true, true, text("name", "Name", 30)),   // the rest is in CapeDesigner
-                    new Col("wings", "Wings", "Wings other Vantage players see flap", true, true, text("name", "Name", 30)),   // the rest is in WingsDesigner
+                    new Col("capes", "Capes", "Capes other Overglow players see", true, true, text("name", "Name", 30)),   // the rest is in CapeDesigner
+                    new Col("wings", "Wings", "Wings other Overglow players see flap", true, true, text("name", "Name", 30)),   // the rest is in WingsDesigner
                     new Col("looks", "Seasonal looks", "Falling snow, leaves and more behind the menu", true, true, new F("kind", "What falls", "pick", 16, "Snow", "Leaves", "Petals", "Confetti", "Hearts"), new F("color", "Colour", "color", 7), text("text", "Name for yourself", 80)),
                     new Col("sounds", "Sound packs", "Which game sounds play on hits and kills", true, true, text("name", "Name", 30), new F("hit", "Hit sound", "sound", 80), new F("crit", "Critical hit sound", "sound", 80), new F("kill", "Kill sound", "sound", 80), n("pitch", "Pitch (100 is normal)")),
             },
@@ -93,8 +93,8 @@ final class StaffCreate {
                     new Col("people", "One person", "Give or take single permissions, on top of their role", true, false, text("name", "Player", 16), new F("add", "Also allowed", "perms", 400), new F("del", "Not allowed", "perms", 400)),
                     new Col("roles", "Role designer", "What goes in front of a name, with what they can do", true, false, text("name", "Role name", 16), new F("color", "Colour", "color", 7), text("names", "Players, with commas", 1000), new F("perms", "Can do", "perms", 400)),
                     new Col("groups", "Groups", "Lists of players you can send things to", false, false, text("name", "Name", 24), text("names", "Players, with commas", 4000)),
-                    new Col("verified", "Verified players", "A check mark on their Vantage logo, and a cape that waves", false, false, text("name", "Player", 16)),
-                    new Col("words", "Word filter", "Words nobody can send on Vantage", false, false, text("word", "Word", 40)),
+                    new Col("verified", "Verified players", "A check mark on their Overglow logo, and a cape that waves", false, false, text("name", "Player", 16)),
+                    new Col("words", "Word filter", "Words nobody can send on Overglow", false, false, text("word", "Word", 40)),
                     new Col("fixes", "Crash fixes", "Tells a player how to fix a crash they had", false, false, text("match", "Words in the crash report", 160), text("text", "What to do", 300)),
                     new Col("replies", "Saved replies", "Answers you use often", false, false, text("text", "Reply", 256)),
             },

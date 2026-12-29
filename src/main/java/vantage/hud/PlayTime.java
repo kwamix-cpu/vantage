@@ -14,7 +14,7 @@ public final class PlayTime extends InfoLine {
 
     PlayTime() { super("playtime", "Play time", "How long you've been on this server or world", 8, -42); }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.PLAY; }
+    @Override public Theme.Icon icon() { return Theme.Icon.CLOCK; }
 
     @Override String label() { return word.text(); }
 

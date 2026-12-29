@@ -33,7 +33,7 @@ public final class FightsPage extends Page {
 
     @Override public String title() { return "Fights"; }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.FILM; }
+    @Override public Theme.Icon icon() { return Theme.Icon.SWORDS; }
 
     @Override public String subtitle() { return "Your fights, in a folder per player · click a fight for its grades, a result to correct it, right-click to delete"; }
 
@@ -176,8 +176,7 @@ public final class FightsPage extends Page {
 
     /** Wide page: share and delete side by side above the list. */
     private static void manageWide(MenuScreen s, Layout l) {
-        l.card("Manage", null);
-        l.row(new Widgets.Button("Share stats", Theme.Icon.PAGE, true, () -> {
+        l.row(new Widgets.Button("Share stats", Theme.Icon.PAGE, false, () -> {
                     if (vantage.share.ShareLinks.share(vantage.share.ShareLinks.stats(filter == 3), "Stats")) s.toast("Stats link copied.");
                 }),
                 new Widgets.Button(() -> confirmClear ? "Sure? Click again" : "Delete all", Theme.Icon.TRASH, false, () -> true, () -> {
@@ -187,7 +186,7 @@ public final class FightsPage extends Page {
                     s.toast("Every fight was deleted.");
                     s.requestRebuild();
                 }));
-        l.end();
+        l.gap(4);
     }
 
     /** Fight rows, two to a row when wide, each with its graded results under it when opened. */
@@ -415,12 +414,13 @@ public final class FightsPage extends Page {
             boolean hot = enabled && Theme.inside(c.mx, c.my, bx, by, BW, 16);
             int bg = !enabled ? Theme.fade(Theme.CONTROL, 0.5f) : i == 0 ? (hot ? Theme.lighten(Theme.accent()) : Theme.accent()) : hot ? Theme.lighten(Theme.CONTROL) : Theme.CONTROL;
             Theme.box(c.g, bx, by, BW, 16, bg);
-            int col = enabled ? Theme.TEXT : Theme.OFF;
+            int col = !enabled ? Theme.OFF : i == 0 ? Theme.onAccent() : Theme.TEXT;
             if (slim()) {
                 Theme.icon(c.g, icon, bx + (BW - 8) / 2, by + 4, col);
             } else {
                 Theme.icon(c.g, icon, bx + 5, by + 4, col);
-                Theme.text(c.g, c.font, text, bx + 15, by + 4, col);
+                if (i == 0 && enabled) Theme.textFlat(c.g, c.font, text, bx + 15, by + 4, col);
+                else Theme.text(c.g, c.font, text, bx + 15, by + 4, col);
             }
         }
 

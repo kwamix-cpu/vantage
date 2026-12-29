@@ -49,6 +49,21 @@ public final class You {
         }
     }
 
+    /** Any player's face: yours, that of someone on this server, or else the first letter of their name on a colour of their own. */
+    public static void face(Gfx g, net.minecraft.client.gui.Font font, String name, int x, int y, int size) {
+        if (name.equalsIgnoreCase(name())) { face(g, font, x, y, size); return; }
+        try {
+            var net = Minecraft.getInstance().getConnection();
+            var info = net == null ? null : net.getPlayerInfo(name);
+            if (info != null) { g.face(info.getSkin(), x, y, size); return; }
+        } catch (RuntimeException e) {
+            // the letter instead
+        }
+        int own = 0xFF000000 | java.awt.Color.HSBtoRGB((name.toLowerCase(java.util.Locale.ROOT).hashCode() & 1023) / 1023f, 0.45f, 0.62f);
+        Theme.box(g, x, y, size, size, own);
+        Theme.centered(g, font, name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(java.util.Locale.ROOT), x + size / 2, y + (size - 8) / 2, 0xFFFFFFFF);
+    }
+
     private static void letter(Gfx g, net.minecraft.client.gui.Font font, String name, int x, int y, int size) {
         Theme.gradientBox(g, x, y, size, size, Theme.accent(), Theme.accent2());
         Theme.centered(g, font, name.substring(0, 1).toUpperCase(), x + size / 2, y + (size - 8) / 2, 0xFFFFFFFF);

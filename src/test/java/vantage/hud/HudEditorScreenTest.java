@@ -14,9 +14,12 @@ class HudEditorScreenTest {
         assertTrue(HudEditorScreen.onButton(166, 55, 100, 50, big), "the button can still be opened");
     }
 
-    @Test void modsSitsUnderTheLogoWithCosmeticsBesideItAndHelpInTheCorner() {
+    @Test void modsSitsOnTheCrosshairWithCosmeticsBesideItAndHelpInTheCorner() {
         int mods = HudEditorScreen.modsX(480);
         assertEquals(480 - (mods + 132), mods, "as much room left of Mods as right of it");
+        int down = HudEditorScreen.modsY(270);
+        assertEquals(270 - (down + 24), down, "as much room above Mods as under it");
+        assertEquals(down, HudEditorScreen.extraY(0, 270));
         assertEquals(mods + 132 + 5, HudEditorScreen.extraX(0, 480));
         assertEquals(6, HudEditorScreen.extraX(1, 480));
         assertTrue(HudEditorScreen.extraX(2, 480) >= 6 + 24);

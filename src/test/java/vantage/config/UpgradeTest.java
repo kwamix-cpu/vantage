@@ -59,7 +59,7 @@ class UpgradeTest {
 
     @Test void smoothMenuLettersFromBeta9AreForgotten() {
         assertFalse(run("{'app.menuFont':'Smooth'}").has("app.menuFont"));
-        assertEquals("Minecraft", Prefs.Appearance.MENU_FONT.text());
+        assertEquals("Smooth", Prefs.Appearance.MENU_FONT.text());   // the default since 2.0.0
     }
 
     @Test void shakeSwitchesBecomeStrengths() {

@@ -33,7 +33,7 @@ public final class DirectionLight extends HudModule {
         return d == FightTracker.Direction.FORWARD ? GO : d == FightTracker.Direction.BACKWARD ? STOP : WAIT;
     }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.MOVE; }
+    @Override public Theme.Icon icon() { return Theme.Icon.COMPASS; }
 
     @Override public int width(Font f) { return Math.max(style.i() == 1 ? 0 : (upright.on() ? lightSize.i() : row()) + 2, style.i() == 0 ? 0 : Theme.width(f, "BACKING OFF") + 4); }
 

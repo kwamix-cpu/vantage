@@ -22,14 +22,14 @@ public abstract class Page {
     public abstract void build(MenuScreen screen, Layout l);
 
     /** The menu size, before it is fitted to the screen. Every page uses the same size so the window never jumps. */
-    public final int preferredWidth() { return 700; }
+    public final int preferredWidth() { return 860; }
 
-    public final int preferredHeight() { return 390; }
+    public final int preferredHeight() { return 470; }
 
-    /** One section of a page: its name, what the owner hides it by (or null), whether it's open, and how to open it. */
-    public record Section(String name, String key, boolean on, Runnable go) {}
+    /** One section of a page: its name, its picture, what the owner hides it by (or null), whether it's open, and how to open it. */
+    public record Section(String name, Theme.Icon icon, String key, boolean on, Runnable go) {}
 
-    /** The sections, as a row of tabs under the page's title (1.3.17-beta.10; tiles before). Null for a page without any. */
+    /** The sections, as tabs at the top of the page (1.3.17-beta.10; tiles before). Null for a page without any. */
     public java.util.List<Section> sections() { return null; }
 
     /**
@@ -80,6 +80,12 @@ public abstract class Page {
 
     /** Width of a panel fixed on the right of the page (the Mods page's config panel), 0 for none. */
     public int sideWidth() { return 0; }
+
+    /** The least room the page itself needs beside that panel; with less, there is no panel. */
+    public int leastWidth() { return 240; }
+
+    /** Whether the panel goes under the page when there's no room beside it. */
+    public boolean sideBelow() { return true; }
 
     /** Files dropped on the game while this page is open. True when it used them. */
     public boolean dropped(MenuScreen screen, java.util.List<java.nio.file.Path> files) { return false; }

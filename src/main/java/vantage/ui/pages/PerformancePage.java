@@ -15,7 +15,7 @@ final class PerformancePage extends Page {
 
     @Override public void build(MenuScreen s, Layout l) {
         Layout[] c = l.tight().columns();
-        c[0].card("Vantage HUD");
+        c[0].card("Overglow HUD");
         c[0].add(Widgets.option(Prefs.Performance.HUD_PICTURE, s::requestRebuild));
         if (Prefs.Performance.HUD_PICTURE.on() || searching) c[0].add(Widgets.option(Prefs.Performance.HUD_REFRESH));
         c[0].add(Widgets.option(Prefs.Performance.HUD_BATCH));

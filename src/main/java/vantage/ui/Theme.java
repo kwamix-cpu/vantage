@@ -9,29 +9,29 @@ public final class Theme {
     // surfaces, darkest to lightest: a deep navy window, a darker sidebar, and raised components with a faint
     // border (the 1.3.3-beta.20 "glass" look). Not final: refresh() swaps in see-through versions when the
     // menu opacity is below 100%.
-    public static int BG = 0xF20F1620;
-    public static int SIDEBAR = 0xFF0C121A;
-    public static int CARD = 0xFF131B26;
-    public static int ROW = 0xFF151E2A;
-    public static int ROW_HOVER = 0xFF1C2735;
-    public static int CONTROL = 0xFF233042;
+    public static int BG = 0xF20E1724;
+    public static int SIDEBAR = 0xFF0A111C;
+    public static int CARD = 0xFF152033;
+    public static int ROW = 0xFF1A2535;
+    public static int ROW_HOVER = 0xFF213047;
+    public static int CONTROL = 0xFF2A3A50;
     public static final int LINE = 0x1AFFFFFF;
     /** The faint border around rows, cards and controls. */
     public static final int BORDER = 0x17FFFFFF;
     /** The border of a hovered or focused row. */
     public static final int BORDER_HOT = 0x2EFFFFFF;
-    /** The second colour of gradients (sliders, the logo, meters): a violet that sits well next to any accent. */
-    public static final int ACCENT2 = 0xFF8B5CF6;
+    /** The second colour of gradients (sliders, the logo, meters): the cyan of the northern lights. */
+    public static final int ACCENT2 = 0xFF22C3E6;
 
     /** Buttons drawn straight over the game (HUD editor, replays) rather than on a menu panel. */
-    public static int BUTTON = 0xFF233042;
-    public static int BUTTON_HOVER = 0xFF1C2735;
+    public static int BUTTON = 0xFF2A3A50;
+    public static int BUTTON_HOVER = 0xFF213047;
 
     /** Tooltips and popovers: always solid, so their text stays readable over whatever is under them. */
-    public static final int POPUP = 0xFF151E2A;
+    public static final int POPUP = 0xFF1A2535;
 
     /** Panels drawn over the game (replays, the HUD): a dark navy, faded by the menu opacity. */
-    public static final int GLASS = 0x0C1219;
+    public static final int GLASS = 0x0E1724;
 
     /**
      * When the menu is see-through, the inner surfaces become a light tint laid over the window background
@@ -43,10 +43,10 @@ public final class Theme {
     private static float opacity = 1f;
 
     // text
-    public static final int TEXT = 0xFFE9EEF6;
-    public static final int LABEL = 0xFFAEB8C8;
-    public static final int DIM = 0xFF6E7A8C;
-    public static final int OFF = 0xFF2B3747;
+    public static final int TEXT = 0xFFEDF2F9;
+    public static final int LABEL = 0xFFB4BFD0;
+    public static final int DIM = 0xFF8492A7;
+    public static final int OFF = 0xFF34445A;
 
     // states
     public static final int GOOD = 0xFF3DDC84;
@@ -58,7 +58,7 @@ public final class Theme {
 
     /** Accent colours offered in the colour picker. */
     public static final int[] PALETTE = {
-            0xFF22C3E6, 0xFF8B5CF6, 0xFF6366F1, 0xFF3B82F6, 0xFF405DFF, 0xFF0EA5E9, 0xFF14B8A6,
+            0xFF62EFC1, 0xFF22C3E6, 0xFF8B5CF6, 0xFF6366F1, 0xFF3B82F6, 0xFF405DFF, 0xFF0EA5E9, 0xFF14B8A6,
             0xFF3DDC84, 0xFF84CC16, 0xFFFACC15, 0xFFF97316, 0xFFEF4444, 0xFFEC4899,
             0xFFD946EF, 0xFFF5F7FA, 0xFF9CA3AF};
 
@@ -69,22 +69,22 @@ public final class Theme {
         int op = Prefs.Appearance.OPACITY.i();
         opacity = op / 100f;
         if (op >= 100) {
-            BG = 0xF20F1620;
-            SIDEBAR = 0xFF0C121A;
-            CARD = 0xFF131B26;
-            ROW = 0xFF151E2A;
-            ROW_HOVER = 0xFF1C2735;
-            CONTROL = 0xFF233042;
+            BG = 0xF20E1724;
+            SIDEBAR = 0xFF0A111C;
+            CARD = 0xFF152033;
+            ROW = 0xFF1A2535;
+            ROW_HOVER = 0xFF213047;
+            CONTROL = 0xFF2A3A50;
         } else {
-            BG = alpha(0x0F1620, Math.round(242 * opacity));
+            BG = alpha(0x0E1724, Math.round(242 * opacity));
             SIDEBAR = alpha(0x05080D, Math.round(90 * opacity));
-            CARD = alpha(TINT, 6);
-            ROW = alpha(TINT, 10);
-            ROW_HOVER = alpha(TINT, 20);
-            CONTROL = alpha(TINT, 32);
+            CARD = alpha(TINT, 8);
+            ROW = alpha(TINT, 14);
+            ROW_HOVER = alpha(TINT, 26);
+            CONTROL = alpha(TINT, 38);
         }
-        BUTTON = alpha(0x233042, Math.round(255 * opacity));
-        BUTTON_HOVER = alpha(0x1C2735, Math.round(255 * opacity));
+        BUTTON = alpha(0x2A3A50, Math.round(255 * opacity));
+        BUTTON_HOVER = alpha(0x213047, Math.round(255 * opacity));
     }
 
     /** Text is measured for a screen drawn at the game's own GUI scale. The menu sets its own. */
@@ -118,6 +118,15 @@ public final class Theme {
     }
 
     public static int alpha(int argb, int alpha) { return (Math.max(0, Math.min(255, alpha)) << 24) | (argb & 0xFFFFFF); }
+
+    /** Letters and icons on something filled with the accent: dark on a light accent such as mint, else white. */
+    public static int onAccent() { return pale(accent()) ? 0xFF06251F : 0xFFFFFFFF; }
+
+    /** The accent as a button the game writes white letters on: darkened when it's too light for them. */
+    public static int underWhite(boolean hot) {
+        int a = pale(accent()) ? mix(accent(), 0xFF0E1724, 0.5f) : accent();
+        return hot ? lighten(a) : a;
+    }
 
     /** Too light for white letters on it. */
     static boolean pale(int argb) { return (argb >> 16 & 255) * 0.3f + (argb >> 8 & 255) * 0.59f + (argb & 255) * 0.11f > 158; }
@@ -614,7 +623,7 @@ public final class Theme {
         dot(g, cx, cy, 2, color);
     }
 
-    /** The accent's partner for gradients: the accent itself pulled a little toward violet. */
+    /** The accent's partner for gradients: the accent itself pulled toward cyan. */
     public static int accent2() { return mix(accent(), ACCENT2, 0.85f); }
 
     public static void hline(Gfx g, int x1, int x2, int y, int color) { g.fill(x1, y, x2, y + 1, color); }
@@ -858,6 +867,18 @@ public final class Theme {
         WINGS("#......#", "##....##", "###..###", "########", "###..###", "##....##", "#......#", "........"),
         SHIRT(".##..##.", "########", "########", "#.####.#", "..####..", "..####..", "..####..", "..####.."),
         TYPE(".######.", ".#.##.#.", "...##...", "...##...", "...##...", "...##...", "..####..", "........"),
+        CLOCK("..####..", ".#.#..#.", "#..#...#", "#..##..#", "#......#", ".#....#.", "..####..", "........"),
+        GAUGE("........", "..####..", ".#...##.", "#...#..#", "#..#...#", "#......#", "........", "........"),
+        SERVER("########", "#.#....#", "########", "........", "########", "#.#....#", "########", "........"),
+        MEMORY("........", "########", "#.#.#.##", "#.#.#.##", "########", ".#.#.#..", "........", "........"),
+        SWORDS("#......#", "##....##", ".##..##.", "..####..", "..####..", "#.#..#.#", ".#....#.", "#.#..#.#"),
+        LAND("..##..##", "##.##..#", "#..#...#", "#..#...#", "#..#...#", "#..##.##", "##..##..", "........"),
+        BRAIN("..####..", ".##.###.", "###.####", "##..#.##", "###.####", ".##.###.", "..####..", "........"),
+        COMPASS("..####..", ".#....#.", "#...##.#", "#..##..#", "#.##...#", ".#....#.", "..####..", "........"),
+        MOUSE("..####..", ".#.##.#.", ".#.##.#.", ".#....#.", ".#....#.", ".#....#.", "..####..", "........"),
+        STEPS(".##.....", "###.....", "###..##.", ".##.###.", ".....###", "###..##.", ".##.....", ".....##."),
+        TARGET("..####..", ".#....#.", "#..##..#", "#.####.#", "#..##..#", ".#....#.", "..####..", "........"),
+        FLAME("...#....", "...##...", "..####..", ".##.###.", ".#...##.", ".#...##.", "..####..", "........"),
         HELP("..####..", ".##..##.", ".....##.", "....##..", "...##...", "........", "...##...", "........"),
         EYE_OFF("......#.", "..####..", ".#..#.#.", "#..#...#", "#.#....#", ".#....#.", "#.####..", "........"),
         CHECK("........", ".......#", "......##", "#....##.", "##..##..", ".####...", "..##....", "........"),
@@ -922,6 +943,20 @@ public final class Theme {
                 case "UP" -> 0xE070;
                 case "LEFT" -> 0xE06E;
                 case "RIGHT" -> 0xE06F;
+                case "CLOCK" -> 0xE087;
+                case "GAUGE" -> 0xE1BF;
+                case "SERVER" -> 0xE153;
+                case "MEMORY" -> 0xE445;
+                case "SWORDS" -> 0xE2B4;
+                case "LAND" -> 0xE110;
+                case "BRAIN" -> 0xE3C6;
+                case "COMPASS" -> 0xE09B;
+                case "MOUSE" -> 0xE28E;
+                case "STEPS" -> 0xE3B9;
+                case "TARGET" -> 0xE180;
+                case "FLAME" -> 0xE0D2;
+                case "MINUS" -> 0xE11C;
+                case "WINGS" -> 0xE0BE;
                 default -> 0x25A1;
             };
         }

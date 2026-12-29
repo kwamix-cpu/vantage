@@ -34,7 +34,7 @@ import java.util.Set;
 public final class KeybindsPage extends Page {
     private static final String[] SHOW = {"All", "Used twice", "Favourites", "Changed", "Not set"};
     private static final String[] SORT = {"By group", "A to Z", "By key"};
-    private static final String VANTAGE = "Vantage", STARRED = "Favourites";
+    private static final String VANTAGE = "Overglow", STARRED = "Favourites";
 
     private static String query = "";
     private static int show, sort;
@@ -130,7 +130,7 @@ public final class KeybindsPage extends Page {
 
         l.card("All keybinds");
         l.row(confirm(s, "all", "Reset all", "Every keybind is back to its default.", () -> all.forEach(b -> Hooks.resetBind(b.key()))),
-                confirm(s, "vantage", "Clear Vantage's", "Every Vantage keybind is cleared.", () -> Binds.all().forEach(b -> Hooks.rebind(b.key(), -1, -1))),
+                confirm(s, "vantage", "Clear Overglow's", "Every Overglow keybind is cleared.", () -> Binds.all().forEach(b -> Hooks.rebind(b.key(), -1, -1))),
                 new Widgets.Button("Minecraft's own list", Theme.Icon.KEYS, false, () -> openGameList(s)));
         l.end();
     }

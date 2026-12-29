@@ -84,7 +84,7 @@ public final class Screenshots {
         }
     }
 
-    private static void say(String s) { Minecraft.getInstance().execute(() -> vantage.compat.Mc.chat(Component.literal("\u00a75[Vantage] \u00a7f" + s))); }
+    private static void say(String s) { Minecraft.getInstance().execute(() -> vantage.compat.Mc.chat(Component.literal("\u00a75[Overglow] \u00a7f" + s))); }
 
     /** Minecraft runs without the desktop's own clipboard for pictures, so the system's tool does it. */
     private static void copy(String name, boolean tell) {

@@ -402,7 +402,7 @@ public final class CapeWidgets {
         @Override public void render(Ctx c) {
             JsonArray all = layers();
             int ms = Math.max(5, (int) (cape.get().get("anim") instanceof JsonObject a && a.has("sec") ? vantage.remote.Live.num(a, "sec") : 40));
-            Theme.frame(c.g, x, y, w, h, 0xE00C1219, Theme.BORDER);
+            Theme.frame(c.g, x, y, w, h, 0xE00E1724, Theme.BORDER);
             for (int i = 0; i <= 10; i++) {
                 int at = px(i / 10f);
                 c.g.fill(at, y + (i % 5 == 0 ? 9 : 11), at + 1, y + h - 2, i % 5 == 0 ? 0x30FFFFFF : 0x14FFFFFF);

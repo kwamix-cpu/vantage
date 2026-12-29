@@ -63,7 +63,7 @@ public final class CoachPanel extends HudModule {
         super("coach", "Coach", "Live advice during fights: what to do right now, and why you lost", true, 2, -6, 6, true, 0);
     }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.BOLT; }
+    @Override public Theme.Icon icon() { return Theme.Icon.BRAIN; }
 
     /** How long a live tip stays, from the panel's setting. */
     public long tipMs() { return duration.i() * 100L; }

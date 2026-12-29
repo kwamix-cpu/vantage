@@ -34,7 +34,7 @@ public final class FpsPing extends HudModule {
         textPlace();
     }
 
-    @Override public Theme.Icon icon() { return Theme.Icon.SIGNAL; }
+    @Override public Theme.Icon icon() { return Theme.Icon.GAUGE; }
 
     private int shownFps = -1, low = -1;
     private long shownAt, frameAt;

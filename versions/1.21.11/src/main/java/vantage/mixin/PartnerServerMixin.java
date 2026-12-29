@@ -18,7 +18,7 @@ public abstract class PartnerServerMixin {
             String p = vantage.remote.Remote.partner(self.getServerData().ip);
             if (p == null) return;
             var font = Minecraft.getInstance().font;
-            String t = "\u2726 Vantage Partner";
+            String t = "\u2726 Overglow Partner";
             int x = self.getContentRight() - font.width(t) - 2;
             g.drawString(font, t, x, self.getContentBottom() - 10, 0xFFFF55FF, true);
         } catch (Throwable ignored) {
