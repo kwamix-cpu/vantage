@@ -43,18 +43,21 @@ public final class Wings {
         public boolean ourShape() { return paint.own == null || paint.own.bones() || paint.own.ours(); }
     }
 
-    // Like a dragon's: up slowly with the tips bent up, down with them stretched out. 40 ticks, 2 seconds, for a whole one.
+    // Measured frame by frame in KwamiX's video of the wings these should move like. 40 ticks, 2 seconds, for a whole flap.
 
     private static double turn(float t) { return t * Math.PI / 20; }
 
-    /** How far up the wings are, in degrees. t: the game's ticks. Further up they go through the head, further down through armor. */
-    static float flapAt(float t) { return 17 * (float) Math.sin(turn(t)) - 5; }
+    /** How far up the wings are, in degrees. t: the game's ticks. */
+    static float flapAt(float t) { return 16 + 40 * (float) Math.sin(turn(t)); }
 
-    /** How far the tips are bent up, in degrees. */
-    static float foldAt(float t) { return 19 + 43 * (float) Math.cos(turn(t) + 0.26); }
+    /** How far they point back, in degrees: most when they're down. */
+    static float sweepAt(float t) { return 38 - 9.5f * (float) Math.sin(turn(t)); }
 
-    /** How far the back edge is up, in degrees: most on the way up. */
-    static float tiltAt(float t) { return 4 + 12 * (float) Math.cos(turn(t)); }
+    /** How far the back edge is up, in degrees: least on the way up. */
+    static float tiltAt(float t) { return 7.5f - 13 * (float) Math.cos(turn(t) - 0.34); }
+
+    /** How far the tips are bent up, in degrees: most on the way up. */
+    static float foldAt(float t) { return 21.5f + 43 * (float) Math.sin(turn(t) + 1.93); }
 
     /** Wings with their picture, ready to draw. */
     public record Worn(Design design, Identifier tex) {}

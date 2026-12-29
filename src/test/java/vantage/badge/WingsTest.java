@@ -30,8 +30,8 @@ class WingsTest {
     @Test void theyFlapUpAndDown() {
         float most = -99, least = 99;
         for (int t = 0; t < 40; t++) { float f = Wings.flapAt(t); most = Math.max(most, f); least = Math.min(least, f); }
-        assertEquals(12, most, 0.5);
-        assertEquals(-22, least, 0.5);
+        assertEquals(56, most, 0.5);
+        assertEquals(-24, least, 0.5);
         assertEquals(Wings.flapAt(3), Wings.flapAt(43), 0.01, "2 seconds for a whole one");
         assertTrue(Wings.foldAt(0) > 55, "tips bent on the way up");
         assertTrue(Wings.foldAt(20) < -15, "and stretched out on the way down");
