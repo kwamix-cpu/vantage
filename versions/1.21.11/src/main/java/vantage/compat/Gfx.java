@@ -116,11 +116,18 @@ public final class Gfx {
     /** Uploads those as the texture vantage:name, which stays smooth from close by and far away. Render thread only. */
     public static net.minecraft.resources.Identifier smooth(String name, com.mojang.blaze3d.platform.NativeImage[] sizes) {
         net.minecraft.resources.Identifier id = Mc.id(name);
-        net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id, new Smooth(name, sizes));
+        Smooth now = SMOOTH.get(id);
+        if (now != null && now.fits(sizes)) now.write(sizes);   // the same texture again: this frame may be drawing with it already, so it can't go
+        else {
+            SMOOTH.put(id, now = new Smooth(name, sizes));
+            net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id, now);
+        }
         return id;
     }
 
-    public static void release(net.minecraft.resources.Identifier id) { net.minecraft.client.Minecraft.getInstance().getTextureManager().release(id); }
+    private static final java.util.Map<net.minecraft.resources.Identifier, Smooth> SMOOTH = new java.util.HashMap<>();
+
+    public static void release(net.minecraft.resources.Identifier id) { SMOOTH.remove(id); net.minecraft.client.Minecraft.getInstance().getTextureManager().release(id); }
 
     private static final class Smooth extends net.minecraft.client.renderer.texture.AbstractTexture {
         Smooth(String name, com.mojang.blaze3d.platform.NativeImage[] sizes) {
@@ -129,7 +136,13 @@ public final class Gfx {
                     com.mojang.blaze3d.textures.TextureFormat.RGBA8, sizes[0].getWidth(), sizes[0].getHeight(), 1, sizes.length);
             textureView = device.createTextureView(texture);
             sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR, true);
-            var enc = device.createCommandEncoder();
+            write(sizes);
+        }
+
+        boolean fits(com.mojang.blaze3d.platform.NativeImage[] sizes) { return texture.getMipLevels() == sizes.length && texture.getWidth(0) == sizes[0].getWidth() && texture.getHeight(0) == sizes[0].getHeight(); }
+
+        void write(com.mojang.blaze3d.platform.NativeImage[] sizes) {
+            var enc = com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder();
             for (int i = 0; i < sizes.length; i++) {
                 enc.writeToTexture(texture, sizes[i], i, 0, 0, 0, sizes[i].getWidth(), sizes[i].getHeight(), 0, 0);
                 sizes[i].close();

@@ -210,11 +210,22 @@ public final class CapeArt {
             for (CapeEffects.Effect e : anim.effects) fast = Math.max(fast, e.speed());
             if (photo != null) fast = Math.max(fast, photo.motion.speed);
             int most = anim.fluid ? 60 : 30, least = Math.max(photo == null ? 0 : photo.frames, 12 * (anim.fluid ? 2 : 1));
-            return Math.max(least, Math.min(most, Math.max(anim.ms * (anim.fluid ? 20 : 12) / 1000, fast > 1 ? fast * 12 : 0)));
+            int n = Math.max(least, Math.min(most, Math.max(anim.ms * (anim.fluid ? 20 : 12) / 1000, fast > 1 ? fast * 12 : 0)));
+            if (photo == null || photo.frames < 2) return n;
+            return onlyPicture() ? photo.frames : photo.frames * Math.max(1, Math.min(48, n) / photo.frames);   // its parts all show equally long
+        }
+
+        /** Whether nothing moves but the parts of a moving picture. */
+        private boolean onlyPicture() {
+            return photo != null && photo.frames > 1 && photo.motion.still() && anim.pattern.isEmpty() && anim.effects.isEmpty() && stickers.stream().noneMatch(Sticker::moves);
         }
 
         /** How many dots of its picture one pixel of the game's cape gets. */
-        int dots() { return !moves() ? S : anim.fluid ? 8 : S_MOVING; }
+        int dots() {
+            if (!moves() || onlyPicture()) return S;
+            boolean parts = photo != null && photo.frames > 1;
+            return anim.fluid ? parts ? S_MOVING : 8 : parts ? S : S_MOVING;
+        }
 
         /** Whether its picture is here, if it has one. */
         boolean ready() { return photo == null || CapePictures.get(photo.id) != null; }
@@ -989,7 +1000,7 @@ public final class CapeArt {
     /** The cape as a file: one picture, or all of a moving one under each other. The same files can be put on a cape again. */
     public static byte[] file(JsonObject c) {
         Look k = Look.of(c);
-        int n = Math.min(24, k.frames()), s = k.moves() ? 8 : S, one = 64 * s * 32 * s;
+        int n = Math.min(24, k.frames()), s = k.moves() ? S_MOVING : S, one = 64 * s * 32 * s;
         int[] all = new int[one * n];
         for (int i = 0; i < n; i++) System.arraycopy(paint(k, (float) i / n, s), 0, all, i * one, one);
         for (int i = 0; i < all.length; i++) if (all[i] >>> 24 == 0) all[i] = 0;
