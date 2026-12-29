@@ -13,7 +13,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.Items;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 /** Draws {@link Wings}: each one is two flat pieces along a front bone, folding at the bone between them. */
 public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
@@ -37,23 +36,19 @@ public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel
         RenderType type = RenderTypes.entityTranslucent(w.tex());
         int lit = d.glow() ? 0xF000F0 : light;
         float flap = d.flapAt(s.ageInTicks), fold = d.foldAt(s.ageInTicks), lie = 90 * d.flat() / 100f + d.tiltAt(s.ageInTicks), size = SIZE * d.size() / 100f;
-        // A cape lifts when you move: the wings ride on it, or it would cut through them.
-        boolean cape = s.showCape && s.skin.cape() != null;
-        float up = cape ? 6 + s.capeLean / 2 + s.capeFlap : 6, side2 = cape ? (float) Math.toRadians(s.capeLean2 / 2) : 0;
-        Quaternionf back = new Quaternionf().rotateX((float) Math.toRadians(up)).rotateZ(side2).rotateY(-side2);
-        float lift = Math.clamp((up - 6) / 70, 0f, 1f);
-        flap += lift * (13 - 0.45f * (flap - 9));   // and beat above it
-        lie = Math.max(lie, Math.min(up, 110) + 8);
+        // A cape lifts when you move. The wings stay in the back, but go up to where the cape starts and beat above it, or it would cover them.
+        float up = s.showCape && s.skin.cape() != null ? 6 + s.capeLean / 2 + s.capeFlap : 6, lift = Math.clamp((up - 6) / 70, 0f, 1f);
+        flap += lift * (13 - 0.45f * (flap - 9));
+        lie = Math.max(lie, Math.min(up, 110) + (up > 20 ? 25 : 8 + (up - 6) * 17 / 14));
         // They grow out of the back, through a cape hanging on it: the bone starts inside and comes out before it gets to the arms.
         float in = 0.012f + 0.05f * Math.min(1, d.sweep() / 18f);
         pose.pushPose();
         getParentModel().body.translateAndRotate(pose);   // leans with the body
-        if (!s.chestEquipment.isEmpty()) pose.translate(0, -0.053f, 0.069f);   // as far out as a cape goes over armor
+        if (!s.chestEquipment.isEmpty()) pose.translate(0, 0, 0.04f);   // out of the armor, but still in the skin
         for (int side = 1; side >= -1; side -= 2) {
             pose.pushPose();
-            Vector3f root = new Vector3f(side * 0.1f, 0.16f - lift * 0.1f - d.up() / 16f, lift * 0.05f - (1 - lift) * in);   // just under the shoulders, so raised wings miss the head
-            if (cape) back.transform(root);
-            pose.translate(root.x, root.y, root.z + 0.125f);
+            // Always in the skin, just under the shoulders at most, so raised wings miss the head.
+            pose.translate(side * 0.1f, Math.max(0.01f, 0.16f * (1 - Math.min(1, lift * 1.5f)) - d.up() / 16f), 0.125f - in);
             pose.scale(size, size, size);
             turn(pose, Axis.YP.rotationDegrees(-side * d.sweep()));
             turn(pose, Axis.ZP.rotationDegrees(-side * flap));
