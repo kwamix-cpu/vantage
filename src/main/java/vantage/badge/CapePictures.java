@@ -37,7 +37,7 @@ public final class CapePictures {
     public record Taken(Pic pic, int frames, int ms, boolean file) {}
 
     /** The biggest file that's read, and how big it may be once it's made small. */
-    private static final int MOST_READ = 24 << 20, MOST_STILL = 300_000, MOST_MOVING = 1_200_000;
+    private static final int MOST_READ = 24 << 20, MOST_STILL = 1_100_000, MOST_MOVING = 1_200_000;
     public static final int MOST_FRAMES = 24;
 
     private static final Map<String, Pic> HAVE = new ConcurrentHashMap<>();
@@ -163,9 +163,10 @@ public final class CapePictures {
             }
         }
         if (file && ms == 0 && frames > 1) ms = Math.max(1000, frames * 100);
-        int one = h / frames, most = file ? 1024 : 512;
+        int one = h / frames, most = file ? frames > 1 ? 1024 : 2048 : 1600;
         // a moving one keeps a bit more than the cape shows when it's covered; whatever sticks out at the sides doesn't cost it that
-        float small = frames > 1 && !file ? Math.min(1, Math.min(1024f / w, 1.2f * Math.max(10f * CapeArt.S / w, 16f * CapeArt.S / one))) : Math.min(1, most / (float) Math.max(w, one));
+        float small = frames > 1 && !file ? Math.min(1, Math.min(1024f / w, 1.2f * Math.max(10f * CapeArt.S / w, 16f * CapeArt.S / one))) : file ? Math.min(1, most / (float) Math.max(w, one))
+                : Math.min(1, Math.min(most / (float) Math.max(w, one), 1.5f * Math.max(10f * CapeArt.S_PICTURE / w, 16f * CapeArt.S_PICTURE / one)));   // still sharp when it's made bigger on the cape
         byte[] png;
         int nw, nh;
         int[] now;
@@ -359,20 +360,20 @@ public final class CapePictures {
 
     // ------------------------------------------------------------------ ready to paint with
 
-    private record Want(String id, int frames, int cut) {}
+    private record Want(String id, int frames, int cut, float sharp, boolean file) {}
 
     private static final Map<Want, Ready> READY = new LinkedHashMap<>(16, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<Want, Ready> e) { return size() > 12; }
     };
 
     /** The picture in smaller and smaller sizes, so it stays smooth however small it's shown. */
-    static Ready ready(String id, int frames, int cut) {
+    static Ready ready(String id, int frames, int cut, float sharp, boolean file) {
         Pic p = get(id);
         if (p == null || p.h < frames) return null;
-        Want k = new Want(id, frames, cut);
+        Want k = new Want(id, frames, cut, sharp, file);
         synchronized (READY) {
             Ready r = READY.get(k);
-            if (r == null) READY.put(k, r = new Ready(p, frames, cut));
+            if (r == null) READY.put(k, r = new Ready(p, frames, cut, sharp, file));
             return r;
         }
     }
@@ -382,7 +383,7 @@ public final class CapePictures {
         private final int[] ws, hs;
         private final boolean wings;
 
-        Ready(Pic p, int frames, int cut) {
+        Ready(Pic p, int frames, int cut, float sharp, boolean file) {
             int w = p.w, h = p.h / frames, sizes = 1;
             while (Math.min(w, h) >> sizes > 0 && sizes < 8) sizes++;
             ws = new int[sizes];
@@ -392,11 +393,25 @@ public final class CapePictures {
             for (int f = 0; f < frames; f++) {
                 int[] one = Arrays.copyOfRange(p.px, f * w * h, (f + 1) * w * h);
                 if (cut > 0) cut(one, w, h, cut);
+                if (file) margins(one, w, h);
+                if (sharp != 1) one = sharpen(one, w, h, sharp);
                 for (int i = 0; i < sizes; i++) px[f][i] = one = i == 0 ? one : shrink(one, ws[i - 1], hs[i - 1], ws[i], hs[i]);
             }
             int filled = 0;
             for (int y = h * 2 / 32; y < h * 22 / 32; y++) for (int x = w * 36 / 64; x < w * 46 / 64; x++) if (px[0][0][y * w + x] >>> 24 > 127) filled++;
             wings = filled > w * 10 / 64 * (h * 20 / 32) / 3;
+        }
+
+        /** The sides around the back of a cape file get the colours of its edge, or a black line in them would shine through where they meet. */
+        private static void margins(int[] p, int w, int h) {
+            int x1 = (w + 63) / 64, x2 = w * 11 / 64, x3 = (w * 12 + 63) / 64, y1 = (h + 31) / 32, y2 = h * 17 / 32, to = w * 22 / 64;
+            for (int y = y1; y < y2; y++) for (int x = 0; x < x3; x++)
+                if (x < x1) p[y * w + x] = p[y * w + x1];
+                else if (x >= x2) p[y * w + x] = p[y * w + (x < (x2 + x3 + 1) / 2 ? x2 - 1 : x3)];
+            for (int x = 0; x < to; x++) {
+                for (int y = 0; y < y1; y++) p[y * w + x] = p[y1 * w + x];
+                for (int y = y2; y < Math.min(h, y2 + y1); y++) p[y * w + x] = p[(y2 - 1) * w + x];
+            }
         }
 
         /** Whether a cape file has an elytra in it. */
@@ -409,6 +424,7 @@ public final class CapePictures {
             int w = ws[i], h = hs[i];
             int[] p = px[frame][i];
             if (crisp && i == 0) return p[Math.max(0, Math.min(h - 1, (int) (v * h))) * w + Math.max(0, Math.min(w - 1, (int) (u * w)))];
+            if (much < 0.8f) return curve(p, w, h, u * w - 0.5f, v * h - 0.5f, again);
             float x = u * w - 0.5f, y = v * h - 0.5f;
             int x0 = (int) Math.floor(x), y0 = (int) Math.floor(y);
             float fx = x - x0, fy = y - y0;
@@ -423,7 +439,74 @@ public final class CapePictures {
             return Math.min(255, Math.round(see)) << 24 | Math.min(255, Math.round(r / see)) << 16 | Math.min(255, Math.round(g / see)) << 8 | Math.min(255, Math.round(l / see));
         }
 
+        /** Shown bigger than it is: a curve through the 4 x 4 dots around it (Catmull-Rom), clearly sharper than straight lines between two. */
+        private static int curve(int[] p, int w, int h, float x, float y, boolean again) {
+            int x0 = (int) Math.floor(x), y0 = (int) Math.floor(y);
+            float fx = x - x0, fy = y - y0, a = 0, r = 0, g = 0, l = 0;
+            for (int j = -1; j < 3; j++) {
+                float wy = weight(j - fy);
+                int at = row(y0 + j, h, again) * w;
+                for (int i = -1; i < 3; i++) {
+                    int c = p[at + row(x0 + i, w, again)];
+                    float part = wy * weight(i - fx) * (c >>> 24);
+                    a += part;
+                    r += part * (c >> 16 & 255);
+                    g += part * (c >> 8 & 255);
+                    l += part * (c & 255);
+                }
+            }
+            return a < 1 ? 0 : byteOf(a) << 24 | byteOf(r / a) << 16 | byteOf(g / a) << 8 | byteOf(l / a);
+        }
+
+        private static float weight(float d) {
+            d = Math.abs(d);
+            return d < 1 ? (1.5f * d - 2.5f) * d * d + 1 : d < 2 ? ((-0.5f * d + 2.5f) * d - 4) * d + 2 : 0;
+        }
+
         private static int row(int i, int n, boolean again) { return again ? Math.floorMod(i, n) : Math.max(0, Math.min(n - 1, i)); }
+    }
+
+    private static int byteOf(float v) { return Math.max(0, Math.min(255, Math.round(v))); }
+
+    /** Sharper (above 1) or blurrier (below 1) than it is. */
+    static int[] sharpen(int[] px, int w, int h, float sharp) {
+        int far = sharp > 1 ? Math.max(1, Math.round(h / 400f)) : Math.max(1, Math.round((1 - sharp) * h / 24f));
+        int[] soft = blur(blur(px, w, h, far, true), w, h, far, false);
+        if (sharp < 1) return blur(blur(soft, w, h, far, true), w, h, far, false);
+        int[] out = new int[px.length];
+        float much = (sharp - 1) * 1.6f;
+        for (int i = 0; i < px.length; i++) {
+            int c = px[i], s = soft[i], now = c & 0xFF000000;
+            if (c >>> 24 == 0) continue;
+            for (int k = 0; k <= 16; k += 8) { int a = c >> k & 255; now |= byteOf(a + (a - (s >> k & 255)) * much) << k; }
+            out[i] = now;
+        }
+        return out;
+    }
+
+    private static void count(long[] sum, int c, int way) {
+        long see = (long) way * (c >>> 24);
+        sum[0] += see;
+        sum[1] += see * (c >> 16 & 255);
+        sum[2] += see * (c >> 8 & 255);
+        sum[3] += see * (c & 255);
+    }
+
+    /** Every dot the average of those up to this far beside it (or above and under it), see-through ones left out of the colour. */
+    private static int[] blur(int[] px, int w, int h, int far, boolean across) {
+        int[] out = new int[px.length];
+        int n = across ? w : h, lines = across ? h : w, step = across ? 1 : w, next = across ? w : 1;
+        for (int line = 0; line < lines; line++) {
+            long[] sum = new long[4];
+            for (int i = -far; i < far; i++) count(sum, px[line * next + Math.max(0, Math.min(n - 1, i)) * step], 1);
+            for (int i = 0; i < n; i++) {   // a window that slides along: one dot comes in, one goes out
+                count(sum, px[line * next + Math.min(n - 1, i + far) * step], 1);
+                long a = sum[0];
+                out[line * next + i * step] = a <= 0 ? 0 : (int) (a / (2 * far + 1)) << 24 | (int) (sum[1] / a) << 16 | (int) (sum[2] / a) << 8 | (int) (sum[3] / a);
+                count(sum, px[line * next + Math.max(0, i - far) * step], -1);
+            }
+        }
+        return out;
     }
 
     /** Takes out what's behind the thing in the picture: everything like the corners' colour that's joined to the sides. much: 1 to 100. */

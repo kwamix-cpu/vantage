@@ -241,8 +241,8 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (c === "capes" && !(x.a && x.b)) return "pick two colours";
       if (c === "capes" && x.layers && !(Array.isArray(x.layers) && x.layers.length <= 16 && JSON.stringify(x.layers).length <= 20000)) return "that's too many symbols and texts";
       if (c === "capes" && x.art && !(/^[.a-x]{1,640}$/.test(x.art) && /^[0-9A-F]{6}(,[0-9A-F]{6}){0,23}$/.test(x.pal || ""))) return "that drawing can't be read";
-      if (c === "capes" && x.photo && !(PIC.test(x.photo.id) && JSON.stringify(x.photo).length <= 600)) return "that picture can't be read";
-      if (c === "capes" && x.anim && JSON.stringify(x.anim).length > 800) return "that can't move like that";
+      if (c === "capes" && x.photo && !(PIC.test(x.photo.id) && JSON.stringify(x.photo).length <= 900)) return "that picture can't be read";
+      if (c === "capes" && x.anim && JSON.stringify(x.anim).length > 1400) return "that can't move like that";
       if (c === "capes" && x.hd && !(/^([.a-zA-Z]\d{0,4})+$/.test(x.hd) && x.hd.length < 5200 && /^[0-9A-F]{6}(,[0-9A-F]{6}){0,51}$/.test(x.hpal || ""))) return "that drawing can't be read";
       if (c === "capes" && x.adj && JSON.stringify(x.adj).length > 200) return "those colours can't be read";
       if (c === "roles" && x.look && JSON.stringify(x.look).length > 400) return "that look can't be read";

@@ -45,7 +45,7 @@ public final class Capes {
         Identifier now() {
             used = System.currentTimeMillis();
             if (have < all) {
-                if (next == null) { if (look.ready()) { int i = have; next = CompletableFuture.supplyAsync(() -> paint(look, (float) i / all, all > 1)); } }
+                if (next == null) { if (look.ready()) { int i = have; next = CompletableFuture.supplyAsync(() -> paint(look, (float) i / all, all > 1, true)); } }
                 else if (next.isDone() && !broken) {
                     NativeImage[] made = painted(next);
                     if (made == null) { broken = true; return tex[0]; }   // it stays as far as it got, instead of failing on every frame
@@ -76,8 +76,8 @@ public final class Capes {
         }
     }
 
-    private static NativeImage[] paint(CapeArt.Look k, float t, boolean moves) {
-        int s = moves ? k.dots() : S;
+    private static NativeImage[] paint(CapeArt.Look k, float t, boolean moves, boolean fine) {
+        int s = moves ? k.dots() : fine ? k.still() : S;
         return Gfx.sizes(64 * s, 32 * s, CapeArt.paint(k, t, s));
     }
 
@@ -108,7 +108,7 @@ public final class Capes {
     }
 
     /** What the cape being made looks like: its design, which part of its round, and whether its picture is here. */
-    private record Try(CapeArt.Look look, int frame, boolean ready) {}
+    private record Try(CapeArt.Look look, int frame, boolean ready, boolean fine) {}
 
     /** Where the cape being made is held in its round, 0 to 1; below 0 while it plays. */
     public static float held = -1;
@@ -119,6 +119,8 @@ public final class Capes {
         return held >= 0 ? Math.min(0.999f, held) : System.currentTimeMillis() % ms / (float) ms;
     }
 
+    private static CapeArt.Look last;
+    private static long lastAt;
     private static Try trying, next;
     private static CompletableFuture<NativeImage[]> soon;
 
@@ -129,17 +131,22 @@ public final class Capes {
     public static Identifier trying(JsonObject c) {
         CapeArt.Look k = CapeArt.Look.of(c);
         int all = k.moves() ? Math.max(24, k.anim().ms() / 40) : 1;
-        Try want = new Try(k, all == 1 ? 0 : (int) (moment(c) * all), k.ready());
+        long now = System.currentTimeMillis();
+        if (!k.equals(last)) { last = k; lastAt = now; }
+        Try want = new Try(k, all == 1 ? 0 : (int) (moment(c) * all), k.ready(), all == 1 && now - lastAt > 250);   // as sharp as it gets once you stop changing it
         if (soon != null && soon.isDone()) {
             NativeImage[] made = painted(soon);
-            if (made != null) Gfx.smooth("cape_trying", made);
+            if (made != null) Gfx.smooth(name(next), made);
             trying = next;
             soon = null;
         }
-        if (trying == null) { Gfx.smooth("cape_trying", paint(k, 0, false)); trying = want; }
-        else if (soon == null && !want.equals(trying)) { next = want; soon = CompletableFuture.supplyAsync(() -> paint(k, (float) want.frame / all, all > 1)); }
-        return vantage.compat.Mc.id("cape_trying");
+        if (trying == null) { trying = new Try(k, 0, k.ready(), false); Gfx.smooth(name(trying), paint(k, 0, false, false)); }
+        else if (soon == null && !want.equals(trying)) { next = want; soon = CompletableFuture.supplyAsync(() -> paint(k, (float) want.frame / all, all > 1, want.fine)); }
+        return vantage.compat.Mc.id(name(trying));
     }
+
+    /** The sharp one is bigger, and a texture that's being drawn can't change its size. */
+    private static String name(Try t) { return t.fine ? "cape_trying_fine" : "cape_trying"; }
 
     public static PlayerSkin tryOn(PlayerSkin skin, JsonObject c) { return dress(skin, trying(c)); }
 
