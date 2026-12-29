@@ -27,24 +27,30 @@ public final class Wings {
     /** A picture in changed colours: hue in degrees, the others in percent. */
     public record Paint(String look, int hue, int sat, int lit) {}
 
-    /** How wings look and flap. 100 is how they were made; sweep in degrees, up in 16ths of a block. */
-    public record Design(Paint paint, int speed, int flap, int fold, int size, int sweep, int up, boolean glow) {
+    /** How wings look and flap. 100 is normal; sweep in degrees, up in 16ths of a block. flat: 100 lies back from the shoulders, 0 hangs down the back. */
+    public record Design(Paint paint, int speed, int flap, int fold, int size, int sweep, int up, int flat, boolean glow) {
         public static final Design PLAIN = of(null);
 
         public static Design of(JsonObject item) {
             JsonObject w = item != null && item.get("w") instanceof JsonObject o ? o : new JsonObject();
             String look = Live.str(w, "look");
             return new Design(new Paint(LOOKS.contains(look) ? look : LOOKS.get(0), Math.floorMod(n(w, "hue", 0, 0, 360), 360), n(w, "sat", 100, 0, 200), n(w, "lit", 100, 30, 170)),
-                    n(w, "speed", 100, 0, 300), n(w, "flap", 100, 0, 200), n(w, "fold", 100, 0, 200), n(w, "size", 100, 50, 200), n(w, "sweep", 25, 0, 70), n(w, "up", 0, -4, 4), Live.bool(w, "glow"));
+                    n(w, "speed", 100, 0, 300), n(w, "flap", 100, 0, 200), n(w, "fold", 100, 0, 200), n(w, "size", 100, 50, 200), n(w, "sweep", 10, 0, 70), n(w, "up", 0, -4, 4), n(w, "flat", 100, 0, 100), Live.bool(w, "glow"));
         }
 
         private static int n(JsonObject o, String k, int def, int least, int most) { return o.has(k) ? (int) Math.max(least, Math.min(most, Live.num(o, k))) : def; }
 
-        /** How far up the wings are, in degrees. t: the game's ticks. */
-        public float flapAt(float t) { return 6 + 30 * flap / 100f * (float) Math.sin(t * 0.26f * speed / 100f); }
+        // Like a dragon's: up slowly with the tips bent up, down with them stretched out. 40 ticks, 2 seconds, for a whole one.
+        private double turn(float t) { return t * Math.PI / 20 * speed / 100; }
 
-        /** How far the tips are bent, in degrees. They follow a moment later. */
-        public float foldAt(float t) { return 34 * fold / 100f * (float) Math.sin(t * 0.26f * speed / 100f - 1) - 8; }
+        /** How far up the wings are, in degrees. t: the game's ticks. */
+        public float flapAt(float t) { return 9 + 47 * flap / 100f * (float) Math.sin(turn(t)); }
+
+        /** How far the tips are bent up, in degrees. */
+        public float foldAt(float t) { return fold / 100f * (19 + 43 * (float) Math.cos(turn(t) + 0.26)); }
+
+        /** How far the back edge is up, in degrees: most on the way up. */
+        public float tiltAt(float t) { return 8 + 12 * Math.min(100, flap) / 100f * (float) Math.cos(turn(t)); }
     }
 
     /** Wings with their picture, ready to draw. */
