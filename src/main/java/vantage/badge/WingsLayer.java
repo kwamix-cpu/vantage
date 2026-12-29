@@ -19,13 +19,13 @@ import org.joml.Vector3f;
 public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     /** A dot of the picture in blocks, before {@link #SIZE}. */
     private static final float DOT = 0.004047f;
-    private static final float ROOT_X = 435.5f, ROOT_Y = 276.5f;          // where the wing joins the back
-    private static final float WRIST_X = 198, WRIST_Y = 165.9f;           // the joint that folds
-    private static final float SPAR_X = 110.6f, SPAR_Y = 363.9f;          // the bottom end of the fold
+    static final float ROOT_X = 435.5f, ROOT_Y = 276.5f;          // where the wing joins the back
+    static final float WRIST_X = 198, WRIST_Y = 165.9f;           // the joint that folds
+    static final float SPAR_X = 110.6f, SPAR_Y = 363.9f;          // the bottom end of the fold
     /** The front bone goes up in the picture; this much back and it points straight out, with the bone it folds along straight behind it. */
     private static final float BONE = (float) Math.toDegrees(Math.atan2(ROOT_Y - WRIST_Y, ROOT_X - WRIST_X));
     private static final float SIZE = 0.43f;
-    private static final float TIP_X = 48, TIP_Y = 96, THICK = 7;           // the front bone's far end, and half its thickness
+    static final float TIP_X = 48, TIP_Y = 96, THICK = 7;           // the front bone's far end, and half its thickness
     private static final float FOLD_TOP = 235.9f, FOLD_BOTTOM = 105.2f, TOP = 80, BOTTOM = 376, INNER = 444, OUTER = 36;
 
     public WingsLayer(RenderLayerParent<AvatarRenderState, PlayerModel> on) { super(on); }
@@ -49,7 +49,8 @@ public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel
         if (!s.chestEquipment.isEmpty()) pose.translate(0, -0.053f, 0.069f);   // as far out as a cape goes over armor
         for (int side = 1; side >= -1; side -= 2) {
             pose.pushPose();
-            Vector3f root = back.transform(new Vector3f(side * 0.07f, 0.11f - d.up() / 16f, 0.085f));   // at the shoulders, just clear of a cape
+            Vector3f root = new Vector3f(side * 0.07f, 0.11f - d.up() / 16f, cape ? 0.05f : -0.012f);   // at the shoulders, touching the back, or the cape on it
+            if (cape) back.transform(root);
             pose.translate(root.x, root.y, root.z + 0.125f);
             pose.scale(size, size, size);
             turn(pose, Axis.YP.rotationDegrees(-side * d.sweep()));
@@ -57,13 +58,13 @@ public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel
             turn(pose, Axis.XP.rotationDegrees(lie));
             turn(pose, Axis.ZP.rotationDegrees(side * BONE));
             piece(pose, out, type, lit, side, FOLD_TOP, TOP, INNER, TOP, INNER, BOTTOM, FOLD_BOTTOM, BOTTOM);
-            bone(pose, out, type, lit, side, ROOT_X, ROOT_Y, WRIST_X, WRIST_Y);
+            if (d.bone()) bone(pose, out, type, lit, side, ROOT_X, ROOT_Y, WRIST_X, WRIST_Y);
             float x = side * x(WRIST_X), y = y(WRIST_Y), ax = side * x(SPAR_X) - x, ay = y(SPAR_Y) - y, len = (float) Math.sqrt(ax * ax + ay * ay);
             pose.translate(x, y, 0);
             turn(pose, new Quaternionf().rotationAxis((float) Math.toRadians(-side * fold), ax / len, ay / len, 0));
             pose.translate(-x, -y, 0);
             piece(pose, out, type, lit, side, FOLD_TOP, TOP, FOLD_BOTTOM, BOTTOM, OUTER, BOTTOM, OUTER, TOP);
-            bone(pose, out, type, lit, side, WRIST_X, WRIST_Y, TIP_X, TIP_Y);
+            if (d.bone()) bone(pose, out, type, lit, side, WRIST_X, WRIST_Y, TIP_X, TIP_Y);
             pose.popPose();
         }
         pose.popPose();

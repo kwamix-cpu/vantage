@@ -266,7 +266,7 @@ final class CapeDesigner {
 
     private static void picture(MenuScreen s, Layout l) {
         if (!(cape().get("photo") instanceof JsonObject o)) {
-            l.add(new CapeWidgets.Drop(() -> reading, () -> choose(s)));
+            l.add(new CapeWidgets.Drop("PNG, JPG or GIF", () -> reading, () -> choose(s)));
             l.add(new Widgets.Note(() -> "Any picture works. A GIF makes an animated cape, and a finished Minecraft cape file goes on as it is, with its elytra. See-through parts show the pattern under it."));
             return;
         }

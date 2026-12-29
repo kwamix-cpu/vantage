@@ -24,8 +24,8 @@ public final class Wings {
     // The picture has both wings; each half is drawn from the left one. Where that is, in dots.
     public static final int W = 1024, H = 512, LEFT = 36, TOP = 80, WIDE = 408, HIGH = 296;
 
-    /** A picture in changed colours: hue in degrees, the others in percent. */
-    public record Paint(String look, int hue, int sat, int lit) {}
+    /** A picture in changed colours: hue in degrees, the others in percent. own: someone's own picture, or null. */
+    public record Paint(String look, int hue, int sat, int lit, WingsPhoto own) {}
 
     /** How wings look and flap. 100 is normal; sweep in degrees, up in 16ths of a block. flat: 100 lies back from the shoulders, 0 hangs down the back. */
     public record Design(Paint paint, int speed, int flap, int fold, int size, int sweep, int up, int flat, boolean glow) {
@@ -34,13 +34,16 @@ public final class Wings {
         public static Design of(JsonObject item) {
             JsonObject w = item != null && item.get("w") instanceof JsonObject o ? o : new JsonObject();
             String look = Live.str(w, "look");
-            return new Design(new Paint(LOOKS.contains(look) ? look : LOOKS.get(0), Math.floorMod(n(w, "hue", 0, 0, 360), 360), n(w, "sat", 100, 0, 200), n(w, "lit", 100, 30, 170)),
+            return new Design(new Paint(LOOKS.contains(look) ? look : LOOKS.get(0), Math.floorMod(n(w, "hue", 0, 0, 360), 360), n(w, "sat", 100, 0, 200), n(w, "lit", 100, 30, 170), WingsPhoto.of(w)),
                     n(w, "speed", 100, 0, 300), n(w, "flap", 100, 0, 200), n(w, "fold", 100, 0, 200), n(w, "size", 100, 50, 200), n(w, "sweep", 10, 0, 70), n(w, "up", 0, -4, 4), n(w, "flat", 100, 0, 100), Live.bool(w, "glow"));
         }
 
-        private static int n(JsonObject o, String k, int def, int least, int most) { return o.has(k) ? (int) Math.max(least, Math.min(most, Live.num(o, k))) : def; }
+        static int n(JsonObject o, String k, int def, int least, int most) { return o.has(k) ? (int) Math.max(least, Math.min(most, Live.num(o, k))) : def; }
 
         // Like a dragon's: up slowly with the tips bent up, down with them stretched out. 40 ticks, 2 seconds, for a whole one.
+        /** Whether the front bone sticks out: a picture of whole wings has its own bone somewhere else. */
+        public boolean bone() { return paint.own == null || paint.own.bones() || paint.own.ours(); }
+
         private double turn(float t) { return t * Math.PI / 20 * speed / 100; }
 
         /** How far up the wings are, in degrees. t: the game's ticks. */
@@ -98,6 +101,7 @@ public final class Wings {
         long now = System.currentTimeMillis();
         Painted p = PAINTED.get(k);
         if (p == null) {
+            if (k.own != null && !k.own.here()) return null;   // its picture is on its way
             PAINTED.values().removeIf(x -> {   // nobody with them near you for a while
                 if (x.job != null || x.used > now - 120_000) return false;
                 if (x.tex != null) Gfx.release(x.tex);
@@ -137,20 +141,16 @@ public final class Wings {
             if (made != null || trying != null) trying = next;
             soon = null;
         }
-        if (soon == null && !d.paint.equals(trying) && (trying != null || !d.paint.equals(next))) { next = d.paint; soon = CompletableFuture.supplyAsync(() -> paint(d.paint)); }
+        if (soon == null && (d.paint.own == null || d.paint.own.here()) && !d.paint.equals(trying) && (trying != null || !d.paint.equals(next))) { next = d.paint; soon = CompletableFuture.supplyAsync(() -> paint(d.paint)); }
         return trying == null ? null : new Worn(d, vantage.compat.Mc.id(TRYING));
     }
 
     private static NativeImage[] paint(Paint k) { return Gfx.sizes(W, H, colors(k)); }
 
     /** The picture's dots in the changed colours. */
-    static int[] colors(Paint k) {
-        int[] px = new int[W * H];
-        try (InputStream in = Wings.class.getResourceAsStream("/assets/vantage/textures/wings/" + k.look + ".png"); NativeImage img = NativeImage.read(in)) {
-            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) px[y * W + x] = img.getPixel(x, y);
-        } catch (java.io.IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
+    public static int[] colors(Paint k) {
+        int[] px = look(k.look);
+        if (k.own != null) px = k.own.paint(px);
         if (k.hue != 0 || k.sat != 100 || k.lit != 100) {
             int was = 0, is = 0;
             for (int i = 0; i < px.length; i++) {
@@ -161,6 +161,24 @@ public final class Wings {
             }
         }
         spread(px);
+        return px;
+    }
+
+    /** Both wings as a PNG. */
+    public static byte[] file(Paint k) {
+        int[] px = colors(k);
+        for (int i = 0; i < px.length; i++) if (px[i] >>> 24 == 0) px[i] = 0;
+        return Png.write(px, W, H);
+    }
+
+    /** One of our own pictures. */
+    static int[] look(String look) {
+        int[] px = new int[W * H];
+        try (InputStream in = Wings.class.getResourceAsStream("/assets/vantage/textures/wings/" + look + ".png"); NativeImage img = NativeImage.read(in)) {
+            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) px[y * W + x] = img.getPixel(x, y);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
         return px;
     }
 

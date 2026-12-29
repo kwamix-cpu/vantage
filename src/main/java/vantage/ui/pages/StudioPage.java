@@ -143,12 +143,12 @@ final class StudioPage extends Page {
         else l.grid(4, cards);
     }
 
-    /** A picture dropped on the designer goes on the cape that's open, or on a new one. */
+    /** A picture dropped on the designer goes on the cape or wings that are open, or on new ones. */
     @Override public boolean dropped(MenuScreen s, List<java.nio.file.Path> files) {
-        if (kind != 0 || !Hub.can("design")) return false;
+        if (!KINDS[kind].equals("capes") && !KINDS[kind].equals("wings") || !Hub.can("design")) return false;
         if (!modMode()) { s.toast("Turn on Mod Mode first."); return true; }
         if (!open()) create();
-        CapeDesigner.take(s, files.get(0));
+        if (KINDS[kind].equals("wings")) WingsDesigner.take(s, files.get(0)); else CapeDesigner.take(s, files.get(0));
         return true;
     }
 

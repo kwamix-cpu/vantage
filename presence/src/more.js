@@ -46,7 +46,7 @@ export const COLS = {
     adj: "j", hd: 5200, hpal: 400,
     // 1.3.17: not released yet, so only staff who may design get it
     hid: "b" } },
-  // 1.3.18: wings. w: which picture they have, their colours and how they flap; hid: like a cape's
+  // 1.3.18: wings. w: which picture they have (one of ours, or photo: like a cape's), their colours and how they flap; hid: like a cape's
   wings: { f: { name: 30, w: "j", hid: "b" } },
   kits: { f: { name: 24, items: 300, mode: 24 } },
   polls: { f: { text: 200, opts: 400, kind: 8 } },
@@ -254,7 +254,8 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (c === "capes" && x.anim && JSON.stringify(x.anim).length > 1400) return "that can't move like that";
       if (c === "capes" && x.hd && !(/^([.a-zA-Z]\d{0,4})+$/.test(x.hd) && x.hd.length < 5200 && /^[0-9A-F]{6}(,[0-9A-F]{6}){0,51}$/.test(x.hpal || ""))) return "that drawing can't be read";
       if (c === "capes" && x.adj && JSON.stringify(x.adj).length > 200) return "those colours can't be read";
-      if (c === "wings" && !(x.w && /^[a-z]{1,12}$/.test(x.w.look) && JSON.stringify(x.w).length <= 300)) return "pick how the wings look";
+      if (c === "wings" && !(x.w && /^[a-z]{1,12}$/.test(x.w.look) && JSON.stringify(x.w).length <= 700)) return "pick how the wings look";
+      if (c === "wings" && x.w.photo && !PIC.test(x.w.photo.id)) return "that picture can't be read";
       if (c === "roles" && x.look && JSON.stringify(x.look).length > 400) return "that look can't be read";
       if (c === "roles" && x.base && !ROLE_ORDER.includes(x.base)) return "pick a role";
       if (c === "giveaways" && !(x.draw > Date.now())) return "pick when the winner is drawn";
@@ -275,8 +276,8 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       const all = (await this.storage.get("imgs")) || {};
       if (!all[id]) {
         await this.storage.put("img:" + id, b64);
-        const used = new Set(this.cols.capes.map((x) => x.photo && x.photo.id));
-        const old = Object.keys(all).filter((k) => !used.has(k)).sort((x, y) => all[x] - all[y]);   // ones on no cape go first
+        const used = new Set([...this.cols.capes, ...this.cols.wings.map((x) => x.w || {})].map((x) => x.photo && x.photo.id));
+        const old = Object.keys(all).filter((k) => !used.has(k)).sort((x, y) => all[x] - all[y]);   // ones nothing wears go first
         while (Object.keys(all).length >= MAX_PICS && old.length) { const k = old.shift(); delete all[k]; await this.storage.delete("img:" + k); }
       }
       all[id] = Date.now();
@@ -1160,9 +1161,10 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (WORN.includes(b.c) && x.hid === undefined) x.hid = at < 0 || list[at].hid === true;
       const bad = this.badItem(b.c, x);
       if (bad) return { error: bad };
-      if (b.c === "capes" && x.photo) {
-        if (b.pic !== undefined && (await this.keepPicture(b.pic)) !== x.photo.id) return { error: "that picture can't be used, try another" };
-        if (b.pic === undefined && !(await this.storage.get("img:" + x.photo.id))) return { error: "the picture is gone, choose it again" };
+      const photo = b.c === "capes" ? x.photo : b.c === "wings" ? x.w.photo : null;
+      if (photo) {
+        if (b.pic !== undefined && (await this.keepPicture(b.pic)) !== photo.id) return { error: "that picture can't be used, try another" };
+        if (b.pic === undefined && !(await this.storage.get("img:" + photo.id))) return { error: "the picture is gone, choose it again" };
       }
       if (at < 0 && list.length >= MAX_ITEMS) return { error: "that list is full" };
       x.id = at < 0 ? id() : b.id;
