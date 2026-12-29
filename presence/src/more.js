@@ -11,7 +11,7 @@ const OWNER_PAGE_MS = 7 * DAY;
 const HOOK = /^https:\/\/(?:discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/;
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const PLAYER = /^[A-Za-z0-9_]{1,16}$/;
-const ITEM = /^(theme|crosshair|cape):[a-z0-9_-]{1,40}$/;
+const ITEM = /^(theme|crosshair|cape|wings):[a-z0-9_-]{1,40}$/;
 /** The player's name without what a session adds after it. */
 const first = (n) => String(n).split(" ")[0];
 const UUID32 = /^[0-9a-f]{32}$/;
@@ -46,6 +46,8 @@ export const COLS = {
     adj: "j", hd: 5200, hpal: 400,
     // 1.3.17: not released yet, so only staff who may design get it
     hid: "b" } },
+  // 1.3.18: wings. w: which picture they have, their colours and how they flap; hid: like a cape's
+  wings: { f: { name: 30, w: "j", hid: "b" } },
   kits: { f: { name: 24, items: 300, mode: 24 } },
   polls: { f: { text: 200, opts: 400, kind: 8 } },
   achievements: { f: { name: 40, text: 120, stat: 16, amount: "n", item: 50 } },
@@ -67,7 +69,13 @@ export const COLS = {
   people: { f: { name: 16, add: 400, del: 400 }, priv: "owner" },
 };
 /** What the designer makes: the owner, and staff with the "design" permission, read and edit these. */
-const DESIGNS = ["capes", "themes", "looks", "sounds"];
+const DESIGNS = ["capes", "wings", "themes", "looks", "sounds"];
+/** What others see on a player: it can be unreleased, and says who made it. */
+const WORN = ["capes", "wings"];
+/** What's in front of a cosmetic's name when it's given, per list. */
+const GIVEN = { themes: "theme:", capes: "cape:", wings: "wings:" };
+/** The first wings, unreleased until someone releases them. */
+const FIRST_WINGS = [["Rose", "rose"], ["Crimson night", "crimson"], ["Moon frost", "frost"]];
 const MAX_ITEMS = 100;
 const PIC = /^[0-9a-f]{24}$/;
 const MAX_PIC = 1_620_000;   // as base64; one stored value holds 2 MB. Moving capes need it to be sharp
@@ -95,6 +103,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       this.cols = {};
       const all = await this.storage.list({ prefix: "col:" });
       for (const k of Object.keys(COLS)) this.cols[k] = all.get("col:" + k) || [];
+      if (!all.has("col:wings")) this.cols.wings = FIRST_WINGS.map(([name, look]) => ({ id: "wings-" + look, name, w: { look }, hid: true, who: "", by: "", maker: "" }));
       this.clanTags = new Map(Object.entries((await this.storage.get("clantags")) || {}));
       this.started = Date.now();
       this.hits = { d: day(Date.now()), n: 0, errors: 0, at: Date.now() };
@@ -245,6 +254,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (c === "capes" && x.anim && JSON.stringify(x.anim).length > 1400) return "that can't move like that";
       if (c === "capes" && x.hd && !(/^([.a-zA-Z]\d{0,4})+$/.test(x.hd) && x.hd.length < 5200 && /^[0-9A-F]{6}(,[0-9A-F]{6}){0,51}$/.test(x.hpal || ""))) return "that drawing can't be read";
       if (c === "capes" && x.adj && JSON.stringify(x.adj).length > 200) return "those colours can't be read";
+      if (c === "wings" && !(x.w && /^[a-z]{1,12}$/.test(x.w.look) && JSON.stringify(x.w).length <= 300)) return "pick how the wings look";
       if (c === "roles" && x.look && JSON.stringify(x.look).length > 400) return "that look can't be read";
       if (c === "roles" && x.base && !ROLE_ORDER.includes(x.base)) return "pick a role";
       if (c === "giveaways" && !(x.draw > Date.now())) return "pick when the winner is drawn";
@@ -294,8 +304,8 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       }
       if (c.langs) c.langs = c.langs.map((x) => ({ id: x.id, name: x.name, by: x.by }));
       const has = a ? await this.owned(a, me) : new Set(), designs = this.designs(a);
-      for (const k of ["themes", "capes"]) {   // capes all go along: other players may wear one you don't have
-        const rows = this.cols[k].filter((x) => !x.hid || designs).map((x) => Object.assign({}, x, { own: has.has(x.id) || x.hid === true || (!a && k === "capes" && this.open(x, now)) })).filter((x) => k === "capes" || x.own || (!a && !x.who));
+      for (const k of ["themes", ...WORN]) {   // capes and wings all go along: other players may wear one you don't have
+        const rows = this.cols[k].filter((x) => !x.hid || designs).map((x) => Object.assign({}, x, { own: has.has(x.id) || x.hid === true || (!a && WORN.includes(k) && this.open(x, now)) })).filter((x) => WORN.includes(k) || x.own || (!a && !x.who));
         if (rows.length) c[k] = rows; else delete c[k];
       }
       if (c.giveaways) c.giveaways = await Promise.all(c.giveaways.map(async (g) => Object.assign({}, g,
@@ -342,14 +352,14 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
     /** May this player design? They're the only ones who get capes that aren't released. */
     designs(a) { return !!a && (a.role === "owner" || (a.perms || []).includes("design")); },
 
-    /** Ids of the owner-made themes and capes this player may use: open to them, or given to them. */
+    /** Ids of the owner-made themes, capes and wings this player may use: open to them, or given to them. */
     async owned(a, me) {
       const got = new Set((await this.cosmetics(a.u)).concat(this.everyone()).map((c) => c.item)), out = new Set(), now = Date.now(), gifts = this.cfg.gifts;
       if (gifts) {
         for (const x of Object.hasOwn(gifts.names, a.n.toLowerCase()) ? gifts.names[a.n.toLowerCase()] : []) got.add(x);
         if (!gifts.until || gifts.until > now) for (const x of gifts.everyone) got.add(x);
       }
-      for (const [k, pre] of [["themes", "theme:"], ["capes", "cape:"]])
+      for (const [k, pre] of Object.entries(GIVEN))
         for (const x of this.cols[k])
           if (a.role === "owner" || got.has(pre + slug(x.name)) || (this.running(x, now) && this.fits(x.who, me))) out.add(x.id);
       return out;
@@ -358,12 +368,12 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
     /** Released, on now and for everyone: anybody may wear it, signed in or not. */
     open(x, now) { return !x.hid && !x.who && this.running(x, now); },
 
-    /** Ids of the capes others see on this player when they wear one. Unreleased ones only on players who design. */
-    async wearable(a, me) {
+    /** Ids of the capes, or wings, others see on this player when they wear one. Unreleased ones only on players who design. */
+    async wearable(a, me, c = "capes") {
       const now = Date.now();
-      if (!a) return new Set(this.cols.capes.filter((x) => this.open(x, now)).map((x) => x.id));
+      if (!a) return new Set(this.cols[c].filter((x) => this.open(x, now)).map((x) => x.id));
       const has = await this.owned(a, me), designs = this.designs(a);
-      return new Set(this.cols.capes.filter((x) => (x.hid ? designs : has.has(x.id))).map((x) => x.id));
+      return new Set(this.cols[c].filter((x) => (x.hid ? designs : has.has(x.id))).map((x) => x.id));
     },
 
     /** What this player owns changed: their game asks again. Kept in storage, since this object may be unloaded before they check in. */
@@ -374,7 +384,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
 
     /** "cape:red-dragon" as "the Red dragon cape". */
     itemName(item) {
-      const [kind, id] = item.split(":"), x = (this.cols[kind + "s"] || []).find((c) => slug(c.name) === id), s = id.replace(/[-_]/g, " ");
+      const [kind, id] = item.split(":"), x = (this.cols[kind === "wings" ? kind : kind + "s"] || []).find((c) => slug(c.name) === id), s = id.replace(/[-_]/g, " ");
       return "the " + (x ? x.name : s.charAt(0).toUpperCase() + s.slice(1)) + " " + kind;
     },
 
@@ -1147,7 +1157,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       const x = this.cleanItem(b.c, b.item && typeof b.item === "object" ? b.item : {});
       if (b.c === "fight" && !(x.replay && await this.storage.get("rp:" + x.replay))) return { error: "pick a shared replay" };
       // a new cape stays unreleased until someone releases it; clients before 1.3.17-beta.6 don't say, so then nothing changes
-      if (b.c === "capes" && x.hid === undefined) x.hid = at < 0 || list[at].hid === true;
+      if (WORN.includes(b.c) && x.hid === undefined) x.hid = at < 0 || list[at].hid === true;
       const bad = this.badItem(b.c, x);
       if (bad) return { error: bad };
       if (b.c === "capes" && x.photo) {
@@ -1157,12 +1167,12 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (at < 0 && list.length >= MAX_ITEMS) return { error: "that list is full" };
       x.id = at < 0 ? id() : b.id;
       x.by = a.n;
-      if (b.c === "capes") x.maker = at < 0 ? first(a.n) : list[at].maker || "";   // whoever changes it later didn't make it
+      if (WORN.includes(b.c)) x.maker = at < 0 ? first(a.n) : list[at].maker || "";   // whoever changes it later didn't make it
       if (at < 0) list.push(x);
       else list[at] = Object.assign(b.c === "codes" ? { used: list[at].used } : b.c === "giveaways" && list[at].drawn ? { drawn: list[at].drawn } : {}, x);
       if (!this.fitsStorage(list)) { this.cols[b.c] = prev; return { error: "that list is too big now, remove something first" }; }
       await this.saveCol(b.c);
-      const flip = b.c === "capes" && at >= 0 && !!prev[at].hid !== x.hid ? (x.hid ? "hidden from players" : "released to players") : "";
+      const flip = WORN.includes(b.c) && at >= 0 && !!prev[at].hid !== x.hid ? (x.hid ? "hidden from players" : "released to players") : "";
       await this.audit(a, (at < 0 ? "added to " : "changed ") + b.c, what(x), flip, undoOf(prev));
       if (b.c === "news" && at < 0 && !x.who) await this.discord("news", "**" + (x.title || "What's new") + "**\n" + (x.text || ""));
       return { ok: true, id: x.id };

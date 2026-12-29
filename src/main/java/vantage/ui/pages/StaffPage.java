@@ -129,7 +129,7 @@ public final class StaffPage extends Page {
             new Area("Events",
                     list("polls", Theme.Icon.CHAT), list("giveaways", Theme.Icon.STAR), list("tours", Theme.Icon.SWORD), list("challenges", Theme.Icon.SUN), list("achievements", Theme.Icon.SHIELD), list("codes", Theme.Icon.KEYS), list("week", Theme.Icon.PEOPLE), list("fight", Theme.Icon.FILM)),
             new Area("Looks",
-                    list("capes", Theme.Icon.SHIELD), list("themes", Theme.Icon.BRUSH), list("looks", Theme.Icon.SUN), list("sounds", Theme.Icon.NOTE),
+                    list("capes", Theme.Icon.SHIRT), list("wings", Theme.Icon.WINGS), list("themes", Theme.Icon.BRUSH), list("looks", Theme.Icon.SUN), list("sounds", Theme.Icon.NOTE),
                     file("Give cosmetics", "Give one to a player, or hold a giveaway", Theme.Icon.STAR, (p, s, l) -> p.cosmetics(s, l))),
             new Area("Game settings",
                     file("Locks", "Lock a setting for everyone", Theme.Icon.SHIELD, (p, s, l) -> p.locks(s, l)),
@@ -927,14 +927,19 @@ public final class StaffPage extends Page {
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         a.card("Give a cosmetic", null);
-        List<vantage.ui.Widget> capes = new ArrayList<>(), themes = new ArrayList<>();
+        List<vantage.ui.Widget> capes = new ArrayList<>(), wings = new ArrayList<>(), themes = new ArrayList<>();
         for (JsonObject o : vantage.remote.Live.all("capes")) capes.add(cosmetic(s, "capes", "cape:" + StaffCreate.slug(StaffTools.str(o, "name")), o));
+        for (JsonObject o : vantage.remote.Live.all("wings")) wings.add(cosmetic(s, "wings", "wings:" + StaffCreate.slug(StaffTools.str(o, "name")), o));
         String[] own = vantage.ui.Cosmetics.THEME_NAMES;
         for (int i = 1; i < own.length; i++) themes.add(cosmetic(s, "themes", "theme:" + own[i].toLowerCase(java.util.Locale.ROOT), StaffTools.args("name", own[i], "a", LockerPage.THEME_COLORS[i][0], "b", LockerPage.THEME_COLORS[i][1])));
         for (JsonObject o : vantage.remote.Live.all("themes")) themes.add(cosmetic(s, "themes", "theme:" + StaffCreate.slug(StaffTools.str(o, "name")), o));
         a.add(new Widgets.Heading("Capes", null));
         if (capes.isEmpty()) a.add(new Widgets.Note(() -> "None yet. Capes you make in the designer show here."));
         else a.grid(a.width() > 250 ? 5 : 3, capes);
+        if (!wings.isEmpty()) {
+            a.add(new Widgets.Heading("Wings", null));
+            a.grid(a.width() > 250 ? 5 : 3, wings);
+        }
         a.add(new Widgets.Heading("Themes", null));
         a.grid(a.width() > 250 ? 5 : 3, themes);
         a.gap(4);
@@ -984,9 +989,9 @@ public final class StaffPage extends Page {
 
     /** What to know about the picked one before giving it, or nothing. */
     private static String aboutPick() {
-        if (cosPick.isEmpty()) return "Pick a cape or a theme, then type who gets it.";
-        for (String k : new String[]{"capes", "themes"}) for (JsonObject o : vantage.remote.Live.all(k)) {
-            if (!cosPick.equals((k.equals("capes") ? "cape:" : "theme:") + StaffCreate.slug(StaffTools.str(o, "name")))) continue;
+        if (cosPick.isEmpty()) return "Pick a cape, wings or a theme, then type who gets it.";
+        for (String k : new String[]{"capes", "wings", "themes"}) for (JsonObject o : vantage.remote.Live.all(k)) {
+            if (!cosPick.equals((k.equals("capes") ? "cape:" : k.equals("wings") ? "wings:" : "theme:") + StaffCreate.slug(StaffTools.str(o, "name")))) continue;
             if (StaffTools.bool(o, "hid")) return "This one is unreleased. They get it once you release it.";
             String who = StaffTools.str(o, "who");
             if (who.isEmpty() || who.equals("everyone")) return "Everyone has this one already. To give it to some players only, pick \"Only who I give it to\" under Who and when in the designer.";
@@ -994,7 +999,7 @@ public final class StaffPage extends Page {
         return "";
     }
 
-    /** "theme:rainbow" as "Rainbow theme", for any kind of cosmetic (themes and capes). */
+    /** "theme:rainbow" as "Rainbow theme", for any kind of cosmetic (themes, capes and wings). */
     static String cosmeticName(String item) {
         int c = item.indexOf(':');
         if (c < 0) return item;

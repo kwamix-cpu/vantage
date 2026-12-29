@@ -30,6 +30,6 @@ class SectionsTest {
     @Test void noStaffToolIsThereTwice() {
         Set<String> seen = new HashSet<>();
         for (String a : StaffPage.areaNames()) for (String t : StaffPage.toolNames(a)) assertTrue(seen.add(t), t);
-        assertEquals(86, seen.size(), "a tool got lost, or a new one needs counting");
+        assertEquals(87, seen.size(), "a tool got lost, or a new one needs counting");
     }
 }

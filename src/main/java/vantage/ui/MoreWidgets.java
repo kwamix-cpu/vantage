@@ -240,6 +240,10 @@ public final class MoreWidgets {
         private float from;
         private boolean broken;
         private java.util.function.BooleanSupplier wings = () -> false;
+        private java.util.function.Supplier<vantage.badge.Wings.Worn> back = () -> null;
+
+        /** The Vantage wings you have on. */
+        public Player back(java.util.function.Supplier<vantage.badge.Wings.Worn> on) { back = on; return this; }
 
         /** Shows the cape as an elytra while this says so. */
         public Player wings(java.util.function.BooleanSupplier on) { wings = on; return this; }
@@ -254,7 +258,7 @@ public final class MoreWidgets {
             JsonObject on = cape.get();
             if (!broken) try {
                 var skin = You.skin();
-                c.g.player(on == null ? skin : Capes.tryOn(skin, on), turn, wings.getAsBoolean(), x, y + 6, w, h - 16);
+                c.g.player(on == null ? skin : Capes.tryOn(skin, on), turn, wings.getAsBoolean(), back.get(), x, y + 6, w, h - 16);
             } catch (RuntimeException | LinkageError e) {
                 vantage.Vantage.LOG.warn("Couldn't draw you in 3D", e);
                 broken = true;
@@ -374,9 +378,9 @@ public final class MoreWidgets {
         private final Runnable click;
         private final String tip;
 
-        /** kind: "capes", "themes", "looks" or "sounds". tip: what clicking does, null to say it by itself, "" for nothing. */
+        /** kind: "capes", "wings", "themes", "looks" or "sounds". tip: what clicking does, null to say it by itself, "" for nothing. */
         public LookCard(JsonObject item, String kind, boolean on, boolean owned, String tip, Runnable click) {
-            super(!kind.equals("capes") ? 66 : item.has("id") ? 99 : 88);   // a made cape has a line for who made it
+            super(kind.equals("wings") ? item.has("id") ? 88 : 77 : !kind.equals("capes") ? 66 : item.has("id") ? 99 : 88);   // a made cape has a line for who made it
             this.tip = tip;
             this.item = item;
             this.kind = kind;
@@ -388,7 +392,7 @@ public final class MoreWidgets {
         @Override public String words() { return Live.str(item, "name"); }
 
         @Override public void render(Ctx c) {
-            int fill = hoverColor(c, Theme.ROW, Theme.ROW_HOVER), px = x + 5, py = y + 5, pw = w - 10, foot = kind.equals("capes") && item.has("id") ? 11 : 0, ph = h - 25 - foot;
+            int fill = hoverColor(c, Theme.ROW, Theme.ROW_HOVER), px = x + 5, py = y + 5, pw = w - 10, foot = (kind.equals("capes") || kind.equals("wings")) && item.has("id") ? 11 : 0, ph = h - 25 - foot;
             Theme.frame(c.g, x, y, w, h, on ? Theme.alpha(Theme.accent(), 0x30) : fill, on ? Theme.accent() : hover > 0.5f ? Theme.BORDER_HOT : 0);
             switch (kind) {
                 case "capes" -> {
@@ -396,6 +400,13 @@ public final class MoreWidgets {
                     int ch = ph - 6, cw = ch * 10 / 16;
                     var tex = Capes.texture(item);
                     if (tex != null) c.g.blit(tex, x + (w - cw) / 2, py + 3, cw, ch, Capes.S, Capes.S, 10 * Capes.S, 16 * Capes.S, 64 * Capes.S, 32 * Capes.S, owned ? 0xFFFFFFFF : 0x80FFFFFF);
+                }
+                case "wings" -> {
+                    Theme.box(c.g, px, py, pw, ph, 0x30000000);
+                    var worn = vantage.badge.Wings.of(item);
+                    int one = Math.min(pw / 2 - 3, (ph - 4) * vantage.badge.Wings.WIDE / vantage.badge.Wings.HIGH), high = one * vantage.badge.Wings.HIGH / vantage.badge.Wings.WIDE, top = py + (ph - high) / 2;
+                    if (worn != null) for (int i = 0; i < 2; i++) c.g.blit(worn.tex(), i == 0 ? x + w / 2 - one : x + w / 2, top, one, high,
+                            i == 0 ? vantage.badge.Wings.LEFT : vantage.badge.Wings.W - vantage.badge.Wings.LEFT - vantage.badge.Wings.WIDE, vantage.badge.Wings.TOP, vantage.badge.Wings.WIDE, vantage.badge.Wings.HIGH, vantage.badge.Wings.W, vantage.badge.Wings.H, 0xFFFFFFFF);
                 }
                 case "themes" -> theme(c.g, item, px, py, pw, ph);
                 case "looks" -> { Theme.box(c.g, px, py, pw, ph, 0xFF0F1620); Seasonal.box(c.g, item, px, py, pw, ph, 14); }

@@ -337,6 +337,8 @@ public final class Prefs {
                 "A tip from the Vantage team in chat after you lose a fight", true);
         public static final BoolOption CAPES = new BoolOption("community.capes", "Vantage capes",
                 "Show the capes other Vantage players picked, and yours", true);
+        public static final BoolOption SHOW_WINGS = new BoolOption("community.showWings", "Vantage wings",
+                "Show the wings other Vantage players picked, and yours", true);
         public static final BoolOption CLAN_TAGS = new BoolOption("community.clanTags", "Clan tags",
                 "Show the clan tag next to a Vantage player's name", true);
         public static final BoolOption LOOKS = new BoolOption("community.looks", "Seasonal looks",
@@ -347,6 +349,7 @@ public final class Prefs {
         public static final BoolOption USAGE_TOLD = new BoolOption("community.usageTold", "", "", false);
         // ids of things the owner made, picked on the Community page
         public static final TextOption CAPE = new TextOption("community.cape", "", "", "");
+        public static final TextOption WINGS = new TextOption("community.wings", "", "", "");
         public static final TextOption THEME = new TextOption("community.theme", "", "", "");
         public static final TextOption SOUND_PACK = new TextOption("community.soundPack", "", "", "");
         public static final TextOption LANGUAGE = new TextOption("community.language", "", "", "");

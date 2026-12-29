@@ -84,6 +84,7 @@ final class StaffCreate {
             {
                     new Col("themes", "Themes", "Menu colours that move between two colours", true, true, text("name", "Name", 30), new F("a", "First colour", "color", 7), new F("b", "Second colour", "color", 7), new F("bg", "Menu background", "noColor", 7), n("speed", "Seconds for one wave")),
                     new Col("capes", "Capes", "Capes other Vantage players see", true, true, text("name", "Name", 30)),   // the rest is in CapeDesigner
+                    new Col("wings", "Wings", "Wings other Vantage players see flap", true, true, text("name", "Name", 30)),   // the rest is in WingsDesigner
                     new Col("looks", "Seasonal looks", "Falling snow, leaves and more behind the menu", true, true, new F("kind", "What falls", "pick", 16, "Snow", "Leaves", "Petals", "Confetti", "Hearts"), new F("color", "Colour", "color", 7), text("text", "Name for yourself", 80)),
                     new Col("sounds", "Sound packs", "Which game sounds play on hits and kills", true, true, text("name", "Name", 30), new F("hit", "Hit sound", "sound", 80), new F("crit", "Critical hit sound", "sound", 80), new F("kill", "Kill sound", "sound", 80), n("pitch", "Pitch (100 is normal)")),
             },
@@ -150,6 +151,7 @@ final class StaffCreate {
     static void create(String id) {
         open("", new JsonObject());
         if (id.equals("capes")) CapeDesigner.start(draft, true);
+        if (id.equals("wings")) WingsDesigner.start(draft);
         if (id.equals("roles")) RoleDesigner.start(draft);
     }
 
@@ -157,6 +159,7 @@ final class StaffCreate {
         open(str(o, "id"), o.deepCopy());
         name = head(col(id), o);
         if (id.equals("capes")) CapeDesigner.start(draft, false);
+        if (id.equals("wings")) WingsDesigner.start(draft);
     }
 
     /** Goes on with a copy of the open item: saving it makes a new one. */
@@ -176,7 +179,7 @@ final class StaffCreate {
     static String line(String id, JsonObject o) { return line(col(id), o); }
 
     /** The parts an item is made in. */
-    static String[] steps(String id) { return id.equals("capes") ? CapeDesigner.STEPS : id.equals("roles") ? RoleDesigner.steps() : id.equals("themes") ? new String[]{"Start from", "Colours", "Who and when"} : new String[]{"Design", "Who and when"}; }
+    static String[] steps(String id) { return id.equals("capes") ? CapeDesigner.STEPS : id.equals("wings") ? WingsDesigner.STEPS : id.equals("roles") ? RoleDesigner.steps() : id.equals("themes") ? new String[]{"Start from", "Colours", "Who and when"} : new String[]{"Design", "Who and when"}; }
 
     static int step() { return step; }
 
@@ -190,6 +193,9 @@ final class StaffCreate {
         else if (id.equals("capes")) {
             if (step == 0) for (F f : c.f) field(s, l, c, f);
             CapeDesigner.part(s, l, step);
+        } else if (id.equals("wings")) {
+            if (step == 0) for (F f : c.f) field(s, l, c, f);
+            WingsDesigner.part(s, l, step);
         } else if (id.equals("roles")) RoleDesigner.part(s, l, step);
         else if (id.equals("themes") && step == 0) startTheme(s, l);
         else {
@@ -262,9 +268,9 @@ final class StaffCreate {
     private static List<Widgets.Button> buttons(MenuScreen s, Col c) {
         List<Widgets.Button> row = new ArrayList<>();
         row.add(new Widgets.Button("Save", Theme.Icon.PAGE, true, () -> save(s, c)));
-        if (c.id.equals("capes")) row.add(new Widgets.Button(() -> released() ? "Hide from players" : "Release to players", Theme.Icon.EYE, false, () -> true, () -> release(s, c, !released())));
+        if (worn(c.id)) row.add(new Widgets.Button(() -> released() ? "Hide from players" : "Release to players", Theme.Icon.EYE, false, () -> true, () -> release(s, c, !released())));
         if (!StudioPage.makes(c.id)) row.add(new Widgets.Button("Back", Theme.Icon.BACK, false, () -> { close(); s.fresh(); }));
-        if ((c.id.equals("capes") || c.id.equals("roles")) && !editing.isEmpty()) row.add(new Widgets.Button("Make a copy", Theme.Icon.PLUS, false, () -> { copy(); s.toast("This is a copy now. The first one stays as it was saved."); s.fresh(); }));
+        if ((worn(c.id) || c.id.equals("roles")) && !editing.isEmpty()) row.add(new Widgets.Button("Make a copy", Theme.Icon.PLUS, false, () -> { copy(); s.toast("This is a copy now. The first one stays as it was saved."); s.fresh(); }));
         if (!editing.isEmpty()) row.add(new Widgets.Button(() -> sure ? "Sure?" : "Delete", Theme.Icon.TRASH, false, () -> true, () -> {
             if (!sure) { sure = true; s.requestRebuild(); return; }
             Hub.staff("col_set", args("c", c.id, "id", editing, "remove", true, "mod", StudioPage.modMode()), r -> done(s, c, r, "Deleted."));
@@ -272,10 +278,13 @@ final class StaffCreate {
         return row;
     }
 
-    /** Can players see the open cape? A new one waits until it's released. */
+    /** Others see it on you: it can be unreleased. */
+    private static boolean worn(String id) { return id.equals("capes") || id.equals("wings"); }
+
+    /** Can players see the open cape or wings? A new one waits until it's released. */
     static boolean released() { return !editing.isEmpty() && !bool(draft, "hid"); }
 
-    /** Saves the open cape and shows it to players, or hides it from them. */
+    /** Saves the open cape or wings and shows it to players, or hides it from them. */
     private static void release(MenuScreen s, Col c, boolean on) {
         JsonObject was = draft;
         draft = was.deepCopy();
@@ -285,7 +294,7 @@ final class StaffCreate {
     }
 
     private static void whoWhen(MenuScreen s, Layout l, Col c) {
-        if (c.id.equals("capes") && !released()) l.add(new Widgets.Note(() -> "Unreleased: only staff who can design have it. Players do see it on you while you wear it."));
+        if (worn(c.id) && !released()) l.add(new Widgets.Note(() -> "Unreleased: only staff who can design have it. Players do see it on you while you wear it."));
         if (c.who) {
             String[] keys = whos(c), names = new String[keys.length];
             for (int i = 0; i < keys.length; i++) names[i] = whoName(keys[i]);
@@ -311,7 +320,7 @@ final class StaffCreate {
     }
 
     private static void save(MenuScreen s, Col c) {
-        save(s, c, c.id.equals("capes") && !released() ? "Saved as unreleased. Players can't get it until you release it, but they see it on you when you wear it." : "Saved. Players get it within a few minutes.");
+        save(s, c, worn(c.id) && !released() ? "Saved as unreleased. Players can't get it until you release it, but they see it on you when you wear it." : "Saved. Players get it within a few minutes.");
     }
 
     private static void save(MenuScreen s, Col c, String ok) {
@@ -380,7 +389,7 @@ final class StaffCreate {
             }
             case "item" -> {
                 List<String> items = items();
-                l.add(new Widgets.CycleRow(f.label, "A theme or cape. Make them in the designer", () -> str(draft, f.k).isEmpty() ? "None" : cap(CommunityPage.pretty(str(draft, f.k))), d -> {
+                l.add(new Widgets.CycleRow(f.label, "A theme, cape or wings. Make them in the designer", () -> str(draft, f.k).isEmpty() ? "None" : cap(CommunityPage.pretty(str(draft, f.k))), d -> {
                     int at = Math.max(0, items.indexOf(str(draft, f.k)));
                     put(f.k, items.get(Math.floorMod(at + d, items.size())));
                 }));
@@ -570,6 +579,7 @@ final class StaffCreate {
         out.addAll(List.of(Cosmetics.ITEMS));
         for (JsonObject o : Live.all("themes")) out.add("theme:" + slug(str(o, "name")));
         for (JsonObject o : Live.all("capes")) out.add("cape:" + slug(str(o, "name")));
+        for (JsonObject o : Live.all("wings")) out.add("wings:" + slug(str(o, "name")));
         return out;
     }
 
@@ -584,7 +594,7 @@ final class StaffCreate {
 
     private static String[] whos(Col c) {
         List<String> out = new ArrayList<>(List.of("", "players", "staff", "testers", "mc:26.3", "mc:26.2", "mc:1.21.11"));
-        if (c.id.equals("themes") || c.id.equals("capes")) out.add("given");
+        if (c.id.equals("themes") || worn(c.id)) out.add("given");
         out.addAll(groups());
         String now = str(draft, "who");
         if (!out.contains(now)) out.add(now);
