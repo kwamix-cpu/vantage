@@ -169,7 +169,7 @@ public final class Keystrokes extends HudModule {
     /** One key: dark glass when up, filled with the module colour (fading) when held. */
     private void key(Gfx g, Font f, int x, int y, int w, int h, String label, float lit) {
         int a = background.on() ? Math.round(opacity.i() * 2.55f) : 0;
-        if (a > 0) Theme.frame(g, x, y, w, h, bgColor.isDefault() ? Theme.alpha(Theme.GLASS, a) : slab(), border.on() ? borderColor.argb() : Theme.alpha(0xFFFFFF, 0x22));
+        if (a > 0) Theme.frame(g, x, y, w, h, slab(), border.on() ? borderColor.argb() : Theme.alpha(0xFFFFFF, 0x22));
         if (lit > 0.01f) {
             Theme.box(g, x, y, w, h, Theme.fade(highlight(), (0.25f + 0.65f * lit) * glowFill.i() / 90f));
             Theme.boxPart(g, x, y, w, h, Theme.fade(0x30FFFFFF, lit), x, y, x + w, y + h / 2);

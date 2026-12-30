@@ -38,7 +38,7 @@ public final class Hitboxes {
         int color = target ? HITBOX_TARGET.argb()
                 : HITBOX_HURT_ON.on() && e instanceof LivingEntity l && l.hurtTime > 0 ? HITBOX_HURT.argb() : HITBOX_COLOR.argb();
         float width = HITBOX_WIDTH.i() / 10f;
-        int fill = Math.round(HITBOX_FILL.i() * 2.55f) << 24 | color & 0xFFFFFF;
+        int fill = vantage.ui.Theme.tint(color, Math.round(HITBOX_FILL.i() * 2.55f));
         if (HITBOX_STYLE.i() == 0) {
             Gizmos.cuboid(box, HITBOX_FILL.i() > 0 ? GizmoStyle.strokeAndFill(color, width, fill) : GizmoStyle.stroke(color, width));
         } else {

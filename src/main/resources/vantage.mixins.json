@@ -7,6 +7,8 @@
     "NameTagShadowMixin",
     "NameTagStyleMixin",
     "ChatStackMixin",
+    "TextColorMixin",
+    "TextAlphaMixin",
     "HitboxMixin",
     "HitboxAlwaysMixin",
     "TintStateMixin",

@@ -54,7 +54,7 @@ public final class Widgets {
 
     /** The box of something to pick: the picked one has the theme's edge and tint, like a mod that's on. */
     static void chip(Gfx g, int x, int y, int w, int h, boolean on, boolean hot) {
-        Theme.frame(g, x, y, w, h, on ? Theme.alpha(Theme.accent(), 0x36) : hot ? Theme.ROW_HOVER : 0x0CFFFFFF, on ? Theme.accent() : hot ? Theme.BORDER_HOT : 0x12FFFFFF);
+        Theme.frame(g, x, y, w, h, on ? Theme.tint(Theme.accent(), 0x36) : hot ? Theme.ROW_HOVER : 0x0CFFFFFF, on ? Theme.accent() : hot ? Theme.BORDER_HOT : 0x12FFFFFF);
     }
 
     private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<String> HEX = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
@@ -131,7 +131,7 @@ public final class Widgets {
         if (o instanceof BoolOption b) return b.on() ? "On" : "Off";
         if (o instanceof IntOption i) return i.text();
         if (o instanceof ChoiceOption ch) return ch.text();
-        if (o instanceof ColorOption co) return co.get() == ColorOption.ACCENT ? "Accent" : String.format("#%06X", co.get() & 0xFFFFFF);
+        if (o instanceof ColorOption co) return (co.isAccent() ? "Accent" : hex(co.get())) + (co.opacity() < 100 ? " " + co.opacity() + "%" : "");
         return String.valueOf(o.get());
     }
 
@@ -263,7 +263,7 @@ public final class Widgets {
         // the filled part runs from the accent into violet, ending in a white knob with an accent ring
         if (fill > 0) Theme.gradientPill(g, x, y, Math.max(4, fill), 4, Theme.accent(), end);
         int kx = x + fill;
-        if (hot) Theme.pill(g, kx - 6, y - 4, 12, 12, Theme.alpha(Theme.accent(), 60));
+        if (hot) Theme.pill(g, kx - 6, y - 4, 12, 12, Theme.tint(Theme.accent(), 60));
         Theme.pill(g, kx - 4, y - 2, 8, 8, end);
         Theme.pill(g, kx - 3, y - 1, 6, 6, hot ? 0xFFFFFFFF : 0xFFE6ECF5);
     }
@@ -410,7 +410,7 @@ public final class Widgets {
             for (int i = 0; i < o.names.length; i++) {
                 int yy = y + 3 + i * LINE;
                 boolean on = o.i() == i;
-                if (on || hot == i) Theme.box(c.g, x + 3, yy, w - 6, LINE - 1, on ? Theme.alpha(Theme.accent(), 0x38) : 0x14FFFFFF);
+                if (on || hot == i) Theme.box(c.g, x + 3, yy, w - 6, LINE - 1, on ? Theme.tint(Theme.accent(), 0x38) : 0x14FFFFFF);
                 String name = o.names[i];
                 int color = on || hot == i ? Theme.TEXT : Theme.LABEL;
                 Face.with(i, () -> Theme.text(c.g, c.font, name, x + 10, yy + 3, color));
@@ -434,7 +434,7 @@ public final class Widgets {
         ColorRow(ColorOption o) {
             super(o.label, o.description, o, ROW);
             this.o = o;
-            this.controlW = 84;
+            this.controlW = 94;   // "Light blue 50%"
         }
 
         @Override public void render(Ctx c) {
@@ -444,9 +444,9 @@ public final class Widgets {
             if (!dense) Theme.card(c.g, bx, by, controlW, 16, hot ? Theme.ROW_HOVER : Theme.CONTROL, hot);
             else if (hot) Theme.box(c.g, bx, by, controlW, 16, 0x14FFFFFF);
             if (dense) Theme.box(c.g, bx + 2, by + 2, 12, 12, 0x60FFFFFF);
-            Theme.box(c.g, bx + 3, by + 3, 10, 10, o.argb());
-            String name = o.get() == ColorOption.ACCENT ? "Accent" : ColorNames.of(o.argb());
-            Theme.text(c.g, c.font, name, bx + 17, by + 4, Theme.LABEL);
+            Theme.swatch(c.g, bx + 3, by + 3, 10, 10, o.argb());
+            String name = o.isAccent() ? "Accent" : ColorNames.of(o.argb()), solid = o.opacity() < 100 ? " " + o.opacity() + "%" : "";
+            Theme.text(c.g, c.font, Theme.fit(c.font, name, controlW - 19 - Theme.width(c.font, solid)) + solid, bx + 17, by + 4, Theme.LABEL);
         }
 
         @Override public boolean click(Ctx c, int button) {
@@ -460,38 +460,41 @@ public final class Widgets {
 
     /**
      * Colour picker that opens under a colour row: a grid of quick swatches, then a saturation and
-     * brightness square and a hue bar for any colour. Swatches pick and close; drag in the square or the
-     * bar to fine-tune, and the colour changes live.
+     * brightness square and a hue bar for any colour, and for a setting how solid the colour is. Swatches pick
+     * and close; drag in the square or a bar to fine-tune, and the colour changes live.
      */
     public static final class ColorPopover extends Widget {
         private final java.util.function.IntSupplier argb;
         private final java.util.function.IntConsumer set;
         private final boolean allowAccent;
         private final java.util.function.BooleanSupplier accent;
-        static final int CELL = 14, COLS = 8, SV_H = 52, HUE_H = 8;
+        /** The setting whose opacity the last bar changes, or null: capes, roles and the like only take solid colours. */
+        private final ColorOption solid;
+        static final int CELL = 14, COLS = 8, SV_H = 52, HUE_H = 8, SOLID_H = 24;
         /** The picker's own hue, saturation and brightness, so the hue survives greys. */
         float hue, sat, val;
-        /** 0 nothing, 1 dragging in the square, 2 dragging the hue bar. */
+        /** 0 nothing, 1 dragging in the square, 2 dragging the hue bar, 3 dragging the opacity bar. */
         int dragging;
 
         public ColorPopover(ColorOption o, int rightX, int topY) {
-            this(o::argb, o::set, o.allowAccent, () -> o.get() == ColorOption.ACCENT, rightX, topY);
+            this(o::argb, o::pick, o.allowAccent, o::isAccent, o, rightX, topY);
         }
 
         /** For a colour that isn't a setting. */
         public ColorPopover(java.util.function.IntSupplier argb, java.util.function.IntConsumer set, int rightX, int topY) {
-            this(argb, set, false, () -> false, rightX, topY);
+            this(argb, set, false, () -> false, null, rightX, topY);
         }
 
-        private ColorPopover(java.util.function.IntSupplier argb, java.util.function.IntConsumer set, boolean allowAccent, java.util.function.BooleanSupplier accent, int rightX, int topY) {
+        private ColorPopover(java.util.function.IntSupplier argb, java.util.function.IntConsumer set, boolean allowAccent, java.util.function.BooleanSupplier accent, ColorOption solid, int rightX, int topY) {
             super(0);
+            this.solid = solid;
             this.argb = argb;
             this.set = set;
             this.allowAccent = allowAccent;
             this.accent = accent;
             int n = Theme.PALETTE.length;
             this.w = COLS * (CELL + 3) + 9;
-            this.h = ((n + COLS - 1) / COLS) * (CELL + 3) + 9 + (allowAccent ? 18 : 0) + SV_H + HUE_H + 22;
+            this.h = ((n + COLS - 1) / COLS) * (CELL + 3) + 9 + (allowAccent ? 18 : 0) + SV_H + HUE_H + 22 + (solid != null ? SOLID_H : 0);
             this.x = rightX - w;
             this.y = topY;
             float[] hsv = toHsv(argb.getAsInt());
@@ -505,6 +508,8 @@ public final class Widgets {
         int svTop() { return gridTop() + ((Theme.PALETTE.length + COLS - 1) / COLS) * (CELL + 3) + 2; }
 
         int hueTop() { return svTop() + SV_H + 4; }
+
+        int solidTop() { return hueTop() + HUE_H + 16; }
 
         int innerX() { return x + 5; }
 
@@ -544,9 +549,23 @@ public final class Widgets {
             c.g.fill(hx - 1, hy - 1, hx + 2, hy + HUE_H + 1, 0xFFFFFFFF);
             c.g.fill(hx, hy, hx + 1, hy + HUE_H, 0xFF000000);
 
+            // how solid it is: from see-through to the full colour
+            if (solid != null) {
+                int oy = solidTop(), rgb = argb.getAsInt(), pct = solid.opacity();
+                Theme.text(c.g, c.font, "Opacity", sx, oy - 11, Theme.LABEL);
+                Theme.right(c.g, c.font, pct + "%", sx + sw, oy - 11, Theme.TEXT);
+                for (int i = 0; i < sw; i += HUE_H / 2)
+                    for (int j = 0; j < 2; j++)
+                        c.g.fill(sx + i, oy + j * HUE_H / 2, sx + Math.min(sw, i + HUE_H / 2), oy + (j + 1) * HUE_H / 2, (i / (HUE_H / 2) + j) % 2 == 0 ? 0xFFC3CAD6 : 0xFF5B6473);
+                for (int i = 0; i < sw; i++) c.g.fill(sx + i, oy, sx + i + 1, oy + HUE_H, Theme.alpha(rgb, Math.round(255f * i / (sw - 1))));
+                int ox = sx + Math.round(pct / 100f * (sw - 1));
+                c.g.fill(ox - 1, oy - 1, ox + 2, oy + HUE_H + 1, 0xFFFFFFFF);
+                c.g.fill(ox, oy, ox + 1, oy + HUE_H, 0xFF000000);
+            }
+
             // the picked colour, its name, and small its code for who wants it
-            int by = hy + HUE_H + 4;
-            Theme.box(c.g, sx, by, 12, 12, argb.getAsInt());
+            int by = hy + HUE_H + 4 + (solid != null ? SOLID_H : 0);
+            Theme.swatch(c.g, sx, by, 12, 12, argb.getAsInt());
             Theme.text(c.g, c.font, ColorNames.of(argb.getAsInt()), sx + 16, by + 2, Theme.TEXT);
             String code = hex(argb.getAsInt());
             Theme.small(c.g, c.font, code, sx + sw - 36, by + 4, Theme.DIM);
@@ -569,6 +588,7 @@ public final class Widgets {
             }
             if (Theme.inside(c.mx, c.my, innerX(), svTop(), innerW(), SV_H)) dragging = 1;
             else if (Theme.inside(c.mx, c.my, innerX(), hueTop() - 2, innerW(), HUE_H + 4)) dragging = 2;
+            else if (solid != null && Theme.inside(c.mx, c.my, innerX(), solidTop() - 2, innerW(), HUE_H + 4)) dragging = 3;
             drag(c);
             return true;
         }
@@ -576,6 +596,10 @@ public final class Widgets {
         @Override public void drag(Ctx c) {
             if (dragging == 0) return;
             float fx = Math.max(0f, Math.min(1f, (c.mx - innerX()) / (float) (innerW() - 1)));
+            if (dragging == 3) {
+                solid.opacity(Math.round(fx * 100));
+                return;
+            }
             if (dragging == 1) {
                 sat = fx;
                 val = 1f - Math.max(0f, Math.min(1f, (c.my - svTop()) / (float) (SV_H - 1)));
@@ -890,7 +914,7 @@ public final class Widgets {
             MenuEdits.key(MenuEdits.page == null ? null : "card:" + MenuEdits.page + "/" + text);
             Theme.text(c.g, c.font, t, x + 1, y + 4, Theme.TEXT);
             MenuEdits.key(null);
-            if (!Face.smooth()) Theme.gradientBox(c.g, x + 1, y + 14, Math.min(tw, 24), 1, Theme.accent(), Theme.alpha(Theme.accent2(), 0));
+            if (!Face.smooth()) Theme.gradientBox(c.g, x + 1, y + 14, Math.min(tw, 24), 1, Theme.accent(), Theme.tint(Theme.accent2(), 0));
         }
     }
 
@@ -1091,7 +1115,7 @@ public final class Widgets {
         @Override public void render(Ctx c) {
             boolean on = on();
             int fill = on ? Theme.ROW_HOVER : hoverColor(c, Theme.ROW, Theme.ROW_HOVER);
-            Theme.frame(c.g, x, y, w, h, fill, on ? Theme.alpha(Theme.accent(), 0xB0) : hover > 0.5f ? Theme.BORDER_HOT : Theme.BORDER);
+            Theme.frame(c.g, x, y, w, h, fill, on ? Theme.tint(Theme.accent(), 0xB0) : hover > 0.5f ? Theme.BORDER_HOT : Theme.BORDER);
             String t = secret ? "\u2022".repeat(get.get().length()) : get.get();
             if (icon != null) Theme.icon(c.g, icon, x + 6, y + (h - 8) / 2, on ? Theme.accentSoft() : Theme.LABEL);
             int ty = y + (h - 8) / 2, tx = icon != null ? x + 18 : x + 6;

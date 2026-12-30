@@ -31,6 +31,7 @@ public final class Upgrade {
         synced(j);
         corners(j);
         blur(j);
+        cooldown(j);
         return j;
     }
 
@@ -203,6 +204,12 @@ public final class Upgrade {
         int strength = number(j, "extra.blurStrength", 50);
         if (strength == 50) j.addProperty("extra.blurStrength", 35);
         if (strength == 75) j.addProperty("extra.blurStrength", 45);
+    }
+
+    /** 2.0.2-beta.5: colours have an opacity. This one's see-through white was saved as a solid one, which hid the item. */
+    private static void cooldown(JsonObject j) {
+        JsonElement old = j.get("extra.cooldownColor");
+        if (old != null && old.toString().equals("\"#FFFFFF\"")) j.remove("extra.cooldownColor");
     }
 
     /** 1.3.14-beta.11: there's no watermark any more. */

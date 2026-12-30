@@ -63,7 +63,7 @@ public final class CapeWidgets {
             for (int i = 0; i < names.length; i++) {
                 int bx = x + i % perLine() * stepX(), by = y + i / perLine() * stepY(), bw = stepX() - PAD;
                 boolean sel = selected.test(i);
-                Theme.frame(c.g, bx, by, bw, ch + PAD * 2, sel ? Theme.alpha(Theme.accent(), 0x40) : i == over ? Theme.ROW_HOVER : Theme.ROW, sel ? Theme.accent() : i == over ? Theme.BORDER_HOT : 0);
+                Theme.frame(c.g, bx, by, bw, ch + PAD * 2, sel ? Theme.tint(Theme.accent(), 0x40) : i == over ? Theme.ROW_HOVER : Theme.ROW, sel ? Theme.accent() : i == over ? Theme.BORDER_HOT : 0);
                 c.g.blit(tex, bx + (bw - cw) / 2, by + PAD, cw, ch, 0, i * ph, pw, ph, pw, ph * names.length, 0xFFFFFFFF);
             }
         }
@@ -333,7 +333,7 @@ public final class CapeWidgets {
             for (int n = 0; n < all.size(); n++) {
                 int i = all.size() - 1 - n, ry = y + n * ROW;
                 boolean sel = i == selected.getAsInt(), hide = flag(i, "hide"), lock = flag(i, "lock");
-                Theme.frame(c.g, x, ry, w, ROW - 1, sel ? Theme.alpha(Theme.accent(), 0x40) : i == over ? Theme.ROW_HOVER : Theme.ROW, sel ? Theme.accent() : 0);
+                Theme.frame(c.g, x, ry, w, ROW - 1, sel ? Theme.tint(Theme.accent(), 0x40) : i == over ? Theme.ROW_HOVER : Theme.ROW, sel ? Theme.accent() : 0);
                 Theme.icon(c.g, hide ? Theme.Icon.EYE_OFF : Theme.Icon.EYE, x + 5, ry + 4, i == over && part == 0 ? Theme.accentSoft() : hide ? Theme.DIM : Theme.LABEL);
                 Theme.icon(c.g, Theme.Icon.SHIELD, x + 21, ry + 4, i == over && part == 1 ? Theme.accentSoft() : lock ? Theme.WARN : Theme.alpha(Theme.DIM, 0x60));
                 JsonObject o = all.get(i).getAsJsonObject();
@@ -412,10 +412,10 @@ public final class CapeWidgets {
             for (int n = 0; n < all.size(); n++) {
                 int i = all.size() - 1 - n, ry = y + TOP + n * ROW;
                 boolean sel = i == selected.getAsInt();
-                if (sel) c.g.fill(x + 1, ry, x + w - 1, ry + ROW - 1, Theme.alpha(Theme.accent(), 0x28));
+                if (sel) c.g.fill(x + 1, ry, x + w - 1, ry + ROW - 1, Theme.tint(Theme.accent(), 0x28));
                 Theme.text(c.g, c.font, Theme.fit(c.font, Layers.name(all.get(i).getAsJsonObject()), NAMES - 10), x + 5, ry + 3, sel ? Theme.TEXT : Theme.LABEL);
                 JsonArray keys = keys(all.get(i));
-                if (keys.size() > 1) c.g.fill(from(), ry + 6, from() + wide(), ry + 8, Theme.alpha(Theme.accent(), 0x60));
+                if (keys.size() > 1) c.g.fill(from(), ry + 6, from() + wide(), ry + 8, Theme.tint(Theme.accent(), 0x60));
                 for (var e : keys) {
                     JsonObject k = e.getAsJsonObject();
                     int kx = px(vantage.remote.Live.num(k, "t") / 100f), col = k == hot || k == grabbed ? 0xFFFFFFFF : sel ? Theme.accentSoft() : Theme.LABEL;

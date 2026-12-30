@@ -15,6 +15,9 @@ public abstract class WorldLookMixin {
     @Inject(method = "extract", at = @At("TAIL"), require = 0)
     private void vantage$border(CallbackInfo ci, @Local(argsOnly = true) WorldBorderRenderState state) {
         if (World.BORDER.on()) state.alpha = 0;
-        else if (World.BORDER_COLORED.on()) state.tint = World.BORDER_COLOR.argb();
+        else if (World.BORDER_COLORED.on()) {
+            state.tint = World.BORDER_COLOR.argb();
+            state.alpha *= (state.tint >>> 24) / 255.0;
+        }
     }
 }

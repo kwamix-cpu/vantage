@@ -89,7 +89,7 @@ final class AccountsScreen extends Stage {
             Accounts.Who w = on(i);
             if (i == 3 ? !Accounts.canSwitch() : w == null) continue;
             int[] s = spot(i);
-            if (i == 0) SceneArt.glow(g, s[0], s[1], px(280), px(72), Theme.alpha(Theme.accent(), 0xE0));
+            if (i == 0) SceneArt.glow(g, s[0], s[1], px(280), px(72), Theme.tint(Theme.accent(), 0xE0));
             else if (at == i) SceneArt.glow(g, s[0], s[1], px(200), px(50), 0x90C9D0FF);
             person(g, w, i == 0 ? 208 + sway() : 205, s[0], s[1], s[2], i == 0 || at == i ? 15 : 7);
         }

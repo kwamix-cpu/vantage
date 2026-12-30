@@ -181,7 +181,7 @@ public final class GameScreens {
         StringWidget title = title(screen);
         if (title != null) title.visible = false;
         titleDrawn = screen.getTitle();
-        g.fill(0, 0, screen.width, screen.height, Theme.alpha(Prefs.Appearance.GLASS.get(), 0xC8));
+        g.fill(0, 0, screen.width, screen.height, Theme.tint(Prefs.Appearance.GLASS.get(), 0xC8));
         g.fill(0, screen.height - 60, screen.width, screen.height - 59, Theme.BORDER);
     }
 
@@ -356,7 +356,7 @@ public final class GameScreens {
     /** One row of a list, under its icon and text. Low rows only show when picked or under the mouse. */
     public static void row(Gfx g, int x, int y, int w, int h, boolean selected, boolean hovered) {
         if (h < 24 && !selected && !hovered) return;
-        Theme.frame(g, x, y, w, h - 1, selected ? Theme.alpha(Theme.accent(), 0x30) : hovered ? Theme.ROW_HOVER : Theme.ROW,
+        Theme.frame(g, x, y, w, h - 1, selected ? Theme.tint(Theme.accent(), 0x30) : hovered ? Theme.ROW_HOVER : Theme.ROW,
                 selected ? Theme.accent() : hovered ? Theme.BORDER_HOT : Theme.BORDER);
     }
 }

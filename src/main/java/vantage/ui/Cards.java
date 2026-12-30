@@ -144,7 +144,7 @@ public final class Cards {
         @Override public void render(Ctx c) {
             Theme.box(c.g, x, y, w, h, 0x0CFFFFFF);
             int fill = w * percent / 100;
-            if (fill > 2) Theme.box(c.g, x, y, fill, h, mine ? Theme.alpha(Theme.accent(), 0x4C) : 0x22BFD6F5);
+            if (fill > 2) Theme.box(c.g, x, y, fill, h, mine ? Theme.tint(Theme.accent(), 0x4C) : 0x22BFD6F5);
             String at = percent + "%";
             Theme.right(c.g, c.font, at, x + w - 8, y + 6, mine ? 0xFFFFFFFF : Theme.LABEL);
             int tx = x + 8;
@@ -204,7 +204,7 @@ public final class Cards {
         @Override public void render(Ctx c) {
             boolean me = me(r.name);
             hoverColor(c, 0, 0);
-            if (me) Theme.frame(c.g, x, y, w, h, Theme.alpha(Theme.accent(), 0x26), Theme.alpha(Theme.accent(), 0x90));
+            if (me) Theme.frame(c.g, x, y, w, h, Theme.tint(Theme.accent(), 0x26), Theme.tint(Theme.accent(), 0x90));
             else Theme.box(c.g, x, y, w, h, Theme.alpha(0xFFFFFF, Math.round(9 + 14 * hover)));
             Theme.right(c.g, c.font, String.valueOf(r.place), x + 20, y + 7, r.place <= 3 ? MEDALS[r.place - 1] : Theme.DIM);
             You.face(c.g, c.font, r.name, x + 26, y + 4, 14);
