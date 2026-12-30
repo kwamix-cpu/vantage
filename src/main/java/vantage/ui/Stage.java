@@ -166,9 +166,11 @@ abstract class Stage extends VScreen {
     }
 
     static void words(Gfx g, Font f, String s, float x, float y, float size, int color) {
-        float p = g.pixelScale();   // between two pixels a row of the letters goes missing
+        float p = g.pixelScale();
+        // letters stand on a line 7 units down: that line goes on a whole screen pixel, or a row of every letter is lost
+        float down = Face.smooth() ? 7 * size : 0;
         g.push();
-        g.translate(Math.round(x * p) / p, Math.round(y * p) / p);
+        g.translate(Math.round(x * p) / p, Math.round((y + down) * p) / p - down);
         g.scale(size, size);
         Theme.textFlat(g, f, s, 0, 0, color);
         g.pop();
