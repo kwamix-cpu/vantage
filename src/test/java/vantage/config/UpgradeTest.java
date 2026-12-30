@@ -62,6 +62,14 @@ class UpgradeTest {
         assertEquals("Smooth", Prefs.Appearance.MENU_FONT.text());   // the default since 2.0.0
     }
 
+    @Test void normalAndHeavyBlurGetWeakerOnce() {
+        JsonObject j = run("{'extra.blurType':'OV1','extra.blurStrength':75,'extra.blurTrail':50,'extra.blurWay':'Every way'}");
+        assertEquals(45, j.get("extra.blurStrength").getAsInt());
+        assertFalse(j.has("extra.blurTrail") || j.has("extra.blurWay"));
+        assertEquals(50, run("{'extra.blurType':'OV1','extra.blurStrength':50}").get("extra.blurStrength").getAsInt());
+        assertEquals(50, run("{'extra.blurType':'OV2','extra.blurStrength':50,'extra.blurTrail':50}").get("extra.blurStrength").getAsInt());
+    }
+
     @Test void everyoneGetsTheSmoothBlurOnce() {
         JsonObject j = run("{'extra.blur':true,'extra.blurKind':'Camera','extra.blurStrength':40}");
         assertTrue(j.get("extra.blur").getAsBoolean());

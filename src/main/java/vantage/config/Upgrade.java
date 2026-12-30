@@ -196,6 +196,13 @@ public final class Upgrade {
         for (int i = 0; i < names.length; i++) {
             if (kind != null && kind.toString().equals('"' + names[i] + '"')) j.addProperty("extra.blurType", "OV" + (i + 1));
         }
+        // 2.0.2-beta.4: the Normal and Heavy looks got weaker, for whoever is on one too. Older settings still have a trail length
+        j.remove("extra.blurWay");
+        if (j.remove("extra.blurTrail") == null || !j.has("extra.blurType") || !j.get("extra.blurType").getAsString().equals("OV1")) return;
+        if (number(j, "extra.blurMiddle", 0) != 0 || number(j, "extra.blurTurnFrom", 0) != 0) return;
+        int strength = number(j, "extra.blurStrength", 50);
+        if (strength == 50) j.addProperty("extra.blurStrength", 35);
+        if (strength == 75) j.addProperty("extra.blurStrength", 45);
     }
 
     /** 1.3.14-beta.11: there's no watermark any more. */

@@ -12,16 +12,16 @@ import vantage.compat.Mc;
 import static vantage.config.Extras.Blur.*;
 
 /**
- * Motion blur, in five kinds (1.3.14-beta.13), called OV1 to OV5 in the menu: Smooth, Camera, Film, Echo and Speed. Smooth and Echo keep part of the pictures before this one; Camera and Speed smear
- * the picture along the way it moved, so nothing old stays on screen; Film is Camera with a short trail. The ideas come from
- * Natural Motion Blur and, for Smooth, from blending each frame into the next like wavy's Motion Blur does; the shaders and the
- * timing are Vantage's. Everything is worked out from time, not frames, so it looks the same at 60 frames as at 400.
+ * Motion blur, in five kinds (1.3.14-beta.13), called OV1 to OV5 in the menu: Smooth, Blend, Even, Echo and Speed. All but Speed
+ * keep part of the pictures before this one; Speed smears the picture outward. The ideas come from Natural Motion Blur and, for
+ * Blend, from wavy's Motion Blur; the shaders are Vantage's. Blend keeps the same share of the last frame every frame, like that
+ * mod; the others are worked out from time, so they look the same at 60 frames as at 400.
  */
 public final class MotionBlur {
     /** How many numbers the shaders are told: four groups of four, in the order of their BlurConfig. */
     public static final int NUMBERS = 16;
 
-    private static final String[][] SHADERS = {{"blur_frames"}, {"blur_camera"}, {"blur_camera", "motion_blur"}, {"blur_echo"}, {"blur_camera"}};
+    private static final String[][] SHADERS = {{"blur_frames"}, {"motion_blur"}, {"blur_even"}, {"blur_echo"}, {"blur_camera"}};
     private static final int[] SAMPLES = {8, 16, 32};
     private static final long BREAK = 250_000_000L;
 
@@ -89,10 +89,7 @@ public final class MotionBlur {
         float share = kind == SPEED ? 1 : turnShare((float) Math.toDegrees(turning.length()), TURN_FROM.i());
         float keep = 0, rush = 0, open = 0; // open: how long the camera's shutter is, in seconds
         switch (kind) {
-            case CAMERA, FILM -> {
-                open = strength * 0.0005f * share;
-                if (kind == FILM) keep = keep(ms, strength * TRAIL.i() / 100f) * share;
-            }
+            case BLEND -> keep = share(STRENGTH.i(), LONG.on()) * share;
             case SMOOTH -> {
                 keep = blend(ms, STRENGTH.i(), LONG.on()) * share;
                 // a smear as long as this frame fills the gap to the last picture, so a fast turn doesn't fall apart into copies
@@ -107,16 +104,70 @@ public final class MotionBlur {
         Minecraft mc = Minecraft.getInstance();
         float aspect = mc.getWindow().getWidth() / (float) Math.max(1, mc.getWindow().getHeight());
         float tall = (float) Math.tan(Math.toRadians(Math.max(1, Math.min(170, Zoom.worldFov()))) / 2);
-        int way = kind == SMOOTH ? 0 : WAY.i();
-        // your hand doesn't turn with the world, so Smooth never smears it: it only leaves its own trail
-        int hand = kind != SMOOTH ? HAND.on() ? 2 : 0 : HAND_TOO.on() ? 1 : 2;
+        // your hand doesn't turn with the world, so it's never smeared: it only leaves its own trail
+        int hand = kind == ECHO || kind == SPEED ? HAND.on() ? 2 : 0 : HAND_TOO.on() ? 1 : 2;
         if (!(mc.options.getCameraType().isFirstPerson() && !Mc.hudHidden())) hand = 0;
         put(0, first ? 0 : keep, MIDDLE.i() / 100f, hand, empty);
-        put(4, way == 1 ? 0 : turning.x * open, way == 2 ? 0 : turning.y * open, way == 0 ? turning.z * open : 0, rush);
+        put(4, turning.x * open, turning.y * open, turning.z * open, rush);
         put(8, tall * aspect, tall, kind == SMOOTH ? 2 : SAMPLES[QUALITY.i()], LIMIT.i() / 100f);
         put(12, capture ? 1 : 0, first ? 0 : ECHO_FADE.i() / 100f, aspect, phase = (phase + 0.618034f) % 1);
+        if (kind == EVEN) even(first, ms, share);
         return numbers;
     }
+
+    /**
+     * Even: the average of the last few frames, all counting the same. Keeping each of those frames would take more memory and
+     * more reading the faster the game runs, so they're gathered into at most four pictures: the one being filled, and three full
+     * ones. The oldest one only counts for as much of it as is still wanted.
+     */
+    private static void even(boolean first, float ms, float share) {
+        if (first) {
+            pace = 0;
+            inside = 0;
+            java.util.Arrays.fill(full, 0);
+        }
+        else pace = pace == 0 ? Math.min(ms, 50) : pace + (Math.min(ms, 50) - pace) * 0.1f;
+        float frames = first ? 1 : 1 + (frames(pace, STRENGTH.i()) - 1) * share;
+        if (packed) {   // the last frame filled its picture, and the pass has put it away
+            full[2] = full[1];
+            full[1] = full[0];
+            full[0] = inside;
+            inside = 0;
+        }
+        float left = frames - 1;   // besides this one
+        numbers[0] = inside;
+        numbers[4] = Math.min(inside, left);
+        left -= numbers[4];
+        for (int i = 0; i < 3; i++) {
+            numbers[5 + i] = Math.min(full[i], left);
+            left -= numbers[5 + i];
+        }
+        gathers = inside > 0 || size(frames) > 1 || numbers[2] > 1;
+        packed = ++inside >= size(frames);
+    }
+
+    /** Whether Even has to blend this frame into the picture it's filling. Otherwise the frame is that picture. */
+    public static boolean gathers() { return gathers; }
+
+    /** Whether the picture Even is filling has all its frames with this one. */
+    public static boolean packed() { return packed; }
+
+    private static float pace;
+    private static int inside;
+    private static final int[] full = new int[3];
+    private static boolean gathers, packed;
+
+    /**
+     * How many frames Even averages: at 50% the ones of the last 60th of a second, which is what one picture on a 60 Hz screen
+     * would have seen. At a low frame rate that's not even two, and there would be no blur at all, so it never gets there.
+     */
+    static float frames(float tookMs, int strength) {
+        float part = strength / 50f;
+        return Math.max(1 + part, part * 1000 / 60 / Math.max(0.5f, tookMs));
+    }
+
+    /** How many frames go in one picture, so that three full ones and a new one always hold enough. */
+    static int size(float frames) { return Math.max(1, (int) Math.ceil((frames - 1) / 3)); }
 
     private static void put(int at, float a, float b, float c, float d) {
         numbers[at] = a;
@@ -148,8 +199,11 @@ public final class MotionBlur {
         return axis.mul(2 * (float) Math.atan2(sin, q.w) / sin);
     }
 
-    /** The share of the last picture to keep. At full strength a picture has faded to a third after 60 ms. */
-    static float keep(float tookMs, float strength) { return strength <= 0 ? 0 : (float) Math.exp(-tookMs / (strength * 0.6f)); }
+    /** Blend's share of the last frame is the strength itself: 50% is half the last frame and half this one. A long fade keeps more. */
+    static float share(int strength, boolean slow) {
+        double f = Math.min(strength, 99) / 100.0;
+        return (float) (slow ? 1 - Math.pow(1 - f, 2.5) : f);
+    }
 
     /**
      * Smooth's share of the last picture. At 180 frames a second it's the strength itself: 50% is half the last picture and half
