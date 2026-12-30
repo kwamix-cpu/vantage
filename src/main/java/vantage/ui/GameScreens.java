@@ -13,7 +13,6 @@ import net.minecraft.client.gui.components.PopupScreen;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.tabs.TabNavigationBar;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -87,10 +86,7 @@ public final class GameScreens {
         Skin.opened();
         titleY = -1;
         PauseMenu.opened(screen);
-        Corner.opened(screen);
-        if (styled(screen) || !(screen instanceof JoinMultiplayerScreen)) return;
-        StringWidget title = title(screen);
-        if (title != null) title.setY(19); // under the "Current Account" line of In-Game Account Switcher
+        if (screen instanceof JoinMultiplayerScreen) Accounts.noLineOverServers();
     }
 
     /** Vantage's Record button on the game menu. */
@@ -122,7 +118,7 @@ public final class GameScreens {
         boolean list = false, tabs = false, scrolls = false, typing = false;
         for (var child : screen.children()) {
             if (child instanceof TabNavigationBar) { tabs = true; continue; }
-            if (!(child instanceof AbstractWidget w) || !w.visible || w == title || Corner.is(w)) continue;
+            if (!(child instanceof AbstractWidget w) || !w.visible || w == title) continue;
             int x1 = w.getX(), x2 = x1 + w.getWidth(), y1 = w.getY(), y2 = y1 + w.getHeight();
             if (w instanceof AbstractSelectionList<?> l) {
                 x1 = l.getRowLeft() - 4;
@@ -173,7 +169,7 @@ public final class GameScreens {
         int hx = left + PAD, hy = y + (full ? 3 : 7), hw = Logo.widthFor(22) + 8 + Theme.width(font, name);
         boolean room = hx + hw <= right - PAD && hy + 24 <= Math.min(listTop, screen.height);
         for (var child : screen.children())
-            if (child instanceof AbstractWidget w && w != title && !Corner.is(w) && w.visible && !(w instanceof AbstractScrollArea)
+            if (child instanceof AbstractWidget w && w != title && w.visible && !(w instanceof AbstractScrollArea)
                     && w.getX() < hx + hw + 4 && w.getX() + w.getWidth() > hx && w.getY() < hy + 24 && w.getY() + w.getHeight() > hy) room = false;
         if (title != null) title.visible = !room;
         if (!room) return;
@@ -187,8 +183,6 @@ public final class GameScreens {
         if (title != null) title.visible = false;
         titleDrawn = screen.getTitle();
         g.fill(0, 0, screen.width, screen.height, Theme.alpha(Prefs.Appearance.GLASS.get(), 0xC8));
-        header(g, 10, 5, screen.getTitle().getString());
-        g.fill(0, 32, screen.width, 33, Theme.BORDER);
         g.fill(0, screen.height - 60, screen.width, screen.height - 59, Theme.BORDER);
     }
 
@@ -221,7 +215,6 @@ public final class GameScreens {
     /** A button's box in Vantage's look, with the label too for settings. False leaves it to the game. */
     public static boolean button(Gfx g, AbstractButton b) {
         labelled = null;
-        if (Corner.is(b)) { labelled = b; return true; }   // it's drawn with the background
         if (!styledNow()) return false;
         int x = b.getX(), y = b.getY(), w = b.getWidth(), h = b.getHeight();
         boolean hot = b.isHoveredOrFocused();

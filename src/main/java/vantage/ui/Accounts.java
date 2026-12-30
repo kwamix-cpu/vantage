@@ -103,8 +103,19 @@ public final class Accounts {
         }
     }
 
+    /** The switcher writes "Current Account" above the server list; the main menu already shows who you are. */
+    static void noLineOverServers() {
+        try {
+            Switcher.noServersText();
+        } catch (LinkageError e) {
+            Vantage.LOG.debug("In-Game Account Switcher isn't loaded", e);
+        }
+    }
+
     /** The switcher's own classes, apart, so the game still starts when someone takes it out. */
     private static final class Switcher {
+        static void noServersText() { ru.vidtu.ias.config.IASConfig.serversText = false; }
+
         static boolean there() { return !ru.vidtu.ias.IAS.disabled(); }
 
         static List<Who> saved() {

@@ -107,7 +107,7 @@ final class SceneArt {
 
     // ------------------------------------------------------------------ glows
 
-    private static Identifier soft, corner;
+    private static Identifier soft;
 
     /** A soft round light in this colour, w wide and h tall around (cx, cy). */
     static void glow(Gfx g, int cx, int cy, int w, int h, int color) {
@@ -122,33 +122,4 @@ final class SceneArt {
         }
         g.blit(soft, cx - w / 2, cy - h / 2, w, h, 0, 0, 128, 128, 128, 128, color);
     }
-
-    /** The logo's colours, fading out of the bottom right corner of the screen: w wide, h tall. */
-    static void corner(Gfx g, int right, int bottom, int w, int h, float alpha) {
-        if (corner == null) {
-            int n = 160;
-            int[] px = new int[n * n];
-            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
-                double d = Math.hypot(n - x - 0.5, n - y - 0.5) / n;
-                // violet in the corner, then mint, then cyan, as in the logo
-                int c = d < 0.38 ? Theme.mix(0x888F9BFF, 0x4062EFC1, (float) (d / 0.38)) : d < 0.58 ? Theme.mix(0x4062EFC1, 0x1C22C3E6, (float) ((d - 0.38) / 0.2))
-                        : Theme.mix(0x1C22C3E6, 0x0022C3E6, (float) Math.min(1, (d - 0.58) / 0.3));
-                px[y * n + x] = c;
-            }
-            corner = Gfx.texture("corner_light", n, n, px);
-        }
-        g.blit(corner, right - w, bottom - h, w, h, 0, 0, 160, 160, 160, 160, Math.round(255 * alpha) << 24 | 0xFFFFFF);
-    }
-
-    /** The logo's colours from left (clear) to right, for a thin line. */
-    static void line(Gfx g, int x, int y, int w, int h) {
-        int[] c = {0x0022C3E6, 0xFF22C3E6, 0xFF62EFC1, 0xFF8F9BFF};
-        int steps = 48;
-        for (int i = 0; i < steps; i++) {
-            float t = (i + 0.5f) / steps * 3;
-            int k = Math.min(2, (int) t);
-            g.fill(x + w * i / steps, y, x + w * (i + 1) / steps, y + h, Theme.mix(c[k], c[k + 1], t - k));
-        }
-    }
-
 }

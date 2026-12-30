@@ -84,7 +84,7 @@ public final class Prefs {
                 "A different background each day", false);
         public static final ChoiceOption TITLE_BUTTONS = new ChoiceOption("app.titleButtons", "Main menu buttons", "Overglow's buttons or Minecraft's own", 0, "Overglow", "Minecraft");
         public static final BoolOption CORNER = new BoolOption("app.cornerLogo", "Logo in the corner of game screens",
-                "Overglow's logo and version in the bottom right of Minecraft's own screens. Click it to open the menu", true);
+                "A small Overglow logo and name in the bottom right of Minecraft's own screens", true);
         /** The server you were on last, for the main menu's Multiplayer button. Not shown anywhere. */
         public static final TextOption LAST_SERVER = new TextOption("app.lastServer", "", "", "");
         // 1.3.15-beta.9; Minecraft's own is the default since beta.10

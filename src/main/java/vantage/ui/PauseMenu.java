@@ -109,7 +109,7 @@ final class PauseMenu {
         AbstractWidget back = null, options = null, leave = null;
         List<AbstractWidget> links = new ArrayList<>();
         for (var child : screen.children()) {
-            if (!(child instanceof AbstractWidget w) || w == vantage || w == record || w == mods || Corner.is(w)) continue;
+            if (!(child instanceof AbstractWidget w) || w == vantage || w == record || w == mods) continue;
             if (w == leaving && Extras.Quit.CONFIRM.on()) {
                 w.visible = false;
                 continue;
@@ -156,7 +156,7 @@ final class PauseMenu {
         List<AbstractWidget> grid = new ArrayList<>();
         AbstractWidget done = null, lock = null, difficulty = null;
         for (var child : screen.children()) {
-            if (!(child instanceof AbstractWidget w) || w instanceof net.minecraft.client.gui.components.StringWidget || extra.contains(w) || Corner.is(w)) continue;
+            if (!(child instanceof AbstractWidget w) || w instanceof net.minecraft.client.gui.components.StringWidget || extra.contains(w)) continue;
             if (key(w).equals("gui.done")) done = w;
             else if (w instanceof net.minecraft.client.gui.components.LockIconButton) lock = w;
             else if (w.getWidth() >= 100 || w instanceof net.minecraft.client.gui.components.CycleButton<?>) grid.add(w);
