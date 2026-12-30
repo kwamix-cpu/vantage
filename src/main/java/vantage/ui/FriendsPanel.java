@@ -112,15 +112,21 @@ public final class FriendsPanel extends VScreen {
 
     private static boolean keys() { return Mc.keyDown(258) && (Mc.keyDown(340) || Mc.keyDown(344)); }
 
-    /** Every tick: Shift + Tab in the game or over a menu that has no use for it itself. */
+    /** Every tick, and every frame of the game itself and of the panel, so that a quick tap counts too. */
     public static void tick(Minecraft mc) {
         PartyGo.tick();
+        poll(mc);
+    }
+
+    /** Shift + Tab, in the game or over a menu that has no use for it itself: opens the panel, and closes it. Once for each press, however long. */
+    static void poll(Minecraft mc) {
         boolean now = keys(), pressed = now && !held;
         held = now;
         if (!pressed) return;
         Screen s = Mc.screen();
+        if (s instanceof FriendsPanel p) { mc.execute(p::onClose); return; }
         boolean fits = s == null ? mc.level != null : s instanceof MenuScreen m && Widgets.TextBox.focused == null || s instanceof Stage || s instanceof PauseScreen || s instanceof TitleScreen;
-        if (fits) open(s);
+        if (fits) mc.execute(() -> { if (Mc.screen() == s) open(s); });
     }
 
     public static void open(Screen parent) {
@@ -276,6 +282,7 @@ public final class FriendsPanel extends VScreen {
     }
 
     @Override protected void draw(Gfx g, int mx, int my, float delta) {
+        poll(Minecraft.getInstance());
         this.g = g;
         this.mx = mx;
         this.my = my;
@@ -1296,10 +1303,7 @@ public final class FriendsPanel extends VScreen {
     }
 
     @Override protected boolean onKey(int key) {
-        if (key == 258) {   // Shift + Tab closes; Tab alone does nothing here
-            if (Mc.keyDown(340) || Mc.keyDown(344)) onClose();
-            return true;
-        }
+        if (key == 258) return true;   // Shift + Tab is poll's; Tab alone does nothing here
         if (key == 256) {
             if (viewing != null) viewing = null;
             else if (menu != null) menu = null;

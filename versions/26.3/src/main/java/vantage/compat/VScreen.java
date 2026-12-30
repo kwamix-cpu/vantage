@@ -31,6 +31,9 @@ public abstract class VScreen extends Screen {
     /** A typed character (a Unicode code point), for text boxes. */
     protected boolean onChar(int codepoint) { return false; }
 
+    /** Whether you're typing something here. Minecraft 26.3 only passes typed letters on when it's told so. */
+    protected boolean typesText() { return vantage.ui.Widgets.TextBox.focused != null; }
+
     protected final void drawVanilla(Gfx g, int mx, int my, float delta) { super.extractRenderState(g.raw, mx, my, delta); }
 
     /** Minecraft's spinning panorama alone, without the blur and dim drawn over it. */
@@ -39,10 +42,27 @@ public abstract class VScreen extends Screen {
     protected final void drawVanillaBackground(Gfx g, int mx, int my, float delta) { super.extractBackground(g.raw, mx, my, delta); }
 
     @Override
-    public final void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) { vantage.ui.Theme.refresh(); vantage.ui.Theme.guiScale(); draw(new Gfx(g), mx, my, delta); vantage.ui.PartyGo.over(new Gfx(g), mx, my); }
+    public final void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) { vantage.ui.Theme.refresh(); vantage.ui.Theme.guiScale(); draw(new Gfx(g), mx, my, delta); vantage.ui.PartyGo.over(new Gfx(g), mx, my); typing(); }
+
+    private boolean typing;
+
+    private void typing() {
+        boolean now = typesText();
+        if (now == typing) return;
+        typing = now;
+        var in = net.minecraft.client.Minecraft.getInstance().textInputManager();
+        if (now) in.startTextInput(this); else in.stopTextInput(this);   // closing the screen stops it too
+    }
 
     @Override
     public final void extractBackground(GuiGraphicsExtractor g, int mx, int my, float delta) { vantage.ui.Theme.refresh(); vantage.ui.Theme.guiScale(); drawBackground(new Gfx(g), mx, my, delta); }
+
+    /** Back on screen after another one: letters were switched off in between. */
+    @Override
+    public void added() {
+        super.added();
+        typing = false;
+    }
 
     @Override
     public final boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e, boolean doubled) {

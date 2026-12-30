@@ -110,6 +110,8 @@ public final class CommandBar extends VScreen {
         return true;
     }
 
+    @Override protected boolean typesText() { return !quick; }
+
     @Override protected boolean onChar(int c) {
         if (quick || System.currentTimeMillis() - opened < 60 || c < 32 || c == 0xA7 || typed.length() > 200) return true;
         typed += new String(Character.toChars(c));

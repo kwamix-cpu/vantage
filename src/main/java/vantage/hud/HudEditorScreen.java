@@ -682,5 +682,8 @@ public class HudEditorScreen extends VScreen {
     }
 
     @Override
+    protected boolean typesText() { return pop != null || super.typesText(); }
+
+    @Override
     protected boolean onChar(int codepoint) { return pop != null && pop.typed(ctx, codepoint); }
 }

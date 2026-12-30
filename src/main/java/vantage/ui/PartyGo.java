@@ -26,6 +26,7 @@ public final class PartyGo {
     }
 
     public static void hud(Gfx g) {
+        FriendsPanel.poll(net.minecraft.client.Minecraft.getInstance());
         if (PartyTrip.waiting() && Mc.screen() == null) draw(g, -1, -1);
     }
 

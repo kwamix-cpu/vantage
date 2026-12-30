@@ -30,6 +30,9 @@ public abstract class VScreen extends Screen {
     /** A typed character (a Unicode code point), for text boxes. */
     protected boolean onChar(int codepoint) { return false; }
 
+    /** Whether you're typing something here. Minecraft 26.3 only passes typed letters on when it's told so. */
+    protected boolean typesText() { return vantage.ui.Widgets.TextBox.focused != null; }
+
     protected final void drawVanilla(Gfx g, int mx, int my, float delta) { super.render(g.raw, mx, my, delta); }
 
     /** Minecraft's spinning panorama alone, without the blur and dim drawn over it. */

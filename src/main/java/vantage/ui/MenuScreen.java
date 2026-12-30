@@ -1627,6 +1627,9 @@ public class MenuScreen extends VScreen {
     }
 
     @Override
+    protected boolean typesText() { return popover != null || super.typesText(); }
+
+    @Override
     protected boolean onChar(int codepoint) {
         if (popover != null && popover.typed(ctx, codepoint)) return true;
         if (box().typed(ctx, codepoint)) { if (rebuildRequested) rebuild(); return true; }
