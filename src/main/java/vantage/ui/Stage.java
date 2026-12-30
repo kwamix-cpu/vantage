@@ -119,7 +119,7 @@ abstract class Stage extends VScreen {
             var skin = Accounts.skin(who);
             var c = cape.isEmpty() ? null : Live.byId("capes", cape);
             var back = wings.isEmpty() ? null : Live.byId("wings", wings);
-            g.player(c == null ? skin : Capes.tryOn(skin, c), turn, false, back == null ? null : Wings.of(back), x, y, w, h, light, false);
+            g.player(c == null ? skin : Capes.on(skin, c), turn, false, back == null ? null : Wings.of(back), x, y, w, h, light, false);
         } catch (RuntimeException | LinkageError e) {
             Vantage.LOG.warn("Couldn't draw a player on the main menu", e);
             noPlayer = true;
