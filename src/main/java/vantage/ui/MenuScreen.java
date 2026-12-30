@@ -462,9 +462,11 @@ public class MenuScreen extends VScreen {
         if (rebuildRequested) rebuild();
         g.push();
         g.scale(k, k);
+        Theme.textOn(windowFill());
         try {
             drawMenu(g, Math.round(mx / k), Math.round(my / k), dt);
         } finally {
+            Theme.textOn(0xFF000000);
             g.pop();
         }
         // edit mode: a box round the text under the mouse
@@ -476,10 +478,11 @@ public class MenuScreen extends VScreen {
         }
     }
 
-    /** The glass of the window: dark navy, see-through by the menu opacity, never below 70%. */
+    /** The glass of the window, or the background of the theme you wear. */
     private static int windowFill() {
         var own = vantage.remote.Live.byId("themes", Prefs.Community.THEME.get());
-        return Theme.alpha(own != null && own.has("bg") ? vantage.remote.Live.color(own, "bg", Prefs.Appearance.GLASS.get()) : Prefs.Appearance.GLASS.get(), Math.round(255 * Math.max(0.72f, Math.min(0.95f, Prefs.Appearance.OPACITY.i() / 100f))));
+        if (own == null || !own.has("bg")) return Theme.menuFill(0.95f);
+        return Theme.menuFill(vantage.remote.Live.color(own, "bg", Prefs.Appearance.GLASS.get()), Math.min(0.95f, Prefs.Appearance.OPACITY.i() / 100f));
     }
 
     private static final int PANEL_BORDER = 0x339FB8D0;

@@ -302,7 +302,7 @@ public final class FriendsPanel extends VScreen {
         Chats.look(tab == CHATS && !grouping ? shown : null);
         hit(0, 0, x0, height, this::onClose);   // the game itself
         hit(x0, 0, w0, height, () -> {});
-        g.fill(x0, 0, width, height, Theme.tint(Prefs.Appearance.GLASS.get(), 0xF2));
+        g.fill(x0, 0, width, height, Theme.panelFill());
         g.fillGradient(x0 - 1, 0, x0, height / 2, 0xFF22C3E6, 0xFF62EFC1);
         g.fillGradient(x0 - 1, height / 2, x0, height, 0xFF62EFC1, Theme.accent());
         header();

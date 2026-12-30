@@ -96,4 +96,22 @@ class ColorOpacityTest {
         assertEquals(0x80, Theme.shade(0x80123456, 0xFFFFFFFF, 0.4f) >>> 24);
         assertEquals(Theme.mix(0xFF123456, 0xFFFFFFFF, 0.4f), Theme.shade(0xFF123456, 0xFFFFFFFF, 0.4f));
     }
+
+    /** 2.0.2-beta.8: the menu stayed red with its colour at 0% and with Menu opacity at 20%. */
+    @Test void theMenusColourFadesWithItsOwnOpacity() {
+        assertEquals(0xF2FF0000, Theme.menuFill(0xFFFF0000, 0.95f));   // the look you start with
+        int none = Theme.menuFill(0x01FF0000, 0.95f);
+        assertTrue((none >> 16 & 255) < 0x20, Integer.toHexString(none));   // no red left
+        assertTrue(none >>> 24 > 0x40 && none >>> 24 < 0x80, Integer.toHexString(none));   // but a shade, so text can be read
+    }
+
+    @Test void everyStepOfMenuOpacityShows() {
+        int last = 0;
+        for (int p = 20; p <= 95; p += 5) {
+            int a = Theme.menuFill(0xFFFF0000, p / 100f) >>> 24;
+            assertTrue(a > last, p + "%");
+            last = a;
+        }
+        assertTrue(Theme.menuFill(0xFFFF0000, 0.2f) >>> 24 < 0x90);
+    }
 }

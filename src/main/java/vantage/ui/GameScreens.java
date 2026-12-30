@@ -181,7 +181,7 @@ public final class GameScreens {
         StringWidget title = title(screen);
         if (title != null) title.visible = false;
         titleDrawn = screen.getTitle();
-        g.fill(0, 0, screen.width, screen.height, Theme.tint(Prefs.Appearance.GLASS.get(), 0xC8));
+        g.fill(0, 0, screen.width, screen.height, Theme.menuFill(0.78f));
         g.fill(0, screen.height - 60, screen.width, screen.height - 59, Theme.BORDER);
     }
 

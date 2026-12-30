@@ -32,25 +32,18 @@ public abstract class HudModule {
     public final IntOption opacity;
     public final BoolOption shadow;
     public final ColorOption color;
-    // 1.3.13: more of the look and when it shows, for every element
+    // 1.3.13: more of the look, for every element
     public final ColorOption labelColor;
     public final ColorOption bgColor;
     public final BoolOption border;
     public final ColorOption borderColor;
-    public final BoolOption hideF3;
-    public final BoolOption hideChat;
-    public final BoolOption hideScreens;
-    // 1.3.14: corners, padding and colour cycling, and when it shows, for every element
+    // 1.3.14: corners, padding and colour cycling, for every element
     public final ChoiceOption corner;
     public final IntOption cornerSize;
     /** 1.3.14-beta.25: how much bigger the background is than what is in it, instead of one padding for both. */
     public final IntOption bgWidth, bgHeight;
     public final BoolOption chroma;
     public final IntOption chromaSpeed;
-    public final ChoiceOption fights;
-    public final BoolOption hideTab;
-    public final BoolOption hideThird;
-    public final BoolOption hideSolo;
     /**
      * 1.3.14-beta.22: for elements that are a line of text: one colour for all of it, and brackets around it. Null for the others.
      * Since 1.3.14-beta.25 the brackets are there instead of the background: never both.
@@ -109,19 +102,12 @@ public abstract class HudModule {
         this.bgColor = new ColorOption(p + "bgColor", "Background colour", "The colour of the panel behind this element", SLAB, false);
         this.border = new BoolOption(p + "border", "Border", "A thin outline around the panel", false);
         this.borderColor = new ColorOption(p + "borderColor", "Border colour", "The colour of the outline", ColorOption.ACCENT, true);
-        this.hideF3 = new BoolOption(p + "hideF3", "Hide with F3", "Hide this element while the debug screen is open", false);
-        this.hideChat = new BoolOption(p + "hideChat", "Hide while chatting", "Hide this element while chat is open", false);
-        this.hideScreens = new BoolOption(p + "hideScreens", "Hide in menus", "Hide this element while your inventory or another menu is open", false);
         this.corner = new ChoiceOption(p + "corner", "Corners", "Rounded or square corners on the background. Same as menu follows Rounded corners in Settings > Look", 0, CORNERS);
         this.cornerSize = new IntOption(p + "cornerSize", "Corner size", "How round the corners are", 6, 1, 12, 1, v -> v + " px");
         this.bgWidth = new IntOption(p + "bgWidth", "Background width", "How much wider the background is than usual", 0, -4, 80, 2, v -> v == 0 ? "Normal" : (v > 0 ? "+" : "") + v + " px");
         this.bgHeight = new IntOption(p + "bgHeight", "Background height", "How much taller the background is than usual", 0, -2, 60, 2, v -> v == 0 ? "Normal" : (v > 0 ? "+" : "") + v + " px");
         this.chroma = new BoolOption(p + "chroma", "Rainbow", "The highlight colour moves through every colour", false);
         this.chromaSpeed = new IntOption(p + "chromaSpeed", "Rainbow speed", "How quickly the colours change", 4, 1, 10, 1, String::valueOf);
-        this.fights = new ChoiceOption(p + "inFights", "Fights", "Show it all the time, only while you fight, or only while you don't", 0, "Always show", "Only during fights", "Hide during fights");
-        this.hideTab = new BoolOption(p + "hideTab", "Hide with player list", "Hide this element while the player list (Tab) is open", false);
-        this.hideThird = new BoolOption(p + "hideThird", "Hide in third person", "Hide this element in third person (F5)", false);
-        this.hideSolo = new BoolOption(p + "hideSolo", "Hide in singleplayer", "Hide this element in your own worlds", false);
     }
 
     /** Gives this element the text settings above. Called from its constructor. */
@@ -206,24 +192,7 @@ public abstract class HudModule {
     /** The colour for the dimmest text: the label colour, faded. */
     public int dimCol() { return Theme.shade(labelColor.argb(), 0xFF000000, 0.35f); }
 
-    /** Whether the shared visibility settings let it draw right now (in game, not in the editor). */
-    public boolean visibleNow() {
-        try {
-            var mc = net.minecraft.client.Minecraft.getInstance();
-            if (fights.i() != 0 && vantage.combat.FightTracker.active() != (fights.i() == 1)) return false;
-            if (hideTab.on() && mc.options.keyPlayerList.isDown()) return false;
-            if (hideThird.on() && !mc.options.getCameraType().isFirstPerson()) return false;
-            if (hideSolo.on() && mc.hasSingleplayerServer()) return false;
-            if (hideF3.on() && net.minecraft.client.Minecraft.getInstance().getDebugOverlay().showDebugScreen()) return false;
-            var s = vantage.compat.Mc.screen();
-            if (hideChat.on() && s instanceof net.minecraft.client.gui.screens.ChatScreen) return false;
-            if (hideScreens.on() && s != null && !(s instanceof net.minecraft.client.gui.screens.ChatScreen)) return false;
-        } catch (Throwable ignored) {
-        }
-        return true;
-    }
-
-    /** The shared Look and When-it-shows settings, in the order the settings page lists them. */
+    /** The shared Look settings, in the order the settings page lists them. */
     public List<Option<?>> lookOptions() {
         List<Option<?>> l = new ArrayList<>(List.of(scale, color, chroma, chromaSpeed));
         if (oneColour != null) l.add(oneColour);
@@ -236,8 +205,6 @@ public abstract class HudModule {
         l.addAll(List.of(bgColor, opacity, border, borderColor));
         return l;
     }
-
-    public List<Option<?>> visibilityOptions() { return List.of(fights, hideF3, hideChat, hideScreens, hideTab, hideThird, hideSolo); }
 
     /** Registers a module-specific option (shown on its settings page). */
     protected <T extends Option<?>> T own(T o) {

@@ -92,9 +92,6 @@ final class ExtrasPage extends Page {
             else card(c[0], "Mouse wheel", Zoom.SCROLL);
             card(c[0], "Movement", Zoom.STYLE, Zoom.TIME_IN, Zoom.TIME_OUT);
             card(c[1], "While zoomed in", Zoom.SENSITIVITY, Zoom.CINEMATIC, Zoom.STEADY, Zoom.HIDE_HAND, Zoom.HIDE_HUD);
-            c[1].card("Good to know");
-            c[1].add(new Widgets.Note(() -> "The key is C to start with. Change it in Settings, under Keybinds."));
-            c[1].end();
         }, Zoom.SCROLL);
     }
 
@@ -120,9 +117,6 @@ final class ExtrasPage extends Page {
             else card(c[1], "Where it's clear", Blur.MIDDLE, kind <= Blur.EVEN ? Blur.HAND_TOO : Blur.HAND);
             if (kind == Blur.SPEED && !searching) card(c[1], "When it's clear", Blur.FIGHTS, Blur.ZOOM, Blur.LOW_FPS);
             else card(c[1], "When it's clear", Blur.TURN_FROM, Blur.FIGHTS, Blur.ZOOM, Blur.LOW_FPS);
-            c[1].card("Good to know");
-            c[1].add(new Widgets.Note(() -> "You can put motion blur on a key in Settings, under Keybinds."));
-            c[1].end();
         }, Blur.KIND);
     }
 
@@ -223,10 +217,8 @@ final class ExtrasPage extends Page {
 
     static Page stream() {
         return new ExtrasPage("Stream mode", Theme.Icon.FILM, (s, c) -> {
-            card(c[0], "Stream mode", Stream.ENABLED, Stream.OWN, Stream.OTHERS, Stream.ADDRESSES, Stream.COORDS);
-            c[1].card("Good to know");
-            c[1].add(new Widgets.Note(() -> "Only your own screen changes. Set the Toggle stream mode key in Keybinds to flip it quickly."));
-            c[1].end();
+            card(c[0], "Stream mode", Stream.ENABLED, Stream.OWN, Stream.OTHERS);
+            card(c[1], "Where you play", Stream.ADDRESSES, Stream.COORDS);
         });
     }
 

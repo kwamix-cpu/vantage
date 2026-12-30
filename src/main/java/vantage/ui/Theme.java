@@ -603,7 +603,7 @@ public final class Theme {
 
     /**
      * A panel drawn over the game (replays, the HUD editor): dark navy glass with a soft shadow, a faint
-     * border and a light line under the top edge. Faded by the menu opacity setting, never below 55%.
+     * border and a light line under the top edge. Faded by the menu opacity setting.
      */
     public static void overlay(Gfx g, int x, int y, int w, int h) {
         glass(g, x, y, w, h, 0);
@@ -611,8 +611,44 @@ public final class Theme {
         boxPart(g, x, y, w, h, 0x10FFFFFF, x + 1, y + 1, x + w - 1, y + 2);
     }
 
-    /** The fill of panels and chips drawn over the game: dark navy, at least 55% solid so text reads over a bright sky. */
-    public static int overlayFill() { return tint(Prefs.Appearance.GLASS.get(), Math.round(255 * Math.max(0.55f, Math.min(0.94f, 0.25f + opacity)))); }
+    /** The fill of panels and chips drawn over the game. */
+    public static int overlayFill() { return menuFill(0.94f); }
+
+    /** The menu's colour, faded by the menu opacity and by its own. Never more solid than most (0..1). */
+    public static int menuFill(float most) { return menuFill(Prefs.Appearance.GLASS.get(), Math.min(most, Prefs.Appearance.OPACITY.i() / 100f)); }
+
+    /**
+     * A see-through menu background. As the colour fades out a dark shade takes its place, down to SHADE, so the text
+     * still reads over a bright sky with nothing left of the colour.
+     */
+    public static int menuFill(int color, float opacity) {
+        float a = (color >>> 24 == 0 ? 255 : color >>> 24) / 255f * opacity;
+        float all = a >= CLEAR ? a : SHADE + a * (CLEAR - SHADE) / CLEAR;   // how solid it is with the shade under it
+        return alpha(mix(GLASS, color & 0xFFFFFF, a / all), Math.round(255 * all));
+    }
+
+    /** With no colour left the menu is this solid, and from CLEAR up it needs no shade. */
+    private static final float SHADE = 0.45f, CLEAR = 0.7f;
+
+    /** The friends panel covers the HUD, so it stays solid enough to hide it: only its colour fades out. */
+    static int panelFill() { return alpha(menuFill(0.95f), 0xF2); }
+
+    /** How much the game shows through the menu being drawn, 0 (hardly) to 1: its text gets lighter, with a shadow. */
+    private static float lift;
+
+    /** Set around a menu's drawing: the fill its text is on, or 0xFF000000 when it's done. */
+    static void textOn(int fill) { lift = Math.max(0, Math.min(1, (0.85f - (fill >>> 24) / 255f) / (0.85f - SHADE))); }
+
+    /** Light text on a see-through menu, not a HUD preview in it or dark letters on a button. */
+    private static boolean lifted(int color) { return lift > 0 && !MenuEdits.inHud() && (color >> 8 & 255) > 0x60; }
+
+    /** The greys go toward white. Colours with a meaning, such as red and green, stay. */
+    static int lifted(int color, float lift) {
+        int r = color >> 16 & 255, g = color >> 8 & 255, b = color & 255;
+        boolean grey = Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) < 0x30;
+        return grey ? alpha(mix(color, TEXT, 0.75f * lift), color >>> 24 == 0 ? 255 : color >>> 24) : color;
+    }
+
 
     /**
      * A left-to-right gradient from a to b in the shape of a pill (sliders, meters): the round ends in the
@@ -678,7 +714,8 @@ public final class Theme {
     private static void draw(Gfx g, Font f, String s, int x, int y, int color, boolean shadow) {
         s = MenuEdits.t(s);
         if (MenuEdits.probing()) MenuEdits.probe(g, s, x, y, width(f, s), 8);
-        g.text(f, s, x, y, color, shadow && (!Face.smooth() || MenuEdits.inHud()));
+        boolean up = shadow && lifted(color);
+        g.text(f, s, x, y, up ? lifted(color, lift) : color, shadow && (up || !Face.smooth() || MenuEdits.inHud()));
     }
 
     /** Text at about three quarters size, without a shadow: section labels and small print. */
@@ -719,7 +756,7 @@ public final class Theme {
         g.translate(x, y + dy);
         g.scale(k, k);
         if (MenuEdits.probing()) MenuEdits.probe(g, s, 0, 0, width(f, s), 8);
-        g.text(f, s, 0, 0, color, false);
+        g.text(f, s, 0, 0, lifted(color) ? lifted(color, lift) : color, lifted(color));
         g.pop();
     }
 
