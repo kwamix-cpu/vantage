@@ -302,7 +302,7 @@ public final class FriendsPanel extends VScreen {
         Chats.look(tab == CHATS && !grouping ? shown : null);
         hit(0, 0, x0, height, this::onClose);   // the game itself
         hit(x0, 0, w0, height, () -> {});
-        g.fill(x0, 0, width, height, Theme.alpha(Prefs.Appearance.GLASS.get(), 0xF2));
+        g.fill(x0, 0, width, height, Theme.tint(Prefs.Appearance.GLASS.get(), 0xF2));
         g.fillGradient(x0 - 1, 0, x0, height / 2, 0xFF22C3E6, 0xFF62EFC1);
         g.fillGradient(x0 - 1, height / 2, x0, height, 0xFF62EFC1, Theme.accent());
         header();
@@ -468,7 +468,7 @@ public final class FriendsPanel extends VScreen {
     }
 
     private void request(int y, String u, String n, String what, Runnable yes, Runnable no) {
-        Theme.frame(g, L, y, W, 31, Theme.alpha(Theme.accent(), 0x24), Theme.alpha(Theme.accent(), 0x90));
+        Theme.frame(g, L, y, W, 31, Theme.tint(Theme.accent(), 0x24), Theme.tint(Theme.accent(), 0x90));
         face(u, n, L + 6, y + 6, 19, true);
         text(Theme.fit(font, n, 120), L + 32, y + 6, Theme.TEXT);
         text(Theme.fit(font, what, W - 130), L + 32, y + 18, Theme.accentSoft());
@@ -521,7 +521,7 @@ public final class FriendsPanel extends VScreen {
     private int more(Chats.Person p, int y) {
         boolean chat = !p.on();
         int h = chat ? 74 : 52;
-        Theme.frame(g, L, y, W, h, Theme.alpha(Theme.accent(), 0x1C), Theme.accent());
+        Theme.frame(g, L, y, W, h, Theme.tint(Theme.accent(), 0x1C), Theme.accent());
         var o = Store.byName(p.n());
         int[] wl = o == null ? new int[]{0, 0} : Store.recordAgainst(o);
         text("Your fights", L + 9, y + 14, Theme.DIM);
@@ -598,7 +598,7 @@ public final class FriendsPanel extends VScreen {
 
     private void barButton(int x, int y, boolean on, Theme.Icon icon, String what, Runnable run) {
         boolean hot = over(x, y, 18, 18);
-        g.fill(x, y, x + 18, y + 18, on ? Theme.alpha(Theme.accent(), 0x50) : hot ? 0x28FFFFFF : 0x10FFFFFF);
+        g.fill(x, y, x + 18, y + 18, on ? Theme.tint(Theme.accent(), 0x50) : hot ? 0x28FFFFFF : 0x10FFFFFF);
         if (icon == null) Emoji.draw(g, 0, x + 3, y + 3, 12); else Theme.icon(g, icon, x + 5, y + 5, on ? 0xFFFFFFFF : Theme.accentSoft());
         if (hot) tip = what;
         hit(x, y, 18, 18, run);
@@ -630,7 +630,7 @@ public final class FriendsPanel extends VScreen {
             Chats.Person p = r == null ? (Chats.Person) o : r.group() ? null : friendly(r.other());
             int x = L + i * 48;
             boolean on = r == null || r.id().equals(shown), hot = over(x, TOP, 44, 46);
-            Theme.frame(g, x, TOP, 44, 46, on ? Theme.alpha(Theme.accent(), 0x38) : hot ? 0xB0213047 : 0x901A2535, on ? Theme.accent() : hot ? Theme.BORDER_HOT : Theme.BORDER);
+            Theme.frame(g, x, TOP, 44, 46, on ? Theme.tint(Theme.accent(), 0x38) : hot ? 0xB0213047 : 0x901A2535, on ? Theme.accent() : hot ? Theme.BORDER_HOT : Theme.BORDER);
             if (p == null) four(r, x + 11, TOP + 6, 22); else face(p.u(), p.n(), x + 11, TOP + 5, 21, p.on());
             Theme.centered(g, font, Theme.fit(font, r == null ? p.n() : r.title(), 41), x + 22, TOP + 33, on ? 0xFFFFFFFF : Theme.DIM);
             if (r != null && r.unread() > 0) {
@@ -644,7 +644,7 @@ public final class FriendsPanel extends VScreen {
         }
         int x = L + 240, w = W - 240;
         boolean hot = over(x, TOP, w, 46);
-        dashed(x, TOP, w, 46, Theme.alpha(Theme.accent(), hot ? 0xFF : 0x90));
+        dashed(x, TOP, w, 46, Theme.tint(Theme.accent(), hot ? 0xFF : 0x90));
         Stage.icon(g, Theme.Icon.PLUS, x + w / 2f, TOP + 15, 2, Theme.accentSoft());
         Theme.centered(g, font, "New", x + w / 2, TOP + 31, Theme.accentSoft());
         hit(x, TOP, w, 46, () -> { grouping = true; groupOf = null; groupName = ""; groupFind = ""; picked.clear(); groupScroll = 0; });
@@ -708,7 +708,7 @@ public final class FriendsPanel extends VScreen {
     }
 
     private void card(int x, int y, int w, int h) {
-        Theme.gradientBox(g, x, y, w, h, Theme.alpha(Theme.accent(), 0x50), 0x3062EFC1);
+        Theme.gradientBox(g, x, y, w, h, Theme.tint(Theme.accent(), 0x50), 0x3062EFC1);
         Theme.frame(g, x, y, w, h, 0, Theme.accent());
     }
 
@@ -739,7 +739,7 @@ public final class FriendsPanel extends VScreen {
         int x = mine ? L + W - w : L + 22;
         if (!mine) face(l.u(), l.n(), L, y + 3, 16, true);
         boolean hot = over(x, y, w, h);
-        Theme.frame(g, x, y, w, h, mine ? Theme.accent() : hot ? 0xA02A3A50 : 0x80223047, mine ? Theme.mix(Theme.accent(), 0xFFFFFFFF, 0.45f) : Theme.BORDER);
+        Theme.frame(g, x, y, w, h, mine ? Theme.accent() : hot ? 0xA02A3A50 : 0x80223047, mine ? Theme.shade(Theme.accent(), 0xFFFFFFFF, 0.45f) : Theme.BORDER);
         if (hot) tip = day(l.at());
         hit(x, y, w, h, more, more);
         return x;
@@ -1033,7 +1033,7 @@ public final class FriendsPanel extends VScreen {
             if (i < in.size()) {
                 Chats.Person p = in.get(i);
                 boolean me = p.u().equals(Chats.me()), can = !me && lead, hot = over(x, y, 26, 26);
-                Theme.frame(g, x, y, 26, 26, Theme.alpha(Theme.accent(), 0x30), Theme.accent());
+                Theme.frame(g, x, y, 26, 26, Theme.tint(Theme.accent(), 0x30), Theme.accent());
                 face(p.u(), p.n(), x + 3, y + 3, 20, true);
                 if (hot && can) { g.fill(x + 3, y + 3, x + 23, y + 23, 0xA00B1320); Theme.icon(g, Theme.Icon.CLOSE, x + 9, y + 9, Theme.BAD); }
                 if (hot) tip = me ? "You" : can ? "Take " + p.n() + " out" : p.n();
@@ -1056,7 +1056,7 @@ public final class FriendsPanel extends VScreen {
             Chats.Person p = all.get(i);
             int x = L + i % 3 * (cw + 3), cy = y + i / 3 * 79 - (int) groupScroll;
             boolean on = in.stream().anyMatch(q -> q.u().equals(p.u())), hot = over(x, cy, cw, 75);
-            Theme.frame(g, x, cy, cw, 75, on ? Theme.alpha(Theme.accent(), 0x38) : hot ? 0xB0213047 : 0x901A2535, on ? Theme.accent() : hot ? Theme.BORDER_HOT : Theme.BORDER);
+            Theme.frame(g, x, cy, cw, 75, on ? Theme.tint(Theme.accent(), 0x38) : hot ? 0xB0213047 : 0x901A2535, on ? Theme.accent() : hot ? Theme.BORDER_HOT : Theme.BORDER);
             face(p.u(), p.n(), x + cw / 2 - 15, cy + 8, 31, p.on());
             Theme.centered(g, font, Theme.fit(font, p.n(), cw - 6), x + cw / 2, cy + 45, on ? 0xFFFFFFFF : Theme.LABEL);
             Theme.centered(g, font, Theme.fit(font, p.on() ? "Online" : p.seen() > 0 ? seen(p.seen()) : "Offline", cw - 6), x + cw / 2, cy + 58, p.on() ? Theme.GOOD : Theme.DIM);
@@ -1111,7 +1111,7 @@ public final class FriendsPanel extends VScreen {
         boolean tight = rest < 95;   // a small window: faces instead of players, and no room for "Leave" below
         if (tight) { low += 29; rest += 29 + 6; }
         int box = tight ? 24 : Math.max(60, Math.min(180, rest * 59 / 100)), chatH = Math.max(14, rest - box);
-        g.fillGradient(L, y, L + W, y + box, Theme.alpha(Theme.accent(), 0x18), Theme.alpha(Theme.accent(), 0x40));
+        g.fillGradient(L, y, L + W, y + box, Theme.tint(Theme.accent(), 0x18), Theme.tint(Theme.accent(), 0x40));
         Theme.frame(g, L, y, W, box, 0, Theme.BORDER);
         int rows = tight ? 1 : m.size() > 5 || m.size() > 4 && W < 280 ? 2 : 1, per = (m.size() + rows - 1) / rows, rh = box / rows;
         Minecraft mc = Minecraft.getInstance();
@@ -1127,7 +1127,7 @@ public final class FriendsPanel extends VScreen {
             }
             int tall = Math.min(rh - 40, 130);
             if (tall > 12) {
-                g.fillGradient(cx - Math.min(cw / 2 - 3, 32), top + rh - 36, cx + Math.min(cw / 2 - 3, 32), top + rh - 30, Theme.alpha(Theme.accent(), 0x60), 0);
+                g.fillGradient(cx - Math.min(cw / 2 - 3, 32), top + rh - 36, cx + Math.min(cw / 2 - 3, 32), top + rh - 30, Theme.tint(Theme.accent(), 0x60), 0);
                 person(p, cx, top + rh - 33, tall, m.size() == 1 ? 0 : 18 - 36f * (i % per) / Math.max(1, per - 1));
             }
             Theme.centered(g, font, Theme.fit(font, p.name(), cw - 4), cx, top + rh - 26, Theme.TEXT);
@@ -1244,7 +1244,7 @@ public final class FriendsPanel extends VScreen {
         y += 10;
         head(y, "Head to head", null);
         y += 14;
-        Theme.gradientBox(g, L, y, W, 204, Theme.alpha(Theme.accent(), 0x30), 0x2462EFC1);
+        Theme.gradientBox(g, L, y, W, 204, Theme.tint(Theme.accent(), 0x30), 0x2462EFC1);
         Theme.frame(g, L, y, W, 204, 0x500B1220, Theme.BORDER);
         field("vsa", "You", null, 16, L + 9, y + 8, 95, 22, () -> vsA, v -> vsA = v.strip(), FriendsPanel::compare);
         field("vsb", "Other player", null, 16, L + W - 104, y + 8, 95, 22, () -> vsB, v -> vsB = v.strip(), FriendsPanel::compare);

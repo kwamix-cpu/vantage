@@ -239,12 +239,12 @@ public final class TitleMenuScreen extends Stage {
                 for (int s : new int[]{-1, 1}) {
                     if (s < 0 && (people.size() < 3 || !leftFits())) continue;
                     Accounts.Who w = s > 0 ? people.get(1) : people.get(people.size() - 1);
-                    if (on == s) SceneArt.glow(g, at(s), down(430), px(190), px(46), Theme.alpha(Theme.accent(), 0x90));
+                    if (on == s) SceneArt.glow(g, at(s), down(430), px(190), px(46), Theme.tint(Theme.accent(), 0x90));
                     person(g, w, 205, at(s), down(430), px(200), on == s ? 13 : 5);
                     Theme.centered(g, font, w.name(), at(s), down(430) + 12, on == s ? Theme.TEXT : Theme.LABEL);
                 }
             }
-            SceneArt.glow(g, at(0), feet, making ? px(225) : px(260), making ? px(56) : px(68), Theme.alpha(Theme.accent(), 0xE0));
+            SceneArt.glow(g, at(0), feet, making ? px(225) : px(260), making ? px(56) : px(68), Theme.tint(Theme.accent(), 0xE0));
             person(g, people.isEmpty() ? Accounts.current() : people.get(0), turn + sway(), at(0), feet, tall, 15);
         }
         if (chip == null) return;
@@ -332,7 +332,7 @@ public final class TitleMenuScreen extends Stage {
         Theme.text(g, f, "Buttons", r[0][0] - 8 - Theme.width(f, "Buttons"), r[0][1] + 7, Theme.LABEL);
         for (int i = 0; i < 2; i++) {
             boolean on = Prefs.Appearance.TITLE_BUTTONS.i() == i, hot = Theme.inside(mx, my, r[i][0], r[i][1], r[i][2], 21);
-            Theme.frame(g, r[i][0], r[i][1], r[i][2], 21, on ? Theme.alpha(Theme.accent(), 0x50) : hot ? 0xF026344C : 0xD9111C2D, on ? Theme.accent() : 0x20FFFFFF);
+            Theme.frame(g, r[i][0], r[i][1], r[i][2], 21, on ? Theme.tint(Theme.accent(), 0x50) : hot ? 0xF026344C : 0xD9111C2D, on ? Theme.accent() : 0x20FFFFFF);
             Theme.centered(g, f, Prefs.Appearance.TITLE_BUTTONS.names[i], r[i][0] + r[i][2] / 2, r[i][1] + 7, on || hot ? Theme.TEXT : Theme.LABEL);
         }
         for (int i = 0; i < 2; i++) {

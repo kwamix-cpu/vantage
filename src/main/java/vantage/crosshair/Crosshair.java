@@ -142,16 +142,12 @@ public final class Crosshair {
         for (int[] r : spans.fill()) g.fill(r[0], r[1], r[2], r[3], colour);
     }
 
-    /** A colour with the crosshair's Opacity setting applied. */
-    public static int withOpacity(int argb) {
-        int a = Math.round(255 * Prefs.Crosshair.OPACITY.pct());
-        return (a << 24) | (argb & 0xFFFFFF);
-    }
+    /** A colour with the crosshair's Opacity setting on top of its own. */
+    public static int withOpacity(int argb) { return vantage.ui.Theme.tint(argb, Math.round(255 * Prefs.Crosshair.OPACITY.pct())); }
 
     /** The outline colour with its opacity, also scaled by the crosshair's Opacity. */
     public static int outlineArgb() {
-        int a = Math.round(255 * Prefs.Crosshair.OUTLINE_OPACITY.pct() * Prefs.Crosshair.OPACITY.pct());
-        return (a << 24) | (Prefs.Crosshair.OUTLINE_COLOR.argb() & 0xFFFFFF);
+        return vantage.ui.Theme.tint(Prefs.Crosshair.OUTLINE_COLOR.argb(), Math.round(255 * Prefs.Crosshair.OUTLINE_OPACITY.pct() * Prefs.Crosshair.OPACITY.pct()));
     }
 
     /** The configured colour of a state. */

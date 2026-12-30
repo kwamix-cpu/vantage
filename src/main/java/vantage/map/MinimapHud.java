@@ -171,7 +171,7 @@ public final class MinimapHud extends HudModule {
                 int c = sample ? sample(bx, bz) : WorldMap.pixel(near, x0, z0, wide, bx, bz);
                 if (c == 0) c = 0xFF101A28;
                 if (in < line + 2 * FINE) c = Theme.mix(c, 0xFF0A111C, (float) (0.35 * Math.min(1, (line + 2 * FINE - in) / (2 * FINE))));   // a soft shade inside the rim
-                if (in < line + 1) c = Theme.mix(c, rim, (float) Math.min(1, line + 1 - in));
+                if (in < line + 1) c = Theme.mix(c, rim | 0xFF000000, (float) Math.min(1, line + 1 - in) * (rim >>> 24) / 255f);
                 img.setPixel(i, j, Theme.alpha(c, (int) Math.round(255 * Math.min(1, in))));
             }
         }
