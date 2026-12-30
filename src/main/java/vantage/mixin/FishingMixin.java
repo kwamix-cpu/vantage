@@ -1,7 +1,10 @@
 package vantage.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.renderer.entity.FishingHookRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.entity.projectile.FishingHook;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,4 +25,8 @@ public abstract class FishingMixin {
 
     @ModifyConstant(method = "stringVertex", constant = @Constant(intValue = -16777216), require = 0)
     private static int vantage$line(int color) { return Extras.World.LINE.argb(); }
+
+    /** 26.3 draws its plain lines solid whatever their opacity. */
+    @ModifyExpressionValue(method = "submit*", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/rendertype/RenderTypes;lines()Lnet/minecraft/client/renderer/rendertype/RenderType;"), require = 0)
+    private RenderType vantage$seeThrough(RenderType lines) { return Extras.World.LINE.argb() >>> 24 < 255 ? RenderTypes.linesTranslucent() : lines; }
 }

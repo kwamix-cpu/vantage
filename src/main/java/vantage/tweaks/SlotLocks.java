@@ -74,7 +74,7 @@ public final class SlotLocks {
     public static void draw(Gfx g, Slot s) {
         if (!locked(s)) return;
         int c = Slots.COLOR.argb(), x = s.x, y = s.y;
-        g.outline(x, y, 16, 16, vantage.ui.Theme.alpha(c, 0x90));
+        g.outline(x, y, 16, 16, vantage.ui.Theme.tint(c, 0x90));
         g.fill(x + 1, y + 3, x + 6, y + 7, c);
         g.fill(x + 2, y + 1, x + 5, y + 2, c);
         g.fill(x + 1, y + 2, x + 2, y + 3, c);

@@ -232,7 +232,7 @@ public final class WaypointsPage extends Page {
         @Override public void render(Ctx c) {
             boolean on = p == open;
             int fill = hoverColor(c, Theme.ROW, Theme.ROW_HOVER);
-            Theme.box(c.g, x, y, w, h, on ? Theme.alpha(Theme.accent(), 0x30) : fill);
+            Theme.box(c.g, x, y, w, h, on ? Theme.tint(Theme.accent(), 0x30) : fill);
             Theme.box(c.g, x + 10, y + 9, 14, 14, Theme.fade(0xFF000000 | p.color, p.hidden ? 0.4f : 1f));
             Theme.icon(c.g, Theme.Icon.MAP, x + 13, y + 12, 0xD0000000);
             Double away = Waypoints.away(p);

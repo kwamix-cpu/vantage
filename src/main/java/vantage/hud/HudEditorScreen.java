@@ -400,7 +400,7 @@ public class HudEditorScreen extends VScreen {
         if (help) drawHelp(g);
         if (boxFrom != null) {
             int x1 = Math.min(boxFrom[0], boxX), y1 = Math.min(boxFrom[1], boxY), bw = Math.abs(boxX - boxFrom[0]), bh = Math.abs(boxY - boxFrom[1]);
-            g.fill(x1, y1, x1 + bw, y1 + bh, Theme.alpha(Theme.accent(), 0x28));
+            g.fill(x1, y1, x1 + bw, y1 + bh, Theme.tint(Theme.accent(), 0x28));
             g.outline(x1, y1, bw, bh, Theme.accent());
         }
 

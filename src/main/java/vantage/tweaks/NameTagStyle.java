@@ -24,7 +24,7 @@ public final class NameTagStyle {
         if (vanilla == 0 || !Prefs.Tweaks.TAGS.on()) return vanilla;
         int a = Math.round(Prefs.Tweaks.TAG_BG_OPACITY.pct() * 255f);
         if (a <= 0) return 0;
-        return (a << 24) | (Prefs.Tweaks.TAG_BG_COLOR.argb() & 0xFFFFFF);
+        return vantage.ui.Theme.tint(Prefs.Tweaks.TAG_BG_COLOR.argb(), a);
     }
 
     public static boolean shadow() { return Prefs.Tweaks.TAG_SHADOW.on(); }

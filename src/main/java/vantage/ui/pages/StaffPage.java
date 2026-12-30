@@ -734,8 +734,8 @@ public final class StaffPage extends Page {
                     new Widgets.Button(() -> "+" + io.step, null, false, () -> true, () -> put.accept(cur.getAsInt() + io.step)),
                     new Widgets.Button(() -> "+" + io.step * 10, null, false, () -> true, () -> put.accept(cur.getAsInt() + io.step * 10)));
         } else if (o instanceof ColorOption co) {
-            l.add(new Widgets.TextBox("staff.lockColor", "#RRGGBB" + (co.allowAccent ? " or accent" : ""),
-                    () -> draftValue.isJsonPrimitive() ? draftValue.getAsString() : "", v -> draftValue = new JsonPrimitive(v.trim()), 8, Theme.Icon.BRUSH));
+            l.add(new Widgets.TextBox("staff.lockColor", "#RRGGBB, #AARRGGBB" + (co.allowAccent ? ", accent or accent 50%" : ""),
+                    () -> draftValue.isJsonPrimitive() ? draftValue.getAsString() : "", v -> draftValue = new JsonPrimitive(v.trim()), 11, Theme.Icon.BRUSH));
         } else if (o instanceof TextOption) {
             l.add(new Widgets.TextBox("staff.lockText", "Text", () -> draftValue.isJsonPrimitive() ? draftValue.getAsString() : "",
                     v -> draftValue = new JsonPrimitive(v), 120, Theme.Icon.PAGE));

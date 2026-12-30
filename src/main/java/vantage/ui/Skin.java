@@ -109,7 +109,7 @@ public final class Skin {
                 Theme.frame(g, x, y, w, h, Theme.overlayFill(), Theme.BORDER_HOT);
                 for (int i = 1; i < 9; i++) g.fill(x + 1 + i * 20, y + 4, x + 2 + i * 20, y + h - 4, 0x14FFFFFF);
             }
-            case "hotbar_selection" -> Theme.frame(g, x + 1, y + 1, 22, 22, Theme.alpha(Theme.accent(), 0x38), Theme.accent());
+            case "hotbar_selection" -> Theme.frame(g, x + 1, y + 1, 22, 22, Theme.tint(Theme.accent(), 0x38), Theme.accent());
             case "hotbar_offhand_left" -> Theme.frame(g, x, y + 1, 22, 22, Theme.overlayFill(), Theme.BORDER_HOT);
             case "hotbar_offhand_right" -> Theme.frame(g, x + 7, y + 1, 22, 22, Theme.overlayFill(), Theme.BORDER_HOT);
             case "experience_bar_background", "jump_bar_background", "jump_bar_cooldown", "locator_bar_background" -> Theme.pill(g, x, y, w, h, TRACK);
@@ -214,7 +214,7 @@ public final class Skin {
     public static int fill(int color) {
         if (!tint) return color;
         int rgb = color & 0xFFFFFF, a = color >>> 24;
-        if (rgb == 0) return Theme.alpha(Prefs.Appearance.GLASS.get(), Math.min(255, a * 5 / 4));
+        if (rgb == 0) return Theme.tint(Prefs.Appearance.GLASS.get(), Math.min(255, a * 5 / 4));
         // the player list's rows: a faint white
         return rgb == 0xFFFFFF && a <= 0x40 ? Theme.alpha(0xBFD6F5, a / 2 + 6) : color;
     }

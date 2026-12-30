@@ -104,7 +104,7 @@ public final class Theme {
     }
 
     /** The accent mixed 40% toward white, for text on dark backgrounds. */
-    public static int accentSoft() { return mix(accent(), 0xFFFFFFFF, 0.4f); }
+    public static int accentSoft() { return shade(accent(), 0xFFFFFFFF, 0.4f); }
 
     // ------------------------------------------------------------------ colour maths
 
@@ -124,17 +124,29 @@ public final class Theme {
 
     public static int alpha(int argb, int alpha) { return (Math.max(0, Math.min(255, alpha)) << 24) | (argb & 0xFFFFFF); }
 
+    /** This colour at an alpha (0..255), and fainter still by its own opacity. One without an alpha counts as solid. */
+    public static int tint(int argb, int alpha) {
+        int own = argb >>> 24;
+        return alpha(argb, own == 0 ? alpha : Math.round(alpha * own / 255f));
+    }
+
+    /** Mixed toward another colour, as solid as it was. */
+    public static int shade(int argb, int to, float t) { return alpha(mix(argb, to, t), argb >>> 24); }
+
     /** Letters and icons on something filled with the accent: dark on a light accent such as mint, else white. */
     public static int onAccent() { return pale(accent()) ? mix(0xFF080C18, accent(), 0.1f) : 0xFFFFFFFF; }
 
     /** The accent as a button the game writes white letters on: darkened when it's too light for them. */
     public static int underWhite(boolean hot) {
-        int a = pale(accent()) ? mix(accent(), 0xFF0E1724, 0.5f) : accent();
+        int a = pale(accent()) ? shade(accent(), 0xFF0E1724, 0.5f) : accent();
         return hot ? lighten(a) : a;
     }
 
     /** Too light for white letters on it. */
-    static boolean pale(int argb) { return (argb >> 16 & 255) * 0.3f + (argb >> 8 & 255) * 0.59f + (argb & 255) * 0.11f > 158; }
+    static boolean pale(int argb) {
+        if (argb >>> 24 < 255) argb = over(argb, 0xFF0E1724);   // see-through: the dark menu shows through it
+        return (argb >> 16 & 255) * 0.3f + (argb >> 8 & 255) * 0.59f + (argb & 255) * 0.11f > 158;
+    }
 
     public static int lighten(int argb) { return mix(argb, 0xFFFFFFFF, 0.18f) | (argb & 0xFF000000); }
 
@@ -172,6 +184,17 @@ public final class Theme {
     /** Filled box with rounded corners (see radius()). Rows never overlap, so see-through colours stay even. */
     public static void box(Gfx g, int x, int y, int w, int h, int color) {
         boxPart(g, x, y, w, h, color, x, y, x + w, y + h);
+    }
+
+    /** A box in a colour, over grey squares where the colour is see-through. */
+    public static void swatch(Gfx g, int x, int y, int w, int h, int color) {
+        if (color >>> 24 < 255) {
+            box(g, x, y, w, h, 0xFFC3CAD6);
+            int s = Math.max(2, h / 2);
+            for (int j = 0; j * s < h; j++)
+                for (int i = j % 2; i * s < w; i += 2) boxPart(g, x, y, w, h, 0xFF5B6473, x + i * s, y + j * s, x + (i + 1) * s, y + (j + 1) * s);
+        }
+        box(g, x, y, w, h, color);
     }
 
     /** A box whose ends are fully round (switches, slider knobs, chips), whatever the corner setting. */
@@ -589,7 +612,7 @@ public final class Theme {
     }
 
     /** The fill of panels and chips drawn over the game: dark navy, at least 55% solid so text reads over a bright sky. */
-    public static int overlayFill() { return alpha(Prefs.Appearance.GLASS.get(), Math.round(255 * Math.max(0.55f, Math.min(0.94f, 0.25f + opacity)))); }
+    public static int overlayFill() { return tint(Prefs.Appearance.GLASS.get(), Math.round(255 * Math.max(0.55f, Math.min(0.94f, 0.25f + opacity)))); }
 
     /**
      * A left-to-right gradient from a to b in the shape of a pill (sliders, meters): the round ends in the
@@ -624,12 +647,12 @@ public final class Theme {
 
     /** A small coloured status dot with a soft halo. */
     public static void statusDot(Gfx g, int cx, int cy, int color) {
-        dot(g, cx, cy, 3, alpha(color, 60));
+        dot(g, cx, cy, 3, tint(color, 60));
         dot(g, cx, cy, 2, color);
     }
 
     /** The accent's partner for gradients: the accent itself pulled toward cyan. */
-    public static int accent2() { return mix(accent(), ACCENT2, 0.85f); }
+    public static int accent2() { return shade(accent(), ACCENT2, 0.85f); }
 
     public static void hline(Gfx g, int x1, int x2, int y, int color) { g.fill(x1, y, x2, y + 1, color); }
 

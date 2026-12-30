@@ -265,7 +265,7 @@ public final class ArmorStatus extends HudModule {
                     Theme.pill(g, bx, by, bw, 3, 0x40FFFFFF);
                     int fw = Math.max(3, Math.round(bw * frac));
                     // it empties away from the piece, whichever side it's on
-                    int fx = left ? bx + bw - fw : bx, end = Theme.mix(col, Theme.ACCENT2, 0.6f);
+                    int fx = left ? bx + bw - fw : bx, end = Theme.shade(col, Theme.ACCENT2, 0.6f);
                     if (low) Theme.pill(g, fx, by, fw, 3, col);
                     else Theme.gradientPill(g, fx, by, fw, 3, left ? end : col, left ? col : end);
                 }
@@ -335,7 +335,7 @@ public final class ArmorStatus extends HudModule {
             int x = 1 + (horizontal() ? i * step : 0), y = 1 + (horizontal() ? 0 : i * step);
             i++;
             boolean wears = piece.wears(), low = wears && piece.left() * 100 < warn.i();
-            Theme.frame(g, x - 1, y - 1, 22, 22, Theme.alpha(bgColor.get(), Math.round(opacity.i() * 2.55f)), low ? lowText : border.on() ? borderColor.argb() : Theme.BORDER_HOT);
+            Theme.frame(g, x - 1, y - 1, 22, 22, Theme.tint(bgColor.get(), Math.round(opacity.i() * 2.55f)), low ? lowText : border.on() ? borderColor.argb() : Theme.BORDER_HOT);
             g.item(piece.stack, x + 2, y + (wears && numbers.on() ? 0 : 2));
             if (!wears) {
                 int n = piece.count >= 0 ? piece.count : piece.stack.getCount();

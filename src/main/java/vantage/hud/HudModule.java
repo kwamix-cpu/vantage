@@ -204,7 +204,7 @@ public abstract class HudModule {
     public int labelCol() { return labelColor.argb(); }
 
     /** The colour for the dimmest text: the label colour, faded. */
-    public int dimCol() { return Theme.mix(labelColor.argb(), 0xFF000000, 0.35f); }
+    public int dimCol() { return Theme.shade(labelColor.argb(), 0xFF000000, 0.35f); }
 
     /** Whether the shared visibility settings let it draw right now (in game, not in the editor). */
     public boolean visibleNow() {
@@ -332,13 +332,13 @@ public abstract class HudModule {
         int a = Math.round(opacity.i() * 2.55f * fade);
         // 1.3.4-beta.10: a flat dark slab, without the accent bar on its left edge since 1.3.14-beta.24. No border or
         // shine, so a full HUD stays light; panels with a header (accentEdge) get a faint accent wash on top
-        if (border.on()) Theme.frame(g, 0, 0, w, h, Theme.alpha(bgColor.get(), a), Theme.fade(borderColor.argb(), Math.min(1f, a / 255f + 0.3f * fade)));
-        else Theme.box(g, 0, 0, w, h, Theme.alpha(bgColor.get(), a));
+        if (border.on()) Theme.frame(g, 0, 0, w, h, Theme.tint(bgColor.get(), a), Theme.fade(borderColor.argb(), Math.min(1f, a / 255f + 0.3f * fade)));
+        else Theme.box(g, 0, 0, w, h, Theme.tint(bgColor.get(), a));
         if (accentEdge) Theme.topEdge(g, 0, 0, w, h, Math.min(12, h / 3), Theme.fade(highlight(), (a / 255f + 0.2f * fade) * 0.10f));
     }
 
     /** The background colour, with this element's opacity, for modules that draw their own panels. */
-    protected int slab() { return Theme.alpha(bgColor.get(), Math.round(opacity.i() * 2.55f)); }
+    protected int slab() { return Theme.tint(bgColor.get(), Math.round(opacity.i() * 2.55f)); }
 
     /** The slab colour: a deep blue-black, a shade darker than the menu, so text reads over bright skies. */
     private static final int SLAB = 0x080C12;
@@ -352,7 +352,7 @@ public abstract class HudModule {
     public int highlight() {
         if (!chroma.on()) return color.argb();
         long cycle = 22_000L / chromaSpeed.i();
-        return 0xFF000000 | java.awt.Color.HSBtoRGB((System.currentTimeMillis() % cycle) / (float) cycle, 0.65f, 1f);
+        return Theme.alpha(java.awt.Color.HSBtoRGB((System.currentTimeMillis() % cycle) / (float) cycle, 0.65f, 1f), color.argb() >>> 24);
     }
 
     /** The unscaled size with the padding around it. */

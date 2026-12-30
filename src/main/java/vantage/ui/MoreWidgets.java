@@ -167,7 +167,7 @@ public final class MoreWidgets {
                 Page.Section s = all.get(i);
                 int bx = x + px[i];
                 boolean hidden = MenuEdits.hidden(s.key());   // only while the owner edits the menu
-                if (i == sel) Theme.box(c.g, bx, y, pw[i], h - 3, Theme.alpha(Theme.accent(), 0x1E));
+                if (i == sel) Theme.box(c.g, bx, y, pw[i], h - 3, Theme.tint(Theme.accent(), 0x1E));
                 else if (i == hot) Theme.box(c.g, bx, y, pw[i], h - 3, 0x10FFFFFF);
                 int col = hidden ? Theme.DIM : i == sel ? 0xFFFFFFFF : i == hot ? Theme.TEXT : Theme.LABEL, tx = bx + pad;
                 if (pictures) {
@@ -428,7 +428,7 @@ public final class MoreWidgets {
         public static void face(boolean back) { turn = back ? 200 : 25; }
 
         @Override public void render(Ctx c) {
-            Theme.gradientBox(c.g, x, y, w, h, Theme.alpha(Theme.accent(), 0x30), Theme.alpha(Theme.accent2(), 0x14));
+            Theme.gradientBox(c.g, x, y, w, h, Theme.tint(Theme.accent(), 0x30), Theme.tint(Theme.accent2(), 0x14));
             JsonObject on = cape.get();
             if (!broken) try {
                 var skin = this.skin.get();
@@ -567,7 +567,7 @@ public final class MoreWidgets {
 
         @Override public void render(Ctx c) {
             int fill = hoverColor(c, Theme.ROW, Theme.ROW_HOVER), px = x + 5, py = y + 5, pw = w - 10, foot = (kind.equals("capes") || kind.equals("wings")) && item.has("id") ? 11 : 0, ph = h - 25 - foot;
-            Theme.frame(c.g, x, y, w, h, on ? Theme.alpha(Theme.accent(), 0x30) : fill, on ? Theme.accent() : hover > 0.5f ? Theme.BORDER_HOT : 0);
+            Theme.frame(c.g, x, y, w, h, on ? Theme.tint(Theme.accent(), 0x30) : fill, on ? Theme.accent() : hover > 0.5f ? Theme.BORDER_HOT : 0);
             switch (kind) {
                 case "capes" -> {
                     Theme.box(c.g, px, py, pw, ph, 0x30000000);

@@ -40,7 +40,7 @@ public final class ChatStack {
                 case 3 -> " [" + count + "]";
                 default -> " (x" + count + ")";
             };
-            Component out = incoming.copy().append(Component.literal(c).withStyle(st -> st.withColor(Prefs.Tweaks.STACK_COLOR.argb() & 0xFFFFFF)));
+            Component out = incoming.copy().append(Component.literal(c).withStyle(st -> st.withColor(SeeThrough.of(Prefs.Tweaks.STACK_COLOR.argb()))));
             lastShown = out;
             return out;
         }
@@ -59,6 +59,6 @@ public final class ChatStack {
             case 2 -> String.format("%02d:%02d:%02d", t.getHour(), t.getMinute(), t.getSecond());
             default -> String.format("%02d:%02d", t.getHour(), t.getMinute());
         };
-        return Component.empty().append(Component.literal("[" + s + "] ").withStyle(st -> st.withColor(Prefs.Tweaks.CHAT_TIME_COLOR.argb() & 0xFFFFFF))).append(msg);
+        return Component.empty().append(Component.literal("[" + s + "] ").withStyle(st -> st.withColor(SeeThrough.of(Prefs.Tweaks.CHAT_TIME_COLOR.argb())))).append(msg);
     }
 }

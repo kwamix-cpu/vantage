@@ -169,8 +169,8 @@ abstract class Stage extends VScreen {
         }
         int color = Theme.TEXT, quiet = Theme.LABEL;
         if (b.kind == 1) {
-            Theme.box(g, b.x, b.y, b.w, b.h, Theme.mix(Theme.accent(), 0xFFFFFFFF, 0.22f * b.hover));
-            Theme.frame(g, b.x, b.y, b.w, b.h, 0, Theme.mix(Theme.accent(), 0xFFFFFFFF, 0.45f));
+            Theme.box(g, b.x, b.y, b.w, b.h, Theme.shade(Theme.accent(), 0xFFFFFFFF, 0.22f * b.hover));
+            Theme.frame(g, b.x, b.y, b.w, b.h, 0, Theme.shade(Theme.accent(), 0xFFFFFFFF, 0.45f));
             color = Theme.onAccent();
             quiet = Theme.mix(color, Theme.accent(), 0.22f);
         } else Theme.frame(g, b.x, b.y, b.w, b.h, Theme.mix(0xD9111C2D, 0xF026344C, b.hover), Theme.mix(0x1CFFFFFF, Theme.accent(), b.hover));

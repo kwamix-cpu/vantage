@@ -75,7 +75,7 @@ public final class SprintStatus extends HudModule {
         int lead = dot.on() ? 8 : 0, x = textX(w, lead + textWidth(f, parts[0], parts[1]), 5);
         if (dot.on()) Theme.dot(g, x + 2, 7, 2, dotCol);
         boolean one = oneColour.on();
-        int words = one ? highlight() : textColor.argb(), how = one ? words : Theme.mix(dotCol, 0xFFFFFFFF, 0.35f);
+        int words = one ? highlight() : textColor.argb(), how = one ? words : Theme.shade(dotCol, 0xFFFFFFFF, 0.35f);
         boolean second = parts[1] != null && this.mode.on();
         x = piece(g, f, open(), x + lead, 3, words);
         x = piece(g, f, parts[0], x, 3, words);

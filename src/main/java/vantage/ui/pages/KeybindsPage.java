@@ -280,7 +280,7 @@ public final class KeybindsPage extends Page {
             boolean on = listening == k();
             boolean hot = Theme.inside(c.mx, c.my, boxX(), y + 3, BOX, h - 6);
             int border = on ? Theme.accent() : !clash.isEmpty() ? Theme.WARN : hot ? Theme.BORDER_HOT : Theme.BORDER;
-            Theme.frame(c.g, boxX(), y + 3, BOX, h - 6, on ? Theme.alpha(Theme.accent(), 0x30) : Theme.CONTROL, border);
+            Theme.frame(c.g, boxX(), y + 3, BOX, h - 6, on ? Theme.tint(Theme.accent(), 0x30) : Theme.CONTROL, border);
             String key = Vantage.keyName(k());
             String keyText = on ? "> press a key <" : key == null ? "Not set" : key;
             int col = on ? Theme.TEXT : key == null ? Theme.DIM : !clash.isEmpty() ? Theme.WARN : Theme.TEXT;
