@@ -99,7 +99,7 @@ abstract class AccountFlow extends Stage {
         light += ((red ? 0 : lit()) - light) * (moves() ? 0.12f : 1f);
 
         int cx = across(590), feet = Math.min(down(463), height - 50);
-        SceneArt.glow(g, cx, feet, px(280), px(72), Theme.alpha(red ? Theme.BAD : Theme.accent(), Math.round(red ? 0x90 : 0x40 + 0xA0 * light)));
+        SceneArt.glow(g, cx, feet, px(280), px(72), Theme.tint(red ? Theme.BAD : Theme.accent(), Math.round(red ? 0x90 : 0x40 + 0xA0 * light)));
         person(g, who, 208 + sway(), cx, feet, px(290), 6 + Math.round(9 * light));
 
         int x = left(), w = panelW(), top = Math.max(10, down(75));
