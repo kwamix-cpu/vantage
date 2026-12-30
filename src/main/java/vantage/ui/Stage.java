@@ -122,6 +122,9 @@ abstract class Stage extends VScreen {
 
     // ------------------------------------------------------------------ people
 
+    /** Facing you, a little to the right; minus this for someone on the right, so they face the middle. */
+    static final int FRONT = 22;
+
     /**
      * Someone standing with their feet at (cx, feet), this tall. cape and wings are ids, or "" for none. light: 15 is full.
      */

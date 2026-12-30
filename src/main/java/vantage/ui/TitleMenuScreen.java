@@ -32,7 +32,7 @@ public final class TitleMenuScreen extends Stage {
     private Button chip, before, after;
     private long openedAt;
     /** How far you've been turned, and the drag that is turning you. */
-    private static float turn = 208;
+    private static float turn = FRONT;
     private double grabbed = Double.NaN;
     private float turnFrom;
 
@@ -240,7 +240,7 @@ public final class TitleMenuScreen extends Stage {
                     if (s < 0 && (people.size() < 3 || !leftFits())) continue;
                     Accounts.Who w = s > 0 ? people.get(1) : people.get(people.size() - 1);
                     if (on == s) SceneArt.glow(g, at(s), down(430), px(190), px(46), Theme.tint(Theme.accent(), 0x90));
-                    person(g, w, 205, at(s), down(430), px(200), on == s ? 13 : 5);
+                    person(g, w, s < 0 ? FRONT : -FRONT, at(s), down(430), px(200), on == s ? 13 : 5);
                     Theme.centered(g, font, w.name(), at(s), down(430) + 12, on == s ? Theme.TEXT : Theme.LABEL);
                 }
             }
