@@ -41,12 +41,6 @@ final class AccountsScreen extends Stage {
         }
     }
 
-    private int panelW() { return Math.max(170, px(220)); }
-
-    private int rowH() { return Math.max(17, px(27)); }
-
-    private int rowY(int i) { return Math.max(down(205), 10 + px(60) + 44) + i * (rowH() + Math.max(2, px(4))); }
-
     /** Where the people stand: other, you, other, and the one to add. */
     private int[] spot(int i) {
         return switch (i) {
@@ -128,7 +122,7 @@ final class AccountsScreen extends Stage {
         Theme.text(g, f, Theme.fit(f, "Start the game as this one", w - 58), x + 24, y + (rowH() - 8) / 2, Theme.TEXT);
         Widgets.switchKnob(g, x + w - 32, y + (rowH() - 12) / 2, Accounts.startsAs(about) ? 1 : 0, true);
         for (Button b : buttons) draw(g, f, b, mx, my);
-        version(g, f);
+        version(g, f, rowY(5) + px(6) + Math.max(20, px(30)));
     }
 
     private static String or(String s, String other) { return s == null || s.isEmpty() ? other : s; }

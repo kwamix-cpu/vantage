@@ -125,7 +125,7 @@ public final class FriendsPanel extends VScreen {
         if (!pressed) return;
         Screen s = Mc.screen();
         if (s instanceof FriendsPanel p) { mc.execute(p::onClose); return; }
-        boolean fits = s == null ? mc.level != null : s instanceof MenuScreen m && Widgets.TextBox.focused == null || s instanceof Stage || s instanceof PauseScreen || s instanceof TitleScreen;
+        boolean fits = s == null ? mc.level != null : s instanceof MenuScreen m && Widgets.TextBox.focused == null || s instanceof Stage st && st.panelFits() || s instanceof PauseScreen || s instanceof TitleScreen;
         if (fits) mc.execute(() -> { if (Mc.screen() == s) open(s); });
     }
 
