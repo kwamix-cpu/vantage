@@ -125,6 +125,11 @@ public final class TitleMenuScreen extends Stage {
         buttons.add(new Button("Make it yours", Theme.Icon.BRUSH, 3, () -> { if (making) undo(); else make(); }, width - 42 - mw, 14, mw, 22).centred());
         chip = before = after = null;
         if (making) return;
+        String hide = width >= 640 ? "Hide menu" : "";
+        int hw = hide.isEmpty() ? 22 : Theme.width(f, hide) + 30;
+        buttons.add(new Button(hide, Theme.Icon.EYE_OFF, 3, () -> hide(true), width - 48 - mw - hw, 14, hw, 22).centred());
+        int sw = Theme.width(f, "Show menu") + 30;
+        show = new Button("Show menu", Theme.Icon.EYE, 3, () -> hide(false), width - 14 - sw, 14, sw, 22).centred();
         int vw = Theme.width(f, "Vanilla menu") + 14;
         buttons.add(new Button("Vanilla menu", null, 2, () -> {
             // what you picked stays, also after a restart: Overglow menu on that screen brings this one back
@@ -145,6 +150,29 @@ public final class TitleMenuScreen extends Stage {
     }
 
     private int logoY, logoH;
+
+    // ------------------------------------------------------------------ only the background
+
+    /** Everything is hidden but the background. Not kept: the menu is there again the next time it opens. */
+    private boolean hidden;
+    private Button show;
+    private int mouseX, mouseY;
+    private long mouseAt;
+
+    private void hide(boolean on) {
+        hidden = on;
+        mouseAt = System.currentTimeMillis();
+    }
+
+    /** The way back, while the mouse moves and a moment longer. */
+    private void wayBack(Gfx g, Font font, int mx, int my) {
+        if (mx != mouseX || my != mouseY) mouseAt = System.currentTimeMillis();
+        mouseX = mx;
+        mouseY = my;
+        if (show != null && System.currentTimeMillis() - mouseAt < 2500) draw(g, font, show, mx, my);
+    }
+
+    @Override boolean panelFits() { return !hidden; }
 
     // ------------------------------------------------------------------ straight in
 
@@ -193,6 +221,7 @@ public final class TitleMenuScreen extends Stage {
         Accounts.starting(this);
         if (!worldShown && world != null && world.isDone()) layout();
         Font font = font();
+        if (hidden) { wayBack(g, font, mx, my); return; }
         float t = moves() ? Math.min(1f, (System.currentTimeMillis() - openedAt) / 350f) : 1f;
         t = 1f - (1f - t) * (1f - t) * (1f - t); // ease out
         shade(g);
@@ -265,6 +294,7 @@ public final class TitleMenuScreen extends Stage {
     private Object[] was;
     private String problem;
     private long problemAt;
+    private boolean problemBad;
 
     private void make() {
         making = true;
@@ -361,9 +391,9 @@ public final class TitleMenuScreen extends Stage {
                 boolean wide = w >= 118;
                 icon(g, Theme.Icon.PLUS, x + (wide ? 22 : w / 2f), ty + h / 2f - (wide ? 0 : 6), wide ? 2 : 1, Theme.TEXT);
                 if (wide) {
-                    Theme.text(g, f, Theme.fit(f, Scenes.NAMES[i], w - 44), x + 40, ty + h / 2 - 10, Theme.TEXT);
-                    Theme.small(g, f, "pick or drop a file", x + 40, ty + h / 2 + 3, Theme.LABEL);
-                } else Theme.smallCentered(g, f, Theme.fit(f, Scenes.NAMES[i], Math.round((w - 4) / 0.75f)), x + w / 2, ty + h / 2 + 4, Theme.TEXT);
+                    Theme.text(g, f, Theme.fit(f, "Your own", w - 44), x + 40, ty + h / 2 - 10, Theme.TEXT);
+                    Theme.small(g, f, "picture, GIF or MP4", x + 40, ty + h / 2 + 3, Theme.LABEL);
+                } else Theme.smallCentered(g, f, Theme.fit(f, "Your own", Math.round((w - 4) / 0.75f)), x + w / 2, ty + h / 2 + 4, Theme.TEXT);
             } else {
                 int bar = h >= 50 ? 20 : 12;
                 boolean small = bar < 20;
@@ -372,7 +402,7 @@ public final class TitleMenuScreen extends Stage {
                 String state = on && i != before ? "Trying it" : "";
                 int rest = on || i == before ? state.isEmpty() ? 12 : Theme.width(f, state) + 4 : 0;
                 if (w < 130 && !state.isEmpty()) { state = ""; rest = 0; }
-                String name = i == Scenes.OWN && hot ? "Pick another one" : Scenes.NAMES[i];
+                String name = i == Scenes.OWN && hot ? "Pick another one" : i == Scenes.OWN ? "Your own" : Scenes.NAMES[i];
                 if (small) Theme.small(g, f, Theme.fit(f, name, Math.round((w - 20 - rest) / 0.75f)), x + 16, ty + h - 9, Theme.TEXT);
                 else Theme.text(g, f, Theme.fit(f, name, w - 24 - rest), x + 18, ty + h - 14, Theme.TEXT);
                 if (!state.isEmpty()) Theme.right(g, f, state, x + w - 6, ty + h - 14, 0xFFFFFFFF);
@@ -384,23 +414,34 @@ public final class TitleMenuScreen extends Stage {
         }
         if (problem != null && System.currentTimeMillis() - problemAt < 6000) {
             int tw = Theme.width(f, problem) + 20;
-            Theme.frame(g, (width - tw) / 2, y - 30, tw, 22, 0xF03A1620, Theme.BAD);
+            Theme.frame(g, (width - tw) / 2, y - 30, tw, 22, problemBad ? 0xF03A1620 : 0xF0111C2D, problemBad ? Theme.BAD : Theme.accent());
             Theme.centered(g, f, problem, width / 2, y - 23, Theme.TEXT);
         }
     }
 
     private void ownPicture(Path file) {
         Minecraft mc = Minecraft.getInstance();
-        CompletableFuture.supplyAsync(() -> java.util.Optional.ofNullable(SceneArt.take(file))).thenAccept(why -> mc.execute(() -> {
-            if (why.isPresent()) { trouble(why.get()); return; }
-            SceneArt.taken();
+        say("Opening it...", false);
+        CompletableFuture.supplyAsync(() -> SceneArt.take(file)).whenComplete((t, e) -> mc.execute(() -> {
+            if (e != null) {
+                Throwable why = e.getCause() == null ? e : e.getCause();
+                say(why instanceof IllegalArgumentException ? why.getMessage() : "That file couldn't be opened.", true);
+                return;
+            }
+            SceneArt.taken(t);
             Prefs.Appearance.SCENE_DAILY.set(false);
             Prefs.Appearance.SCENE.set(Scenes.OWN);
+            int sw = mc.getWindow().getWidth(), sh = mc.getWindow().getHeight();
+            if (t.w() > 0 && Math.max(sw / (float) t.w(), sh / (float) t.h()) > 1.3f)
+                say("That picture is " + t.w() + " x " + t.h() + " and your screen " + sw + " x " + sh + ". A bigger one looks sharper.", false);
+            else problem = null;
         }));
     }
 
-    private void trouble(String why) {
-        problem = why;
+    /** Words over the strip for a moment: bad when something went wrong. */
+    private void say(String what, boolean bad) {
+        problem = what;
+        problemBad = bad;
         problemAt = System.currentTimeMillis();
     }
 
@@ -425,7 +466,7 @@ public final class TitleMenuScreen extends Stage {
             Widget.clickSound();
             if (i == Scenes.OWN && (!SceneArt.hasOwn() || Scenes.now() == Scenes.OWN)) {
                 Minecraft mc = Minecraft.getInstance();
-                vantage.compat.PickFile.picture("Pick a picture for your main menu", p -> mc.execute(() -> ownPicture(p)), why -> mc.execute(() -> trouble(why)));
+                vantage.compat.PickFile.background("Pick a picture, GIF or MP4 for your main menu", p -> mc.execute(() -> ownPicture(p)), why -> mc.execute(() -> say(why, true)));
                 return true;
             }
             Prefs.Appearance.SCENE_DAILY.set(false);
@@ -437,6 +478,7 @@ public final class TitleMenuScreen extends Stage {
 
     @Override public void onFilesDrop(List<Path> files) {
         if (files.isEmpty()) return;
+        hidden = false;
         if (!making) make();
         ownPicture(files.get(0));
     }
@@ -444,6 +486,10 @@ public final class TitleMenuScreen extends Stage {
     // ------------------------------------------------------------------ input
 
     @Override protected boolean onClick(double mx, double my, int button, boolean doubled) {
+        if (hidden) {   // a click anywhere brings it back, so nobody gets stuck
+            if (button == 0) { Widget.clickSound(); hide(false); }
+            return true;
+        }
         if (making && button == 0 && stripClick(mx, my)) return true;
         if (super.onClick(mx, my, button, doubled)) return true;
         if (button != 0) return false;
@@ -469,6 +515,7 @@ public final class TitleMenuScreen extends Stage {
     }
 
     @Override protected boolean onKey(int key) {
+        if (key == 256 && hidden) { hide(false); return true; }
         if (key == 256 && making) { undo(); return true; }
         return false;
     }

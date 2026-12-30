@@ -21,7 +21,34 @@ public final class Scenes {
     static String folder(int i) { return i < 0 || i >= PLACES ? null : NAMES[i].toLowerCase(java.util.Locale.ROOT).replace(' ', '_'); }
 
     /** You're in a world: the picture isn't needed. */
-    public static void inWorld() { SceneLoader.drop(); }
+    public static void inWorld() {
+        SceneLoader.drop();
+        SceneArt.rest(0);
+    }
+
+    /** Every tick out of a world: a video nobody has seen for a while stops. */
+    public static void tick() { SceneArt.rest(30_000); }
+
+    /** Draws your own background over the whole screen. False when another one is picked. */
+    public static boolean own(vantage.compat.Gfx g, int width, int height) {
+        try {
+            if (now() != OWN || !SceneArt.hasOwn() || !vantage.config.Prefs.Appearance.TITLE_MENU.on()) return false;
+            g.fill(0, 0, width, height, 0xFF0A111C);
+            float p = g.pixelScale();
+            SceneArt.Pic pic = SceneArt.background(Math.round(width * p), Math.round(height * p));
+            if (pic != null) pic.cover(g, 0, 0, width, height, SceneArt.there() << 24 | 0xFFFFFF);
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            vantage.Vantage.LOG.debug("Your own background couldn't be drawn", e);
+            return false;
+        }
+    }
+
+    /** The server list has a panel of its own to read on, so the place behind it needn't be blurred. */
+    public static boolean sharpBehind(net.minecraft.client.gui.screens.Screen s) {
+        return s instanceof net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen && net.minecraft.client.Minecraft.getInstance().level == null
+                && vantage.config.Prefs.Appearance.TITLE_MENU.on() && GameScreens.styled(s);
+    }
 
     /** The picked background's texture while the custom main menu is on, else the game's. */
     public static net.minecraft.resources.Identifier texture(net.minecraft.resources.Identifier original) {

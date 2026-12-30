@@ -181,6 +181,21 @@ public final class GameScreens {
         StringWidget title = title(screen);
         if (title != null) title.visible = false;
         titleDrawn = screen.getTitle();
+        if (Scenes.sharpBehind(screen)) {
+            // your background stays in sight beside the list: only the middle is dark enough to read on
+            int half = 0;
+            for (var c : screen.children()) {
+                if (c instanceof AbstractSelectionList<?> l) half = Math.max(half, l.getRowRight() + 12 - screen.width / 2);
+                else if (c instanceof AbstractWidget w && w.visible) half = Math.max(half, Math.min(w.getX() + w.getWidth(), 2 * (screen.width / 2) - w.getX()) - screen.width / 2 + 8);
+            }
+            half = Math.min(half + 6, screen.width / 2);
+            int l = screen.width / 2 - half, r = screen.width / 2 + half;
+            g.fill(l, 0, r, screen.height, Theme.menuFill(0.84f));
+            g.fill(l - 1, 0, l, screen.height, Theme.BORDER);
+            g.fill(r, 0, r + 1, screen.height, Theme.BORDER);
+            g.fill(l, screen.height - 60, r, screen.height - 59, Theme.BORDER);
+            return;
+        }
         g.fill(0, 0, screen.width, screen.height, Theme.menuFill(0.78f));
         g.fill(0, screen.height - 60, screen.width, screen.height - 59, Theme.BORDER);
     }

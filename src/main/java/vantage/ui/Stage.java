@@ -89,11 +89,7 @@ abstract class Stage extends VScreen {
 
     @Override protected void drawBackground(Gfx g, int mx, int my, float delta) {
         colours();
-        SceneArt.Pic own = Scenes.now() == Scenes.OWN ? SceneArt.own() : null;
-        if (own != null) {
-            own.cover(g, 0, 0, width, height, 0xFFFFFFFF);
-            return;
-        }
+        if (Scenes.own(g, width, height)) return;
         SceneLoader.update();
         float there = SceneLoader.there();
         if (there > 0) drawPanorama(g, delta);
