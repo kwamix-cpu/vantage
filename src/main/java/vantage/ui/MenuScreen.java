@@ -1213,14 +1213,14 @@ public class MenuScreen extends VScreen {
         if (tabs != null) {
             if (tabX.length != tabs.size()) { tabX = new int[tabs.size()]; tabW = new int[tabs.size()]; }
             boolean sort = p.sortName() != null && !MenuEdits.editing();   // editing drags cards around in their default order
-            int pad = 6, gap = 4, need = sort ? 24 + 22 * p.tools(this).size() : 0;
+            int own = p.tools(this).size() * 22 + (sort ? 24 : 0), pad = 6, gap = 4, need = own;
             for (String t : tabs) need += Theme.width(font, tabName(t)) + 2 * pad + gap;
             if (need + 80 > right - x) { pad = 4; gap = 3; need -= tabs.size() * 5; }
             if (need + 24 > right - x) tabs = tabs.stream().map(t -> t.replaceAll(" \\[\\d+]$", "").replace("Enabled", "On")).toList();   // smaller still: without the counts   // a small window: closer together
             int room = right - x - need - 6, w0 = room >= 60 ? Math.min(130, room) : typing ? 110 : 19;
             find(g, find, right - w0, w0, mx, my);
             right -= w0 + 5;
-            int last = right - (sort ? 24 + 22 * p.tools(this).size() : 0), from = firstTab(tabs, p.selectedTab(), pad, gap, last - x);
+            int last = right - own, from = firstTab(tabs, p.selectedTab(), pad, gap, last - x);
             for (int i = 0; i < tabs.size(); i++) {
                 String t = tabName(tabs.get(i));
                 int w = Theme.width(font, t) + 2 * pad;
@@ -1240,7 +1240,7 @@ public class MenuScreen extends VScreen {
             if (sort) {
                 drawSort(g, p.sortName(), right, mx, my);
                 drawTools(g, sortX - 3, mx, my);
-            }
+            } else if (own > 0) drawTools(g, right, mx, my);
         } else if (alone != null && stack.isEmpty() && query.isBlank()) {   // its switches, then a wide search box
             tabX = new int[0];
             flips = p.flips(this);
@@ -1268,9 +1268,9 @@ public class MenuScreen extends VScreen {
         } else if (sectionTabs != null) {
             tabX = new int[0];
             // the search box is only its icon when the tabs need the room
-            int room = right - x - sectionTabs.least(font) - 8, w0 = room >= 60 ? Math.min(110, room) : typing ? 110 : 19;
+            int room = right - x - sectionTabs.least(font) - 8 - 22 * current().tools(this).size(), w0 = room >= 60 ? Math.min(110, room) : typing ? 110 : 19;
             find(g, find, right - w0, w0, mx, my);
-            right -= w0 + 8;
+            right = drawTools(g, right - w0 - 5, mx, my) - 3;
             sectionTabs.x = x;
             sectionTabs.y = y + 1;
             sectionTabs.w = right - x;

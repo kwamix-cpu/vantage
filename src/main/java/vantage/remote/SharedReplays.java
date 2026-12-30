@@ -115,6 +115,7 @@ public final class SharedReplays {
             JsonObject pack = JsonParser.parseString(json).getAsJsonObject();
             FightRecord f = GSON.fromJson(pack.get("fight"), FightRecord.class);
             f.arena = null;
+            if (f.dimension == null) f.dimension = "";   // left out by packed()
             if (pack.has("arena")) {
                 String name = "shared-" + id.replaceAll("[^A-Za-z0-9]", "") + ".arena";
                 Files.createDirectories(Arena.dir());
@@ -122,8 +123,7 @@ public final class SharedReplays {
                 f.arena = name;
             }
             if (!f.has3d()) { done.accept("That replay couldn't be read."); return; }
-            vantage.Vantage.requestReplay(f);
-            done.accept(null);
+            done.accept(vantage.replay.Replay3D.open(f, vantage.compat.Mc.screen()));   // closing it goes back to where you were
         } catch (Throwable e) {
             done.accept("Couldn't open it: " + Hub.msg(e));
         }
