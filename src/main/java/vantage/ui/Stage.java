@@ -27,7 +27,7 @@ abstract class Stage extends VScreen {
         final Theme.Icon icon;
         final Runnable action;
         final int x, y, w, h;
-        /** 0 plain, 1 filled with the accent, 2 quiet: small text in grey. */
+        /** 0 plain, 1 filled with the accent, 2 quiet: small text in grey, 3 always ours, 4 red: takes something away or isn't safe. */
         final int kind;
         /** A second line, and what clicking the right end does with it. */
         String line;
@@ -166,8 +166,11 @@ abstract class Stage extends VScreen {
     }
 
     static void words(Gfx g, Font f, String s, float x, float y, float size, int color) {
+        float p = g.pixelScale();
+        // letters stand on a line 7 units down: that line goes on a whole screen pixel, or a row of every letter is lost
+        float down = Face.smooth() ? 7 * size : 0;
         g.push();
-        g.translate(x, y);
+        g.translate(Math.round(x * p) / p, Math.round((y + down) * p) / p - down);
         g.scale(size, size);
         Theme.textFlat(g, f, s, 0, 0, color);
         g.pop();
@@ -190,7 +193,8 @@ abstract class Stage extends VScreen {
             Theme.frame(g, b.x, b.y, b.w, b.h, 0, Theme.shade(Theme.accent(), 0xFFFFFFFF, 0.45f));
             color = Theme.onAccent();
             quiet = Theme.mix(color, Theme.accent(), 0.22f);
-        } else Theme.frame(g, b.x, b.y, b.w, b.h, Theme.mix(0xD9111C2D, 0xF026344C, b.hover), Theme.mix(0x1CFFFFFF, Theme.accent(), b.hover));
+        } else if (b.kind == 4) Theme.frame(g, b.x, b.y, b.w, b.h, Theme.mix(0xC03A1620, 0xE05A1F2A, b.hover), Theme.mix(Theme.alpha(Theme.BAD, 0x70), Theme.BAD, b.hover));
+        else Theme.frame(g, b.x, b.y, b.w, b.h, Theme.mix(0xD9111C2D, 0xF026344C, b.hover), Theme.mix(0x1CFFFFFF, Theme.accent(), b.hover));
         int mid = b.y + b.h / 2;
         if (b.line != null) {
             int col = Math.round(b.h * 0.96f);

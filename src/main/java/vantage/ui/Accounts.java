@@ -146,20 +146,6 @@ public final class Accounts {
             }, Component.translatable("ias.disclaimer.title"), Component.translatable("ias.disclaimer.text"), Component.translatable("gui.continue"), false));
         }
 
-        /** Its pop-ups can only be made from inside it. */
-        private static Screen popup(String name, Object... with) {
-            try {
-                for (var c : Class.forName("ru.vidtu.ias.screen." + name).getDeclaredConstructors()) {
-                    if (c.getParameterCount() != with.length) continue;
-                    c.setAccessible(true);
-                    return (Screen) c.newInstance(with);
-                }
-                throw new NoSuchMethodException(name);
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                throw new LinkageError("The account switcher has changed", e);
-            }
-        }
-
         static void login(Who w, Screen parent) {
             SignInScreen on = new SignInScreen(w, parent);
             Mc.setScreen(on);
@@ -176,12 +162,12 @@ public final class Accounts {
                 ru.vidtu.ias.config.IASStorage.ACCOUNTS.add(a);
                 keep();
             };
-            Mc.setScreen(popup("AddPopupScreen", parent, false, done));
+            Mc.setScreen(new AddAccountScreen(parent, done));
         }
 
         static void remove(Who w, Screen parent) {
             if (w.saved == null) return;
-            Mc.setScreen(popup("DeletePopupScreen", parent, w.saved, (Runnable) () -> {
+            Mc.setScreen(new RemoveAccountScreen(w, parent, () -> {
                 ru.vidtu.ias.config.IASStorage.ACCOUNTS.removeIf(w.saved::equals);
                 keep();
             }));
