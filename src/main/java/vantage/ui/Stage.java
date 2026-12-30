@@ -122,7 +122,7 @@ abstract class Stage extends VScreen {
 
     // ------------------------------------------------------------------ people
 
-    /** Facing you, a little to the right; minus this for someone on the right, so they face the middle. */
+    /** Facing you, a little to the left; minus this for someone on the left, so they face the middle. */
     static final int FRONT = 22;
 
     /**

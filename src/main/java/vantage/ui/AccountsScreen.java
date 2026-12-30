@@ -91,7 +91,7 @@ final class AccountsScreen extends Stage {
             int[] s = spot(i);
             if (i == 0) SceneArt.glow(g, s[0], s[1], px(280), px(72), Theme.tint(Theme.accent(), 0xE0));
             else if (at == i) SceneArt.glow(g, s[0], s[1], px(200), px(50), 0x90C9D0FF);
-            person(g, w, i == 0 ? FRONT + sway() : s[0] < spot(0)[0] ? FRONT : -FRONT, s[0], s[1], s[2], i == 0 || at == i ? 15 : 7);
+            person(g, w, i == 0 ? FRONT + sway() : s[0] < spot(0)[0] ? -FRONT : FRONT, s[0], s[1], s[2], i == 0 || at == i ? 15 : 7);
         }
         for (int i : new int[]{3, 1, 2, 0}) plates(g, f, i, at == i);
 
