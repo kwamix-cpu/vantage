@@ -156,6 +156,17 @@ public final class Mc {
 
     public static void setInvulnerableTime(net.minecraft.world.entity.Entity e, int ticks) { e.invulnerableTime = ticks; }
 
+    /** Asks the system to bring the game back to the front. */
+    public static void focusWindow() {
+        try {
+            long w = Minecraft.getInstance().getWindow().handle();
+            org.lwjgl.glfw.GLFW.glfwRequestWindowAttention(w);
+            org.lwjgl.glfw.GLFW.glfwFocusWindow(w);
+        } catch (Throwable t) {
+            vantage.Vantage.LOG.debug("The window couldn't come to the front", t);
+        }
+    }
+
     public static boolean windowMinimized() { return Minecraft.getInstance().getWindow().isMinimized(); }
 
     /** Is this keyboard key (a GLFW key code) physically held? */
