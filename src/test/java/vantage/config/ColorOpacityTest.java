@@ -3,7 +3,6 @@ package vantage.config;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import org.junit.jupiter.api.Test;
-import vantage.crosshair.Crosshair;
 import vantage.tweaks.NameTagStyle;
 import vantage.ui.Theme;
 
@@ -72,19 +71,53 @@ class ColorOpacityTest {
         assertFalse(o.takes("accent 500%") || o.takes("#8012ABC") || make(0xFFFFFFFF, false).takes("accent 50%"));
     }
 
-    @Test void itMultipliesWithTheOpacitySlidersThatWereThere() {
+    private static com.google.gson.JsonObject old(String json) { return Upgrade.run(JsonParser.parseString(json).getAsJsonObject()); }
+
+    /** 2.0.2-beta.9: one opacity for a colour, its own. */
+    @Test void theSlidersGoIntoTheColours() {
+        var j = old("""
+                {"app.menuOpacity":20,"app.glass":"#80FF0000","hud.fps.opacity":40,"hud.cps.opacity":50,"hud.cps.bgColor":"#123456","hud.keys.fill":45,
+                "crosshair.opacity":50,"crosshair.color":"#12ABCD","crosshair.outlineOpacity":100,"tweaks.tagBgOpacity":0,"tweaks.tagBgColor":"accent",
+                "extra.vignetteStrength":100,"tweaks.tintStrength":60,"tweaks.tintCrit":"#80123456"}""");
+        assertEquals("#1AFF0000", j.get("app.glass").getAsString());
+        assertEquals("#66080C12", j.get("hud.fps.bgColor").getAsString());
+        assertEquals("#80123456", j.get("hud.cps.bgColor").getAsString().replace("#7F", "#80"));
+        assertEquals("accent 50%", j.get("hud.keys.color").getAsString());
+        assertEquals("12ABCD", j.get("crosshair.color").getAsString().substring(3));
+        assertEquals(127.5, Integer.parseInt(j.get("crosshair.color").getAsString().substring(1, 3), 16), 1);
+        assertEquals(127.5, Integer.parseInt(j.get("crosshair.outlineColor").getAsString().substring(1, 3), 16), 1);
+        assertTrue(j.has("crosshair.critColor") && j.has("tweaks.tintOther"));
+        assertEquals("accent 0%", j.get("tweaks.tagBgColor").getAsString());
+        assertEquals("#FF000000", j.get("extra.vignetteColor").getAsString());
+        assertEquals("#99FF0000", j.get("tweaks.tintColor").getAsString());
+        assertEquals("#4D123456", j.get("tweaks.tintCrit").getAsString());
+        for (String gone : new String[]{"app.menuOpacity", "hud.fps.opacity", "hud.keys.fill", "crosshair.opacity", "crosshair.outlineOpacity", "tweaks.tagBgOpacity",
+                "extra.vignetteStrength", "tweaks.tintStrength"}) assertFalse(j.has(gone), gone);
+        assertEquals(j, old(j.toString()));   // only once
+    }
+
+    @Test void whatNobodyChangedIsStillTheDefault() {
+        var j = old("""
+                {"app.menuOpacity":95,"app.glass":"#0E1724","crosshair.opacity":100,"crosshair.color":"#FFFFFF","crosshair.outlineOpacity":70,"crosshair.outlineColor":"#000000",
+                "tweaks.tagBgOpacity":25,"tweaks.tagBgColor":"#000000","extra.vignetteStrength":50,"extra.vignetteColor":"#000000",
+                "tweaks.tintStrength":30,"tweaks.tintColor":"#FF0000","tweaks.tintCrit":"#FFD43B","tweaks.tintArrow":"#4DABF7","tweaks.tintBlast":"#B794F6","tweaks.tintOther":"#FF922B"}""");
+        for (Option<?> o : new Option<?>[]{Prefs.Appearance.GLASS, Prefs.Crosshair.DEFAULT_COLOR, Prefs.Crosshair.OUTLINE_COLOR, Prefs.Tweaks.TAG_BG_COLOR, Extras.Overlays.VIGNETTE_COLOR,
+                Prefs.Tweaks.TINT_COLOR, Prefs.Tweaks.TINT_CRIT, Prefs.Tweaks.TINT_ARROW, Prefs.Tweaks.TINT_BLAST, Prefs.Tweaks.TINT_OTHER})
+            assertEquals(o.defaultJson(), j.get(o.id), o.id);
+    }
+
+    /** Settings that only hold what's changed: a colour without its slider had the slider's usual opacity. */
+    @Test void aColourOnItsOwnTakesTheUsualOpacity() {
+        assertEquals("#CC123456", old("{'hud.fps.bgColor':'#123456'}").get("hud.fps.bgColor").getAsString());
+        assertEquals("#FF123456", old("{'hud.fps.bgColor':'#FF123456'}").get("hud.fps.bgColor").getAsString());
+    }
+
+    @Test void nametagsWithoutABox() {
         try {
-            Prefs.Crosshair.OPACITY.set(50);
-            Prefs.Crosshair.OUTLINE_OPACITY.set(100);
-            Prefs.Crosshair.OUTLINE_COLOR.opacity(50);
-            assertEquals(0x40FF0000, Crosshair.withOpacity(0x80FF0000));
-            assertEquals(0x80FF0000, Crosshair.withOpacity(0xFFFF0000));
-            assertEquals(0x40000000, Crosshair.outlineArgb());
-            Prefs.Tweaks.TAG_BG_OPACITY.set(100);
-            Prefs.Tweaks.TAG_BG_COLOR.opacity(50);
-            assertEquals(0x80000000, NameTagStyle.background(1));
+            assertEquals(0x40000000, NameTagStyle.background(1));
+            Prefs.Tweaks.TAG_BG_COLOR.opacity(0);
+            assertEquals(0, NameTagStyle.background(1));
         } finally {
-            Settings.resetAll("crosshair.");
             Settings.resetAll("tweaks.");
         }
     }
@@ -108,10 +141,10 @@ class ColorOpacityTest {
     @Test void everyStepOfMenuOpacityShows() {
         int last = 0;
         for (int p = 20; p <= 95; p += 5) {
-            int a = Theme.menuFill(0xFFFF0000, p / 100f) >>> 24;
+            int a = Theme.menuFill(Theme.alpha(0xFF0000, Math.round(p * 2.55f)), 0.95f) >>> 24;
             assertTrue(a > last, p + "%");
             last = a;
         }
-        assertTrue(Theme.menuFill(0xFFFF0000, 0.2f) >>> 24 < 0x90);
+        assertTrue(Theme.menuFill(0x33FF0000, 0.95f) >>> 24 < 0x90);
     }
 }

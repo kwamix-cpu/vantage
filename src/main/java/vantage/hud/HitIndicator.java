@@ -192,7 +192,7 @@ public final class HitIndicator extends HudModule {
         if (background.on()) {
             int px = padX(), py = padY(), bx = -px, bw = w + px * 2, bh = 13 + py * 2;
             Theme.box(g, bx, -py, bw, bh, Theme.fade(slab(), a));
-            shine(g, bx, -py, bw, bh, a * opacity.i() / 100f);
+            shine(g, bx, -py, bw, bh, a * solid());
             if (border.on()) Theme.frame(g, bx, -py, bw, bh, 0, Theme.fade(borderColor.argb(), a));
         }
         text(g, f, s, startLine(g, w, tw), 3, col);

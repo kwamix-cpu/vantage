@@ -214,7 +214,7 @@ public final class Skin {
     public static int fill(int color) {
         if (!tint) return color;
         int rgb = color & 0xFFFFFF, a = color >>> 24;
-        if (rgb == 0) return Theme.tint(Prefs.Appearance.GLASS.get(), Math.min(255, a * 5 / 4));
+        if (rgb == 0) return Theme.alpha(Theme.menuFill(1), Math.min(255, a * 5 / 4));
         // the player list's rows: a faint white
         return rgb == 0xFFFFFF && a <= 0x40 ? Theme.alpha(0xBFD6F5, a / 2 + 6) : color;
     }

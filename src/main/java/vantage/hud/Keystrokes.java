@@ -55,7 +55,6 @@ public final class Keystrokes extends HudModule {
     final vantage.config.IntOption spaceH = own(new vantage.config.IntOption("hud.keys.spaceHeight", "Space bar height", "How tall the space bar is", 10, 6, 24, 1, v -> v + " px"));
     final vantage.config.ChoiceOption mouseWords = own(new vantage.config.ChoiceOption("hud.keys.mouseWords", "Mouse labels", "What the mouse buttons are called", 0, "LMB / RMB", "L / R", "Left / Right"));
     final vantage.config.ColorOption keyText = own(new vantage.config.ColorOption("hud.keys.text", "Key text colour", "The letters while the key is up", Theme.TEXT, true));
-    final vantage.config.IntOption glowFill = own(new vantage.config.IntOption("hud.keys.fill", "Pressed strength", "How strong the fill of a held key is", 90, 20, 100, 5, v -> v + "%"));
 
     @Override public int width(Font f) { dims(); return W; }
 
@@ -168,10 +167,9 @@ public final class Keystrokes extends HudModule {
 
     /** One key: dark glass when up, filled with the module colour (fading) when held. */
     private void key(Gfx g, Font f, int x, int y, int w, int h, String label, float lit) {
-        int a = background.on() ? Math.round(opacity.i() * 2.55f) : 0;
-        if (a > 0) Theme.frame(g, x, y, w, h, slab(), border.on() ? borderColor.argb() : Theme.alpha(0xFFFFFF, 0x22));
+        if (background.on()) Theme.frame(g, x, y, w, h, slab(), border.on() ? borderColor.argb() : Theme.alpha(0xFFFFFF, Math.min(0x22, slab() >>> 24)));
         if (lit > 0.01f) {
-            Theme.box(g, x, y, w, h, Theme.fade(highlight(), (0.25f + 0.65f * lit) * glowFill.i() / 90f));
+            Theme.box(g, x, y, w, h, Theme.fade(highlight(), 0.25f + 0.65f * lit));
             Theme.boxPart(g, x, y, w, h, Theme.fade(0x30FFFFFF, lit), x, y, x + w, y + h / 2);
         }
         if (!label.isEmpty()) {

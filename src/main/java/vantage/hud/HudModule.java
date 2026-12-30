@@ -29,7 +29,6 @@ public abstract class HudModule {
     public final ChoiceOption anchor;
     public final IntOption offX, offY;
     public final BoolOption background;
-    public final IntOption opacity;
     public final BoolOption shadow;
     public final ColorOption color;
     // 1.3.13: more of the look, for every element
@@ -95,11 +94,10 @@ public abstract class HudModule {
         this.offX = new IntOption(p + "x", "Offset X", "", offX, -4000, 4000, 1, null);
         this.offY = new IntOption(p + "y", "Offset Y", "", offY, -4000, 4000, 1, null);
         this.background = new BoolOption(p + "background", "Background", "Draw a dark panel behind this element", background);
-        this.opacity = new IntOption(p + "opacity", "Background opacity", "", 80, 10, 100, 5, v -> v + "%");
         this.shadow = new BoolOption(p + "shadow", "Text shadow", "A shadow under the text so it reads on bright backgrounds", true);
         this.color = new ColorOption(p + "color", "Colour", "The highlight colour of this element", defaultColor, true);
         this.labelColor = new ColorOption(p + "labelColor", "Label colour", "The colour of the grey words, like \"CPS\" or \"FPS\"", Theme.LABEL, false);
-        this.bgColor = new ColorOption(p + "bgColor", "Background colour", "The colour of the panel behind this element", SLAB, false);
+        this.bgColor = new ColorOption(p + "bgColor", "Background colour", "The colour and opacity of the panel behind this element", SLAB, false);
         this.border = new BoolOption(p + "border", "Border", "A thin outline around the panel", false);
         this.borderColor = new ColorOption(p + "borderColor", "Border colour", "The colour of the outline", ColorOption.ACCENT, true);
         this.corner = new ChoiceOption(p + "corner", "Corners", "Rounded or square corners on the background. Same as menu follows Rounded corners in Settings > Look", 0, CORNERS);
@@ -202,7 +200,7 @@ public abstract class HudModule {
         if (textAlign != null) l.add(textAlign);
         l.addAll(List.of(corner, cornerSize));
         if (sizedBackground()) l.addAll(List.of(bgWidth, bgHeight));
-        l.addAll(List.of(bgColor, opacity, border, borderColor));
+        l.addAll(List.of(bgColor, border, borderColor));
         return l;
     }
 
@@ -231,7 +229,7 @@ public abstract class HudModule {
         if (o == labelColor) return oneColour == null || !oneColour.on();
         if (o == corner) return cornered();
         if (o == cornerSize) return cornered() && corner.i() == 1;
-        if (o == bgColor || o == opacity || o == border || o == bgWidth || o == bgHeight) return panelled();
+        if (o == bgColor || o == border || o == bgWidth || o == bgHeight) return panelled();
         if (o == bracketed) return !background.on();
         if (o == brackets) return !background.on() && bracketed.on();
         if (o == borderColor) return panelled() && border.on();
@@ -296,19 +294,22 @@ public abstract class HudModule {
     protected float fade = 1f;
 
     private void slab(Gfx g, int w, int h, boolean accentEdge) {
-        int a = Math.round(opacity.i() * 2.55f * fade);
+        int a = Math.round((bgColor.get() >>> 24) * fade);
         // 1.3.4-beta.10: a flat dark slab, without the accent bar on its left edge since 1.3.14-beta.24. No border or
         // shine, so a full HUD stays light; panels with a header (accentEdge) get a faint accent wash on top
-        if (border.on()) Theme.frame(g, 0, 0, w, h, Theme.tint(bgColor.get(), a), Theme.fade(borderColor.argb(), Math.min(1f, a / 255f + 0.3f * fade)));
-        else Theme.box(g, 0, 0, w, h, Theme.tint(bgColor.get(), a));
+        if (border.on()) Theme.frame(g, 0, 0, w, h, Theme.alpha(bgColor.get(), a), Theme.fade(borderColor.argb(), Math.min(1f, a / 255f + 0.3f * fade)));
+        else Theme.box(g, 0, 0, w, h, Theme.alpha(bgColor.get(), a));
         if (accentEdge) Theme.topEdge(g, 0, 0, w, h, Math.min(12, h / 3), Theme.fade(highlight(), (a / 255f + 0.2f * fade) * 0.10f));
     }
 
-    /** The background colour, with this element's opacity, for modules that draw their own panels. */
-    protected int slab() { return Theme.tint(bgColor.get(), Math.round(opacity.i() * 2.55f)); }
+    /** The background colour, for modules that draw their own panels. */
+    protected int slab() { return bgColor.get(); }
+
+    /** How solid the background is, 0 to 1. */
+    protected float solid() { return (bgColor.get() >>> 24) / 255f; }
 
     /** The slab colour: a deep blue-black, a shade darker than the menu, so text reads over bright skies. */
-    private static final int SLAB = 0x080C12;
+    private static final int SLAB = 0xCC080C12;
 
     /** A faint light over the top of a HUD panel, so it reads as a surface rather than a flat block. */
     protected static void shine(Gfx g, int x, int y, int w, int h, float strength) {

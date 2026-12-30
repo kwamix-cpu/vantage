@@ -69,7 +69,7 @@ final class ExtrasPage extends Page {
         return new ExtrasPage("Screen overlays", Theme.Icon.EYE, (s, c) -> {
             card(c[0], "Screen overlays", Overlays.ENABLED);
             card(c[0], "Fire", Overlays.FIRE, Overlays.FIRE_HEIGHT, Overlays.FIRE_RESISTANT);
-            card(c[0], "Vignette", Overlays.VIGNETTE, Overlays.VIGNETTE_STRENGTH, Overlays.VIGNETTE_COLOR, Overlays.VIGNETTE_HEALTH);
+            card(c[0], "Vignette", Overlays.VIGNETTE, Overlays.VIGNETTE_COLOR, Overlays.VIGNETTE_HEALTH);
             card(c[1], "Over your eyes", Overlays.WATER, Overlays.BLOCK, Overlays.PUMPKIN, Overlays.SNOW, Overlays.PORTAL);
             card(c[1], "Items", Overlays.TOTEM, Overlays.COOLDOWN);
         });
@@ -134,7 +134,7 @@ final class ExtrasPage extends Page {
 
     static Page tint() {
         return new ExtrasPage("Damage tint", Theme.Icon.POTION, (s, c) -> {
-            card(c[0], "Damage tint", Prefs.Tweaks.TINT, Prefs.Tweaks.TINT_COLOR, Prefs.Tweaks.TINT_STRENGTH, Prefs.Tweaks.TINT_FADE);
+            card(c[0], "Damage tint", Prefs.Tweaks.TINT, Prefs.Tweaks.TINT_COLOR, Prefs.Tweaks.TINT_FADE);
             card(c[0], "Rainbow", shown(Prefs.Tweaks.TINT_RAINBOW, Prefs.Tweaks.TINT_RAINBOW_SPEED));
             if (Prefs.Tweaks.TINT_CAUSES.on())
                 card(c[1], "By cause", Prefs.Tweaks.TINT_CAUSES, Prefs.Tweaks.TINT_CRIT, Prefs.Tweaks.TINT_ARROW, Prefs.Tweaks.TINT_BLAST, Prefs.Tweaks.TINT_OTHER);

@@ -63,10 +63,10 @@ public final class Prefs {
             if (LOOK_2.on()) return;
             // 2.0.0: what was still as 1.3 shipped it takes the new look; anything you changed stays yours
             if (ACCENT.get() == 0xFF22C3E6) ACCENT.reset();
-            if (GLASS.get() == 0xFF0C1219) GLASS.reset();
+            if ((GLASS.get() & 0xFFFFFF) == 0x0C1219) GLASS.pick(GLASS.defaultValue);
+            if (GLASS.opacity() == 50) GLASS.opacity(95);
             if (MENU_FONT.i() == 0) MENU_FONT.reset();
             if (HUD_FONT.i() == 0) HUD_FONT.reset();
-            if (OPACITY.i() == 50) OPACITY.reset();
             if (HUD_VIEW.i() == 0) HUD_VIEW.reset();
             LOOK_2.set(true);
         }
@@ -102,9 +102,6 @@ public final class Prefs {
                 "Play a soft click when you press buttons in the menu", true);
         public static final BoolOption ANIMATIONS = new BoolOption("app.animations", "Animations",
                 "Smooth hover and switch animations", true);
-        // New id so a saved 100% from before 50% became the default doesn't keep the menu solid
-        public static final IntOption OPACITY = new IntOption("app.menuOpacity", "Menu opacity",
-                "How solid Overglow's menus and panels are. Lower lets the game show through.", 95, 20, 100, 5, Prefs::pct);
         // New id so the Auto saved before 2 became the default doesn't keep overriding it
         public static final ChoiceOption MENU_SCALE = new ChoiceOption("app.menuScaleV2", "Menu scale",
                 "Size of Overglow's menu, like Minecraft's GUI Scale. Auto follows the game. Shrinks if it won't fit.",
@@ -115,7 +112,7 @@ public final class Prefs {
                 "Replace Minecraft's title screen with Overglow's menu. Its Vanilla menu button brings the normal one back.", true);
         // 1.3.14: more of how the menu looks and feels
         public static final ColorOption GLASS = new ColorOption("app.glass", "Menu colour",
-                "The colour of the menu's glass", 0xFF0E1724, false);
+                "The colour of Overglow's menus and panels, and its opacity: lower lets the game show through", ColorOption.of(0x0E1724, 95), false);
         public static final IntOption ANIM_SPEED = new IntOption("app.animSpeed", "Animation speed",
                 "How quickly hovers and switches move", 100, 40, 300, 20, Prefs::pct);
         public static final IntOption CLICK_VOLUME = new IntOption("app.clickVolume", "Click volume",
@@ -214,17 +211,13 @@ public final class Prefs {
         public static final IntOption OUTLINE = new IntOption("crosshair.outline", "Outline",
                 "A dark border around the crosshair so it shows on bright blocks", 1, 0, 3, 1, v -> v == 0 ? "Off" : v + " px");
         public static final ColorOption OUTLINE_COLOR = new ColorOption("crosshair.outlineColor", "Outline colour",
-                "", 0xFF000000, false);
-        public static final IntOption OUTLINE_OPACITY = new IntOption("crosshair.outlineOpacity", "Outline opacity",
-                "How solid the outline is", 70, 10, 100, 5, Prefs::pct);
+                "", ColorOption.of(0, 70), false);
         public static final IntOption CENTER_DOT = new IntOption("crosshair.centerDot", "Centre dot",
                 "A square dot in the middle", 0, 0, 10, 1, v -> v == 0 ? "Off" : v + " px");
         public static final BoolOption SCALE_WITH_GUI = new BoolOption("crosshair.scaleWithGui", "Scale with GUI scale",
                 "Grow with Minecraft's GUI Scale. Off keeps the same pixel size at every GUI scale.", false);
         public static final ChoiceOption ATTACK_INDICATOR = new ChoiceOption("crosshair.attackIndicator", "Vanilla attack indicator",
                 "The cooldown indicator vanilla draws under the crosshair (Options > Attack Indicator: Crosshair)", 0, "Keep", "Hide");
-        public static final IntOption OPACITY = new IntOption("crosshair.opacity", "Opacity",
-                "How solid the crosshair is. Lower lets the game show through it.", 100, 10, 100, 5, Prefs::pct);
         public static final BoolOption ON_PLAYER = new BoolOption("crosshair.onPlayer", "On a player in reach",
                 "Change colour when your crosshair is on a player you can hit", true);
         public static final BoolOption CRIT = new BoolOption("crosshair.crit", "Crit ready",
@@ -472,17 +465,15 @@ public final class Prefs {
         public static final BoolOption TINT = new BoolOption("tweaks.tint", "Custom damage tint",
                 "Change the red flash players and mobs get when they're hurt", false);
         public static final ColorOption TINT_COLOR = new ColorOption("tweaks.tintColor", "Tint colour",
-                "The colour of the hurt flash", 0xFFFF0000, false);
-        public static final IntOption TINT_STRENGTH = new IntOption("tweaks.tintStrength", "Tint strength",
-                "How strong the hurt flash is. The game's own is 30%", 30, 0, 100, 5, Prefs::pct);
+                "The colour of the hurt flash. Its opacity is how strong the flash is: the game's own is 30%", ColorOption.of(0xFF0000, 30), false);
         public static final BoolOption TINT_FADE = new BoolOption("tweaks.tintFade", "Fade out",
                 "The flash fades away instead of stopping at once", false);
         public static final BoolOption TINT_CAUSES = new BoolOption("tweaks.tintCauses", "A colour for each cause",
                 "Another colour for your crits, arrows, explosions and everything that isn't a hit", false);
-        public static final ColorOption TINT_CRIT = new ColorOption("tweaks.tintCrit", "Your crits", "When your critical hit lands", 0xFFFFD43B, false);
-        public static final ColorOption TINT_ARROW = new ColorOption("tweaks.tintArrow", "Arrows and throws", "Arrows, tridents, snowballs and other projectiles", 0xFF4DABF7, false);
-        public static final ColorOption TINT_BLAST = new ColorOption("tweaks.tintBlast", "Explosions", "Crystals, anchors, TNT and creepers", 0xFFB794F6, false);
-        public static final ColorOption TINT_OTHER = new ColorOption("tweaks.tintOther", "Everything else", "Fire, poison, falling and drowning", 0xFFFF922B, false);
+        public static final ColorOption TINT_CRIT = new ColorOption("tweaks.tintCrit", "Your crits", "When your critical hit lands", ColorOption.of(0xFFD43B, 30), false);
+        public static final ColorOption TINT_ARROW = new ColorOption("tweaks.tintArrow", "Arrows and throws", "Arrows, tridents, snowballs and other projectiles", ColorOption.of(0x4DABF7, 30), false);
+        public static final ColorOption TINT_BLAST = new ColorOption("tweaks.tintBlast", "Explosions", "Crystals, anchors, TNT and creepers", ColorOption.of(0xB794F6, 30), false);
+        public static final ColorOption TINT_OTHER = new ColorOption("tweaks.tintOther", "Everything else", "Fire, poison, falling and drowning", ColorOption.of(0xFF922B, 30), false);
 
         // nametags
         public static final BoolOption TAGS = new BoolOption("tweaks.nametags", "Nametags",
@@ -493,10 +484,8 @@ public final class Prefs {
                 "Hide the names above players and mobs", false);
         public static final IntOption TAG_SCALE = new IntOption("tweaks.tagScale", "Size",
                 "How big nametags are", 100, 50, 200, 5, Prefs::pct);
-        public static final IntOption TAG_BG_OPACITY = new IntOption("tweaks.tagBgOpacity", "Background opacity",
-                "How see-through the box behind names is; 0 hides it", 25, 0, 100, 5, Prefs::pct);
         public static final ColorOption TAG_BG_COLOR = new ColorOption("tweaks.tagBgColor", "Background colour",
-                "The colour of the box behind names", 0xFF000000, true);
+                "The colour of the box behind names. At 0% opacity there's no box", ColorOption.of(0, 25), true);
         public static final BoolOption TAG_SHADOW = new BoolOption("tweaks.tagShadow", "Text shadow",
                 "A shadow under nametag text, so it reads on any background", false);
         public static final BoolOption TAG_THROUGH_WALLS = new BoolOption("tweaks.tagThroughWalls", "See through walls",

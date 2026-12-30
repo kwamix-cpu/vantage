@@ -91,7 +91,7 @@ public final class DamageTint {
             ColorOption[] own = {null, Prefs.Tweaks.TINT_CRIT, Prefs.Tweaks.TINT_ARROW, Prefs.Tweaks.TINT_BLAST, Prefs.Tweaks.TINT_OTHER};
             for (int i = 1; i < CAUSES; i++) c[i] = own[i].argb();
         }
-        for (int i = 0; i < CAUSES; i++) c[i] = left(Prefs.Tweaks.TINT_STRENGTH.pct() * (c[i] >>> 24) / 255f) << 24 | c[i] & 0xFFFFFF;
+        for (int i = 0; i < CAUSES; i++) c[i] = left((c[i] >>> 24) / 255f) << 24 | c[i] & 0xFFFFFF;
         return c;
     }
 

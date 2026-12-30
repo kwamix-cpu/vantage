@@ -482,7 +482,7 @@ public class MenuScreen extends VScreen {
     private static int windowFill() {
         var own = vantage.remote.Live.byId("themes", Prefs.Community.THEME.get());
         if (own == null || !own.has("bg")) return Theme.menuFill(0.95f);
-        return Theme.menuFill(vantage.remote.Live.color(own, "bg", Prefs.Appearance.GLASS.get()), Math.min(0.95f, Prefs.Appearance.OPACITY.i() / 100f));
+        return Theme.menuFill(Theme.alpha(vantage.remote.Live.color(own, "bg", Prefs.Appearance.GLASS.get()), Prefs.Appearance.GLASS.get() >>> 24), 0.95f);
     }
 
     private static final int PANEL_BORDER = 0x339FB8D0;

@@ -132,7 +132,7 @@ public final class ModulePage extends Page {
         }
 
         // the ones that go with a switch are folded under it
-        List<Option<?>> panel = new ArrayList<>(List.of(m.bgWidth, m.bgHeight, m.bgColor, m.opacity, m.border, m.borderColor));
+        List<Option<?>> panel = new ArrayList<>(List.of(m.bgWidth, m.bgHeight, m.bgColor, m.border, m.borderColor));
         List<Option<?>> look = m.lookOptions();
         panel.retainAll(look);
         l.card("Look");

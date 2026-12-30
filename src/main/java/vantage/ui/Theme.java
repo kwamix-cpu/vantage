@@ -30,7 +30,7 @@ public final class Theme {
     /** Tooltips and popovers: always solid, so their text stays readable over whatever is under them. */
     public static final int POPUP = 0xFF1A2535;
 
-    /** Panels drawn over the game (replays, the HUD): a dark navy, faded by the menu opacity. */
+    /** Panels drawn over the game (replays, the HUD): a dark navy, faded by the menu colour's opacity. */
     public static final int GLASS = 0x0E1724;
 
     /**
@@ -64,10 +64,10 @@ public final class Theme {
 
     private Theme() {}
 
-    /** Re-reads the menu opacity setting. Every Vantage screen calls this before it draws. */
+    /** Re-reads the opacity of the menu's colour. Every Vantage screen calls this before it draws. */
     public static void refresh() {
         place = 0;   // only the screens in front of a background take their colour from it
-        int op = Prefs.Appearance.OPACITY.i();
+        int op = Math.max(20, Prefs.Appearance.GLASS.opacity());   // buttons over the game are never quite gone
         opacity = op / 100f;
         if (op >= 100) {
             BG = 0xF20E1724;
@@ -91,7 +91,7 @@ public final class Theme {
     /** Text is measured for a screen drawn at the game's own GUI scale. The menu sets its own. */
     public static void guiScale() { Face.base((float) net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale()); }
 
-    /** A label or chip background drawn over the game, faded by the menu opacity setting. */
+    /** A label or chip background drawn over the game, faded by the menu colour's opacity. */
     public static int floating(int argb) { return fade(argb, opacity); }
 
     /** The colour of the place on the main menu, while "Colours match the place" is on there. 0 for none. */
@@ -603,7 +603,7 @@ public final class Theme {
 
     /**
      * A panel drawn over the game (replays, the HUD editor): dark navy glass with a soft shadow, a faint
-     * border and a light line under the top edge. Faded by the menu opacity setting.
+     * border and a light line under the top edge. Faded by the menu colour's opacity.
      */
     public static void overlay(Gfx g, int x, int y, int w, int h) {
         glass(g, x, y, w, h, 0);
@@ -614,15 +614,15 @@ public final class Theme {
     /** The fill of panels and chips drawn over the game. */
     public static int overlayFill() { return menuFill(0.94f); }
 
-    /** The menu's colour, faded by the menu opacity and by its own. Never more solid than most (0..1). */
-    public static int menuFill(float most) { return menuFill(Prefs.Appearance.GLASS.get(), Math.min(most, Prefs.Appearance.OPACITY.i() / 100f)); }
+    /** The menu's colour with its opacity. Never more solid than most (0..1). */
+    public static int menuFill(float most) { return menuFill(Prefs.Appearance.GLASS.get(), most); }
 
     /**
      * A see-through menu background. As the colour fades out a dark shade takes its place, down to SHADE, so the text
      * still reads over a bright sky with nothing left of the colour.
      */
-    public static int menuFill(int color, float opacity) {
-        float a = (color >>> 24 == 0 ? 255 : color >>> 24) / 255f * opacity;
+    public static int menuFill(int color, float most) {
+        float a = Math.min(most, (color >>> 24) / 255f);
         float all = a >= CLEAR ? a : SHADE + a * (CLEAR - SHADE) / CLEAR;   // how solid it is with the shade under it
         return alpha(mix(GLASS, color & 0xFFFFFF, a / all), Math.round(255 * all));
     }

@@ -29,7 +29,10 @@ public final class ColorOption extends Option<Integer> {
         return !accent(v) ? alpha << 24 | v & 0xFFFFFF : alpha == 255 ? ACCENT : alpha;
     }
 
-    private static int toAlpha(int percent) { return Math.round(percent * 2.55f); }
+    /** A see-through colour to start with: its 0xRRGGBB and how solid it is, 0 to 100. */
+    static int of(int rgb, int percent) { return with(rgb | 0xFF000000, toAlpha(percent)); }
+
+    static int toAlpha(int percent) { return Math.round(percent * 2.55f); }
 
     /** Whether it follows the accent colour. */
     public boolean isAccent() { return accent(get()); }

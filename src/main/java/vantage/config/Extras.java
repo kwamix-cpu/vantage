@@ -151,12 +151,11 @@ public final class Extras {
         public static final IntOption TOTEM = new IntOption("extra.totemPop", "Totem pop size", "How big the totem is when it pops", 100, 0, 150, 5, Extras::off);
         public static final ColorOption COOLDOWN = new ColorOption("extra.cooldownColor", "Item cooldown", "The colour over an item that's cooling down", 0x7FFFFFFF, true);
         public static final ChoiceOption VIGNETTE = new ChoiceOption("extra.vignette", "Vignette", "The dark edges of the screen", 0, "Minecraft's", "Hidden", "Your own");
-        public static final IntOption VIGNETTE_STRENGTH = new IntOption("extra.vignetteStrength", "Vignette strength", "How dark the edges are", 50, 0, 100, 5, Extras::pct);
-        public static final ColorOption VIGNETTE_COLOR = new ColorOption("extra.vignetteColor", "Vignette colour", "The colour of the edges", 0xFF000000, false);
+        public static final ColorOption VIGNETTE_COLOR = new ColorOption("extra.vignetteColor", "Vignette colour", "The colour of the edges, and how strong they are", ColorOption.of(0, 50), false);
         public static final IntOption VIGNETTE_HEALTH = new IntOption("extra.vignetteHealth", "Red when low below", "The edges turn red under this much health", 0, 0, 20, 1, v -> v == 0 ? "Off" : v / 2f + " hearts");
 
         static {
-            card(ENABLED, FIRE_HEIGHT, FIRE, FIRE_RESISTANT, WATER, BLOCK, PUMPKIN, SNOW, PORTAL, TOTEM, COOLDOWN, VIGNETTE, VIGNETTE_STRENGTH,
+            card(ENABLED, FIRE_HEIGHT, FIRE, FIRE_RESISTANT, WATER, BLOCK, PUMPKIN, SNOW, PORTAL, TOTEM, COOLDOWN, VIGNETTE,
                     VIGNETTE_COLOR, VIGNETTE_HEALTH);
         }
     }

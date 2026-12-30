@@ -107,8 +107,7 @@ public final class Visuals {
         float low = low();
         if (Overlays.VIGNETTE.i() == 0 && low <= 0) return game;
         int c = Overlays.VIGNETTE_COLOR.argb();
-        float s = Overlays.VIGNETTE.i() == 2 ? Overlays.VIGNETTE_STRENGTH.pct() : Overlays.VIGNETTE.i() == 1 ? 0 : (game & 255) / 255f;
-        s *= (c >>> 24) / 255f;
+        float s = Overlays.VIGNETTE.i() == 2 ? (c >>> 24) / 255f : Overlays.VIGNETTE.i() == 1 ? 0 : (game & 255) / 255f;
         float r = s * (1 - (c >> 16 & 255) / 255f), g = s * (1 - (c >> 8 & 255) / 255f), b = s * (1 - (c & 255) / 255f);
         if (low > 0) {
             r *= 1 - low;

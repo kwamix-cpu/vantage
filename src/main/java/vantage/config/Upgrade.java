@@ -32,6 +32,7 @@ public final class Upgrade {
         corners(j);
         blur(j);
         cooldown(j);
+        opacities(j);
         return j;
     }
 
@@ -211,6 +212,73 @@ public final class Upgrade {
         JsonElement old = j.get("extra.cooldownColor");
         if (old != null && old.toString().equals("\"#FFFFFF\"")) j.remove("extra.cooldownColor");
     }
+
+    /** 2.0.2-beta.9: a colour's own opacity took the place of the slider beside it. What was set on both is multiplied, so it looks the same. */
+    private static void opacities(JsonObject j) {
+        fold(j, "app.glass", 0x0E1724, "app.menuOpacity", 95);
+        for (String id : new java.util.ArrayList<>(j.keySet())) {
+            if (!id.startsWith("hud.")) continue;
+            if (id.endsWith(".opacity") || id.endsWith(".bgColor")) {
+                String el = id.substring(0, id.lastIndexOf('.') + 1);
+                fold(j, el + "bgColor", 0x080C12, el + "opacity", 80);
+            }
+        }
+        // 90% was the held key's usual fill
+        if (j.has("hud.keys.fill")) scale(j, "hud.keys.color", "accent", Math.round(number(j, "hud.keys.fill", 90) / 0.9f), true);
+        j.remove("hud.keys.fill");
+
+        int whole = number(j, "crosshair.opacity", 100);
+        fold(j, "crosshair.outlineColor", 0, "crosshair.outlineOpacity", 70);
+        if (whole != 100) {
+            scale(j, "crosshair.outlineColor", hex(ColorOption.of(0, 70)), whole, false);
+            Object[][] colours = {{"color", 0xFFFFFF}, {"onPlayerColor", 0xFF4D4D}, {"critColor", 0x38D9FF}, {"critOnPlayerColor", 0xFF6BD6}, {"flashColor", 0xFFD43B}};
+            for (Object[] c : colours) scale(j, "crosshair." + c[0], hex((int) c[1] | 0xFF000000), whole, true);
+        }
+        j.remove("crosshair.opacity");
+
+        fold(j, "tweaks.tagBgColor", 0, "tweaks.tagBgOpacity", 25);
+        fold(j, "extra.vignetteColor", 0, "extra.vignetteStrength", 50);
+        JsonElement tint = j.get("tweaks.tintStrength");
+        Object[][] tints = {{"tintColor", 0xFF0000}, {"tintCrit", 0xFFD43B}, {"tintArrow", 0x4DABF7}, {"tintBlast", 0xB794F6}, {"tintOther", 0xFF922B}};
+        for (Object[] c : tints) {
+            if (tint != null) j.add("tweaks.tintStrength", tint);
+            fold(j, "tweaks." + c[0], (int) c[1], "tweaks.tintStrength", 30);
+        }
+    }
+
+    /**
+     * One colour and its slider, which started at {@code usual}. Settings that leave out what's at its default can have either
+     * without the other. A colour that starts see-through is always saved with its opacity since, so one without is an old one.
+     */
+    private static void fold(JsonObject j, String colour, int rgb, String slider, int usual) {
+        JsonElement old = j.get(colour);
+        boolean plain = old != null && old.isJsonPrimitive() && old.getAsString().matches("#?[0-9A-Fa-f]{6}");
+        if (j.has(slider) || plain) scale(j, colour, hex(rgb | 0xFF000000), number(j, slider, usual), false);
+        j.remove(slider);
+    }
+
+    /** Makes a saved colour this much fainter. {@code start}: what it is when it isn't there. {@code solid}: whether it starts solid. */
+    private static void scale(JsonObject j, String id, String start, int percent, boolean solid) {
+        JsonElement e = j.get(id);
+        String s = e != null && e.isJsonPrimitive() ? e.getAsString().trim() : start;
+        float by = ColorOption.toAlpha(percent) / 255f;
+        try {
+            if (s.toLowerCase(java.util.Locale.ROOT).startsWith("accent")) {
+                String p = s.replaceAll("\\D", "");
+                int left = Math.min(100, Math.round((p.isEmpty() ? 100 : Integer.parseInt(p)) * percent / 100f));
+                j.addProperty(id, left == 100 ? "accent" : "accent " + left + "%");
+                return;
+            }
+            String digits = s.replace("#", "");
+            int v = Integer.parseUnsignedInt(digits, 16), a = digits.length() > 6 ? v >>> 24 : 255;
+            a = Math.max(1, Math.min(255, Math.round(a * by)));
+            j.addProperty(id, solid && a == 255 ? String.format("#%06X", v & 0xFFFFFF) : hex(a << 24 | v & 0xFFFFFF));
+        } catch (NumberFormatException broken) {
+            j.remove(id);
+        }
+    }
+
+    private static String hex(int argb) { return String.format("#%08X", argb); }
 
     /** 1.3.14-beta.11: there's no watermark any more. */
     private static void watermark(JsonObject j) { drop(j, "hud.watermark.", SHARED); }

@@ -335,7 +335,7 @@ public final class ArmorStatus extends HudModule {
             int x = 1 + (horizontal() ? i * step : 0), y = 1 + (horizontal() ? 0 : i * step);
             i++;
             boolean wears = piece.wears(), low = wears && piece.left() * 100 < warn.i();
-            Theme.frame(g, x - 1, y - 1, 22, 22, Theme.tint(bgColor.get(), Math.round(opacity.i() * 2.55f)), low ? lowText : border.on() ? borderColor.argb() : Theme.BORDER_HOT);
+            Theme.frame(g, x - 1, y - 1, 22, 22, slab(), low ? lowText : border.on() ? borderColor.argb() : Theme.BORDER_HOT);
             g.item(piece.stack, x + 2, y + (wears && numbers.on() ? 0 : 2));
             if (!wears) {
                 int n = piece.count >= 0 ? piece.count : piece.stack.getCount();

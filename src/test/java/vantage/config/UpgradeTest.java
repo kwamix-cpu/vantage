@@ -87,7 +87,7 @@ class UpgradeTest {
 
     @Test void tintLooksTheSameAndHitboxesKeepToPlayers() {
         JsonObject j = run("{'tweaks.tintOpacity':20,'tweaks.hitboxPlayers':true,'hud.watermark.enabled':true}");
-        assertEquals(80, j.get("tweaks.tintStrength").getAsInt());
+        assertEquals("#CCFF0000", j.get("tweaks.tintColor").getAsString());
         assertFalse(j.get("tweaks.hitboxOnMobs").getAsBoolean());
         assertFalse(j.has("hud.watermark.enabled"));
     }

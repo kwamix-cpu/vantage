@@ -106,7 +106,7 @@ public final class ModsPage extends Page {
     }
 
     private static Mod hud(HudModule h, String cat) {
-        List<Option<?>> o = new ArrayList<>(List.of(h.scale, h.color, h.labelColor, h.background, h.bgColor, h.opacity, h.border));
+        List<Option<?>> o = new ArrayList<>(List.of(h.scale, h.color, h.labelColor, h.background, h.bgColor, h.border));
         if (h.oneColour != null) o.addAll(List.of(h.oneColour, h.bracketed, h.brackets));
         if (h.textAlign != null) o.add(h.textAlign);
         o.addAll(h.ownOptions());
@@ -304,7 +304,7 @@ public final class ModsPage extends Page {
                 c.g.translate(x + w / 2, y + h / 2);
                 c.g.scale(2, 2);
                 vantage.crosshair.Crosshair.paint(c.g, vantage.crosshair.Crosshair.spans(1, Prefs.Crosshair.GAP.i(), 0, 0),
-                        vantage.crosshair.Crosshair.withOpacity(vantage.crosshair.Crosshair.colour(vantage.crosshair.Crosshair.State.DEFAULT)));
+                        vantage.crosshair.Crosshair.colour(vantage.crosshair.Crosshair.State.DEFAULT));
                 c.g.pop();
                 return;
             }
