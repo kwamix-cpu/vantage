@@ -1107,14 +1107,24 @@ public final class FriendsPanel extends VScreen {
             return;
         }
         boolean lead = Community.leading();
-        int low = height - FOOT - 30, rest = low - 29 - y - 14 - 12, box = Math.max(60, Math.min(180, rest * 59 / 100)), chatH = Math.max(24, rest - box);
+        int low = height - FOOT - 30, rest = low - 29 - y - 14 - 12;
+        boolean tight = rest < 95;   // a small window: faces instead of players, and no room for "Leave" below
+        if (tight) { low += 29; rest += 29 + 6; }
+        int box = tight ? 24 : Math.max(60, Math.min(180, rest * 59 / 100)), chatH = Math.max(14, rest - box);
         g.fillGradient(L, y, L + W, y + box, Theme.alpha(Theme.accent(), 0x18), Theme.alpha(Theme.accent(), 0x40));
         Theme.frame(g, L, y, W, box, 0, Theme.BORDER);
-        int rows = m.size() > 5 || m.size() > 4 && W < 280 ? 2 : 1, per = (m.size() + rows - 1) / rows, rh = box / rows;
+        int rows = tight ? 1 : m.size() > 5 || m.size() > 4 && W < 280 ? 2 : 1, per = (m.size() + rows - 1) / rows, rh = box / rows;
         Minecraft mc = Minecraft.getInstance();
         for (int i = 0; i < m.size(); i++) {
             Community.Member p = m.get(i);
             int cw = W / per, inRow = i / per == rows - 1 ? m.size() - per * (rows - 1) : per, cx = L + (W - inRow * cw) / 2 + i % per * cw + cw / 2, top = y + i / per * rh;
+            if (tight) {
+                boolean names = cw > 50;
+                face(p.id().toString().replace("-", ""), p.name(), names ? cx - cw / 2 + 5 : cx - 7, y + 5, 14, p.online());
+                if (names) text(Theme.fit(font, p.name(), cw - 26), cx - cw / 2 + 23, y + 8, p.leader() ? Theme.accentSoft() : p.online() ? Theme.TEXT : Theme.DIM);
+                if (over(cx - cw / 2, y, cw, box)) tip = p.name() + (p.leader() ? ", leader" : p.online() ? ", online" : ", offline");
+                continue;
+            }
             int tall = Math.min(rh - 40, 130);
             if (tall > 12) {
                 g.fillGradient(cx - Math.min(cw / 2 - 3, 32), top + rh - 36, cx + Math.min(cw / 2 - 3, 32), top + rh - 30, Theme.alpha(Theme.accent(), 0x60), 0);
@@ -1128,7 +1138,7 @@ public final class FriendsPanel extends VScreen {
             if (lead && !p.leader() && over(cx - cw / 2, top, cw, rh)) small(cx + Math.min(cw / 2 - 21, 30), top + 4, Theme.Icon.CLOSE, "Take " + p.name() + " out", Theme.BAD,
                     () -> Live.act("party_leave", Hub.args("u", p.id().toString().replace("-", "")), r -> { note(r.has("error") ? "Couldn't: " + r.get("error").getAsString() + "." : p.name() + " is out."); Community.soon(); }));
         }
-        y += box + 8;
+        y += box + (tight ? 5 : 8);
         head(y, "Party chat", null);
         // going along with the leader, right where it's needed
         var o = lead ? Prefs.Community.BRING : Prefs.Community.FOLLOW;
@@ -1139,7 +1149,7 @@ public final class FriendsPanel extends VScreen {
         g.fill(o.on() ? sx + sw - 9 : sx + 1, y, o.on() ? sx + sw - 1 : sx + 9, y + 8, 0xFFFFFFFF);
         if (over(sx - width(s) - 6, y - 3, width(s) + 6 + sw, 14)) tip = lead ? "They join the servers you join, after a countdown" : "You join the servers your leader joins";
         hit(sx - width(s) - 6, y - 3, width(s) + 6 + sw, 14, () -> { o.set(!o.on()); Settings.save(); });
-        y += 14;
+        y += tight ? 11 : 14;
         Theme.frame(g, L, y, W, chatH, 0x70070C15, Theme.BORDER);
         clip(y + 2, y + chatH - 2);
         int ly = y + chatH - 6;
@@ -1165,10 +1175,11 @@ public final class FriendsPanel extends VScreen {
         };
         field("partySay", "Message your party", Theme.Icon.CHAT, 256, L, low - 29, W - 75, 23, () -> partySay, v -> partySay = v, send);
         button(L + W - 71, low - 29, 71, 23, Theme.Icon.GO, "Send", false, !partySay.isBlank(), send);
-        button(L, low, W, 23, Theme.Icon.LEAVE, "Leave the party", false, true, () -> Live.act("party_leave", null, r -> {
+        Runnable leave = () -> Live.act("party_leave", null, r -> {
             note(r.has("error") ? "Couldn't leave: " + r.get("error").getAsString() + "." : "You left the party.");
             if (!r.has("error")) Community.left();
-        }));
+        });
+        if (tight) small(L + W - 94, TOP + 2, Theme.Icon.LEAVE, "Leave the party", Theme.TEXT, leave); else button(L, low, W, 23, Theme.Icon.LEAVE, "Leave the party", false, true, leave);
     }
 
     private static boolean noPlayer;

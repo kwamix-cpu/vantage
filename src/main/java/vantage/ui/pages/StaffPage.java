@@ -1080,7 +1080,7 @@ public final class StaffPage extends Page {
         b.row(new Widgets.Button(() -> "Start maintenance", Theme.Icon.SHIELD, true, () -> true, () -> {
                     JsonObject m = new JsonObject();
                     m.addProperty("id", String.valueOf(System.currentTimeMillis()));
-                    m.addProperty("text", maintText.isBlank() ? "Vantage's online features are paused for maintenance." : maintText.trim());
+                    m.addProperty("text", maintText.isBlank() ? "Overglow's online features are paused for maintenance." : maintText.trim());
                     if (maintFor > 0) m.addProperty("until", System.currentTimeMillis() + EXPIRES_MS[maintFor]);
                     client.add("maintenance", m);
                     clientChanged = true;
