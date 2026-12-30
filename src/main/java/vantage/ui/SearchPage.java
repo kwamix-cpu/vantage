@@ -34,7 +34,7 @@ final class SearchPage extends Page {
 
     private static List<Source> sources() {
         List<Source> out = new ArrayList<>();
-        for (Page p : Pages.main()) {
+        for (Page p : Pages.findable()) {
             List<Page> tabs = p.tabPages();
             if (tabs == null) {
                 out.add(new Source(p.title(), p.title(), () -> p, s -> s.open(p)));
@@ -110,7 +110,7 @@ final class SearchPage extends Page {
 
     /** The tabs of Community and the tools of Staff that match by name, each with a button that goes there. */
     private void places(MenuScreen s, Layout l, List<String[]> words) {
-        for (Page p : Pages.main()) {
+        for (Page p : Pages.findable()) {
             List<String> names = p.tabs();
             if (names == null || p.path() == null || p.tabPages() != null) continue;
             List<Widget> rows = new ArrayList<>();

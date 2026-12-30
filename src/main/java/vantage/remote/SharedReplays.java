@@ -41,18 +41,7 @@ public final class SharedReplays {
         String result = f.resultText();
         Thread t = new Thread(() -> {
             try {
-                JsonObject pack = new JsonObject();
-                pack.add("fight", JsonParser.parseString(fight));
-                if (arenaName != null) {
-                    Path p = Arena.dir().resolve(arenaName);
-                    if (Files.isRegularFile(p) && Files.size(p) < MAX) pack.addProperty("arena", Base64.getEncoder().encodeToString(Files.readAllBytes(p)));
-                }
-                String data = Base64.getEncoder().encodeToString(gzip(pack.toString()));
-                if (data.length() > MAX) {
-                    pack.remove("arena"); // too big with the blocks: the fighters still replay, on flat ground
-                    data = Base64.getEncoder().encodeToString(gzip(pack.toString()));
-                }
-                if (data.length() > MAX) throw new IllegalStateException("this replay is too big to share");
+                String data = pack(fight, arenaName);
                 JsonObject b = new JsonObject();
                 b.addProperty("data", data);
                 b.addProperty("opp", opp);
@@ -71,6 +60,43 @@ public final class SharedReplays {
         t.start();
     }
 
+    /** The fight and the blocks around it, zipped, as text. Not on the game thread. */
+    private static String pack(String fight, String arenaName) throws Exception {
+        JsonObject pack = new JsonObject();
+        pack.add("fight", JsonParser.parseString(fight));
+        if (arenaName != null) {
+            Path p = Arena.dir().resolve(arenaName);
+            if (Files.isRegularFile(p) && Files.size(p) < MAX) pack.addProperty("arena", Base64.getEncoder().encodeToString(Files.readAllBytes(p)));
+        }
+        String data = Base64.getEncoder().encodeToString(gzip(pack.toString()));
+        if (data.length() > MAX) {
+            pack.remove("arena"); // too big with the blocks: the fighters still replay, on flat ground
+            data = Base64.getEncoder().encodeToString(gzip(pack.toString()));
+        }
+        if (data.length() > MAX) throw new IllegalStateException("this replay is too big to share");
+        return data;
+    }
+
+    /** A fight to send on, without where in the world it was. Game thread; then done on the game thread too, or failed with why. */
+    public static void packed(FightRecord f, Consumer<String> done, Consumer<String> failed) {
+        JsonObject o = GSON.toJsonTree(f).getAsJsonObject();
+        o.remove("dimension");
+        o.addProperty("originX", f.originX - Math.floor(f.originX));   // where in the block, for the blocks around the fight
+        o.addProperty("originY", f.originY - Math.floor(f.originY));
+        o.addProperty("originZ", f.originZ - Math.floor(f.originZ));
+        String arena = f.arena;
+        Thread t = new Thread(() -> {
+            try {
+                String data = pack(o.toString(), arena);
+                net.minecraft.client.Minecraft.getInstance().execute(() -> done.accept(data));
+            } catch (Throwable e) {
+                net.minecraft.client.Minecraft.getInstance().execute(() -> failed.accept(Hub.msg(e)));
+            }
+        }, "Vantage pack replay");
+        t.setDaemon(true);
+        t.start();
+    }
+
     /** Staff: downloads a shared replay and opens it. done gets null when it opened, or what went wrong. */
     public static void open(String id, Consumer<String> done) {
         JsonObject a = new JsonObject();
@@ -81,13 +107,15 @@ public final class SharedReplays {
     /** The fight of the week: any player may open it. */
     public static void openFeatured(String item, Consumer<String> done) { Live.act("replay", Hub.args("id", item), r -> show(item, r, done)); }
 
-    private static void show(String id, JsonObject r, Consumer<String> done) {
+    /** Opens a replay from an answer that has its "data". done gets null, or what went wrong. */
+    public static void show(String id, JsonObject r, Consumer<String> done) {
         if (r.has("error")) { done.accept(r.get("error").getAsString()); return; }
         try {
             String json = gunzip(Base64.getDecoder().decode(r.get("data").getAsString()));
             JsonObject pack = JsonParser.parseString(json).getAsJsonObject();
             FightRecord f = GSON.fromJson(pack.get("fight"), FightRecord.class);
             f.arena = null;
+            if (f.dimension == null) f.dimension = "";   // left out by packed()
             if (pack.has("arena")) {
                 String name = "shared-" + id.replaceAll("[^A-Za-z0-9]", "") + ".arena";
                 Files.createDirectories(Arena.dir());
@@ -95,8 +123,7 @@ public final class SharedReplays {
                 f.arena = name;
             }
             if (!f.has3d()) { done.accept("That replay couldn't be read."); return; }
-            vantage.Vantage.requestReplay(f);
-            done.accept(null);
+            done.accept(vantage.replay.Replay3D.open(f, vantage.compat.Mc.screen()));   // closing it goes back to where you were
         } catch (Throwable e) {
             done.accept("Couldn't open it: " + Hub.msg(e));
         }

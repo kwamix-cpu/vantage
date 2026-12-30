@@ -40,6 +40,9 @@ public final class MinimapHud extends HudModule {
     /** The map has an edge of its own. */
     @Override protected boolean sizedBackground() { return false; }
 
+    /** A square map has corners, and so does the box round the coordinates. */
+    @Override protected boolean cornered() { return shape.i() == 1 || coordinates.on(); }
+
     @Override public int width(Font f) { return D; }
 
     @Override public int height(Font f) { return D + (coordinates.on() && !hiddenCoords() ? 13 : 0); }
@@ -62,7 +65,7 @@ public final class MinimapHud extends HudModule {
         boolean round = shape.i() == 0;
         double per = 2.0 * radius.i() / PX;   // blocks for one pixel
         int rim = highlight();
-        String now = sample + "|" + (long) Math.floor(px / per) + "|" + (long) Math.floor(pz / per) + "|" + radius.i() + round + rim + "|" + WorldMap.revision() + WorldMap.dimension();
+        String now = sample + "|" + (long) Math.floor(px / per) + "|" + (long) Math.floor(pz / per) + "|" + radius.i() + round + cornerRadius() + "," + rim + "|" + WorldMap.revision() + WorldMap.dimension();
         if (!now.equals(drawnFor)) {
             drawnFor = now;
             compose(sample, Math.floor(px / per) * per, Math.floor(pz / per) * per, per, round, rim);
@@ -153,7 +156,7 @@ public final class MinimapHud extends HudModule {
             near = new WorldMap.Region[wide * (z1 - z0 + 1)];
             for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) near[(z - z0) * wide + x - x0] = WorldMap.region(WorldMap.place(), WorldMap.dimension(), x, z);
         }
-        double line = 1.3 * FINE, corner = 5 * FINE;
+        double line = 1.3 * FINE, corner = (cornerRadius() < 0 ? 5 : cornerRadius()) * FINE;
         for (int j = 0; j < PX; j++) {
             double dy = j + 0.5 - half;
             for (int i = 0; i < PX; i++) {

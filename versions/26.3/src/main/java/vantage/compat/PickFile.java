@@ -11,7 +11,9 @@ public final class PickFile {
     private PickFile() {}
 
     /** Asks for a picture. done gets the file (nothing happens when it's closed without one), failed gets words for the person. Both on any thread. */
-    public static void picture(Consumer<Path> done, Consumer<String> failed) {
+    public static void picture(Consumer<Path> done, Consumer<String> failed) { picture("Pick a picture for your cape", done, failed); }
+
+    public static void picture(String title, Consumer<Path> done, Consumer<String> failed) {
         var filter = org.lwjgl.sdl.SDL_DialogFileFilter.calloc(1);
         ByteBuffer name = MemoryUtil.memUTF8("Pictures"), kinds = MemoryUtil.memUTF8("png;jpg;jpeg;gif");
         filter.get(0).name(name).pattern(kinds);

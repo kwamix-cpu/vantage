@@ -41,7 +41,8 @@ public abstract class HudModule {
     public final BoolOption hideChat;
     public final BoolOption hideScreens;
     // 1.3.14: corners, padding and colour cycling, and when it shows, for every element
-    public final IntOption corners;
+    public final ChoiceOption corner;
+    public final IntOption cornerSize;
     /** 1.3.14-beta.25: how much bigger the background is than what is in it, instead of one padding for both. */
     public final IntOption bgWidth, bgHeight;
     public final BoolOption chroma;
@@ -67,6 +68,28 @@ public abstract class HudModule {
     private final List<Group> groups = new ArrayList<>();
     private final java.util.Map<Option<?>, java.util.function.BooleanSupplier> when = new java.util.HashMap<>();
 
+    /** 2.0.1: what the corners of the background can be. */
+    public static final String[] CORNERS = {"Same as menu", "Rounded", "Square"};
+
+    /** Which of {@link #CORNERS} every element has, or -1 when they differ. */
+    public static int everyCorner() {
+        int all = -1;
+        for (HudModule m : Hud.MODULES) {
+            if (all >= 0 && m.corner.i() != all) return -1;
+            all = m.corner.i();
+        }
+        return all;
+    }
+
+    /** Gives every element these corners. */
+    public static void everyCorner(int which) { for (HudModule m : Hud.MODULES) m.corner.set(which); }
+
+    /** The radius the corners are drawn with, or -1 for the menu's. */
+    protected int cornerRadius() { return switch (corner.i()) { case 1 -> cornerSize.i(); case 2 -> 0; default -> -1; }; }
+
+    /** Whether it draws something the corners show on. */
+    protected boolean cornered() { return panelled(); }
+
     protected HudModule(String id, String name, String description, boolean on, int anchor, int offX, int offY,
                         boolean background, int defaultColor) {
         this.id = id;
@@ -89,7 +112,8 @@ public abstract class HudModule {
         this.hideF3 = new BoolOption(p + "hideF3", "Hide with F3", "Hide this element while the debug screen is open", false);
         this.hideChat = new BoolOption(p + "hideChat", "Hide while chatting", "Hide this element while chat is open", false);
         this.hideScreens = new BoolOption(p + "hideScreens", "Hide in menus", "Hide this element while your inventory or another menu is open", false);
-        this.corners = new IntOption(p + "corners", "Corners", "How round the panel's corners are", -1, -1, 12, 1, v -> v < 0 ? "Same as menu" : v == 0 ? "Square" : v + " px");
+        this.corner = new ChoiceOption(p + "corner", "Corners", "Rounded or square corners on the background. Same as menu follows Rounded corners in Settings > Look", 0, CORNERS);
+        this.cornerSize = new IntOption(p + "cornerSize", "Corner size", "How round the corners are", 6, 1, 12, 1, v -> v + " px");
         this.bgWidth = new IntOption(p + "bgWidth", "Background width", "How much wider the background is than usual", 0, -4, 80, 2, v -> v == 0 ? "Normal" : (v > 0 ? "+" : "") + v + " px");
         this.bgHeight = new IntOption(p + "bgHeight", "Background height", "How much taller the background is than usual", 0, -2, 60, 2, v -> v == 0 ? "Normal" : (v > 0 ? "+" : "") + v + " px");
         this.chroma = new BoolOption(p + "chroma", "Rainbow", "The highlight colour moves through every colour", false);
@@ -207,8 +231,9 @@ public abstract class HudModule {
         l.addAll(List.of(shadow, background));
         if (brackets != null) l.addAll(List.of(bracketed, brackets));
         if (textAlign != null) l.add(textAlign);
+        l.addAll(List.of(corner, cornerSize));
         if (sizedBackground()) l.addAll(List.of(bgWidth, bgHeight));
-        l.addAll(List.of(bgColor, opacity, corners, border, borderColor));
+        l.addAll(List.of(bgColor, opacity, border, borderColor));
         return l;
     }
 
@@ -237,7 +262,9 @@ public abstract class HudModule {
     public boolean matters(Option<?> o) {
         if (o == chromaSpeed) return chroma.on();
         if (o == labelColor) return oneColour == null || !oneColour.on();
-        if (o == bgColor || o == opacity || o == corners || o == border || o == bgWidth || o == bgHeight) return panelled();
+        if (o == corner) return cornered();
+        if (o == cornerSize) return cornered() && corner.i() == 1;
+        if (o == bgColor || o == opacity || o == border || o == bgWidth || o == bgHeight) return panelled();
         if (o == bracketed) return !background.on();
         if (o == brackets) return !background.on() && bracketed.on();
         if (o == borderColor) return panelled() && border.on();
@@ -347,7 +374,7 @@ public abstract class HudModule {
     /** Draws it with its padding and its own corners, at (0, 0) in unscaled space. */
     public final void paint(Gfx g, Font f, boolean preview) {
         int before = Theme.hudRadius;
-        Theme.hudRadius = corners.i();
+        Theme.hudRadius = cornerRadius();
         g.push();
         g.translate(padX(), padY());
         try {

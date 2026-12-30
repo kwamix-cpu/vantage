@@ -148,7 +148,14 @@ public final class Capes {
     /** The sharp one is bigger, and a texture that's being drawn can't change its size. */
     private static String name(Try t) { return t.fine ? "cape_trying_fine" : "cape_trying"; }
 
+    /** Trying a cape on: there's one picture for that, so only one player at a time can. Several in one view: {@link #on}. */
     public static PlayerSkin tryOn(PlayerSkin skin, JsonObject c) { return dress(skin, trying(c)); }
+
+    /** The skin with a cape that's finished; without it for the moment its picture takes. */
+    public static PlayerSkin on(PlayerSkin skin, JsonObject c) {
+        Identifier tex = texture(c);
+        return tex == null ? skin : dress(skin, tex);
+    }
 
     /** The cape's picture in the game's 64 x 32 cape layout, at this moment if it moves. Null until it's painted. The cape may not be changed afterwards. */
     public static Identifier texture(JsonObject c) {

@@ -35,15 +35,15 @@ import static vantage.ui.pages.StaffTools.str;
 
 /** Everything players share: news, friends, parties, duels, clans, events, rewards, looks, servers and help (1.3.15-beta.4). */
 final class CommunityPage extends Page {
-    private static final String[] TABS = {"Friends", "Clan", "Events", "Rewards", "Servers", "Extras", "Help", "What's new"};
-    private static final Theme.Icon[] ICONS = {Theme.Icon.PEOPLE, Theme.Icon.SHIELD, Theme.Icon.SWORDS, Theme.Icon.STAR, Theme.Icon.SERVER, Theme.Icon.GLOBE, Theme.Icon.HELP, Theme.Icon.PAGE};
+    private static final String[] TABS = {"Clan", "Events", "Rewards", "Servers", "Extras", "Help", "What's new"};
+    private static final Theme.Icon[] ICONS = {Theme.Icon.SHIELD, Theme.Icon.SWORDS, Theme.Icon.STAR, Theme.Icon.SERVER, Theme.Icon.GLOBE, Theme.Icon.HELP, Theme.Icon.PAGE};
     private int tab;
 
     @Override public String title() { return "Community"; }
 
     @Override public Theme.Icon icon() { return Theme.Icon.PEOPLE; }
 
-    @Override public String subtitle() { return "Friends, clans, events and rewards"; }
+    @Override public String subtitle() { return "Clans, events, rewards and servers"; }
 
     @Override public List<String> tabs() { return List.of(TABS); }
 
@@ -60,6 +60,8 @@ final class CommunityPage extends Page {
         return out;
     }
 
+    @Override public List<Tool> tools(MenuScreen s) { return List.of(new Tool(Theme.Icon.PEOPLE, "Friends, chats, party and duels. In the game: Shift + Tab", false, () -> vantage.ui.FriendsPanel.open(s))); }
+
     @Override public List<String> path() { return List.of(TABS[tab]); }
 
     @Override public int levels() { return 1; }
@@ -67,13 +69,12 @@ final class CommunityPage extends Page {
     @Override public void build(MenuScreen s, Layout l) {
         Layout[] c = l.tight().columns();
         switch (tab) {
-            case 0 -> friends(s, l, c[0], c[1]);
-            case 1 -> clan(s, l, c[0], c[1]);
-            case 2 -> events(s, c[0], c[1]);
-            case 3 -> rewards(s, l, c[0], c[1]);
-            case 4 -> servers(s, c[0], c[1]);
-            case 5 -> extras(s, c[0]);
-            case 6 -> help(s, c[0], c[1]);
+            case 0 -> clan(s, l, c[0], c[1]);
+            case 1 -> events(s, c[0], c[1]);
+            case 2 -> rewards(s, l, c[0], c[1]);
+            case 3 -> servers(s, c[0], c[1]);
+            case 4 -> extras(s, c[0]);
+            case 5 -> help(s, c[0], c[1]);
             default -> news(s, c[0], c[1]);
         }
         l.join(c[0], c[1]);
@@ -210,116 +211,9 @@ final class CommunityPage extends Page {
         }
     }
 
-    // ------------------------------------------------------------------ Friends: friends, party, duels, head to head
+    // ------------------------------------------------------------------ people
 
-    private static String friendName = "", partyName = "", duelName = "", vsA = "", vsB = "", said = "";
-    private static JsonObject versus;
-
-    private static void friends(MenuScreen s, Layout l, Layout a, Layout b) {
-        if (signIn(s, l)) return;
-        JsonObject f = ask("friends", null, 20_000);
-        long online = StaffTools.rows(f).isEmpty() ? 0 : java.util.stream.StreamSupport.stream(StaffTools.rows(f).spliterator(), false).filter(e -> bool(e.getAsJsonObject(), "on")).count();
-        a.card("Friends", online > 0 ? online + " online" : null);
-        a.row(box("friend", "Player name", () -> friendName, v -> friendName = v.trim(), 16, Theme.Icon.PEOPLE),
-                new Widgets.Button(() -> "Add friend", Theme.Icon.PEOPLE, true, () -> !friendName.isEmpty(), () -> {
-                    act(s, "friend_add", args("player", friendName), "Sent.", "friends");
-                    friendName = "";
-                }));
-        if (!wait(a, f)) {
-            for (JsonElement e : arr(f, "asks")) {
-                JsonObject o = e.getAsJsonObject();
-                a.add(new Cards.Person(str(o, "n"), "Wants to be your friend", Theme.accentSoft(), null,
-                        act("Accept", Theme.Icon.CHECK, true, () -> act(s, "friend_add", args("player", str(o, "n")), "You're friends now.", "friends")),
-                        small("No", Theme.Icon.CLOSE, () -> act(s, "friend_remove", args("u", str(o, "u")), "Removed.", "friends"))));
-            }
-            if (StaffTools.rows(f).isEmpty()) none(a, "No friends yet. Add someone who uses Overglow.");
-            List<JsonObject> all = new ArrayList<>();
-            for (JsonElement e : StaffTools.rows(f)) all.add(e.getAsJsonObject());
-            all.sort(java.util.Comparator.comparing(o -> !bool(o, "on")));   // online first
-            for (JsonObject o : all) {
-                boolean on = bool(o, "on");
-                String n = str(o, "n");
-                List<Cards.Act> can = new ArrayList<>();
-                if (on) {
-                    if (!str(o, "srv").isEmpty()) can.add(act("Join", Theme.Icon.PLAY, false, () -> Community.join(str(o, "srv"))));
-                    can.add(small("Invite to your party", Theme.Icon.PEOPLE, () -> invite(s, n)));
-                    can.add(small("Challenge to a duel", Theme.Icon.SWORDS, () -> duel(s, n)));
-                }
-                String key = "unfriend:" + str(o, "u");
-                can.add(sure(key) ? act("Sure?", Theme.Icon.TRASH, false, () -> { if (confirm(s, key)) act(s, "friend_remove", args("u", str(o, "u")), n + " removed.", "friends"); })
-                        : small("Remove friend", Theme.Icon.TRASH, () -> confirm(s, key)));
-                a.add(new Cards.Person(n, on ? str(o, "srv").isEmpty() ? "Online" : "On " + str(o, "srv") : "Offline", on ? Theme.GOOD : Theme.DIM, on, can.toArray(new Cards.Act[0])));
-            }
-        }
-        a.add(Widgets.option(Prefs.Community.SHOW));
-        a.end();
-
-        JsonObject p = ask("party", args("since", 0), 10_000);
-        b.card("Party", null);
-        if (!wait(b, p)) {
-            for (JsonElement e : arr(p, "asks")) {
-                JsonObject o = e.getAsJsonObject();
-                b.add(new Cards.Person(str(o, "n"), "Invites you to their party", Theme.accentSoft(), null,
-                        act("Join", Theme.Icon.CHECK, true, () -> Community.run(s, "party_join", args("id", str(o, "id")), "You're in the party.", r -> { stale("party"); Community.joined(); })),
-                        small("No", Theme.Icon.CLOSE, () -> act(s, "party_join", args("id", str(o, "id"), "no", true), "Said no.", "party"))));
-            }
-            b.row(box("party", "Player to invite", () -> partyName, v -> partyName = v.trim(), 16, Theme.Icon.PEOPLE),
-                    new Widgets.Button(() -> "Invite", Theme.Icon.PEOPLE, true, () -> !partyName.isEmpty(), () -> { invite(s, partyName); partyName = ""; }));
-            if (p.get("party") instanceof JsonObject pt) {
-                boolean lead = isMe(str(pt, "lead"));
-                for (JsonElement e : arr(pt, "m")) {
-                    JsonObject o = e.getAsJsonObject();
-                    String who = str(o, "n"), tag = str(o, "u").equals(str(pt, "lead")) ? "Leader" : "";
-                    b.add(member(o, who, tag, lead && !isMe(str(o, "u")) ? () -> act(s, "party_leave", args("u", str(o, "u")), who + " removed.", "party") : null));
-                }
-                chat(s, b, arr(p, "chat"), "party_say", "party");
-                b.add(button("Leave the party", Theme.Icon.BACK, false, () -> { act(s, "party_leave", null, "You left.", "party"); Community.left(); }));
-                none(b, "In the game: /overglow p <message>. Members' health is on the Party HUD element.");
-            }
-        }
-        b.end();
-
-        JsonObject d = ask("duels", null, 20_000);
-        b.card("Duels", null);
-        b.row(box("duel", "Player to challenge", () -> duelName, v -> duelName = v.trim(), 16, Theme.Icon.SWORD),
-                new Widgets.Button(() -> "Challenge", Theme.Icon.SWORD, true, () -> !duelName.isEmpty(), () -> { duel(s, duelName); duelName = ""; }));
-        if (!wait(b, d)) for (JsonElement e : StaffTools.rows(d)) {
-            JsonObject o = e.getAsJsonObject();
-            String n = str(o, "opp"), res = str(o, "res");
-            if (!bool(o, "on") && !bool(o, "mine")) {
-                b.add(new Cards.Person(n, "Challenges you, " + StaffTools.ago(num(o, "at")), Theme.accentSoft(), null,
-                        act("Accept", Theme.Icon.SWORDS, true, () -> { act(s, "duel_answer", args("id", str(o, "id")), "Accepted. Fight when you're both ready.", "duels"); Live.dueling(n); }),
-                        small("No", Theme.Icon.CLOSE, () -> act(s, "duel_answer", args("id", str(o, "id"), "no", true), "Said no.", "duels"))));
-            } else b.add(new Cards.Person(n, (!res.isEmpty() ? res.equals("won") ? "Won, " : "Lost, " : bool(o, "on") ? "Accepted, " : "Waiting, ") + StaffTools.ago(num(o, "at")),
-                    res.equals("won") ? Theme.GOOD : res.equals("lost") ? Theme.BAD : Theme.DIM, null));
-        }
-        b.end();
-
-        a.card("Head to head", null);
-        a.row(box("vsa", "You", () -> vsA, v -> vsA = v.trim(), 16, Theme.Icon.PEOPLE), box("vsb", "Other player", () -> vsB, v -> vsB = v.trim(), 16, Theme.Icon.PEOPLE));
-        a.add(new Widgets.Button(() -> "Compare", Theme.Icon.SWAP, true, () -> !vsB.isEmpty(), () -> Live.act("versus", args("a", vsA.isEmpty() ? null : vsA, "b", vsB), r -> { versus = r; s.requestRebuild(); })));
-        if (versus != null && !wait(a, versus) && versus.get("a") instanceof JsonObject x && versus.get("b") instanceof JsonObject y) {
-            JsonObject xs = x.get("st") instanceof JsonObject o ? o : null, ys = y.get("st") instanceof JsonObject o ? o : null;
-            a.add(new Widgets.Heading(str(x, "n") + " / " + str(y, "n"), null));
-            pair(a, "Tier", str(x, "tier").isEmpty() ? "-" : str(x, "tier"), str(y, "tier").isEmpty() ? "-" : str(y, "tier"));
-            pair(a, "Season points", num(x, "pts"), num(y, "pts"));
-            pair(a, "Season wins", num(x, "w"), num(y, "w"));
-            pair(a, "Season losses", num(x, "l"), num(y, "l"));
-            if (xs != null || ys != null) { pair(a, "All wins", num(xs, "w"), num(ys, "w")); pair(a, "All fights", num(xs, "f"), num(ys, "f")); }
-            pair(a, "Clan", str(x, "clan").isEmpty() ? "-" : str(x, "clan"), str(y, "clan").isEmpty() ? "-" : str(y, "clan"));
-            pair(a, "Achievements", num(x, "ach"), num(y, "ach"));
-            var o = vantage.data.Store.byName(str(y, "n"));
-            if (o != null && isMine(str(x, "n"))) {
-                int[] wl = vantage.data.Store.recordAgainst(o);
-                pair(a, "Between you two", wl[0], wl[1]);
-            }
-        }
-        a.end();
-    }
-
-    private static void pair(Layout l, String what, Object x, Object y) { l.add(new Widgets.InfoRow(what, "", () -> x + " / " + y)); }
-
-    private static boolean isMine(String name) { return Minecraft.getInstance().getUser().getName().equalsIgnoreCase(name); }
+    private static String said = "";
 
     private static boolean isMe(String u) {
         var id = Minecraft.getInstance().getUser().getProfileId();
@@ -337,12 +231,7 @@ final class CommunityPage extends Page {
 
     private static Cards.Act small(String name, Theme.Icon icon, Runnable run) { return new Cards.Act(name, icon, false, true, run); }
 
-    static void invite(MenuScreen s, String n) { Community.run(s, "party_invite", args("player", n), "Invited " + n + ".", r -> { stale("party"); Community.joined(); }); }
-
-    static void duel(MenuScreen s, String n) { act(s, "duel", args("player", n), "Challenged " + n + ".", "duels"); }
-
     private static void chat(MenuScreen s, Layout l, JsonArray lines, String how, String again) {
-        if (again.equals("party")) l.add(new Widgets.Heading("Chat", null));
         for (int i = Math.max(0, lines.size() - 10); i < lines.size(); i++) {
             JsonObject o = lines.get(i).getAsJsonObject();
             none(l, str(o, "n") + ": " + str(o, "text"));
@@ -418,9 +307,7 @@ final class CommunityPage extends Page {
         return yes;
     }
 
-    // ------------------------------------------------------------------ Events: calendar, tournaments, tier test queue
-
-    private static String queueKit = "";
+    // ------------------------------------------------------------------ Events: calendar, tournaments
 
     private static void events(MenuScreen s, Layout a, Layout b) {
         record When(long start, long end, String name, String kind) {}
@@ -439,20 +326,6 @@ final class CommunityPage extends Page {
         for (When e : all) {
             boolean now = e.start <= System.currentTimeMillis();
             a.add(new Widgets.InfoRow(e.name, e.kind, () -> now ? e.end > 0 ? "Now, until " + when(e.end) : "Now" : when(e.start), () -> now ? Theme.GOOD : Theme.TEXT));
-        }
-        a.end();
-
-        a.card("Tier test queue", null);
-        if (!Hub.signedIn()) StaffTools.signInRows(s, a);
-        else {
-            JsonObject q = ask("queue", null, 20_000);
-            if (!wait(a, q)) {
-                long place = num(q, "place");
-                none(a, place > 0 ? "You're number " + place + " of " + num(q, "size") + ". A tester messages you when it's your turn." : num(q, "size") + " waiting. Join to get tested by an Overglow tester.");
-                if (place > 0) a.add(button("Leave the queue", Theme.Icon.BACK, false, () -> act(s, "queue", args("leave", true), "You left the queue.", "queue")));
-                else a.row(box("queueKit", "Kit, like Sword", () -> queueKit, v -> queueKit = v, 24, Theme.Icon.SWORD),
-                        button("Join", Theme.Icon.PLAY, true, () -> act(s, "queue", args("join", true, "kit", queueKit.trim()), "You're in the queue.", "queue")));
-            }
         }
         a.end();
 

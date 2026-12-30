@@ -29,6 +29,7 @@ public final class Upgrade {
         rooms(j);
         letters(j);
         synced(j);
+        corners(j);
         return j;
     }
 
@@ -171,6 +172,19 @@ public final class Upgrade {
 
     /** 1.3.17-beta.10: the reach shows together with the hit unless you turn that off; it was off for everyone, so a saved one wasn't picked. */
     private static void synced(JsonObject j) { drop(j, "hud.hit.", "real"); }
+
+    /** 2.0.1: the corners are the menu's, rounded or square, with a size of their own for the rounded ones. It was one slider. */
+    private static void corners(JsonObject j) {
+        for (String id : new java.util.ArrayList<>(j.keySet())) {
+            if (!id.startsWith("hud.") || !id.endsWith(".corners")) continue;
+            String el = id.substring(0, id.length() - "corners".length());
+            int px = number(j, id, -1);
+            j.remove(id);
+            if (px < 0 || j.has(el + "corner")) continue;
+            j.addProperty(el + "corner", px == 0 ? "Square" : "Rounded");
+            if (px > 0) j.addProperty(el + "cornerSize", px);
+        }
+    }
 
     /** 1.3.14-beta.11: there's no watermark any more. */
     private static void watermark(JsonObject j) { drop(j, "hud.watermark.", SHARED); }

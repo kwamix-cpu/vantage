@@ -42,6 +42,12 @@ public final class Binds {
     /** The keys you press together with F3, which never get in the way of the same key alone. */
     private static boolean debug(KeyMapping k) { return k.getCategory() == KeyMapping.Category.DEBUG; }
 
+    /** What a keybind is called in the menus. */
+    public static String name(KeyMapping k) {
+        for (Bind b : ALL) if (b.key() == k) return b.name();
+        return net.minecraft.network.chat.Component.translatable(k.getName()).getString();
+    }
+
     /** The other keybinds (Vantage's or the game's) on the same key, by name, or an empty list. */
     public static List<String> clashes(KeyMapping k) {
         List<String> out = new ArrayList<>();
@@ -49,10 +55,9 @@ public final class Binds {
         try {
             for (KeyMapping o : net.minecraft.client.Minecraft.getInstance().options.keyMappings) {
                 if (o == k || o.isUnbound() || debug(o) || !o.same(k)) continue;
-                String n = null;
-                for (Bind b : ALL) if (b.key() == o) n = b.name();
-                out.add(n != null ? n : net.minecraft.network.chat.Component.translatable(o.getName()).getString());
+                out.add(name(o));
             }
+            out.addAll(vantage.ui.pages.ModKeys.on(vantage.compat.Hooks.keyCode(k)));
         } catch (Throwable ignored) {
         }
         return out;

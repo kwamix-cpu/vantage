@@ -69,6 +69,15 @@ public abstract class Page {
     /** The button under that list, or null. */
     public Tool navButton() { return null; }
 
+    /** A switch in front of the search box: its name, whether it's on, and flipping it. */
+    public record Flip(String name, String tip, java.util.function.BooleanSupplier on, Runnable flip) {}
+
+    /** The switches in front of the search box (Cosmetics). */
+    public java.util.List<Flip> flips(MenuScreen screen) { return java.util.List.of(); }
+
+    /** What a screen of its own calls the open part of this page, in big letters on top (Cosmetics). */
+    public String part() { return title(); }
+
     /** The page's own buttons beside the search box. */
     public java.util.List<Tool> tools(MenuScreen screen) { return java.util.List.of(); }
 

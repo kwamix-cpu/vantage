@@ -58,7 +58,7 @@ public final class Theme {
 
     /** Accent colours offered in the colour picker. */
     public static final int[] PALETTE = {
-            0xFF62EFC1, 0xFF22C3E6, 0xFF8B5CF6, 0xFF6366F1, 0xFF3B82F6, 0xFF405DFF, 0xFF0EA5E9, 0xFF14B8A6,
+            0xFF8F9BFF, 0xFF62EFC1, 0xFF22C3E6, 0xFF8B5CF6, 0xFF6366F1, 0xFF3B82F6, 0xFF405DFF, 0xFF0EA5E9, 0xFF14B8A6,
             0xFF3DDC84, 0xFF84CC16, 0xFFFACC15, 0xFFF97316, 0xFFEF4444, 0xFFEC4899,
             0xFFD946EF, 0xFFF5F7FA, 0xFF9CA3AF};
 
@@ -66,6 +66,7 @@ public final class Theme {
 
     /** Re-reads the menu opacity setting. Every Vantage screen calls this before it draws. */
     public static void refresh() {
+        place = 0;   // only the screens in front of a background take their colour from it
         int op = Prefs.Appearance.OPACITY.i();
         opacity = op / 100f;
         if (op >= 100) {
@@ -93,7 +94,11 @@ public final class Theme {
     /** A label or chip background drawn over the game, faded by the menu opacity setting. */
     public static int floating(int argb) { return fade(argb, opacity); }
 
+    /** The colour of the place on the main menu, while "Colours match the place" is on there. 0 for none. */
+    static int place;
+
     public static int accent() {
+        if (place != 0) return place;
         int ex = Cosmetics.themeAccent();
         return ex != 0 ? ex : Prefs.Appearance.ACCENT.argb();
     }
@@ -120,7 +125,7 @@ public final class Theme {
     public static int alpha(int argb, int alpha) { return (Math.max(0, Math.min(255, alpha)) << 24) | (argb & 0xFFFFFF); }
 
     /** Letters and icons on something filled with the accent: dark on a light accent such as mint, else white. */
-    public static int onAccent() { return pale(accent()) ? 0xFF06251F : 0xFFFFFFFF; }
+    public static int onAccent() { return pale(accent()) ? mix(0xFF080C18, accent(), 0.1f) : 0xFFFFFFFF; }
 
     /** The accent as a button the game writes white letters on: darkened when it's too light for them. */
     public static int underWhite(boolean hot) {
@@ -886,7 +891,26 @@ public final class Theme {
         DOWN("........", "........", "#......#", ".#....#.", "..#..#..", "...##...", "........", "........"),
         UP("........", "........", "...##...", "..#..#..", ".#....#.", "#......#", "........", "........"),
         LEFT("....#...", "...#....", "..#.....", ".#......", ".#......", "..#.....", "...#....", "....#..."),
-        RIGHT("...#....", "....#...", ".....#..", "......#.", "......#.", ".....#..", "....#...", "...#....");
+        RIGHT("...#....", "....#...", ".....#..", "......#.", "......#.", ".....#..", "....#...", "...#...."),
+        // 2.0.1
+        GO("..#.....", "..##....", "..###...", "..####..", "..###...", "..##....", "..#.....", "........"),
+        LEFTA("....#...", "...##...", "..###...", ".####...", "..###...", "...##...", "....#...", "........"),
+        PUZZLE("###..###", "#.#..#.#", "###..###", "........", "........", "###..###", "#.#..#.#", "###..###"),
+        ATTACH("...###..", "..#...#.", ".#.#..#.", ".#.#..#.", ".#.#..#.", ".#..##..", "..#.....", "...###.."),
+        PICTURE("########", "#......#", "#.##...#", "#.##...#", "#....#.#", "#.#.####", "########", "........"),
+        SMILE("..####..", ".#....#.", "#.#..#.#", "#......#", "#.#..#.#", "#..##..#", ".#....#.", "..####.."),
+        SEND("#.......", "###.....", "#####...", "..######", "#####...", "###.....", "#.......", "........"),
+        BLOCK("..####..", ".##...#.", "#.##...#", "#..##..#", "#...##.#", "#....###", ".#....#.", "..####.."),
+        ADD_USER("..##....", "..##..#.", "......##", ".####.#.", "#####...", "#####...", "#####...", "........"),
+        USER("..####..", "..####..", "..####..", "........", ".######.", "########", "########", "........"),
+        FLAG("######..", "#######.", "########", "#######.", "######..", "##......", "##......", "##......"),
+        COPY("#####...", "#...#...", "#.######", "#.#....#", "###....#", "..#....#", "..######", "........"),
+        UPLOAD("...##...", "..####..", ".######.", "...##...", "...##...", "........", "########", "........"),
+        SAVE("...##...", "...##...", ".######.", "..####..", "...##...", "........", "########", "........"),
+        PENCIL(".....##.", "....####", "...###.#", "..###.#.", ".###.#..", "###.#...", "##.#....", "###....."),
+        CROWN("........", "#..##..#", "##.##.##", "########", "########", ".######.", "........", "........"),
+        MUTE("#..##...", ".#..##..", "..#..#..", ".##.#...", ".#.#.#..", "#####.#.", "...##..#", "........"),
+        LEAVE("#####...", "#....#..", "#.....#.", "#..#####", "#.....#.", "#....#..", "#####...", "........");
 
         final String[] rows;
         /** The same picture in the smooth font. */
@@ -957,6 +981,25 @@ public final class Theme {
                 case "FLAME" -> 0xE0D2;
                 case "MINUS" -> 0xE11C;
                 case "WINGS" -> 0xE0BE;
+                case "ATTACH" -> 0xE900;
+                case "PICTURE" -> 0xE901;
+                case "SMILE" -> 0xE902;
+                case "SEND" -> 0xE903;
+                case "BLOCK" -> 0xE904;
+                case "ADD_USER" -> 0xE905;
+                case "USER" -> 0xE906;
+                case "FLAG" -> 0xE907;
+                case "COPY" -> 0xE908;
+                case "UPLOAD" -> 0xE909;
+                case "PUZZLE" -> 0xE90A;
+                case "PENCIL" -> 0xE90B;
+                case "CROWN" -> 0xE90C;
+                case "GO" -> 0xE90D;
+                case "LEFTA" -> 0xE90E;
+                case "LEAVE" -> 0xE90F;
+                case "SAVE" -> 0xE910;
+                case "MUTE" -> 0xE911;
+                case "PAUSE" -> 0xE912;
                 default -> 0x25A1;
             };
         }

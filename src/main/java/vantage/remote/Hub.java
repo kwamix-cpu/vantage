@@ -67,6 +67,7 @@ public final class Hub {
     // wins and losses not yet sent for the leaderboard
     private static long scoredUpTo = Store.SESSION_START;
     private static long sendingUpTo;
+    private static volatile List<FightRecord> sendingWins = List.of();
 
     // staff chat
     private static volatile long chatSeen = -1;
@@ -286,7 +287,7 @@ public final class Hub {
         return Set.copyOf(out);
     }
 
-    static String msg(Throwable e) {
+    public static String msg(Throwable e) {
         return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
     }
 
@@ -440,14 +441,16 @@ public final class Hub {
         }
         if (t != null) {
             int w = 0, l = 0;
+            List<FightRecord> wins = new ArrayList<>();
             long upTo = scoredUpTo, settled = System.currentTimeMillis() - 20_000;   // a late message can still change newer results
             for (FightRecord f : Store.fights()) {
                 if (f.start <= scoredUpTo || f.start + f.durationMs > settled) continue;
-                if (f.result == FightRecord.WIN) w++;
+                if (f.result == FightRecord.WIN) { w++; wins.add(f); }
                 else if (f.result == FightRecord.LOSS) l++;
                 upTo = Math.max(upTo, f.start);
             }
             sendingUpTo = upTo;
+            sendingWins = wins;
             if (w > 0) body.addProperty("fw", Math.min(w, 20));
             if (l > 0) body.addProperty("fl", Math.min(l, 20));
         }
@@ -464,6 +467,10 @@ public final class Hub {
         if (j.has("role")) role = j.get("role").getAsString();
         if (j.has("perms")) perms = readPerms(j.get("perms"));
         out = Remote.str(j, "out");
+        List<FightRecord> wins = sendingWins;
+        sendingWins = List.of();
+        if (Live.bool(j, "keep") && !wins.isEmpty()) Minecraft.getInstance().execute(() -> Boards.keep(wins));
+        if (Live.bool(j, "msg")) Minecraft.getInstance().execute(Chats::soon);
         Live.version(Live.num(j, "lv"));
         Live.people(j);
         if (j.get("chat") instanceof JsonElement c && c.isJsonPrimitive()) chatLatest = c.getAsLong();
@@ -548,7 +555,7 @@ public final class Hub {
                         .withClickEvent(new ClickEvent.SuggestCommand("/overglow r "))
                         .withHoverEvent(new HoverEvent.ShowText(Component.literal("Reply with /overglow r <message>"))))));
             }
-            case "sys" -> Mc.chat(tag().append(Component.literal("\u00a7f" + Remote.str(m, "text"))));
+            case "sys" -> { Chats.friendsSoon(); Mc.chat(tag().append(Component.literal("\u00a7f" + Remote.str(m, "text")))); }
             case "alert" -> Mc.chat(tag().append(Component.literal("\u00a7e\u00a7lAlert\u00a7r\u00a7f " + Remote.str(m, "text"))));
             case "warn" -> {
                 String text = Remote.str(m, "text");
@@ -559,6 +566,7 @@ public final class Hub {
             case "ask" -> {   // a party invite or a duel
                 String id = Remote.str(m, "id"), what = Remote.str(m, "what");
                 if (id == null || what == null) return;
+                if (what.equals("party")) Community.soon(); else Chats.duelsSoon();
                 Mc.chat(tag().append(Component.literal("\u00a7f" + Remote.str(m, "text") + " "))
                         .append(button("Accept", 0x55FF55, "/vantage hub " + what + "yes " + id, "Say yes"))
                         .append(Component.literal(" "))

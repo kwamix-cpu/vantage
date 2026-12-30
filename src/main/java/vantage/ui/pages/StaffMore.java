@@ -459,7 +459,7 @@ final class StaffMore {
         return out;
     }
 
-    // ------------------------------------------------------------------ Board: review, corrections, points, queue, tournaments
+    // ------------------------------------------------------------------ Board: review, corrections, points, tournaments
 
     private static String fixName = "", fixW = "", fixL = "", fixP = "", clanTag = "";
     private static final String[] PT = {"win", "loss", "streak", "every"};
@@ -499,15 +499,6 @@ final class StaffMore {
                 act(s, "points_set", a, "New fights count like this.");
                 Live.soon();
             }));
-            l.end();
-        }
-        if (Hub.can("tiers")) {
-            JsonObject q = get("queue", null, 20_000);
-            l.card("Tier test queue", q == null ? null : rows(q).size() + " waiting");
-            if (!err(l, q)) {
-                l.add(new Widgets.Button(() -> "Call the next player", Theme.Icon.PLAY, true, () -> !rows(q).isEmpty(), () -> act(s, "queue", args("next", true), "They're told it's their turn.", "queue")));
-                for (JsonElement e : rows(q)) { JsonObject o = e.getAsJsonObject(); l.add(new Widgets.ActionRow(str(o, "n"), str(o, "kit") + " " + ago(num(o, "at")), "Remove", false, () -> act(s, "queue", args("remove", str(o, "u")), "Removed.", "queue"))); }
-            }
             l.end();
         }
         if (Hub.can("events")) for (JsonObject t : Live.all("tours")) {

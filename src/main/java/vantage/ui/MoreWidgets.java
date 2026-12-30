@@ -417,6 +417,11 @@ public final class MoreWidgets {
         /** Shows the cape as an elytra while this says so. */
         public Player wings(java.util.function.BooleanSupplier on) { wings = on; return this; }
 
+        private java.util.function.Supplier<net.minecraft.world.entity.player.PlayerSkin> skin = You::skin;
+
+        /** Another skin than yours. */
+        public Player skin(java.util.function.Supplier<net.minecraft.world.entity.player.PlayerSkin> of) { skin = of; return this; }
+
         public Player(int h, java.util.function.Supplier<JsonObject> cape) { super(h); this.cape = cape; }
 
         /** Turns you to show the cape, or your face. */
@@ -426,7 +431,7 @@ public final class MoreWidgets {
             Theme.gradientBox(c.g, x, y, w, h, Theme.alpha(Theme.accent(), 0x30), Theme.alpha(Theme.accent2(), 0x14));
             JsonObject on = cape.get();
             if (!broken) try {
-                var skin = You.skin();
+                var skin = this.skin.get();
                 c.g.player(on == null ? skin : Capes.tryOn(skin, on), turn, wings.getAsBoolean(), back.get(), x, y + 6, w, h - 16);
             } catch (RuntimeException | LinkageError e) {
                 vantage.Vantage.LOG.warn("Couldn't draw you in 3D", e);

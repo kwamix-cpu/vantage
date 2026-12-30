@@ -120,7 +120,7 @@ public final class Widgets {
         }
         if (o instanceof BoolOption b) return new BoolRow(b);
         if (o instanceof IntOption i) return new SliderRow(i);
-        if (o instanceof ChoiceOption ch) return new ChoiceRow(ch);
+        if (o instanceof ChoiceOption ch) return ch.names == Face.NAMES ? new FontRow(ch) : new ChoiceRow(ch);
         if (o instanceof ColorOption co) return new ColorRow(co);
         if (o instanceof TextOption t) return new InfoRow(t.label, "", () -> t.get().isBlank() ? "Automatic" : t.get());
         throw new IllegalArgumentException("No row for " + o.getClass());
@@ -336,7 +336,7 @@ public final class Widgets {
         }
     }
 
-    static final class ChoiceRow extends LabelRow {
+    static class ChoiceRow extends LabelRow {
         final ChoiceOption o;
 
         ChoiceRow(ChoiceOption o) {
@@ -358,8 +358,10 @@ public final class Widgets {
             boolean left = hot && c.mx < bx + controlW / 3.0;
             Theme.icon(c.g, Theme.Icon.LEFT, bx + 3, by + 4, left ? Theme.TEXT : Theme.accentSoft());
             Theme.icon(c.g, Theme.Icon.RIGHT, bx + controlW - 11, by + 4, hot && !left ? Theme.TEXT : Theme.accentSoft());
-            Theme.centered(c.g, c.font, Theme.fit(c.font, o.text(), controlW - 24), bx + controlW / 2, by + 4, Theme.TEXT);
+            value(c, bx + controlW / 2, by + 4);
         }
+
+        void value(Ctx c, int cx, int ty) { Theme.centered(c.g, c.font, Theme.fit(c.font, o.text(), controlW - 24), cx, ty, Theme.TEXT); }
 
         @Override public boolean click(Ctx c, int button) {
             int bx = x + w - PAD - controlW;
@@ -367,6 +369,61 @@ public final class Widgets {
             if (button != 0 && button != 1) return false;
             if (back) o.previous(); else o.next();
             clickSound();
+            return true;
+        }
+    }
+
+    /** Picks a font: its name is written in it, and clicking the name lists them all. */
+    static final class FontRow extends ChoiceRow {
+        FontRow(ChoiceOption o) { super(o); }
+
+        @Override void value(Ctx c, int cx, int ty) { Face.with(o.i(), () -> Theme.centered(c.g, c.font, o.text(), cx, ty, Theme.TEXT)); }
+
+        @Override public boolean click(Ctx c, int button) {
+            int bx = x + w - PAD - controlW;
+            if (button != 0 || c.mx < bx + 14 || c.mx >= bx + controlW - 14) return super.click(c, button);
+            c.screen.openPopover(new FontPopover(o, bx + controlW, c.screen.screenY(y + (h - 16) / 2 + 18)));
+            clickSound();
+            return true;
+        }
+    }
+
+    /** Every font, each name in its own letters. */
+    static final class FontPopover extends Widget {
+        private static final int LINE = 15;
+        final ChoiceOption o;
+
+        FontPopover(ChoiceOption o, int rightX, int topY) {
+            super(0);
+            this.o = o;
+            this.w = 124;
+            this.h = o.names.length * LINE + 6;
+            this.x = rightX - w;
+            this.y = topY;
+        }
+
+        private int at(Ctx c) { return Theme.inside(c.mx, c.my, x + 3, y + 3, w - 6, o.names.length * LINE) ? (int) (c.my - y - 3) / LINE : -1; }
+
+        @Override public void render(Ctx c) {
+            Theme.frame(c.g, x, y, w, h, Theme.POPUP, Theme.LINE);
+            int hot = at(c);
+            for (int i = 0; i < o.names.length; i++) {
+                int yy = y + 3 + i * LINE;
+                boolean on = o.i() == i;
+                if (on || hot == i) Theme.box(c.g, x + 3, yy, w - 6, LINE - 1, on ? Theme.alpha(Theme.accent(), 0x38) : 0x14FFFFFF);
+                String name = o.names[i];
+                int color = on || hot == i ? Theme.TEXT : Theme.LABEL;
+                Face.with(i, () -> Theme.text(c.g, c.font, name, x + 10, yy + 3, color));
+                if (on) Theme.icon(c.g, Theme.Icon.CHECK, x + w - 15, yy + 3, Theme.accentSoft());
+            }
+        }
+
+        @Override public boolean click(Ctx c, int button) {
+            int i = at(c);
+            if (button != 0 || i < 0) return true;
+            o.set(i);
+            clickSound();
+            c.screen.closePopover();
             return true;
         }
     }

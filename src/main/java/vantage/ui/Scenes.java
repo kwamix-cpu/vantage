@@ -4,11 +4,21 @@ package vantage.ui;
 public final class Scenes {
     private Scenes() {}
 
-    /** The last one is the picture Minecraft itself comes with. */
-    public static final String[] NAMES = {"Frozen inlet", "Starlit shore", "Violet mesa", "Alpine ridge", "Cherry grove", "Coral dunes", "Polar ocean", "Rose savanna", "Minecraft's own"};
+    /** After Aurora's: the picture Minecraft itself comes with, and one of your own (2.0.1). */
+    public static final String[] NAMES = {"Frozen inlet", "Starlit shore", "Violet mesa", "Alpine ridge", "Cherry grove", "Coral dunes", "Polar ocean", "Rose savanna", "Minecraft's own", "Your own picture"};
+    /** How many are Aurora's. */
+    static final int PLACES = 8, GAME = 8, OWN = 9;
+    /** The colour each of them has most of, for "Colours match the place". */
+    static final int[] COLORS = {0xFF4FE0A0, 0xFFB7E36A, 0xFFC07BFF, 0xFF3FD6B0, 0xFFFF9CC4, 0xFF8F9BFF, 0xFFFF6F91, 0xFFFFB08A, 0xFFD8C27A, 0xFF8F9BFF};
+
+    /** The one behind the main menu now: the picked one, or today's. */
+    static int now() {
+        var a = vantage.config.Prefs.Appearance.SCENE_DAILY;
+        return a.on() ? (int) Math.floorMod(java.time.LocalDate.now().toEpochDay() * 5, (long) PLACES) : vantage.config.Prefs.Appearance.SCENE.i();
+    }
 
     /** The folder of this one's pictures, or null for Minecraft's own. */
-    static String folder(int i) { return i < 0 || i >= NAMES.length - 1 ? null : NAMES[i].toLowerCase(java.util.Locale.ROOT).replace(' ', '_'); }
+    static String folder(int i) { return i < 0 || i >= PLACES ? null : NAMES[i].toLowerCase(java.util.Locale.ROOT).replace(' ', '_'); }
 
     /** You're in a world: the picture isn't needed. */
     public static void inWorld() { SceneLoader.drop(); }

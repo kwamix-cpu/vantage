@@ -12,11 +12,13 @@ public final class PickFile {
     private PickFile() {}
 
     /** Asks for a picture. done gets the file (nothing happens when it's closed without one), failed gets words for the person. Both on any thread. */
-    public static void picture(Consumer<Path> done, Consumer<String> failed) {
+    public static void picture(Consumer<Path> done, Consumer<String> failed) { picture("Pick a picture for your cape", done, failed); }
+
+    public static void picture(String title, Consumer<Path> done, Consumer<String> failed) {
         Thread t = new Thread(() -> {   // it waits until the window is closed, so not on the game's thread
             try (MemoryStack st = MemoryStack.stackPush()) {
                 PointerBuffer kinds = st.pointers(st.UTF8("*.png"), st.UTF8("*.jpg"), st.UTF8("*.jpeg"), st.UTF8("*.gif"));
-                String f = TinyFileDialogs.tinyfd_openFileDialog("Pick a picture for your cape", "", kinds, "Pictures", false);
+                String f = TinyFileDialogs.tinyfd_openFileDialog(title, "", kinds, "Pictures", false);
                 if (f != null) done.accept(Path.of(f));
             } catch (Throwable e) {
                 failed.accept("The file window can't open here. Drop the picture on the game instead.");

@@ -47,6 +47,8 @@ public class Vantage implements ModInitializer {
 
     public static KeyMapping crosshairKey() { return crosshairKey; }
 
+    public static KeyMapping aimHudKey() { return aimHudKey; }
+
     /** The key bound to a key mapping as the menus show it ("V"), or null when there's none. */
     public static String keyName(KeyMapping k) {
         try {
@@ -87,6 +89,7 @@ public class Vantage implements ModInitializer {
         // 1.3.15-beta.4
         barKey = Binds.add("Command bar", "Type to open a page, change a setting or act on a player", -1);
         quickKey = Binds.add("Quick actions", "A short list of actions, picked with the number keys", -1);
+        vantage.remote.PartyTrip.init();
         vantage.tweaks.Tweaks.init();
         vantage.badge.Roles.init();
         vantage.remote.Live.init();
@@ -149,6 +152,13 @@ public class Vantage implements ModInitializer {
             return InteractionResult.PASS;
         });
 
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> {
+            try {
+                vantage.ui.TitleMenuScreen.joined();
+            } catch (Throwable t) {
+                LOG.debug("couldn't remember where you play", t);
+            }
+        }));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> FightTracker.markDisconnect());
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> Binds.started(openKey));
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
@@ -184,6 +194,12 @@ public class Vantage implements ModInitializer {
             if (screen instanceof TitleScreen) {
                 Button button = Button.builder(Component.literal(vantage.ui.Brand.NAME), b -> Mc.setScreen(new MenuScreen())).bounds(4, 4, 64, 20).build();
                 Hooks.addButton(screen, button);
+                // the way back from Vanilla menu: what you pick stays
+                Hooks.addButton(screen, Button.builder(Component.literal("Overglow menu"), b -> {
+                    Prefs.Appearance.TITLE_MENU.set(true);
+                    Settings.save();
+                    Mc.setScreen(new vantage.ui.TitleMenuScreen());
+                }).bounds(72, 4, 98, 20).build());
             } else if (screen instanceof PauseScreen && client.level != null && vantage.session.SessionPlayer.active() == null) {
                 // Record / Stop right where you'd look for it
                 Button button = Button.builder(recordLabel(), b -> {
@@ -200,6 +216,7 @@ public class Vantage implements ModInitializer {
             if (!vantage.tweaks.Zoom.hidesHud()) Hud.render(g);
             vantage.tweaks.Zoom.draw(g);
             vantage.session.SessionHud.draw(g);
+            vantage.ui.PartyGo.hud(g);
         });
 
         Commands.register();
@@ -274,6 +291,10 @@ public class Vantage implements ModInitializer {
             vantage.remote.Hub.tick(mc);
             vantage.remote.Live.tick(mc);
             vantage.remote.Community.tick(mc);
+            vantage.remote.Chats.tick(mc);
+            vantage.ui.FriendsPanel.tick(mc);
+            vantage.ui.Accounts.tick();
+            vantage.ui.pages.ModKeys.tick();
         } catch (Throwable t) {
             LOG.debug("remote config tick failed", t);
         }

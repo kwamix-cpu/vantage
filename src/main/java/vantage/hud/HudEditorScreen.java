@@ -63,6 +63,8 @@ public class HudEditorScreen extends VScreen {
 
     // ------------------------------------------------------------------ the logo and the Mods button
 
+    /** Behind the buttons, light enough to see the game through; a bit more solid under the mouse. */
+    private static final int GLASS = 0x730E1724, GLASS_HOT = 0xA6213047;
     private static final int LOGO = 34, LOGO_GAP = 7, MODS_W = 132, MODS_H = 24, NAME_W = 44;
     private float modsHover, homeAlpha = 1f;
     /** The Open Vantage key has been let go since this opened: pressing it again closes the editor. */
@@ -98,7 +100,7 @@ public class HudEditorScreen extends VScreen {
         int[] mid = vantage.crosshair.Crosshair.centre2();
         int x = modsX(), y = modsY();
         vantage.ui.Logo.drawCentred(g, mid[0], Math.round((2 * (y - LOGO_GAP) - LOGO) * g.pixelScale()), LOGO, homeAlpha);
-        Theme.frame(g, x, y, MODS_W, MODS_H, Theme.fade(Theme.mix(0xE60E1724, 0xF2213047, modsHover), homeAlpha),
+        Theme.frame(g, x, y, MODS_W, MODS_H, Theme.fade(Theme.mix(GLASS, GLASS_HOT, modsHover), homeAlpha),
                 Theme.fade(Theme.mix(0x40FFFFFF, Theme.accent(), modsHover), homeAlpha));
         String t = "Mods";
         int tw = Theme.width(font, t) + 13, tx = x + (MODS_W - tw) / 2;
@@ -146,13 +148,13 @@ public class HudEditorScreen extends VScreen {
     }
 
     private void square(Gfx g, int x, int y, Theme.Icon icon, boolean hot, float a) {
-        Theme.frame(g, x, y, SQ, SQ, Theme.fade(hot ? 0xF2213047 : 0xE60E1724, a), Theme.fade(hot ? Theme.accent() : 0x40FFFFFF, a));
+        Theme.frame(g, x, y, SQ, SQ, Theme.fade(hot ? GLASS_HOT : GLASS, a), Theme.fade(hot ? Theme.accent() : 0x40FFFFFF, a));
         Theme.icon(g, icon, x + 8, y + 8, Theme.fade(hot ? Theme.TEXT : Theme.accentSoft(), a));
     }
 
     private void useExtra(int i) {
         switch (i) {
-            case 0 -> { Settings.save(); Mc.setScreen(new MenuScreen(vantage.ui.pages.Pages.LOCKER).from(parent)); }
+            case 0 -> { Settings.save(); Mc.setScreen(MenuScreen.cosmetics(this)); }
             case 1 -> help = !help;
             default -> { clean = !clean; help = false; }
         }
@@ -248,6 +250,7 @@ public class HudEditorScreen extends VScreen {
         for (var x : selected.ownOptions())
             if (o.size() < 4 && selected.matters(x) && !(x instanceof vantage.config.ColorOption) && x.getClass() != vantage.config.TextOption.class) o.add(x);
         if (o.size() < 5 && selected.lookOptions().contains(selected.background) && selected.matters(selected.background)) o.add(selected.background);
+        if (selected.matters(selected.corner)) o.add(selected.corner);
         int now = java.util.Objects.hash(selected.id, o, width, height);
         if (now == rowsFor && !rows.isEmpty()) return;
         rowsFor = now;
@@ -678,6 +681,9 @@ public class HudEditorScreen extends VScreen {
         }
         return false;
     }
+
+    @Override
+    protected boolean typesText() { return pop != null || super.typesText(); }
 
     @Override
     protected boolean onChar(int codepoint) { return pop != null && pop.typed(ctx, codepoint); }

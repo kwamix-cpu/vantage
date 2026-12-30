@@ -13,7 +13,6 @@ import net.minecraft.client.gui.components.PopupScreen;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.tabs.TabNavigationBar;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -57,7 +56,7 @@ public final class GameScreens {
     }
 
     /** Options and the settings screens under it keep the game's own look. Video Settings and the keybinds have Vantage pages. */
-    private static boolean settings(Screen s) {
+    static boolean settings(Screen s) {
         return s instanceof OptionsScreen || s instanceof OptionsSubScreen || s instanceof PackSelectionScreen
                 || s.getClass().getName().endsWith(".WorldOptionsScreen"); // 26.2 only
     }
@@ -87,9 +86,7 @@ public final class GameScreens {
         Skin.opened();
         titleY = -1;
         PauseMenu.opened(screen);
-        if (styled(screen) || !(screen instanceof JoinMultiplayerScreen)) return;
-        StringWidget title = title(screen);
-        if (title != null) title.setY(19); // under the "Current Account" line of In-Game Account Switcher
+        if (screen instanceof JoinMultiplayerScreen) Accounts.noLineOverServers();
     }
 
     /** Vantage's Record button on the game menu. */
@@ -107,11 +104,12 @@ public final class GameScreens {
         panelLeft = 0;
         panelRight = screen.width;
         if (screen instanceof OptionsScreen) PauseMenu.arrange(screen);
-        if (!styled(screen)) return;
+        if (!styled(screen)) { Corner.draw(g, screen); return; }
         Theme.refresh();
         PauseMenu.arrange(screen);
         if (screen instanceof JoinMultiplayerScreen) serverList(g, screen);
         else if (panel(screen)) menu(g, screen);
+        Corner.draw(g, screen);
     }
 
     private static void menu(Gfx g, Screen screen) {
@@ -185,8 +183,6 @@ public final class GameScreens {
         if (title != null) title.visible = false;
         titleDrawn = screen.getTitle();
         g.fill(0, 0, screen.width, screen.height, Theme.alpha(Prefs.Appearance.GLASS.get(), 0xC8));
-        header(g, 10, 5, screen.getTitle().getString());
-        g.fill(0, 32, screen.width, 33, Theme.BORDER);
         g.fill(0, screen.height - 60, screen.width, screen.height - 59, Theme.BORDER);
     }
 

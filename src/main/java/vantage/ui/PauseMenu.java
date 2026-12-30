@@ -15,6 +15,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import vantage.compat.Hooks;
 import vantage.compat.Mc;
 import vantage.config.Extras;
+import vantage.config.Prefs;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +32,7 @@ final class PauseMenu {
     private static final java.util.Set<String> GONE = java.util.Set.of("gui.advancements", "gui.stats", "menu.sendFeedback", "menu.reportBugs",
             "menu.feedback", "menu.playerReporting", "menu.shareToLan", "menu.multiplayerOptions.button", "options.worldOptions.button", "menu.modded", "modmenu.title", "gui.friends");
 
-    private static Button vantage, record;
+    private static Button vantage, record, mods;
     /** Buttons Vantage added to Options, and the game menu's buttons they press. */
     private static final List<Button> extra = new ArrayList<>();
     private static AbstractButton stats, world, lan, leaving;
@@ -44,6 +45,10 @@ final class PauseMenu {
             stats = world = lan = null;
             record = null;
             Hooks.addButton(screen, vantage = Button.builder(Component.literal(Brand.NAME), b -> Mc.setScreen(new MenuScreen(screen))).bounds(0, 0, 100, 20).build());
+            // Mod Menu's list, beside Options (2.0.1; in Options before)
+            Screen list = modMenu(screen);
+            mods = list == null ? null : Button.builder(Component.literal("Mods..."), b -> Mc.setScreen(list)).bounds(0, 0, 100, 20).build();
+            if (mods != null) Hooks.addButton(screen, mods);
         } else if (screen instanceof OptionsScreen) options(screen);
     }
 
@@ -70,7 +75,7 @@ final class PauseMenu {
         if (!extra.isEmpty() && screen.children().contains(extra.get(0))) return; // Options keeps its buttons when you come back to it
         extra.clear();
         Minecraft mc = Minecraft.getInstance();
-        Screen mods = modMenu(screen);
+        Screen mods = mc.level != null && Prefs.Appearance.PAUSE_MENU.on() ? null : modMenu(screen);   // the game menu has it then
         if (mods != null) add(screen, Component.literal("Mods..."), () -> Mc.setScreen(mods));
         if (mc.level == null) return;
         add(screen, Component.translatable("menu.playerReporting"), () -> Mc.setScreen(new SocialInteractionsScreen(screen)));
@@ -104,7 +109,7 @@ final class PauseMenu {
         AbstractWidget back = null, options = null, leave = null;
         List<AbstractWidget> links = new ArrayList<>();
         for (var child : screen.children()) {
-            if (!(child instanceof AbstractWidget w) || w == vantage || w == record) continue;
+            if (!(child instanceof AbstractWidget w) || w == vantage || w == record || w == mods) continue;
             if (w == leaving && Extras.Quit.CONFIRM.on()) {
                 w.visible = false;
                 continue;
@@ -127,7 +132,7 @@ final class PauseMenu {
             }
         }
         if (back == null) return;
-        int x = screen.width / 2 - 102, rows = 3 + links.size() + (options != null ? 1 : 0);
+        int x = screen.width / 2 - 102, rows = 3 + links.size() + (options != null || mods != null ? 1 : 0);
         int y = Math.max(44, screen.height / 2 - rows * 12 - 6);
         y = place(back, x, y, 204);
         if (record != null) {
@@ -135,7 +140,11 @@ final class PauseMenu {
             y = place(record, x + 104, y, 100);
         } else y = place(vantage, x, y, 204);
         for (AbstractWidget w : links) y = place(w, x, y, 204);
-        if (options != null) y = place(options, x, y, 204);
+        if (options != null && mods != null) {
+            place(mods, x, y, 100);
+            y = place(options, x + 104, y, 100);
+        } else if (options != null) y = place(options, x, y, 204);
+        else if (mods != null) y = place(mods, x, y, 204);
         if (leave != null) place(leave, x, y, 204);
     }
 

@@ -29,7 +29,7 @@ public final class Prefs {
 
     public static final class Appearance {
         public static final ColorOption ACCENT = new ColorOption("app.accent", "Accent colour",
-                "The highlight colour used across the menu and HUD", 0xFF62EFC1, false);
+                "The highlight colour used across the menu and HUD", 0xFF8F9BFF, false);
         /** Exclusive menu themes the owner hands out or unlocks for giveaways (cosmetics in client.json). */
         public static final ChoiceOption EXCLUSIVE_THEME = new ChoiceOption("app.exclusiveTheme", "Exclusive theme",
                 "A menu theme from the Overglow team. Only shows once it's been given to you or unlocked in a giveaway", 0,
@@ -52,6 +52,14 @@ public final class Prefs {
                 if (ACCENT.get() == OLD_ACCENT) ACCENT.reset();
                 ACCENT_MOVED.set(true);
             }
+            look2();
+            // 2.0.1: the starting colour is purple-blue instead of Aurora's green
+            if (LOOK_3.on()) return;
+            if (ACCENT.get() == 0xFF62EFC1) ACCENT.reset();
+            LOOK_3.set(true);
+        }
+
+        private static void look2() {
             if (LOOK_2.on()) return;
             // 2.0.0: what was still as 1.3 shipped it takes the new look; anything you changed stays yours
             if (ACCENT.get() == 0xFF22C3E6) ACCENT.reset();
@@ -65,12 +73,23 @@ public final class Prefs {
 
         /** Set once the settings that were never changed have moved to the 2.0.0 look. Not shown anywhere. */
         static final BoolOption LOOK_2 = new BoolOption("app.look2", "", "", false);
+        static final BoolOption LOOK_3 = new BoolOption("app.look3", "", "", false);
         /** 2.0.0: which of Aurora's backgrounds the main menu shows. */
         public static final ChoiceOption SCENE = new ChoiceOption("app.scene", "Main menu background",
                 "The place behind the main menu, from Aurora", 0, vantage.ui.Scenes.NAMES);
+        // 2.0.1: Make it yours, on the main menu
+        public static final BoolOption SCENE_COLOUR = new BoolOption("app.sceneColour", "Main menu colours match the place",
+                "The main menu's buttons and glow take the colour of its background", false);
+        public static final BoolOption SCENE_DAILY = new BoolOption("app.sceneDaily", "New main menu place every day",
+                "A different background each day", false);
+        public static final ChoiceOption TITLE_BUTTONS = new ChoiceOption("app.titleButtons", "Main menu buttons", "Overglow's buttons or Minecraft's own", 0, "Overglow", "Minecraft");
+        public static final BoolOption CORNER = new BoolOption("app.cornerLogo", "Logo in the corner of game screens",
+                "A small Overglow logo and name in the bottom right of Minecraft's own screens", true);
+        /** The server you were on last, for the main menu's Multiplayer button. Not shown anywhere. */
+        public static final TextOption LAST_SERVER = new TextOption("app.lastServer", "", "", "");
         // 1.3.15-beta.9; Minecraft's own is the default since beta.10
-        public static final ChoiceOption MENU_FONT = new ChoiceOption("app.menuLetters", "Menu font", "The letters in Overglow's menus", 1, "Minecraft", "Smooth");
-        public static final ChoiceOption HUD_FONT = new ChoiceOption("app.hudFont", "HUD font", "The letters in your HUD mods", 1, "Minecraft", "Smooth");
+        public static final ChoiceOption MENU_FONT = new ChoiceOption("app.menuLetters", "Menu font", "The letters in Overglow's menus", 1, vantage.ui.Face.NAMES);
+        public static final ChoiceOption HUD_FONT = new ChoiceOption("app.hudFont", "HUD font", "The letters in your HUD mods", 1, vantage.ui.Face.NAMES);
         public static final BoolOption BLUR = new BoolOption("app.blur", "Blur behind menus",
                 "Blur the game behind Overglow's menu (off: just darken it)", true);
         public static final IntOption DIM = new IntOption("app.dim", "Background dim",
@@ -89,7 +108,7 @@ public final class Prefs {
         public static final BoolOption ROUNDED = new BoolOption("app.rounded", "Rounded corners",
                 "Round the corners of menus, buttons and HUD panels", true);
         public static final BoolOption TITLE_MENU = new BoolOption("app.titleMenu", "Custom main menu",
-                "Replace Minecraft's title screen with Overglow's menu. Its Vanilla menu button still opens the normal one.", true);
+                "Replace Minecraft's title screen with Overglow's menu. Its Vanilla menu button brings the normal one back.", true);
         // 1.3.14: more of how the menu looks and feels
         public static final ColorOption GLASS = new ColorOption("app.glass", "Menu colour",
                 "The colour of the menu's glass", 0xFF0E1724, false);
@@ -117,6 +136,8 @@ public final class Prefs {
         /** Keybinds with a star, and groups folded shut in the Keybinds menu, separated by |. Not shown anywhere. */
         public static final TextOption KEY_STARS = new TextOption("app.keyStars", "", "", "");
         public static final TextOption KEY_FOLDED = new TextOption("app.keyFolded", "", "", "");
+        /** The key that turns each mod on or off, "CPS=321|Hitboxes=72". Not shown anywhere. */
+        public static final TextOption MOD_KEYS = new TextOption("app.modKeys", "", "", "");
         /** How the HUD page sorts its cards: the Sort button there. Not in the settings lists. */
         public static final ChoiceOption HUD_SORT = new ChoiceOption("app.hudSort", "", "", 0,
                 "Default", "A to Z", "Z to A", "Enabled first");
@@ -349,6 +370,10 @@ public final class Prefs {
     public static final class Community {
         public static final ChoiceOption SHOW = new ChoiceOption("community.show", "Friends can see",
                 "What your Overglow friends see about you while you play", 1, "Nothing", "That I'm online", "My server too");
+        public static final BoolOption BRING = new BoolOption("community.bring", "Bring my party along",
+                "When you lead a party and join a server, the others are asked along: they get a countdown and join you unless they pick Stay here", true);
+        public static final BoolOption FOLLOW = new BoolOption("community.follow", "Follow the party leader",
+                "When your party's leader joins a server, you go there too after a short countdown. Stay here stops it", true);
         public static final BoolOption TIPS = new BoolOption("community.tips", "Tips after a loss",
                 "A tip from the Overglow team in chat after you lose a fight", true);
         public static final BoolOption CAPES = new BoolOption("community.capes", "Overglow capes",
@@ -365,6 +390,8 @@ public final class Prefs {
                 "Once a week, adds which Overglow mods are on and which settings you changed to totals for the Overglow team. The totals don't say who", true);
         /** Said once before anything is counted. Not on any page. */
         public static final BoolOption USAGE_TOLD = new BoolOption("community.usageTold", "", "", false);
+        /** Said once before the replay of a leaderboard win is sent. Not on any page. */
+        public static final BoolOption FIGHTS_TOLD = new BoolOption("community.fightsTold", "", "", false);
         // ids of things the owner made, picked on the Community page
         public static final TextOption CAPE = new TextOption("community.cape", "", "", "");
         public static final TextOption WINGS = new TextOption("community.wings", "", "", "");

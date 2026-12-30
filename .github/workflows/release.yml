@@ -71,8 +71,7 @@ jobs:
           VERSION: ${{ steps.v.outputs.version }}
           MCS: ${{ steps.v.outputs.mcs }}
         run: |
-          # Versions before 2.0.0 only update to a file named vantage-..., so each jar is attached under that name too
-          for jar in dist/overglow-*.jar; do cp "$jar" "dist/vantage-${jar#dist/overglow-}"; done
+          # Only the overglow jars. Versions before 2.0.0 look for a file named vantage-... and don't update to these by themselves.
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/*.jar --clobber
             echo "Updated the jars on $TAG"

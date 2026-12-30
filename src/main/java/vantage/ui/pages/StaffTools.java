@@ -550,10 +550,18 @@ final class StaffTools {
                     if (reportFilter == 0 && !open) continue;
                     n++;
                     String kind = str(o, "kind");
-                    String head = (bool(o, "trusted") ? "\u2605 " : "") + (kind.equals("bug") ? "Bug" : "Report") + (str(o, "target").isEmpty() ? "" : ": " + str(o, "target")) + " (by " + str(o, "by") + ")";
+                    String head = (bool(o, "trusted") ? "\u2605 " : "") + (kind.equals("bug") ? "Bug" : kind.equals("chat") ? "Chat" : "Report") + (str(o, "target").isEmpty() ? "" : ": " + str(o, "target")) + " (by " + str(o, "by") + ")";
                     a.add(new Widgets.InfoRow(head, str(o, "text") + (str(o, "server").isEmpty() ? "" : " | " + str(o, "server")) + " | " + str(o, "v"),
                             () -> ago(num(o, "at")) + (open ? "" : ", done"), () -> open ? Theme.TEXT : Theme.DIM));
+                    if (o.get("lines") instanceof JsonArray said && !said.isEmpty()) a.add(new Widgets.Note(() -> {
+                        StringBuilder t = new StringBuilder();
+                        for (JsonElement x : said) t.append(t.isEmpty() ? "" : "\n").append(str(x.getAsJsonObject(), "n")).append(": ").append(str(x.getAsJsonObject(), "t"));
+                        return t.toString();
+                    }));
                     List<Widgets.Button> btns = new ArrayList<>();
+                    if (bool(o, "pic")) btns.add(new Widgets.Button(() -> "See the picture", Theme.Icon.PICTURE, false, () -> true, () -> Hub.staff("report_pic", args("id", str(o, "id")), x -> {
+                        if (x.has("error")) s.toast("Couldn't: " + x.get("error").getAsString()); else vantage.ui.PictureScreen.open(str(x, "data"), s);
+                    })));
                     btns.add(new Widgets.Button(() -> open ? "Resolve" : "Reopen", open ? Theme.Icon.SHIELD : Theme.Icon.RESET, open, () -> true,
                             () -> act(s, "report_close", args("id", str(o, "id"), "reopen", !open), open ? "Resolved; they're told." : "Reopened.", "reports", "dash")));
                     btns.add(new Widgets.Button(() -> StaffMore.isMe(str(o, "to")) ? "Not mine" : str(o, "to").isEmpty() ? "I'll take it" : str(o, "to") + " has it", Theme.Icon.PEOPLE, false, () -> true,
@@ -635,12 +643,58 @@ final class StaffTools {
         return board;
     }
 
+    static { vantage.remote.Boards.show = StaffTools::boardSaid; }
+
+    /** The server sent a leaderboard that's on screen. Staff ask for theirs, which has more in it. */
+    private static void boardSaid(JsonObject b) {
+        if (LeaderboardPage.said(b)) { rebuild(); return; }
+        if (Hub.can("board")) { if (System.currentTimeMillis() - boardAt > 5_000) { boardAt = 0; rebuild(); } return; }
+        if (boardSeason != null && !(b.get("season") instanceof JsonObject so && boardSeason.equals(str(so, "id")))) return;
+        board = b;
+        boardAt = System.currentTimeMillis();
+        rebuild();
+    }
+
+    static String season() { return boardSeason; }
+
+    static boolean boardOld() { return System.currentTimeMillis() - boardAt > 30_000; }
+
+    private static String fightsOf = "", fightsTyped = "";
+
+    /** The wins of one player that count for the leaderboard, to watch in 3D. */
+    private static void fights(MenuScreen s, Layout l) {
+        l.card("Fights", null);
+        Runnable look = () -> { fightsOf = fightsTyped; stale("fights"); s.requestRebuild(); };
+        l.row(new Widgets.TextBox("staff.fights", "Player name", () -> fightsTyped, v -> fightsTyped = v.trim(), 16, Theme.Icon.SEARCH),
+                new Widgets.Button(() -> "Show their fights", Theme.Icon.FILM, true, () -> !fightsTyped.isEmpty(), look));
+        if (fightsOf.isEmpty()) l.add(new Widgets.Note(() -> "The 3D replays of the last 20 leaderboard wins of the top 50 players, kept for 30 days. Type a name, or click the film next to a player on the board."));
+        else {
+            JsonObject r = get("fights", args("player", fightsOf), 60_000);
+            if (!err(l, r)) {
+                String n = str(r, "n"), u = str(r, "u");
+                long place = num(r, "place");
+                l.add(new Widgets.InfoRow(n, num(r, "w") + " wins, " + num(r, "l") + " losses, " + num(r, "pts") + " points", () -> bool(r, "held") ? "Taken off" : place > 0 ? "#" + place : "Not on it", () -> bool(r, "held") ? Theme.WARN : Theme.TEXT));
+                for (JsonElement e : rows(r)) {
+                    JsonObject o = e.getAsJsonObject();
+                    l.add(new Widgets.ActionRow("Won against " + str(o, "opp"), ago(num(o, "start")) + ", " + Theme.clock(num(o, "dur")) + " long", "Watch", false, () -> {
+                        if (net.minecraft.client.Minecraft.getInstance().level == null) { s.toast("Join a world first: replays play in front of you."); return; }
+                        s.toast("Downloading the replay...");
+                        Hub.staff("fight_get", args("u", u, "id", str(o, "id")), x -> SharedReplays.show(str(o, "id"), x, why -> { if (why != null) s.toast(why); }));
+                    }));
+                }
+                if (rows(r).isEmpty()) l.add(new Widgets.Note(() -> "No fights kept yet. Their next leaderboard wins show up here by themselves, while they're in the top 50 and play with Overglow 2.0.1 or newer."));
+            }
+        }
+        l.end();
+    }
+
     static void boardTab(MenuScreen s, Layout l) {
         if (needSignIn(s, l)) return;
         Layout[] c = l.tight().columns();
         Layout a = c[0], b = c[1];
         JsonObject bd = board(boardSeason);
-        LeaderboardPage.table(s, a, bd, Hub.can("board") ? n -> act(s, "board_set", args("pin", n), "Pin changed.", "board") : null);
+        LeaderboardPage.table(s, a, bd, Hub.can("board") ? n -> act(s, "board_set", args("pin", n), "Pin changed.", "board") : null, Hub.can("fights") ? n -> { fightsOf = n; stale("fights"); StaffPage.show("Leaderboard", "Fights"); s.requestRebuild(); } : null);
+        if (Hub.can("fights")) fights(s, b);
         if (bd != null && bd.get("seasons") instanceof JsonArray ss && ss.size() > 1) {
             a.card("Seasons", null);
             List<String> names = new ArrayList<>(), ids = new ArrayList<>();
@@ -745,7 +799,8 @@ final class StaffTools {
                 new Perm("events", "Events", "Start leaderboard events")));
         PERMS.put("Leaderboard", List.of(
                 new Perm("board", "Leaderboard", "Seasons, points and fixing stats"),
-                new Perm("tiers", "Tiers", "Set tiers by hand and run tier tests")));
+                new Perm("tiers", "Tiers", "Set tiers by hand"),
+                new Perm("fights", "Leaderboard fights", "Watch the last wins of the top 50 players in 3D")));
         PERMS.put("Making things", List.of(
                 new Perm("design", "Designer", "Make and change capes, themes, looks and sounds, and see and release unreleased capes")));
         PERMS.put("The team", List.of(

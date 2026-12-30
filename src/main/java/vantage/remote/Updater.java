@@ -313,8 +313,8 @@ public final class Updater {
             JsonObject rel = res.statusCode() == 200 ? JsonParser.parseString(res.body()).getAsJsonObject() : new JsonObject(); // 404: no releases yet
             if (rel.has("draft") && rel.get("draft").getAsBoolean() || rel.has("prerelease") && rel.get("prerelease").getAsBoolean()) rel = new JsonObject();
 
-            // the jar built for this Minecraft version: overglow-2.0.0+26.2.jar (releases also carry it as vantage-..., the
-            // only name versions before 2.0.0 look for)
+            // the jar built for this Minecraft version: overglow-2.0.0+26.2.jar (versions before 2.0.0 only
+            // look for a vantage-... file)
             String url = null, release = null;
             // GitHub writes the repo's name as it is now ("Vantage" since the rename), so compare without case:
             // 1.3.6 and 1.3.7 compared it exactly, saw no jar, and said "up to date" to everyone

@@ -24,7 +24,7 @@ public final class Pages {
     static final StatsPage STATS = new StatsPage();
     /** The places you saved, as a page of its own (1.3.15-beta.9; a mod's settings before). */
     public static final WaypointsPage WAYPOINTS = new WaypointsPage();
-    /** Capes, themes, crosshair colours and sounds, with you wearing them (1.3.15-beta.9; in Community before). */
+    /** Capes, wings, skins, themes and sounds, with you wearing them; on a screen of its own since 2.0.1. */
     public static final LockerPage LOCKER = new LockerPage();
     /** The owner makes capes, themes, seasonal looks and sound packs here (1.3.15-beta.9; lists under Staff before). */
     static final StudioPage STUDIO = new StudioPage();
@@ -50,7 +50,6 @@ public final class Pages {
         if (!gone(HUD)) out.add(HUD);
         for (Page p : IN_STATS) if (!gone(p)) { out.add(STATS); break; }
         if (!WAYPOINTS.gone()) out.add(WAYPOINTS);
-        if (!gone(LOCKER)) out.add(LOCKER);
         if (!gone(COMMUNITY)) out.add(COMMUNITY);
         if (!gone(SETTINGS)) out.add(SETTINGS);
         if (out.isEmpty()) out.add(SETTINGS);
@@ -58,9 +57,17 @@ public final class Pages {
         return List.copyOf(out);
     }
 
+    /** The same with Cosmetics, which has a screen of its own: for finding things. */
+    public static List<Page> findable() {
+        List<Page> out = new java.util.ArrayList<>(main());
+        if (!gone(LOCKER)) out.add(LOCKER);
+        return out;
+    }
+
     /** You went somewhere else: a "Sure?" is asked again next time, and no keybind waits for a key any more. */
     public static void left() {
         KeybindsPage.KeyRow.listening = null;
+        ModKeys.listening = null;
         KeybindsPage.sure = CommunityPage.sureOf = StaffMore.sureOf = SharePage.stopping = "";
         ProfilesPage.sureOf = StaffPage.histConfirm = null;
         FightsPage.confirmClear = ProfilesPage.sureReset = ProfilesPage.sure = StaffCreate.sure = false;

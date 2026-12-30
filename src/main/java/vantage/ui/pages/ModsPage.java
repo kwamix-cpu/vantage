@@ -38,7 +38,6 @@ public final class ModsPage extends Page {
         final HudModule module;                 // null for a feature
         final Supplier<Page> page;              // its full settings
         final List<Option<?>> options;          // what the config panel shows
-        final Supplier<String> key;             // its keybind, or null
 
         /** On or off. Old Animations keeps its own switch, in the mod that does it. */
         boolean isOn() { return on != null ? on.on() : OldAnimations.on(); }
@@ -51,7 +50,7 @@ public final class ModsPage extends Page {
         String shownDesc() { return module != null ? module.displayDescription() : desc; }
 
         Mod(String name, String desc, String cat, Theme.Icon icon, BoolOption on, HudModule module, Supplier<Page> page,
-            List<Option<?>> options, Supplier<String> key) {
+            List<Option<?>> options) {
             this.name = name;
             this.desc = desc;
             this.cat = cat;
@@ -60,7 +59,6 @@ public final class ModsPage extends Page {
             this.module = module;
             this.page = page;
             this.options = options;
-            this.key = key;
         }
     }
 
@@ -112,11 +110,11 @@ public final class ModsPage extends Page {
         if (h.oneColour != null) o.addAll(List.of(h.oneColour, h.bracketed, h.brackets));
         if (h.textAlign != null) o.add(h.textAlign);
         o.addAll(h.ownOptions());
-        return new Mod(h.name, h.description, cat, h.icon(), h.enabled, h, () -> new ModulePage(h), o, null);
+        return new Mod(h.name, h.description, cat, h.icon(), h.enabled, h, () -> new ModulePage(h), o);
     }
 
     private static Mod game(String name, String desc, Theme.Icon icon, BoolOption on, Supplier<Page> page) {
-        return new Mod(name, desc, GAME, icon, on, null, page, List.of(), null);
+        return new Mod(name, desc, GAME, icon, on, null, page, List.of());
     }
 
     public static int enabledCount() {
@@ -407,6 +405,8 @@ public final class ModsPage extends Page {
                 Theme.small(c.g, c.font, "LOCKED", end - lw, mid + 1, Theme.WARN);
                 end -= lw + 4;
             }
+            int kw = badge(c, end, mid - 3);
+            if (kw > 0) end -= kw + 4;
             vantage.ui.MenuEdits.key("hud:" + m.name);
             Theme.text(c.g, c.font, Theme.fit(c.font, m.shownName(), end - (x + 23)), x + 23, mid, Theme.mix(hot ? Theme.TEXT : Theme.LABEL, 0xFFFFFFFF, anim));
             vantage.ui.MenuEdits.key(null);
@@ -417,6 +417,17 @@ public final class ModsPage extends Page {
                 Theme.box(c.g, x, y, w, h, 0xA0000000);
                 Theme.small(c.g, c.font, "HIDDEN", x + w - 34, y + (h - 6) / 2, Theme.WARN);
             }
+        }
+
+        /** The key that turns it on and off, in a small box that ends at right; how wide it is, 0 without one. */
+        private int badge(Ctx c, int right, int top) {
+            String k = ModKeys.name(m);
+            if (k == null) return 0;
+            k = Theme.fit(c.font, k, Math.max(20, w / 2 - 14));
+            int bw = Math.max(15, Theme.width(c.font, k) + 8);
+            Theme.frame(c.g, right - bw, top, bw, 15, 0xB00A111C, Theme.alpha(Theme.accent(), 0xA0));
+            Theme.centered(c.g, c.font, k, right - bw / 2, top + 4, Theme.TEXT);
+            return bw;
         }
 
         private void tile(Ctx c, boolean on, boolean hot) {
@@ -432,7 +443,8 @@ public final class ModsPage extends Page {
                 Theme.small(c.g, c.font, t, x + w - 8 - Math.round(Theme.width(c.font, t) * Theme.smallScale(c.g)), y + 11, Theme.WARN);
             } else Widgets.switchKnob(c.g, x + w - SWITCH_W - 8, y + 8, anim, true);
             vantage.ui.MenuEdits.key("hud:" + m.name);
-            Theme.text(c.g, c.font, Theme.fit(c.font, m.shownName(), w - 16), x + 9, y + h - 16, Theme.mix(Theme.LABEL, Theme.TEXT, Math.max(anim, hot ? 1 : 0)));
+            int kw = badge(c, x + w - 6, y + h - 20);
+            Theme.text(c.g, c.font, Theme.fit(c.font, m.shownName(), w - 16 - (kw > 0 ? kw + 1 : 0)), x + 9, y + h - 16, Theme.mix(Theme.LABEL, Theme.TEXT, Math.max(anim, hot ? 1 : 0)));
             vantage.ui.MenuEdits.key(null);
         }
 

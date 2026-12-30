@@ -17,7 +17,7 @@
 // Staff tools: POST /staff {"tok", "do": "<action>", ...}. Who's staff comes from roles.json on GitHub (by the
 // Mojang-checked name), and what each role can do from "perms" set by the owner here. See ACTIONS below.
 //
-// Players: POST /report, /reply, /replay/share, /spectate/push (all need "tok"); POST /crash; POST /board.
+// Players: POST /report, /reply, /replay/share, /replay/board, /chat/file (see social.js), /spectate/push (all need "tok"); POST /crash; POST /board.
 //
 // GET /push (a WebSocket, with the session in the "x-tok" header): the server says "now" on it when something is waiting for
 // this player, like a gift or a message, and "all" when it's for everyone. The client then checks in right away.
@@ -30,6 +30,7 @@
 // Everything but the beta jars is kept in one Durable Object so every request sees the same data.
 
 import { makeMore } from "./more.js";
+import { makeSocial } from "./social.js";
 import { OWNER_PAGE } from "./page.js";
 
 const ONLINE_MS = 6 * 60 * 1000; // a client checks in every 2 minutes; a few missed check-ins and you drop off
@@ -53,14 +54,14 @@ const STAFF = new Set(["owner", "manager", "dev", "admin", "mod"]);
 
 // Every permission a role can be given. The owner always has all of them.
 const PERMS = ["players", "dm", "chat", "announce", "moderate", "reports", "spectate", "replays", "push", "tiers",
-  "vanish", "dashboard", "audit", "events", "board", "stats", "design"];
-// Permissions added after an owner could have saved a role's list (1.3.17: the designer). A list saved before has no say in them yet.
-const LATER_PERMS = ["design"];
+  "vanish", "dashboard", "audit", "events", "board", "stats", "design", "fights"];
+// Permissions added after an owner could have saved a role's list (1.3.17: the designer; 2.0.1: leaderboard fights). A list saved before has no say in them yet.
+const LATER_PERMS = ["design", "fights"];
 const DEFAULT_PERMS = {
   manager: PERMS.slice(),
-  dev: ["players", "chat", "reports", "spectate", "replays", "vanish", "dashboard", "audit"],
-  admin: ["players", "dm", "chat", "announce", "moderate", "reports", "spectate", "replays", "vanish", "dashboard", "audit"],
-  mod: ["players", "dm", "chat", "moderate", "reports", "replays", "vanish"],
+  dev: ["players", "chat", "reports", "spectate", "replays", "vanish", "dashboard", "audit", "fights"],
+  admin: ["players", "dm", "chat", "announce", "moderate", "reports", "spectate", "replays", "vanish", "dashboard", "audit", "fights"],
+  mod: ["players", "dm", "chat", "moderate", "reports", "replays", "vanish", "fights"],
 };
 
 function cleanRank(r) {
@@ -192,11 +193,11 @@ export default {
       return env.PRESENCE.get(env.PRESENCE.idFromName("global")).fetch(request);
     }
     const paths = ["/sync", "/auth/start", "/auth/finish", "/auth/key", "/staff", "/report", "/reply", "/crash", "/board",
-      "/replay/share", "/spectate/push", "/live", "/do", "/web/login"];
+      "/replay/share", "/replay/board", "/chat/file", "/spectate/push", "/live", "/do", "/web/login"];
     if (!paths.includes(url.pathname)) return json({ error: "not found" }, 404);
     if (request.method !== "POST") return json({ error: "POST only" }, 405);
     const len = Number(request.headers.get("content-length") || 0);
-    const cap = url.pathname === "/replay/share" ? 1_500_000 : url.pathname === "/staff" ? 1_700_000 : 40_000;
+    const cap = ["/replay/share", "/replay/board", "/chat/file"].includes(url.pathname) ? 1_500_000 : url.pathname === "/staff" ? 1_700_000 : 40_000;
     if (len > cap) return json({ error: "too big" }, 413);
     const stub = env.PRESENCE.get(env.PRESENCE.idFromName("global"));
     return stub.fetch(request);
@@ -236,7 +237,11 @@ export class Presence {
         const stale = [];
         for (const [key, v] of all) {
           const id = key.slice(2);
-          if (!v || typeof v.t !== "number" || now - v.t > ONLINE_MS) { stale.push(key); continue; }
+          if (!v || typeof v.t !== "number" || now - v.t > ONLINE_MS) {
+            stale.push(key);
+            if (v) await this.lastSeen(id, v.t, v.i);
+            continue;
+          }
           this.seen.set(id, v.t);
           if (v.r) this.ranks.set(id, v.r);
           if (v.m) this.mods.add(id);
@@ -352,6 +357,8 @@ export class Presence {
         case "/crash": return await this.crash(body);
         case "/board": return await this.board(body);
         case "/replay/share": return await this.shareReplay(body);
+        case "/replay/board": return await this.boardFight(body);
+        case "/chat/file": return await this.chatFile(body);
         case "/spectate/push": return await this.spectatePush(body);
         case "/live": return await this.live(body);
         case "/do": return await this.doPlayer(body);
@@ -736,6 +743,8 @@ export class Presence {
         await this.storage.delete("fresh:" + me);
       }
       if (await this.storage.get("pm:" + me)) out.party = true;
+      if (await this.storage.get("cn:" + me)) out.msg = true;   // new chat lines while their game had no open line
+      if (body.fw > 0 && !ban && !info.van && (await this.reviewed(me))) out.keep = true;   // staff may want to watch the wins just sent
       out.staff = auth.staff;
       if (auth.out) out.out = auth.out;
       if (auth.staff && auth.perms.includes("chat")) {
@@ -751,6 +760,7 @@ export class Presence {
   async sweep(now) {
     const gone = [];
     for (const [id, t] of this.seen) if (now - t > ONLINE_MS) {
+      await this.lastSeen(id, t, this.info.get(id));
       this.seen.delete(id);
       this.ranks.delete(id);
       this.mods.delete(id);
@@ -863,13 +873,19 @@ export class Presence {
       row.tier = ov[auth.u] ? ov[auth.u].tier : hide[auth.u] ? null : rank && rank.o ? rank.o : row.tier || null;
       row.at = now;
       await this.storage.put(k, row);
+      this.rowMoved(prefix, auth.u, row);
     }
   }
 
-  async top(prefix, n) {
+  sortBoard(rows) {
+    const pinned = this.cfg.pinned || [];
+    return rows.sort((a, b) => (pinned.includes(b.u) - pinned.includes(a.u)) || b.pts - a.pts || b.w - a.w);
+  }
+
+  async top(prefix, n, age = 60_000) {
     const now = Date.now();
     const c = this.boardCache.get(prefix);
-    if (c && now - c.at < 60_000) return c.rows.slice(0, n);
+    if (c && now - c.at < age) return c.rows.slice(0, n);
     const rows = [];
     let start;
     for (;;) {
@@ -884,15 +900,16 @@ export class Presence {
       }
       if (page.size < 1000) break;
     }
-    const pinned = this.cfg.pinned || [];
-    rows.sort((a, b) => (pinned.includes(b.u) - pinned.includes(a.u)) || b.pts - a.pts || b.w - a.w);
+    this.sortBoard(rows);
     this.boardCache.set(prefix, { at: now, rows });
     return rows.slice(0, n);
   }
 
-  async board(body) {
+  async board(body) { return json(await this.boardFor(body, this.cfg.boardHidden && (await this.has(body.tok, "board")))); }
+
+  async boardFor(body, may) {
     const cfg = this.cfg;
-    if (cfg.boardHidden && !(await this.has(body.tok, "board"))) return json({ hidden: true });
+    if (cfg.boardHidden && !may) return { hidden: true };
     const now = Date.now();
     const s = this.season();
     let show = s;
@@ -907,8 +924,8 @@ export class Presence {
     }
     const rows = (await this.top(prefix, 50)).map((r) => ({ n: r.n, pts: r.pts, w: r.w, l: r.l, tier: r.tier || null,
       pin: (cfg.pinned || []).includes(r.u) }));
-    return json({ season: show, current: s.id, seasons: (cfg.seasons || []).concat([s]), events, event: ev, rows,
-      hidden: !!cfg.boardHidden });
+    return { season: show, current: s.id, seasons: (cfg.seasons || []).concat([s]), events, event: ev, rows,
+      hidden: !!cfg.boardHidden };
   }
 
   async has(tok, perm) {
@@ -1011,7 +1028,10 @@ export class Presence {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  webSocketMessage() {}   // clients have nothing to say here
+  async webSocketMessage(ws, said) {
+    await this.load();
+    this.lineSaid(ws, said);
+  }
 
   webSocketClose(ws) { try { ws.close(); } catch {} }
 
@@ -1162,6 +1182,7 @@ export class Presence {
     else this.bans.delete(target.u);
     await this.saveBans();
     this.boardCache.clear();
+    this.boardsMoved();
     await this.audit(a, ban ? "block" : "unblock", target.n, ban ? ban.scope + (ban.reason ? ": " + ban.reason : "") : "",
       { kind: "ban", u: target.u, n: target.n, prev });
     if (a.role !== "owner") await this.alert("block", a.n + (ban ? " blocked " : " unblocked ") + target.n + (ban && ban.reason ? ": " + ban.reason : ""));
@@ -1363,6 +1384,7 @@ const ACTIONS = {
       await this.saveCfg();
       if (b.undo !== true) await this.storage.delete("lb:" + this.season().id + ":" + p.u);
       this.boardCache.clear();
+      this.boardsMoved();
       await this.audit(a, b.undo === true ? "showed tier again" : "reset tier", p.n, "", { kind: "tier", u: p.u, prev });
       return { ok: true };
     },
@@ -1508,6 +1530,7 @@ const ACTIONS = {
       this.cfg.overrides = ov;
       await this.saveCfg();
       this.boardCache.clear();
+      this.boardsMoved();
       await this.audit(a, ov[p.u] ? "set tier" : "cleared tier", p.n, ov[p.u] ? b.tier + (ov[p.u].label ? " (" + ov[p.u].label + ")" : "") : "",
         { kind: "override", u: p.u, prev });
       return { ok: true };
@@ -1580,6 +1603,7 @@ const ACTIONS = {
       }
       await this.saveCfg();
       this.boardCache.clear();
+      this.boardsMoved();
       await this.audit(a, "leaderboard", "everyone", what, { kind: "board", prev });
       return { ok: true };
     },
@@ -1680,6 +1704,7 @@ const ACTIONS = {
       }
       await this.changed();
       this.boardCache.clear();
+      this.boardsMoved();
       e.undone = a.n;
       await this.storage.put("aud:" + e.id, e);
       await this.audit(a, "undid", e.by, e.action + (e.target ? " " + e.target : ""));
@@ -1688,6 +1713,8 @@ const ACTIONS = {
   },
 };
 
+const social = makeSocial({ json, text, int, clean, rid });
 const more = makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF, ONLINE_MS, ROLE_ORDER });
-Object.assign(Presence.prototype, more.methods);
-Object.assign(ACTIONS, more.STAFF_DO);
+Object.assign(more.DO, social.DO);
+Object.assign(Presence.prototype, more.methods, social.methods);
+Object.assign(ACTIONS, more.STAFF_DO, social.STAFF_DO);

@@ -41,6 +41,8 @@ public final class MotionBlur {
 
     private static final float[] numbers = new float[NUMBERS];
 
+    public static KeyMapping key() { return key; }
+
     static void init() { key = vantage.Binds.add("Toggle motion blur", "Turns motion blur on or off", -1); }
 
     static void tick() { while (key.consumeClick()) ENABLED.toggle(); }
