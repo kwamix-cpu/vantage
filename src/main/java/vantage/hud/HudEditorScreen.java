@@ -250,6 +250,7 @@ public class HudEditorScreen extends VScreen {
         for (var x : selected.ownOptions())
             if (o.size() < 4 && selected.matters(x) && !(x instanceof vantage.config.ColorOption) && x.getClass() != vantage.config.TextOption.class) o.add(x);
         if (o.size() < 5 && selected.lookOptions().contains(selected.background) && selected.matters(selected.background)) o.add(selected.background);
+        if (selected.matters(selected.corner)) o.add(selected.corner);
         int now = java.util.Objects.hash(selected.id, o, width, height);
         if (now == rowsFor && !rows.isEmpty()) return;
         rowsFor = now;

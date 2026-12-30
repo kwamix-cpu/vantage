@@ -2,6 +2,7 @@ package vantage.ui.pages;
 
 import vantage.config.Option;
 import vantage.config.Prefs;
+import vantage.hud.HudModule;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
 import vantage.ui.Page;
@@ -41,6 +42,10 @@ public final class AppearancePage extends Page {
         options(a, Prefs.Appearance.MENU_FONT, Prefs.Appearance.HUD_FONT, Prefs.Appearance.MENU_SCALE, Prefs.Appearance.OPACITY, Prefs.Appearance.ROUNDED, Prefs.Appearance.RADIUS);
         a.end();
 
+        a.card("Corners of every HUD mod");
+        a.add(new Widgets.Chips(HudModule.CORNERS, HudModule::everyCorner, HudModule::everyCorner));
+        a.end();
+
         b.card("Overglow screens");
         options(b, Prefs.Appearance.TITLE_MENU, Prefs.Appearance.PAUSE_MENU, Prefs.Appearance.SERVER_LIST, Prefs.Appearance.MENUS,
                 Prefs.Appearance.KEY_MENU, Prefs.Appearance.HUD_LOOK, Prefs.Appearance.INVENTORIES, Prefs.Appearance.CORNER, vantage.config.Extras.Quit.CONFIRM);
@@ -59,6 +64,7 @@ public final class AppearancePage extends Page {
             for (Option<?> o : new Option<?>[]{Prefs.Appearance.ACCENT, Prefs.Appearance.GLASS, Prefs.Appearance.EXCLUSIVE_THEME, Prefs.Appearance.MENU_FONT, Prefs.Appearance.HUD_FONT, Prefs.Appearance.MENU_SCALE,
                     Prefs.Appearance.OPACITY, Prefs.Appearance.ROUNDED, Prefs.Appearance.RADIUS, Prefs.Appearance.TITLE_MENU, Prefs.Appearance.PAUSE_MENU,
                     Prefs.Appearance.SERVER_LIST, Prefs.Appearance.MENUS, Prefs.Appearance.KEY_MENU, Prefs.Appearance.HUD_LOOK, Prefs.Appearance.INVENTORIES, Prefs.Appearance.CORNER, Prefs.Appearance.BLUR, Prefs.Appearance.DIM, Prefs.Appearance.ANIMATIONS, Prefs.Appearance.ANIM_SPEED}) o.reset();
+            for (HudModule m : vantage.hud.Hud.MODULES) { m.corner.reset(); m.cornerSize.reset(); }
             s.toast("The look is back to default.");
             s.requestRebuild();
         }));

@@ -137,4 +137,14 @@ class UpgradeTest {
         o.fromJson(new com.google.gson.JsonPrimitive("FRAMES"));
         assertEquals(2, o.i());
     }
+
+    @Test void theCornerSliderBecomesAChoice() {
+        JsonObject j = run("{'hud.fps.corners':0,'hud.cps.corners':-1,'hud.ping.corners':9}");
+        assertEquals("Square", j.get("hud.fps.corner").getAsString());
+        assertFalse(j.has("hud.cps.corner"));
+        assertEquals("Rounded", j.get("hud.ping.corner").getAsString());
+        assertEquals(9, j.get("hud.ping.cornerSize").getAsInt());
+        assertFalse(j.has("hud.ping.corners"));
+        assertEquals(j, run(j.toString()));
+    }
 }

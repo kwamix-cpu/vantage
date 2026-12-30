@@ -71,6 +71,9 @@ public final class ArmorStatus extends HudModule {
 
     private boolean slots() { return style.i() == 2; }
 
+    /** The slots are always there, whatever Background says. */
+    @Override protected boolean cornered() { return slots() || super.cornered(); }
+
     /** One thing in the list: an item, and how many you carry when that's what matters (arrows, totems), else -1. */
     private record Piece(ItemStack stack, int count) {
         boolean wears() { return count < 0 && stack.isDamageableItem() && stack.getMaxDamage() > 0; }

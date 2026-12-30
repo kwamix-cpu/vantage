@@ -66,6 +66,13 @@ public final class ModulePage extends Page {
     @Override public List<Tool> tools(MenuScreen s) {
         List<Tool> t = new ArrayList<>();
         if (m.brackets != null) t.add(new Tool(Theme.Icon.TYPE, "Give every text mod these brackets and this colouring", false, () -> sameText(s)));
+        if (m.matters(m.corner)) t.add(new Tool(Theme.Icon.HUD, "Give every HUD mod these corners", false, () -> {
+            for (HudModule o : vantage.hud.Hud.MODULES) {
+                o.corner.set(m.corner.i());
+                o.cornerSize.set(m.cornerSize.i());
+            }
+            s.toast("Every HUD mod now has these corners.");
+        }));
         t.add(new Tool(Theme.Icon.MOVE, "Move it on your screen", false, () -> {
             m.enabled.set(true);
             vantage.compat.Mc.setScreen(new vantage.hud.HudEditorScreen(s).select(m));
@@ -125,7 +132,7 @@ public final class ModulePage extends Page {
         }
 
         // the ones that go with a switch are folded under it
-        List<Option<?>> panel = new ArrayList<>(List.of(m.bgWidth, m.bgHeight, m.bgColor, m.opacity, m.corners, m.border, m.borderColor));
+        List<Option<?>> panel = new ArrayList<>(List.of(m.bgWidth, m.bgHeight, m.bgColor, m.opacity, m.border, m.borderColor));
         List<Option<?>> look = m.lookOptions();
         panel.retainAll(look);
         l.card("Look");
