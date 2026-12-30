@@ -161,7 +161,7 @@ abstract class Stage extends VScreen {
     void draw(Gfx g, Font font, Button b, int mx, int my) {
         boolean over = b.over(mx, my);
         b.hover += ((over ? 1f : 0f) - b.hover) * (moves() ? 0.3f : 1f);
-        if (gameButtons() && b.kind != 3 && !b.label.isEmpty()) {
+        if (gameButtons() && b.kind != 3) {
             // Minecraft's own button and letters
             g.sprite(over ? "widget/button_highlighted" : "widget/button", b.x, b.y, b.w, b.h);
             Face.with(0, () -> Theme.centered(g, font, b.label, b.x + b.w / 2, b.y + (b.h - 8) / 2, 0xFFFFFFFF));

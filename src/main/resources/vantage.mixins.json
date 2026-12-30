@@ -55,6 +55,8 @@
     "LivingSwingAccessor",
     "SwingStateAccessor",
     "PartnerServerMixin",
+    "FavoriteServerMixin",
+    "FavoriteEditMixin",
     "ButtonLookMixin",
     "ScreenLookMixin",
     "ListLookMixin",

@@ -42,6 +42,21 @@ public final class TitleMenuScreen extends Stage {
 
     private List<Accounts.Who> people = List.of();
 
+    /** Your favorite servers under Options, while this screen is open. */
+    private Favorites.Shown favorites;
+    /** Side by side with only their names, when the window is too low for a row each. */
+    private boolean favoritesNarrow;
+
+    /** One favorite server: a click joins it. */
+    private static final class Favorite extends Button {
+        final Favorites.Server server;
+
+        Favorite(Favorites.Server server, Runnable join, int x, int y, int w, int h) {
+            super("", null, 0, join, x, y, w, h);
+            this.server = server;
+        }
+    }
+
     public TitleMenuScreen() { super(Brand.NAME); }
 
     // ------------------------------------------------------------------ layout
@@ -51,6 +66,7 @@ public final class TitleMenuScreen extends Stage {
             openedAt = System.currentTimeMillis();
             world = lastWorld();
         }
+        if (favorites == null && Prefs.Appearance.SHOW_FAVORITES.on()) favorites = new Favorites.Shown();
         layout();
     }
 
@@ -67,7 +83,12 @@ public final class TitleMenuScreen extends Stage {
         if (gameButtons()) { big = Math.max(20, Math.round(30 * v)); low = big; }
         logoH = Math.round((making ? 60 : 75) * v);
         int stack = logoH + Math.round(17 * v) + 2 * (big + gap) + low + gap + low;
-        logoY = making ? Math.max(6, Math.min(Math.round(32 * v), (stripTop() - stack) / 2)) : Math.max(10, Math.min(down(98), (height - 30 - stack) / 2 + down(6)));
+        // your favorites get a row each, or share one when the window is low; a place that's left asks you to pick one
+        int stars = making || favorites == null ? 0 : favorites.servers.size(), rows = making || favorites == null ? 0 : Math.min(Favorites.MAX, stars + 1);
+        int row = Math.max(17, Math.round(26 * v)), rowGap = Math.max(2, Math.round(4 * v)), apart = gap + Math.max(2, Math.round(5 * v));
+        favoritesNarrow = stars > 0 && stack + apart + rows * (row + rowGap) > height - 44;
+        if (rows > 0) stack += favoritesNarrow || stars == 0 ? apart + row : apart + rows * (row + rowGap) - rowGap;
+        logoY = making ? Math.max(6, Math.min(Math.round(32 * v), (stripTop() - stack) / 2)) : Math.max(10, Math.min(Math.min(down(98), height - 32 - stack), (height - 30 - stack) / 2 + down(6)));
         int y = logoY + logoH + Math.round(17 * v);
 
         LevelSummary last = world != null && world.isDone() ? world.getNow(null) : null;
@@ -87,6 +108,16 @@ public final class TitleMenuScreen extends Stage {
         buttons.add(new Button("Cosmetics", Theme.Icon.SHIRT, 0, () -> Mc.setScreen(MenuScreen.cosmetics(this)), x + w - half, y, half, low));
         y += low + gap;
         buttons.add(new Button(gameButtons() ? "Options..." : "Options", Theme.Icon.GEAR, 0, () -> Mc.setScreen(Mc.optionsScreen(this)), x, y, w, low));
+        y += low + apart;
+        int part = favoritesNarrow ? (w - (rows - 1) * rowGap) / rows : w;
+        for (int i = 0; i < rows; i++) {
+            int fx = favoritesNarrow ? x + i * (part + rowGap) : x, fy = favoritesNarrow ? y : y + i * (row + rowGap);
+            if (i < stars) {
+                Favorites.Server s = favorites.servers.get(i);
+                buttons.add(new Favorite(s, () -> join(this, s.data.ip), fx, fy, part, row));
+            } else buttons.add(new Button(stars == 0 ? "Pick favorite servers" : favoritesNarrow ? "Add" : "Add a favorite server", Theme.Icon.STAR, 2,
+                    () -> Mc.setScreen(new JoinMultiplayerScreen(this)), fx, fy, part, row));
+        }
 
         Font f = font();
         int mw = Theme.width(f, "Make it yours") + 30;
@@ -169,7 +200,13 @@ public final class TitleMenuScreen extends Stage {
         if (making) g.fillGradient(0, stripTop(), width, height, 0xD80A111C, 0xF40A111C);
         Logo.draw(g, left(), logoY - Math.round((1f - t) * 14f), logoH, t);
         you(g, font, mx, my);
-        for (Button b : buttons) if (b != chip) draw(g, font, b, mx, my);
+        for (Button b : buttons) if (b != chip) {
+            draw(g, font, b, mx, my);
+            if (b instanceof Favorite f) {
+                if (gameButtons()) Face.with(0, () -> f.server.draw(g, font, f.x, f.y, f.w, f.h, f.over(mx, my), favoritesNarrow, 0xFFFFFFFF, 0xFFFFFFFF));
+                else f.server.draw(g, font, f.x, f.y, f.w, f.h, f.over(mx, my), favoritesNarrow, Theme.TEXT, Theme.LABEL);
+            }
+        }
         if (making) strip(g, font, mx, my);
         else version(g, font);
     }
@@ -437,7 +474,13 @@ public final class TitleMenuScreen extends Stage {
     }
 
     /** Leaving with the strip open, for one of the menu's buttons, keeps nothing you only tried. */
-    @Override public void removed() { if (making) undo(); }
+    @Override public void removed() {
+        if (making) undo();
+        if (favorites != null) favorites.close();
+        favorites = null;
+    }
+
+    @Override public void tick() { if (favorites != null) favorites.tick(); }
 
     @Override public boolean shouldCloseOnEsc() { return false; }
 }

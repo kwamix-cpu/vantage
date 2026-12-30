@@ -87,6 +87,10 @@ public final class Prefs {
                 "A small Overglow logo and name in the bottom right of Minecraft's own screens", true);
         /** The server you were on last, for the main menu's Multiplayer button. Not shown anywhere. */
         public static final TextOption LAST_SERVER = new TextOption("app.lastServer", "", "", "");
+        /** The addresses starred in the server list, for the main menu. See vantage.ui.Favorites. */
+        public static final TextOption FAVORITES = new TextOption("app.favoriteServers", "", "", "");
+        public static final BoolOption SHOW_FAVORITES = new BoolOption("app.showFavorites", "Favorite servers on the main menu",
+                "Up to 3 servers under Options that you join with one click. Pick them with the star in the server list", true);
         // 1.3.15-beta.9; Minecraft's own is the default since beta.10
         public static final ChoiceOption MENU_FONT = new ChoiceOption("app.menuLetters", "Menu font", "The letters in Overglow's menus", 1, vantage.ui.Face.NAMES);
         public static final ChoiceOption HUD_FONT = new ChoiceOption("app.hudFont", "HUD font", "The letters in your HUD mods", 1, vantage.ui.Face.NAMES);
