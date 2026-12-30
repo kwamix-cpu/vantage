@@ -69,6 +69,16 @@ abstract class Stage extends VScreen {
 
     void measure() { u = Math.max(0.5f, Math.min(1.2f, Math.min(width / 960f, height / 540f))); }
 
+    // The column on the left of the accounts screen and of switching to one
+    int panelW() { return Math.max(170, px(220)); }
+
+    int rowH() { return Math.max(17, px(27)); }
+
+    int rowY(int i) { return Math.max(down(205), 10 + px(60) + 44) + i * (rowH() + Math.max(2, px(4))); }
+
+    /** Whether the friends panel may open over this. */
+    boolean panelFits() { return true; }
+
     static boolean moves() { return Prefs.Appearance.ANIMATIONS.on(); }
 
     // ------------------------------------------------------------------ the place

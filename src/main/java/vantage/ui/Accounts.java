@@ -161,9 +161,8 @@ public final class Accounts {
         }
 
         static void login(Who w, Screen parent) {
-            Screen s = popup("LoginPopupScreen", parent);
-            var on = (ru.vidtu.ias.auth.handlers.LoginHandler) s;
-            Mc.setScreen(s);
+            SignInScreen on = new SignInScreen(w, parent);
+            Mc.setScreen(on);
             if (w.saved == null) { on.success((ru.vidtu.ias.auth.LoginData) launcherLogin, false); return; }
             var a = (ru.vidtu.ias.account.Account) w.saved;
             if (a.canLogin()) ru.vidtu.ias.IAS.executor().execute(() -> a.login(on, null));

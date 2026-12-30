@@ -41,12 +41,6 @@ final class AccountsScreen extends Stage {
         }
     }
 
-    private int panelW() { return Math.max(170, px(220)); }
-
-    private int rowH() { return Math.max(17, px(27)); }
-
-    private int rowY(int i) { return Math.max(down(205), 10 + px(60) + 44) + i * (rowH() + Math.max(2, px(4))); }
-
     /** Where the people stand: other, you, other, and the one to add. */
     private int[] spot(int i) {
         return switch (i) {
