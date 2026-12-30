@@ -13,7 +13,7 @@ public final class Prefs {
         Combat.DISPLAY.get();
         Crosshair.ENABLED.get();
         Tiers.init();
-        HitReg.TCP_NODELAY.get();
+        HitReg.NO_MISS_DELAY.get();
         Opponents.REMINDERS.get();
         Replay.CAPTURE_CHUNKS.get();
         Share.PAGE_URL.get();
@@ -268,13 +268,6 @@ public final class Prefs {
     }
 
     public static final class HitReg {
-        public static final BoolOption TCP_NODELAY = new BoolOption("hitreg.tcpNoDelay", "Send hits right away",
-                "Keeps vanilla's TCP_NODELAY setting on your own connection if something turns it off, and sends hits first when your PC is busy. Changes nothing the server sees.", true);
-        // 1.3.15
-        public static final BoolOption LOW_PING = new BoolOption("hitreg.lowPing", "Low ping mode",
-                "During a fight, asks the server for only 4 chunks around you, so slow internet has less to load. You see less far until 10 seconds after.", false);
-        public static final BoolOption FAST_ADDRESS = new BoolOption("hitreg.fastAddress", "Fastest server address",
-                "When a server has more than one address, joins the one that answers quickest. Most servers only have one.", true);
         /** 1.3.17-beta.10, the idea of HitDelayFixMod for 1.8 (ghast, MIT): the game still has the same wait. */
         public static final BoolOption NO_MISS_DELAY = new BoolOption("hitreg.noMissDelay", "No wait after a miss",
                 "After you miss, Minecraft can ignore your clicks for up to half a second. This lets the next click through. Some servers may not allow it.", false);
