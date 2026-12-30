@@ -66,7 +66,8 @@ class UpgradeTest {
         JsonObject j = run("{'extra.blur':true,'extra.blurKind':'Camera','extra.blurStrength':40}");
         assertTrue(j.get("extra.blur").getAsBoolean());
         assertFalse(j.has("extra.blurKind") || j.has("extra.blurStrength"));
-        assertEquals(70, run("{'extra.blurType':'Echo','extra.blurStrength':70}").get("extra.blurStrength").getAsInt());
+        assertEquals(70, run("{'extra.blurType':'OV4','extra.blurStrength':70}").get("extra.blurStrength").getAsInt());
+        assertEquals("OV4", run("{'extra.blurType':'Echo'}").get("extra.blurType").getAsString());
     }
 
     @Test void shakeSwitchesBecomeStrengths() {

@@ -78,13 +78,13 @@ public final class Extras {
     public static final class Blur {
         public static final int SMOOTH = 0, CAMERA = 1, FILM = 2, ECHO = 3, SPEED = 4;
         public static final BoolOption ENABLED = new BoolOption("extra.blur", "Motion blur", "Everything that moves blurs smoothly", false);
-        public static final ChoiceOption KIND = new ChoiceOption("extra.blurType", "Kind", "What the blur looks like", SMOOTH, "Smooth", "Camera", "Film", "Echo", "Speed");
+        public static final ChoiceOption KIND = new ChoiceOption("extra.blurType", "Kind", "What the blur looks like", SMOOTH, "OV1", "OV2", "OV3", "OV4", "OV5");
         public static final String[] ABOUT = {
-                "Each picture melts into the next one: turns, players, mobs and your hand all blur. The HUD stays sharp.",
-                "Smears the picture the way you turn, like a real camera. Only turns blur, not players or mobs.",
-                "Camera and a short trail together, for smooth videos.",
-                "Separate after-images that follow your turns.",
-                "The edges of the screen rush by when you move fast: sprinting, riding or flying."};
+                "The main one, frame blending: each picture melts into the next one: turns, players, mobs and your hand all blur. The HUD stays sharp.",
+                "Camera: smears the picture the way you turn, like a real camera. Only turns blur, not players or mobs.",
+                "Film: OV2 and a short trail together, for smooth videos.",
+                "Echo: separate after-images that follow your turns.",
+                "Speed: the edges of the screen rush by when you move fast: sprinting, riding or flying."};
         public static final IntOption STRENGTH = new IntOption("extra.blurStrength", "Strength", "How much blur there is. It looks the same at any frame rate", 50, 5, 100, 5, Extras::pct);
 
         // Smooth
@@ -95,7 +95,7 @@ public final class Extras {
         public static final ChoiceOption QUALITY = new ChoiceOption("extra.blurQuality", "Smoothness", "How fine the smear is. Finer costs a few frames", 1, "Fast", "Normal", "Finest");
         public static final IntOption LIMIT = new IntOption("extra.blurLimit", "Longest smear", "The most a fast turn can smear, as a share of the screen", 20, 5, 50, 5, Extras::pct);
         public static final ChoiceOption WAY = new ChoiceOption("extra.blurWay", "Turns that blur", "Which way you have to turn", 0, "Every way", "Left and right", "Up and down");
-        public static final IntOption TRAIL = new IntOption("extra.blurTrail", "Trail length", "How long Film's trail is next to its smear", 50, 10, 100, 10, Extras::pct);
+        public static final IntOption TRAIL = new IntOption("extra.blurTrail", "Trail length", "How long OV3's trail is next to its smear", 50, 10, 100, 10, Extras::pct);
         public static final IntOption ECHO_GAP = new IntOption("extra.blurEchoGap", "Time between echoes", "Longer puts them further apart", 50, 20, 200, 10, v -> v + " ms");
         public static final IntOption ECHO_FADE = new IntOption("extra.blurEchoFade", "Older echoes", "How much of each older echo is left. More means more of them", 50, 0, 80, 5, Extras::pct);
         public static final IntOption SPEED_FROM = new IntOption("extra.blurSpeedFrom", "Starts at", "How fast you have to move. Walking is 4, sprinting is 6 and flying with an elytra is about 30", 5, 0, 30, 1, v -> v + " blocks/s");

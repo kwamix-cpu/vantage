@@ -24,11 +24,11 @@ class TweaksMathTest {
         assertTrue(MotionBlur.keep(16f, 100) > one && one > MotionBlur.keep(16f, 5));
     }
 
-    @Test void smoothBlurIsItsStrengthAt60Frames() {
-        float at60 = 1000f / 60;
-        assertEquals(0.5f, MotionBlur.blend(at60, 50, false), 1e-4);
-        assertEquals(0.5f, Math.pow(MotionBlur.blend(at60 / 4, 50, false), 4), 1e-4);
-        assertEquals(0.5f, MotionBlur.blend(at60 * 2.5f, 50, true), 1e-4);
+    @Test void smoothBlurIsItsStrengthAt180Frames() {
+        float at180 = 1000f / 180;
+        assertEquals(0.5f, MotionBlur.blend(at180, 50, false), 1e-4);
+        assertEquals(0.5f, Math.pow(MotionBlur.blend(at180 / 4, 50, false), 4), 1e-4);
+        assertEquals(0.5f, MotionBlur.blend(at180 * 2.5f, 50, true), 1e-4);
         assertTrue(MotionBlur.blend(1, 100, true) < 1);   // the old picture always fades
     }
 

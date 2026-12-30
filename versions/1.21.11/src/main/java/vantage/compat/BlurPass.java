@@ -1,5 +1,6 @@
 package vantage.compat;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.buffers.GpuBuffer;
@@ -7,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.PostPass;
+import net.minecraft.resources.Identifier;
 import vantage.mixin.PostChainAccessor;
 import vantage.mixin.PostPassAccessor;
 import vantage.tweaks.MotionBlur;
@@ -50,10 +52,21 @@ public final class BlurPass {
                     if (!was.isClosed()) was.close(); // the one made from the json file
                 }
                 chain.process(mc.getMainRenderTarget(), pool);
+                if (name.equals("blur_frames")) show(((PostChainAccessor) chain).vantage$kept(), mc.getMainRenderTarget());
             }
         } catch (Throwable t) {
             failed = true; // not again every frame
             vantage.Vantage.LOG.warn("Motion blur doesn't work here", t);
         }
+    }
+
+    /** Puts the picture just made on the screen, and keeps it as the old one for the next frame by trading places. */
+    private static void show(Map<Identifier, RenderTarget> kept, RenderTarget screen) {
+        Identifier next = Identifier.withDefaultNamespace("next"), history = Identifier.withDefaultNamespace("history");
+        RenderTarget made = kept.get(next), old = kept.get(history);
+        if (made == null || old == null) return;
+        RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(made.getColorTexture(), screen.getColorTexture(), 0, 0, 0, 0, 0, screen.width, screen.height);
+        kept.put(next, old);
+        kept.put(history, made);
     }
 }

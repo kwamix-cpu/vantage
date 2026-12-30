@@ -12,7 +12,7 @@ import vantage.compat.Mc;
 import static vantage.config.Extras.Blur.*;
 
 /**
- * Motion blur, in five kinds (1.3.14-beta.13). Smooth and Echo keep part of the pictures before this one; Camera and Speed smear
+ * Motion blur, in five kinds (1.3.14-beta.13), called OV1 to OV5 in the menu: Smooth, Camera, Film, Echo and Speed. Smooth and Echo keep part of the pictures before this one; Camera and Speed smear
  * the picture along the way it moved, so nothing old stays on screen; Film is Camera with a short trail. The ideas come from
  * Natural Motion Blur and, for Smooth, from blending each frame into the next like wavy's Motion Blur does; the shaders and the
  * timing are Vantage's. Everything is worked out from time, not frames, so it looks the same at 60 frames as at 400.
@@ -21,7 +21,7 @@ public final class MotionBlur {
     /** How many numbers the shaders are told: four groups of four, in the order of their BlurConfig. */
     public static final int NUMBERS = 16;
 
-    private static final String[][] SHADERS = {{"blur_camera", "motion_blur"}, {"blur_camera"}, {"blur_camera", "motion_blur"}, {"blur_echo"}, {"blur_camera"}};
+    private static final String[][] SHADERS = {{"blur_frames"}, {"blur_camera"}, {"blur_camera", "motion_blur"}, {"blur_echo"}, {"blur_camera"}};
     private static final int[] SAMPLES = {8, 16, 32};
     private static final long BREAK = 250_000_000L;
 
@@ -38,6 +38,9 @@ public final class MotionBlur {
     /** How fast the view turns (radians a second, along its own axes) and moves forward (blocks a second), evened out a little. */
     private static final Vector3f turning = new Vector3f();
     private static float forward;
+
+    /** Where the smear of OV1 starts, somewhere else each frame. */
+    private static float phase;
 
     private static final float[] numbers = new float[NUMBERS];
 
@@ -93,7 +96,7 @@ public final class MotionBlur {
             case SMOOTH -> {
                 keep = blend(ms, STRENGTH.i(), LONG.on()) * share;
                 // a smear as long as this frame fills the gap to the last picture, so a fast turn doesn't fall apart into copies
-                open = Math.min(ms, 20) / 1000 * Math.min(1, keep * 2);
+                open = Math.min(ms, 20) / 1000 * Math.min(1, strength / 50) * share;
             }
             case ECHO -> keep = strength * 0.007f * share;
             default -> rush = rush(forward, SPEED_FROM.i()) * strength * 0.003f;
@@ -110,8 +113,8 @@ public final class MotionBlur {
         if (!(mc.options.getCameraType().isFirstPerson() && !Mc.hudHidden())) hand = 0;
         put(0, first ? 0 : keep, MIDDLE.i() / 100f, hand, empty);
         put(4, way == 1 ? 0 : turning.x * open, way == 2 ? 0 : turning.y * open, way == 0 ? turning.z * open : 0, rush);
-        put(8, tall * aspect, tall, SAMPLES[QUALITY.i()], LIMIT.i() / 100f);
-        put(12, capture ? 1 : 0, first ? 0 : ECHO_FADE.i() / 100f, aspect, 0);
+        put(8, tall * aspect, tall, kind == SMOOTH ? 2 : SAMPLES[QUALITY.i()], LIMIT.i() / 100f);
+        put(12, capture ? 1 : 0, first ? 0 : ECHO_FADE.i() / 100f, aspect, phase = (phase + 0.618034f) % 1);
         return numbers;
     }
 
@@ -149,11 +152,12 @@ public final class MotionBlur {
     static float keep(float tookMs, float strength) { return strength <= 0 ? 0 : (float) Math.exp(-tookMs / (strength * 0.6f)); }
 
     /**
-     * Smooth's share of the last picture. At 60 frames a second it's the strength itself: 50% is half the last picture and half
-     * the new one. Other frame rates fade just as fast. A long fade takes two and a half times as long.
+     * Smooth's share of the last picture. At 180 frames a second it's the strength itself: 50% is half the last picture and half
+     * the new one, about as long as real frame blending on a 60 Hz screen. Other frame rates fade just as fast. A long fade takes
+     * two and a half times as long.
      */
     static float blend(float tookMs, int strength, boolean slow) {
-        return (float) Math.pow(Math.min(strength, 99) / 100.0, tookMs * 0.06 / (slow ? 2.5 : 1));
+        return (float) Math.pow(Math.min(strength, 99) / 100.0, tookMs * 0.18 / (slow ? 2.5 : 1));
     }
 
     /** 0 below the speed you picked (degrees a second), up to 1 at half as fast again; always 1 when none is picked. */

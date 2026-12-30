@@ -86,7 +86,6 @@ public final class GameScreens {
         Skin.opened();
         titleY = -1;
         PauseMenu.opened(screen);
-        if (screen instanceof JoinMultiplayerScreen) Accounts.noLineOverServers();
     }
 
     /** Vantage's Record button on the game menu. */

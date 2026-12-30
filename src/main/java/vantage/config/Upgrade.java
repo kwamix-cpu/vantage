@@ -190,6 +190,12 @@ public final class Upgrade {
     /** 2.0.2-beta.2: motion blur is the new Smooth kind for everyone, at its own strength. The other kinds can be picked again. */
     private static void blur(JsonObject j) {
         if (j.remove("extra.blurKind") != null) j.remove("extra.blurStrength");
+        // 2.0.2-beta.3: the kinds are numbered
+        String[] names = {"Smooth", "Camera", "Film", "Echo", "Speed"};
+        JsonElement kind = j.get("extra.blurType");
+        for (int i = 0; i < names.length; i++) {
+            if (kind != null && kind.toString().equals('"' + names[i] + '"')) j.addProperty("extra.blurType", "OV" + (i + 1));
+        }
     }
 
     /** 1.3.14-beta.11: there's no watermark any more. */
