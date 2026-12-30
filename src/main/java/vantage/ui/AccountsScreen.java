@@ -122,7 +122,7 @@ final class AccountsScreen extends Stage {
         Theme.text(g, f, Theme.fit(f, "Start the game as this one", w - 58), x + 24, y + (rowH() - 8) / 2, Theme.TEXT);
         Widgets.switchKnob(g, x + w - 32, y + (rowH() - 12) / 2, Accounts.startsAs(about) ? 1 : 0, true);
         for (Button b : buttons) draw(g, f, b, mx, my);
-        version(g, f);
+        version(g, f, rowY(5) + px(6) + Math.max(20, px(30)));
     }
 
     private static String or(String s, String other) { return s == null || s.isEmpty() ? other : s; }

@@ -74,7 +74,11 @@ abstract class Stage extends VScreen {
 
     int rowH() { return Math.max(17, px(27)); }
 
-    int rowY(int i) { return Math.max(down(205), 10 + px(60) + 44) + i * (rowH() + Math.max(2, px(4))); }
+    /** Under the logo, the name and the line below it, however small the window is. */
+    int rowY(int i) {
+        int said = Math.max(10, down(75)) + px(60) + px(18) + Math.round(9 * Math.max(1.5f, 2.5f * u)) + px(7) + 9;
+        return Math.max(down(205), said + 2) + i * (rowH() + Math.max(2, px(4)));
+    }
 
     /** Whether the friends panel may open over this. */
     boolean panelFits() { return true; }
@@ -109,8 +113,11 @@ abstract class Stage extends VScreen {
         g.fillGradient(0, height - down(97), width, height, 0x000A111C, 0xA00A111C);
     }
 
-    void version(Gfx g, Font font) {
-        Theme.textFlat(g, font, Brand.NAME + " " + Mc.minecraftVersion() + " (v" + Vantage.VERSION.split("\\+")[0] + ")", left(), height - 23, 0x80FFFFFF);
+    void version(Gfx g, Font font) { version(g, font, 0); }
+
+    /** Lower when something in a small window ends at under. */
+    void version(Gfx g, Font font, int under) {
+        Theme.textFlat(g, font, Brand.NAME + " " + Mc.minecraftVersion() + " (v" + Vantage.VERSION.split("\\+")[0] + ")", left(), Math.max(height - 23, under + 4), 0x80FFFFFF);
     }
 
     // ------------------------------------------------------------------ people

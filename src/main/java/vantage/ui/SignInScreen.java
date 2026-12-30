@@ -162,7 +162,7 @@ final class SignInScreen extends Stage implements LoginHandler {
             row(g, f, 0, Math.min(step, 2), true);
             lines(g, f, wrong, x, rowY(1) + 4, w);
         } else if (asked != null) {
-            lines(g, f, "Type the password you set for saved accounts. It isn't your Microsoft password.", x, rowY(0), w);
+            lines(g, f, "Type the password you set for saved accounts. It isn't your Microsoft password.", x, rowY(0) + 2, w);
             Widgets.TextBox b = IASConfig.passwordEchoing ? box : blank;
             b.x = x;
             b.y = rowY(2);
@@ -176,7 +176,7 @@ final class SignInScreen extends Stage implements LoginHandler {
             b.render(ctx);
         } else for (int i = 0; i < 3; i++) row(g, f, i, i, false);
         for (Button b : buttons) draw(g, f, b, mx, my);
-        version(g, f);
+        version(g, f, rowY(5) + px(6) + Math.max(20, px(30)));
     }
 
     private static void lines(Gfx g, Font f, String words, int x, int y, int w) {
