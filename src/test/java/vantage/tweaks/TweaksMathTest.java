@@ -24,6 +24,14 @@ class TweaksMathTest {
         assertTrue(MotionBlur.keep(16f, 100) > one && one > MotionBlur.keep(16f, 5));
     }
 
+    @Test void smoothBlurIsItsStrengthAt60Frames() {
+        float at60 = 1000f / 60;
+        assertEquals(0.5f, MotionBlur.blend(at60, 50, false), 1e-4);
+        assertEquals(0.5f, Math.pow(MotionBlur.blend(at60 / 4, 50, false), 4), 1e-4);
+        assertEquals(0.5f, MotionBlur.blend(at60 * 2.5f, 50, true), 1e-4);
+        assertTrue(MotionBlur.blend(1, 100, true) < 1);   // the old picture always fades
+    }
+
     @Test void turningRightMovesThePictureLeft() {
         // looking along -z, then a little to the right (a negative turn around up)
         org.joml.Quaternionf from = new org.joml.Quaternionf(), to = new org.joml.Quaternionf().rotateY(-0.1f);

@@ -122,7 +122,7 @@ Vantage.
 - Keybinds: Controlling and Searchables by Jaredlll08
 - Zoom: Zoomify
 - Waypoints: Waypoints Plus
-- Motion blur: Natural Motion Blur
+- Motion blur: Natural Motion Blur, and Motion Blur by wavy
 - Hitboxes: PolyHitbox
 - Damage tint: DamageTint
 

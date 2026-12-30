@@ -30,6 +30,7 @@ public final class Upgrade {
         letters(j);
         synced(j);
         corners(j);
+        blur(j);
         return j;
     }
 
@@ -184,6 +185,11 @@ public final class Upgrade {
             j.addProperty(el + "corner", px == 0 ? "Square" : "Rounded");
             if (px > 0) j.addProperty(el + "cornerSize", px);
         }
+    }
+
+    /** 2.0.2-beta.2: motion blur is the new Smooth kind for everyone, at its own strength. The other kinds can be picked again. */
+    private static void blur(JsonObject j) {
+        if (j.remove("extra.blurKind") != null) j.remove("extra.blurStrength");
     }
 
     /** 1.3.14-beta.11: there's no watermark any more. */

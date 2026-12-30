@@ -110,6 +110,7 @@ final class ExtrasPage extends Page {
             c[0].add(new Widgets.Chips(Blur.KIND.names, Blur.KIND::i, Blur.KIND::set));
             c[0].add(new Widgets.Note(() -> Blur.ABOUT[Blur.KIND.i()]));
             c[0].add(Widgets.option(Blur.STRENGTH));
+            if (kind == Blur.SMOOTH || searching) c[0].add(Widgets.option(Blur.LONG));
             boolean smears = kind == Blur.CAMERA || kind == Blur.FILM;
             if (smears || searching) c[0].add(Widgets.option(Blur.WAY));
             if (kind == Blur.FILM || searching) c[0].add(Widgets.option(Blur.TRAIL));
@@ -118,7 +119,8 @@ final class ExtrasPage extends Page {
             if (smears || kind == Blur.SPEED || searching) for (Option<?> o : new Option<?>[]{Blur.LIMIT, Blur.QUALITY}) c[0].add(Widgets.option(o));
             c[0].end();
 
-            card(c[1], "Where it's clear", Blur.MIDDLE, Blur.HAND);
+            if (searching) card(c[1], "Where it's clear", Blur.MIDDLE, Blur.HAND_TOO, Blur.HAND);
+            else card(c[1], "Where it's clear", Blur.MIDDLE, kind == Blur.SMOOTH ? Blur.HAND_TOO : Blur.HAND);
             if (kind == Blur.SPEED && !searching) card(c[1], "When it's clear", Blur.FIGHTS, Blur.ZOOM, Blur.LOW_FPS);
             else card(c[1], "When it's clear", Blur.TURN_FROM, Blur.FIGHTS, Blur.ZOOM, Blur.LOW_FPS);
             c[1].card("Good to know");

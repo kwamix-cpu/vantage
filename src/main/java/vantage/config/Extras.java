@@ -74,18 +74,22 @@ public final class Extras {
         public static final BoolOption NETHER = new BoolOption("extra.pointsNether", "Link the Nether", "In the Nether, Overworld places show where their portal would be, and the other way round", false);
     }
 
-    /** After Natural Motion Blur (1.3.14-beta.11); the kinds since 1.3.14-beta.13. */
+    /** After Natural Motion Blur (1.3.14-beta.11); the kinds since 1.3.14-beta.13, Smooth since 2.0.2-beta.2. */
     public static final class Blur {
-        public static final int CAMERA = 0, TRAIL_KIND = 1, FILM = 2, ECHO = 3, SPEED = 4;
-        public static final BoolOption ENABLED = new BoolOption("extra.blur", "Motion blur", "Fast turns blur the picture", false);
-        public static final ChoiceOption KIND = new ChoiceOption("extra.blurKind", "Kind", "What the blur looks like", CAMERA, "Camera", "Trail", "Film", "Echo", "Speed");
+        public static final int SMOOTH = 0, CAMERA = 1, FILM = 2, ECHO = 3, SPEED = 4;
+        public static final BoolOption ENABLED = new BoolOption("extra.blur", "Motion blur", "Everything that moves blurs smoothly", false);
+        public static final ChoiceOption KIND = new ChoiceOption("extra.blurType", "Kind", "What the blur looks like", SMOOTH, "Smooth", "Camera", "Film", "Echo", "Speed");
         public static final String[] ABOUT = {
-                "Smears the picture the way you turn, like a real camera. Nothing old stays on your screen, so it's the clearest one.",
-                "Old pictures fade out behind the new one. Players and mobs that move leave a trail too.",
+                "Each picture melts into the next one: turns, players, mobs and your hand all blur. The HUD stays sharp.",
+                "Smears the picture the way you turn, like a real camera. Only turns blur, not players or mobs.",
                 "Camera and a short trail together, for smooth videos.",
                 "Separate after-images that follow your turns.",
                 "The edges of the screen rush by when you move fast: sprinting, riding or flying."};
-        public static final IntOption STRENGTH = new IntOption("extra.blurStrength", "Strength", "How much blur there is. It looks the same at any frame rate", 40, 5, 100, 5, Extras::pct);
+        public static final IntOption STRENGTH = new IntOption("extra.blurStrength", "Strength", "How much blur there is. It looks the same at any frame rate", 50, 5, 100, 5, Extras::pct);
+
+        // Smooth
+        public static final BoolOption LONG = new BoolOption("extra.blurLong", "Long fade", "The blur takes longer to fade, so it looks smokier", false);
+        public static final BoolOption HAND_TOO = new BoolOption("extra.blurHandToo", "Blur your hand", "Your hand and what you hold blur along with the world", true);
 
         // the smear (Camera, Film, Speed)
         public static final ChoiceOption QUALITY = new ChoiceOption("extra.blurQuality", "Smoothness", "How fine the smear is. Finer costs a few frames", 1, "Fast", "Normal", "Finest");
@@ -105,9 +109,9 @@ public final class Extras {
         public static final IntOption LOW_FPS = new IntOption("extra.blurLowFps", "Off below", "No blur while your frame rate is lower than this", 0, 0, 240, 10, v -> v == 0 ? "Never" : v + " FPS");
 
         /** One click for a whole look. */
-        public static final String[] LOOKS = {"Light", "PvP", "Cinematic", "Dream", "Rush"};
+        public static final String[] LOOKS = {"Light", "Normal", "Heavy", "PvP", "Cinematic", "Dream", "Rush"};
         private static final int[][] LOOK = {   // kind, strength, clear middle, only fast turns
-                {CAMERA, 25, 0, 0}, {CAMERA, 35, 40, 120}, {FILM, 60, 0, 0}, {ECHO, 70, 0, 0}, {SPEED, 70, 0, 0}};
+                {SMOOTH, 30, 0, 0}, {SMOOTH, 50, 0, 0}, {SMOOTH, 75, 0, 0}, {SMOOTH, 40, 40, 120}, {FILM, 60, 0, 0}, {ECHO, 70, 0, 0}, {SPEED, 70, 0, 0}};
         private static final IntOption[] SLIDERS = {STRENGTH, MIDDLE, TURN_FROM};
 
         /** The look the settings are on, or -1. */

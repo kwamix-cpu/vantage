@@ -88,7 +88,7 @@ public final class ModsPage extends Page {
         m.add(game("World map", "Everywhere you've been, on the M key", Theme.Icon.LAND, Extras.Maps.ENABLED,
                 () -> new OptionsPage("World map", Theme.Icon.LAND, null, Extras.Maps.ENABLED)));
         m.add(game("Waypoints", "Places you save, shown on your screen", Theme.Icon.MAP, Extras.Points.ENABLED, () -> Pages.WAYPOINTS));
-        m.add(game("Motion blur", "Camera, trail, film, echo or speed blur", Theme.Icon.FILM, Extras.Blur.ENABLED, ExtrasPage::blur));
+        m.add(game("Motion blur", "Smooth, camera, film, echo or speed blur", Theme.Icon.FILM, Extras.Blur.ENABLED, ExtrasPage::blur));
         m.add(game("Chat", "Stack repeats, timestamps, hide words", Theme.Icon.CHAT, Extras.Chat.ENABLED, ExtrasPage::chat));
         // 1.3.14-beta.7: the small mods Vantage has its own version of
         m.add(game("Light", "Fullbright and steady night vision", Theme.Icon.BULB, Extras.Light.FULLBRIGHT, ExtrasPage::light));
