@@ -150,7 +150,7 @@ public final class ProfilesPage extends Page {
 
         @Override public void render(Ctx c) {
             boolean act = active();
-            Theme.card(c.g, x, y, w, h, act ? Theme.alpha(Theme.accent(), 0x26) : over(c) ? Theme.ROW_HOVER : Theme.ROW, act);
+            Theme.card(c.g, x, y, w, h, act ? Theme.tint(Theme.accent(), 0x26) : over(c) ? Theme.ROW_HOVER : Theme.ROW, act);
             Theme.icon(c.g, Theme.Icon.PEOPLE, x + 7, y + 8, act ? Theme.accentSoft() : Theme.LABEL);
             Theme.text(c.g, c.font, Theme.fit(c.font, name, useX() - x - 26), x + 19, y + 8, act ? 0xFFFFFFFF : Theme.TEXT);
             button(c, useX(), act ? "Active" : "Use", !act);

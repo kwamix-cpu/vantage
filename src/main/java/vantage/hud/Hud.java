@@ -144,7 +144,7 @@ public final class Hud {
         drawing = true;
         stack(font, sw, sh, false);
         for (HudModule m : MODULES) {
-            if (!m.enabled.on() || !m.listed() || !m.visibleNow() || !m.active()) continue;
+            if (!m.enabled.on() || !m.listed() || !m.active()) continue;
             if (m == PANEL && !Prefs.Combat.hud()) continue;
             m.render(g, font, sw, sh, false);
         }
@@ -170,7 +170,7 @@ public final class Hud {
     private static void stack(HudModule m, int[] run, Font f, boolean editor) {
         m.stackY = Integer.MIN_VALUE;
         if (!m.enabled.on() || !m.autoPlaced() || !m.listed()) return;
-        if (!editor && (!m.visibleNow() || !m.active() || (m == PANEL && !Prefs.Combat.hud()))) return;
+        if (!editor && (!m.active() || (m == PANEL && !Prefs.Combat.hud()))) return;
         int a = m.anchor.i(), h = Math.max(1, Math.round(m.outerHeight(f) * m.scaleF()));
         if (a < 3) { m.stackY = run[a]; run[a] += h + STACK_GAP; }
         else { m.stackY = run[a]; run[a] -= h + STACK_GAP; }

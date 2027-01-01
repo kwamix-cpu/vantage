@@ -62,6 +62,22 @@ class UpgradeTest {
         assertEquals("Smooth", Prefs.Appearance.MENU_FONT.text());   // the default since 2.0.0
     }
 
+    @Test void normalAndHeavyBlurGetWeakerOnce() {
+        JsonObject j = run("{'extra.blurType':'OV1','extra.blurStrength':75,'extra.blurTrail':50,'extra.blurWay':'Every way'}");
+        assertEquals(45, j.get("extra.blurStrength").getAsInt());
+        assertFalse(j.has("extra.blurTrail") || j.has("extra.blurWay"));
+        assertEquals(50, run("{'extra.blurType':'OV1','extra.blurStrength':50}").get("extra.blurStrength").getAsInt());
+        assertEquals(50, run("{'extra.blurType':'OV2','extra.blurStrength':50,'extra.blurTrail':50}").get("extra.blurStrength").getAsInt());
+    }
+
+    @Test void everyoneGetsTheSmoothBlurOnce() {
+        JsonObject j = run("{'extra.blur':true,'extra.blurKind':'Camera','extra.blurStrength':40}");
+        assertTrue(j.get("extra.blur").getAsBoolean());
+        assertFalse(j.has("extra.blurKind") || j.has("extra.blurStrength"));
+        assertEquals(70, run("{'extra.blurType':'OV4','extra.blurStrength':70}").get("extra.blurStrength").getAsInt());
+        assertEquals("OV4", run("{'extra.blurType':'Echo'}").get("extra.blurType").getAsString());
+    }
+
     @Test void shakeSwitchesBecomeStrengths() {
         JsonObject j = run("{'extra.noWorldBob':true,'extra.noHandBob':false}");
         assertEquals(0, j.get("extra.shakeWorldBob").getAsInt());
@@ -71,7 +87,7 @@ class UpgradeTest {
 
     @Test void tintLooksTheSameAndHitboxesKeepToPlayers() {
         JsonObject j = run("{'tweaks.tintOpacity':20,'tweaks.hitboxPlayers':true,'hud.watermark.enabled':true}");
-        assertEquals(80, j.get("tweaks.tintStrength").getAsInt());
+        assertEquals("#CCFF0000", j.get("tweaks.tintColor").getAsString());
         assertFalse(j.get("tweaks.hitboxOnMobs").getAsBoolean());
         assertFalse(j.has("hud.watermark.enabled"));
     }

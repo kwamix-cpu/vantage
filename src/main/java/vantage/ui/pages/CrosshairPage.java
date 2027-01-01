@@ -64,7 +64,6 @@ public final class CrosshairPage extends Page {
         if (three) outline(draw);
 
         look.card("Colours", null);
-        look.add(Widgets.compact(Prefs.Crosshair.OPACITY));
         look.add(Widgets.compact(Prefs.Crosshair.DEFAULT_COLOR));
         look.add(Widgets.compact(Prefs.Crosshair.ON_PLAYER_COLOR));
         look.add(Widgets.compact(Prefs.Crosshair.CRIT_COLOR));
@@ -129,7 +128,6 @@ public final class CrosshairPage extends Page {
         l.card("Outline");
         l.add(Widgets.compact(Prefs.Crosshair.OUTLINE));
         l.add(Widgets.compact(Prefs.Crosshair.OUTLINE_COLOR));
-        l.add(Widgets.compact(Prefs.Crosshair.OUTLINE_OPACITY));
         l.end();
     }
 
@@ -314,7 +312,7 @@ public final class CrosshairPage extends Page {
                 c.g.translate(cx, cy);
                 c.g.scale(zoom, zoom);
                 boolean on = Crosshair.enabled(states[i]);
-                int col = Crosshair.withOpacity(Crosshair.colour(Crosshair.shown(states[i])));
+                int col = Crosshair.colour(Crosshair.shown(states[i]));
                 if (!on) col = Theme.fade(col, 0.35f);
                 if (!Prefs.Crosshair.ENABLED.on()) col = Theme.DIM;
                 Crosshair.paint(c.g, spans, col);

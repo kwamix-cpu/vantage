@@ -124,7 +124,7 @@ public final class FightPanel extends HudModule {
         List<Row> out = new ArrayList<>();
         int hits = p ? 8 : FightTracker.hits, swings = p ? 10 : FightTracker.swings;
         int crits = p ? 2 : FightTracker.crits, sprints = p ? 2 : FightTracker.sprints, three = p ? 3 : FightTracker.threeBlock;
-        int hl = Theme.mix(highlight(), 0xFFFFFFFF, 0.35f);
+        int hl = Theme.shade(highlight(), 0xFFFFFFFF, 0.35f);
         if (rows[0].on()) out.add(new Row("Hits", hits + "/" + swings + " · " + Theme.pct(hits, swings), Theme.HITS));
         if (rows[1].on()) out.add(new Row("Reach", reachFmt.of("%.2f · %.2f", p ? 2.66 : FightTracker.reachAvg(), p ? 2.98 : FightTracker.reachMax), hl));
         if (rows[2].on()) out.add(new Row("Combo", (p ? 7 : FightTracker.combo) + " · best " + (p ? 7 : FightTracker.bestCombo), hl));

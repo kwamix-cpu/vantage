@@ -25,14 +25,8 @@ final class ConnectionPage extends Page {
         Layout a = c[0], b = c[1];
         a.add(new Widgets.StatGrid("Right now", ConnectionPage::now, NOW));
         a.gap(6);
-        a.card("Connection", "your side only");
-        a.add(Widgets.described(Prefs.HitReg.TCP_NODELAY));
-        a.add(Widgets.described(Prefs.HitReg.LOW_PING));
-        a.add(Widgets.described(Prefs.HitReg.FAST_ADDRESS));
+        a.card("Clicks");
         a.add(Widgets.described(Prefs.HitReg.NO_MISS_DELAY));
-        a.add(new Widgets.Note(() -> LinkHealth.throughProxy()
-                ? "You're connected through a program on this PC, like a proxy. Overglow can't speed up its connection to the server."
-                : "No mod can shorten the distance to a server. This keeps your PC and Overglow from adding to it."));
         a.end();
 
         a.card("How hits are judged");
@@ -50,16 +44,14 @@ final class ConnectionPage extends Page {
     }
 
     /** The colours of {@link #now}, filled in with it. */
-    private static final int[] NOW = new int[6];
+    private static final int[] NOW = new int[5];
 
     private static String[] now() {
         NOW[0] = LinkHealth.statusColor();
-        NOW[1] = LinkHealth.sendColor();
-        NOW[2] = LinkHealth.serverColor();
-        NOW[4] = LinkHealth.spikes() <= 0 ? 0 : Theme.WARN;
+        NOW[1] = LinkHealth.serverColor();
+        NOW[3] = LinkHealth.spikes() <= 0 ? 0 : Theme.WARN;
         return new String[]{
                 "Status", LinkHealth.status(),
-                "Wait on your PC", LinkHealth.sendWait(),
                 "Server speed", LinkHealth.serverSpeed(),
                 "Ping", LinkHealth.ping(),
                 "Lag spikes", LinkHealth.spikes() < 0 ? "-" : LinkHealth.spikes() + " in 30 s",

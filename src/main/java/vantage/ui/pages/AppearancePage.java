@@ -22,7 +22,7 @@ public final class AppearancePage extends Page {
 
     private static int themeNow() {
         for (int i = 0; i < THEMES.length; i++)
-            if (Prefs.Appearance.ACCENT.get() == THEME_COLORS[i][0] && Prefs.Appearance.GLASS.get() == THEME_COLORS[i][1]) return i;
+            if (Prefs.Appearance.ACCENT.get() == THEME_COLORS[i][0] && (Prefs.Appearance.GLASS.get() | 0xFF000000) == THEME_COLORS[i][1]) return i;
         return -1;
     }
 
@@ -32,14 +32,14 @@ public final class AppearancePage extends Page {
         a.card("Theme");
         a.add(new Widgets.Chips(THEMES, AppearancePage::themeNow, i -> {
             Prefs.Appearance.ACCENT.set(THEME_COLORS[i][0]);
-            Prefs.Appearance.GLASS.set(THEME_COLORS[i][1]);
+            Prefs.Appearance.GLASS.pick(THEME_COLORS[i][1]);
         }));
         options(a, Prefs.Appearance.ACCENT, Prefs.Appearance.GLASS);
         if (vantage.ui.Cosmetics.anyTheme()) a.add(Widgets.option(Prefs.Appearance.EXCLUSIVE_THEME));
         a.end();
 
         a.card("Menu style");
-        options(a, Prefs.Appearance.MENU_FONT, Prefs.Appearance.HUD_FONT, Prefs.Appearance.MENU_SCALE, Prefs.Appearance.OPACITY, Prefs.Appearance.ROUNDED, Prefs.Appearance.RADIUS);
+        options(a, Prefs.Appearance.MENU_FONT, Prefs.Appearance.HUD_FONT, Prefs.Appearance.MENU_SCALE, Prefs.Appearance.ROUNDED, Prefs.Appearance.RADIUS);
         a.end();
 
         a.card("Corners of every HUD mod");
@@ -47,7 +47,7 @@ public final class AppearancePage extends Page {
         a.end();
 
         b.card("Overglow screens");
-        options(b, Prefs.Appearance.TITLE_MENU, Prefs.Appearance.PAUSE_MENU, Prefs.Appearance.SERVER_LIST, Prefs.Appearance.MENUS,
+        options(b, Prefs.Appearance.TITLE_MENU, Prefs.Appearance.SHOW_FAVORITES, Prefs.Appearance.PAUSE_MENU, Prefs.Appearance.SERVER_LIST, Prefs.Appearance.MENUS,
                 Prefs.Appearance.KEY_MENU, Prefs.Appearance.HUD_LOOK, Prefs.Appearance.INVENTORIES, Prefs.Appearance.CORNER, vantage.config.Extras.Quit.CONFIRM);
         b.end();
 
@@ -62,7 +62,7 @@ public final class AppearancePage extends Page {
         a.card("Reset");
         a.add(new Widgets.Button("Reset the look", Theme.Icon.RESET, false, () -> {
             for (Option<?> o : new Option<?>[]{Prefs.Appearance.ACCENT, Prefs.Appearance.GLASS, Prefs.Appearance.EXCLUSIVE_THEME, Prefs.Appearance.MENU_FONT, Prefs.Appearance.HUD_FONT, Prefs.Appearance.MENU_SCALE,
-                    Prefs.Appearance.OPACITY, Prefs.Appearance.ROUNDED, Prefs.Appearance.RADIUS, Prefs.Appearance.TITLE_MENU, Prefs.Appearance.PAUSE_MENU,
+                    Prefs.Appearance.ROUNDED, Prefs.Appearance.RADIUS, Prefs.Appearance.TITLE_MENU, Prefs.Appearance.SHOW_FAVORITES, Prefs.Appearance.PAUSE_MENU,
                     Prefs.Appearance.SERVER_LIST, Prefs.Appearance.MENUS, Prefs.Appearance.KEY_MENU, Prefs.Appearance.HUD_LOOK, Prefs.Appearance.INVENTORIES, Prefs.Appearance.CORNER, Prefs.Appearance.BLUR, Prefs.Appearance.DIM, Prefs.Appearance.ANIMATIONS, Prefs.Appearance.ANIM_SPEED}) o.reset();
             for (HudModule m : vantage.hud.Hud.MODULES) { m.corner.reset(); m.cornerSize.reset(); }
             s.toast("The look is back to default.");

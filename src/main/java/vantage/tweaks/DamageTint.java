@@ -84,14 +84,14 @@ public final class DamageTint {
         if (Prefs.Tweaks.TINT_RAINBOW.on()) {
             // a step every tick at most; the hue goes round once in 20 s at speed 1, once a second at 20
             float hue = (System.currentTimeMillis() % 20000L) / 20000f * Prefs.Tweaks.TINT_RAINBOW_SPEED.i() % 1f;
-            main = java.awt.Color.HSBtoRGB(hue, 1f, 1f);
+            main = main & 0xFF000000 | java.awt.Color.HSBtoRGB(hue, 1f, 1f) & 0xFFFFFF;
         }
         Arrays.fill(c, main);
         if (Prefs.Tweaks.TINT_CAUSES.on()) {
             ColorOption[] own = {null, Prefs.Tweaks.TINT_CRIT, Prefs.Tweaks.TINT_ARROW, Prefs.Tweaks.TINT_BLAST, Prefs.Tweaks.TINT_OTHER};
             for (int i = 1; i < CAUSES; i++) c[i] = own[i].argb();
         }
-        for (int i = 0; i < CAUSES; i++) c[i] = left(Prefs.Tweaks.TINT_STRENGTH.pct()) << 24 | c[i] & 0xFFFFFF;
+        for (int i = 0; i < CAUSES; i++) c[i] = left((c[i] >>> 24) / 255f) << 24 | c[i] & 0xFFFFFF;
         return c;
     }
 

@@ -86,6 +86,7 @@ def bundled = file("third_party/mods/${mc}.txt").readLines().findAll { it && !it
 def ias = "ru.vidtu.ias:IAS:9.0.9-SNAPSHOT+${mc}-fabric"
 def animatium = "org.visuals.legacy:animatium:4.4.1+${mc}-fabric"
 // The Kotlin runtime that Animatium needs
+def jcodec = 'org.jcodec:jcodec:0.2.5'   // plays MP4 backgrounds on the main menu, see THIRD_PARTY_NOTICES.md
 def kotlinRuntime = 'net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0'
 
 configurations { bundledMods { transitive = false } }
@@ -94,6 +95,8 @@ dependencies {
     include ias
     include animatium
     include kotlinRuntime
+    include jcodec
+    implementation jcodec
     bundled.each {
         include it
         bundledMods it

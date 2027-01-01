@@ -1,6 +1,8 @@
 {
     "targets": {
-        "mixed": {},
+        "next": {
+            "persistent": true
+        },
         "history": {
             "persistent": true
         }
@@ -25,7 +27,7 @@
                     "use_depth_buffer": true
                 }
             ],
-            "output": "mixed",
+            "output": "next",
             "uniforms": {
                 "BlurConfig": [
                     {
@@ -66,56 +68,6 @@
                             0.0,
                             0.0,
                             0.0
-                        ]
-                    }
-                ]
-            }
-        },
-        {
-            "vertex_shader": "minecraft:core/screenquad",
-            "fragment_shader": "minecraft:post/blit",
-            "inputs": [
-                {
-                    "sampler_name": "In",
-                    "target": "mixed"
-                }
-            ],
-            "output": "history",
-            "uniforms": {
-                "BlitConfig": [
-                    {
-                        "name": "ColorModulate",
-                        "type": "vec4",
-                        "value": [
-                            1.0,
-                            1.0,
-                            1.0,
-                            1.0
-                        ]
-                    }
-                ]
-            }
-        },
-        {
-            "vertex_shader": "minecraft:core/screenquad",
-            "fragment_shader": "minecraft:post/blit",
-            "inputs": [
-                {
-                    "sampler_name": "In",
-                    "target": "mixed"
-                }
-            ],
-            "output": "minecraft:main",
-            "uniforms": {
-                "BlitConfig": [
-                    {
-                        "name": "ColorModulate",
-                        "type": "vec4",
-                        "value": [
-                            1.0,
-                            1.0,
-                            1.0,
-                            1.0
                         ]
                     }
                 ]

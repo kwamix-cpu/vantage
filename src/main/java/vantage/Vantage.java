@@ -16,7 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import vantage.combat.BetterHitReg;
 import vantage.combat.Combat;
 import vantage.combat.FightTracker;
 import vantage.config.Prefs;
@@ -188,6 +187,11 @@ public class Vantage implements ModInitializer {
         // After the world is drawn and before menus: grab the frame for MP4 recording
         Hooks.afterWorld(ReplayRecorder::onWorldRendered);
 
+        // Before the account switcher adds its own button
+        ScreenEvents.BEFORE_INIT.register((client, screen, width, height) -> {
+            if (screen instanceof net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen) vantage.ui.Accounts.notOnServers();
+        });
+
         // A Vantage button on the title screen, so fights and replays work without a world
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             vantage.ui.GameScreens.opened(screen);
@@ -323,7 +327,6 @@ public class Vantage implements ModInitializer {
         } catch (Throwable t) {
             LOG.debug("coach tick failed", t);
         }
-        BetterHitReg.tick(mc);
         vantage.net.LinkHealth.tick(mc);
         vantage.net.Quiet.tick(mc);
         try {

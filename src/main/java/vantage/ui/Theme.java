@@ -30,7 +30,7 @@ public final class Theme {
     /** Tooltips and popovers: always solid, so their text stays readable over whatever is under them. */
     public static final int POPUP = 0xFF1A2535;
 
-    /** Panels drawn over the game (replays, the HUD): a dark navy, faded by the menu opacity. */
+    /** Panels drawn over the game (replays, the HUD): a dark navy, faded by the menu colour's opacity. */
     public static final int GLASS = 0x0E1724;
 
     /**
@@ -64,10 +64,10 @@ public final class Theme {
 
     private Theme() {}
 
-    /** Re-reads the menu opacity setting. Every Vantage screen calls this before it draws. */
+    /** Re-reads the opacity of the menu's colour. Every Vantage screen calls this before it draws. */
     public static void refresh() {
         place = 0;   // only the screens in front of a background take their colour from it
-        int op = Prefs.Appearance.OPACITY.i();
+        int op = Math.max(20, Prefs.Appearance.GLASS.opacity());   // buttons over the game are never quite gone
         opacity = op / 100f;
         if (op >= 100) {
             BG = 0xF20E1724;
@@ -91,7 +91,7 @@ public final class Theme {
     /** Text is measured for a screen drawn at the game's own GUI scale. The menu sets its own. */
     public static void guiScale() { Face.base((float) net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale()); }
 
-    /** A label or chip background drawn over the game, faded by the menu opacity setting. */
+    /** A label or chip background drawn over the game, faded by the menu colour's opacity. */
     public static int floating(int argb) { return fade(argb, opacity); }
 
     /** The colour of the place on the main menu, while "Colours match the place" is on there. 0 for none. */
@@ -104,7 +104,7 @@ public final class Theme {
     }
 
     /** The accent mixed 40% toward white, for text on dark backgrounds. */
-    public static int accentSoft() { return mix(accent(), 0xFFFFFFFF, 0.4f); }
+    public static int accentSoft() { return shade(accent(), 0xFFFFFFFF, 0.4f); }
 
     // ------------------------------------------------------------------ colour maths
 
@@ -124,17 +124,29 @@ public final class Theme {
 
     public static int alpha(int argb, int alpha) { return (Math.max(0, Math.min(255, alpha)) << 24) | (argb & 0xFFFFFF); }
 
+    /** This colour at an alpha (0..255), and fainter still by its own opacity. One without an alpha counts as solid. */
+    public static int tint(int argb, int alpha) {
+        int own = argb >>> 24;
+        return alpha(argb, own == 0 ? alpha : Math.round(alpha * own / 255f));
+    }
+
+    /** Mixed toward another colour, as solid as it was. */
+    public static int shade(int argb, int to, float t) { return alpha(mix(argb, to, t), argb >>> 24); }
+
     /** Letters and icons on something filled with the accent: dark on a light accent such as mint, else white. */
     public static int onAccent() { return pale(accent()) ? mix(0xFF080C18, accent(), 0.1f) : 0xFFFFFFFF; }
 
     /** The accent as a button the game writes white letters on: darkened when it's too light for them. */
     public static int underWhite(boolean hot) {
-        int a = pale(accent()) ? mix(accent(), 0xFF0E1724, 0.5f) : accent();
+        int a = pale(accent()) ? shade(accent(), 0xFF0E1724, 0.5f) : accent();
         return hot ? lighten(a) : a;
     }
 
     /** Too light for white letters on it. */
-    static boolean pale(int argb) { return (argb >> 16 & 255) * 0.3f + (argb >> 8 & 255) * 0.59f + (argb & 255) * 0.11f > 158; }
+    static boolean pale(int argb) {
+        if (argb >>> 24 < 255) argb = over(argb, 0xFF0E1724);   // see-through: the dark menu shows through it
+        return (argb >> 16 & 255) * 0.3f + (argb >> 8 & 255) * 0.59f + (argb & 255) * 0.11f > 158;
+    }
 
     public static int lighten(int argb) { return mix(argb, 0xFFFFFFFF, 0.18f) | (argb & 0xFF000000); }
 
@@ -172,6 +184,17 @@ public final class Theme {
     /** Filled box with rounded corners (see radius()). Rows never overlap, so see-through colours stay even. */
     public static void box(Gfx g, int x, int y, int w, int h, int color) {
         boxPart(g, x, y, w, h, color, x, y, x + w, y + h);
+    }
+
+    /** A box in a colour, over grey squares where the colour is see-through. */
+    public static void swatch(Gfx g, int x, int y, int w, int h, int color) {
+        if (color >>> 24 < 255) {
+            box(g, x, y, w, h, 0xFFC3CAD6);
+            int s = Math.max(2, h / 2);
+            for (int j = 0; j * s < h; j++)
+                for (int i = j % 2; i * s < w; i += 2) boxPart(g, x, y, w, h, 0xFF5B6473, x + i * s, y + j * s, x + (i + 1) * s, y + (j + 1) * s);
+        }
+        box(g, x, y, w, h, color);
     }
 
     /** A box whose ends are fully round (switches, slider knobs, chips), whatever the corner setting. */
@@ -580,7 +603,7 @@ public final class Theme {
 
     /**
      * A panel drawn over the game (replays, the HUD editor): dark navy glass with a soft shadow, a faint
-     * border and a light line under the top edge. Faded by the menu opacity setting, never below 55%.
+     * border and a light line under the top edge. Faded by the menu colour's opacity.
      */
     public static void overlay(Gfx g, int x, int y, int w, int h) {
         glass(g, x, y, w, h, 0);
@@ -588,8 +611,44 @@ public final class Theme {
         boxPart(g, x, y, w, h, 0x10FFFFFF, x + 1, y + 1, x + w - 1, y + 2);
     }
 
-    /** The fill of panels and chips drawn over the game: dark navy, at least 55% solid so text reads over a bright sky. */
-    public static int overlayFill() { return alpha(Prefs.Appearance.GLASS.get(), Math.round(255 * Math.max(0.55f, Math.min(0.94f, 0.25f + opacity)))); }
+    /** The fill of panels and chips drawn over the game. */
+    public static int overlayFill() { return menuFill(0.94f); }
+
+    /** The menu's colour with its opacity. Never more solid than most (0..1). */
+    public static int menuFill(float most) { return menuFill(Prefs.Appearance.GLASS.get(), most); }
+
+    /**
+     * A see-through menu background. As the colour fades out a dark shade takes its place, down to SHADE, so the text
+     * still reads over a bright sky with nothing left of the colour.
+     */
+    public static int menuFill(int color, float most) {
+        float a = Math.min(most, (color >>> 24) / 255f);
+        float all = a >= CLEAR ? a : SHADE + a * (CLEAR - SHADE) / CLEAR;   // how solid it is with the shade under it
+        return alpha(mix(GLASS, color & 0xFFFFFF, a / all), Math.round(255 * all));
+    }
+
+    /** With no colour left the menu is this solid, and from CLEAR up it needs no shade. */
+    private static final float SHADE = 0.45f, CLEAR = 0.7f;
+
+    /** The friends panel covers the HUD, so it stays solid enough to hide it: only its colour fades out. */
+    static int panelFill() { return alpha(menuFill(0.95f), 0xF2); }
+
+    /** How much the game shows through the menu being drawn, 0 (hardly) to 1: its text gets lighter, with a shadow. */
+    private static float lift;
+
+    /** Set around a menu's drawing: the fill its text is on, or 0xFF000000 when it's done. */
+    static void textOn(int fill) { lift = Math.max(0, Math.min(1, (0.85f - (fill >>> 24) / 255f) / (0.85f - SHADE))); }
+
+    /** Light text on a see-through menu, not a HUD preview in it or dark letters on a button. */
+    private static boolean lifted(int color) { return lift > 0 && !MenuEdits.inHud() && (color >> 8 & 255) > 0x60; }
+
+    /** The greys go toward white. Colours with a meaning, such as red and green, stay. */
+    static int lifted(int color, float lift) {
+        int r = color >> 16 & 255, g = color >> 8 & 255, b = color & 255;
+        boolean grey = Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) < 0x30;
+        return grey ? alpha(mix(color, TEXT, 0.75f * lift), color >>> 24 == 0 ? 255 : color >>> 24) : color;
+    }
+
 
     /**
      * A left-to-right gradient from a to b in the shape of a pill (sliders, meters): the round ends in the
@@ -624,12 +683,12 @@ public final class Theme {
 
     /** A small coloured status dot with a soft halo. */
     public static void statusDot(Gfx g, int cx, int cy, int color) {
-        dot(g, cx, cy, 3, alpha(color, 60));
+        dot(g, cx, cy, 3, tint(color, 60));
         dot(g, cx, cy, 2, color);
     }
 
     /** The accent's partner for gradients: the accent itself pulled toward cyan. */
-    public static int accent2() { return mix(accent(), ACCENT2, 0.85f); }
+    public static int accent2() { return shade(accent(), ACCENT2, 0.85f); }
 
     public static void hline(Gfx g, int x1, int x2, int y, int color) { g.fill(x1, y, x2, y + 1, color); }
 
@@ -655,7 +714,8 @@ public final class Theme {
     private static void draw(Gfx g, Font f, String s, int x, int y, int color, boolean shadow) {
         s = MenuEdits.t(s);
         if (MenuEdits.probing()) MenuEdits.probe(g, s, x, y, width(f, s), 8);
-        g.text(f, s, x, y, color, shadow && (!Face.smooth() || MenuEdits.inHud()));
+        boolean up = shadow && lifted(color);
+        g.text(f, s, x, y, up ? lifted(color, lift) : color, shadow && (up || !Face.smooth() || MenuEdits.inHud()));
     }
 
     /** Text at about three quarters size, without a shadow: section labels and small print. */
@@ -696,7 +756,7 @@ public final class Theme {
         g.translate(x, y + dy);
         g.scale(k, k);
         if (MenuEdits.probing()) MenuEdits.probe(g, s, 0, 0, width(f, s), 8);
-        g.text(f, s, 0, 0, color, false);
+        g.text(f, s, 0, 0, lifted(color) ? lifted(color, lift) : color, lifted(color));
         g.pop();
     }
 

@@ -33,7 +33,7 @@ final class NametagsPage extends Page {
         l.end();
 
         Layout[] c = l.columns();
-        card(c[0], "Look", null, Prefs.Tweaks.TAG_SCALE, Prefs.Tweaks.TAG_BG_OPACITY, Prefs.Tweaks.TAG_BG_COLOR,
+        card(c[0], "Look", null, Prefs.Tweaks.TAG_SCALE, Prefs.Tweaks.TAG_BG_COLOR,
                 Prefs.Tweaks.TAG_SHADOW, Prefs.Tweaks.TAG_THROUGH_WALLS);
         card(c[0], "Show", null, Prefs.Tweaks.OWN_NAMETAG, Prefs.Tweaks.HIDE_NAMETAGS, Prefs.Tweaks.TAG_HEALTH, Prefs.Tweaks.TAG_PING);
         card(c[1], "Badges & tiers", "Overglow players", Prefs.Tweaks.ROLE_BADGES, Prefs.Tweaks.TAB_BADGES, Prefs.Tweaks.SHOW_TIERS,
