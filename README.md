@@ -81,7 +81,7 @@ Cards on the **HUD** page. Only what you see changes; the server sees nothing di
 
 ## Connection
 
-**Settings > Connection** keeps vanilla's network setting on, shows which of your hits the server registered, and has the
+**Settings > Connection** shows which of your hits the server registered, and has the
 settings for how Vantage's HUD is drawn.
 
 ## Accounts
@@ -141,10 +141,8 @@ these, and most can be switched off under **Settings > General**:
    reach on you is measured too, corrected for both pings. Jump resets are timed to the moment the server says you
    were hit.
 2. **HUD.** The elements above draw the current fight live.
-3. **Connection.** Vanilla already turns Nagle's algorithm off (TCP_NODELAY) on your connection, but only tries
-   once. Vantage checks every second and puts vanilla's setting back if a proxy or another mod changed it. It changes
-   nothing the server sees: packets, timing, reach and clicks stay vanilla. It also checks whether each of your hits
-   was accepted by the server by watching for the opponent's hurt animation (read-only).
+3. **Connection.** Vantage doesn't change your connection. It checks whether each of your hits was accepted by the
+   server by watching for the opponent's hurt animation (read-only).
 4. **Recording.** Twenty times a second during a fight, Vantage notes where both players are, where they look and
    what they hold, plus the blocks around the fight (4 chunks out by default, up to 8) and every block placed or
    broken. It reads chunks directly and stays under 1.5 ms a tick.

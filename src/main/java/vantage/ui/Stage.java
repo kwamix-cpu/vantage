@@ -27,7 +27,7 @@ abstract class Stage extends VScreen {
         final Theme.Icon icon;
         final Runnable action;
         final int x, y, w, h;
-        /** 0 plain, 1 filled with the accent, 2 quiet: small text in grey. */
+        /** 0 plain, 1 filled with the accent, 2 quiet: small text in grey, 3 always ours, 4 red: takes something away or isn't safe. */
         final int kind;
         /** A second line, and what clicking the right end does with it. */
         String line;
@@ -69,17 +69,27 @@ abstract class Stage extends VScreen {
 
     void measure() { u = Math.max(0.5f, Math.min(1.2f, Math.min(width / 960f, height / 540f))); }
 
+    // The column on the left of the accounts screen and of switching to one
+    int panelW() { return Math.max(170, px(220)); }
+
+    int rowH() { return Math.max(17, px(27)); }
+
+    /** Under the logo, the name and the line below it, however small the window is. */
+    int rowY(int i) {
+        int said = Math.max(10, down(75)) + px(60) + px(18) + Math.round(9 * Math.max(1.5f, 2.5f * u)) + px(7) + 9;
+        return Math.max(down(205), said + 2) + i * (rowH() + Math.max(2, px(4)));
+    }
+
+    /** Whether the friends panel may open over this. */
+    boolean panelFits() { return true; }
+
     static boolean moves() { return Prefs.Appearance.ANIMATIONS.on(); }
 
     // ------------------------------------------------------------------ the place
 
     @Override protected void drawBackground(Gfx g, int mx, int my, float delta) {
         colours();
-        SceneArt.Pic own = Scenes.now() == Scenes.OWN ? SceneArt.own() : null;
-        if (own != null) {
-            own.cover(g, 0, 0, width, height, 0xFFFFFFFF);
-            return;
-        }
+        if (Scenes.own(g, width, height)) return;
         SceneLoader.update();
         float there = SceneLoader.there();
         if (there > 0) drawPanorama(g, delta);
@@ -99,11 +109,17 @@ abstract class Stage extends VScreen {
         g.fillGradient(0, height - down(97), width, height, 0x000A111C, 0xA00A111C);
     }
 
-    void version(Gfx g, Font font) {
-        Theme.textFlat(g, font, Brand.NAME + " " + Mc.minecraftVersion() + " (v" + Vantage.VERSION.split("\\+")[0] + ")", left(), height - 23, 0x80FFFFFF);
+    void version(Gfx g, Font font) { version(g, font, 0); }
+
+    /** Lower when something in a small window ends at under. */
+    void version(Gfx g, Font font, int under) {
+        Theme.textFlat(g, font, Brand.NAME + " " + Mc.minecraftVersion() + " (v" + Vantage.VERSION.split("\\+")[0] + ")", left(), Math.max(height - 23, under + 4), 0x80FFFFFF);
     }
 
     // ------------------------------------------------------------------ people
+
+    /** Facing you, a little to the left; minus this for someone on the left, so they face the middle. */
+    static final int FRONT = 22;
 
     /**
      * Someone standing with their feet at (cx, feet), this tall. cape and wings are ids, or "" for none. light: 15 is full.
@@ -149,8 +165,11 @@ abstract class Stage extends VScreen {
     }
 
     static void words(Gfx g, Font f, String s, float x, float y, float size, int color) {
+        float p = g.pixelScale();
+        // letters stand on a line 7 units down: that line goes on a whole screen pixel, or a row of every letter is lost
+        float down = Face.smooth() ? 7 * size : 0;
         g.push();
-        g.translate(x, y);
+        g.translate(Math.round(x * p) / p, Math.round((y + down) * p) / p - down);
         g.scale(size, size);
         Theme.textFlat(g, f, s, 0, 0, color);
         g.pop();
@@ -161,7 +180,7 @@ abstract class Stage extends VScreen {
     void draw(Gfx g, Font font, Button b, int mx, int my) {
         boolean over = b.over(mx, my);
         b.hover += ((over ? 1f : 0f) - b.hover) * (moves() ? 0.3f : 1f);
-        if (gameButtons() && b.kind != 3 && !b.label.isEmpty()) {
+        if (gameButtons() && b.kind != 3) {
             // Minecraft's own button and letters
             g.sprite(over ? "widget/button_highlighted" : "widget/button", b.x, b.y, b.w, b.h);
             Face.with(0, () -> Theme.centered(g, font, b.label, b.x + b.w / 2, b.y + (b.h - 8) / 2, 0xFFFFFFFF));
@@ -169,11 +188,12 @@ abstract class Stage extends VScreen {
         }
         int color = Theme.TEXT, quiet = Theme.LABEL;
         if (b.kind == 1) {
-            Theme.box(g, b.x, b.y, b.w, b.h, Theme.mix(Theme.accent(), 0xFFFFFFFF, 0.22f * b.hover));
-            Theme.frame(g, b.x, b.y, b.w, b.h, 0, Theme.mix(Theme.accent(), 0xFFFFFFFF, 0.45f));
+            Theme.box(g, b.x, b.y, b.w, b.h, Theme.shade(Theme.accent(), 0xFFFFFFFF, 0.22f * b.hover));
+            Theme.frame(g, b.x, b.y, b.w, b.h, 0, Theme.shade(Theme.accent(), 0xFFFFFFFF, 0.45f));
             color = Theme.onAccent();
             quiet = Theme.mix(color, Theme.accent(), 0.22f);
-        } else Theme.frame(g, b.x, b.y, b.w, b.h, Theme.mix(0xD9111C2D, 0xF026344C, b.hover), Theme.mix(0x1CFFFFFF, Theme.accent(), b.hover));
+        } else if (b.kind == 4) Theme.frame(g, b.x, b.y, b.w, b.h, Theme.mix(0xC03A1620, 0xE05A1F2A, b.hover), Theme.mix(Theme.alpha(Theme.BAD, 0x70), Theme.BAD, b.hover));
+        else Theme.frame(g, b.x, b.y, b.w, b.h, Theme.mix(0xD9111C2D, 0xF026344C, b.hover), Theme.mix(0x1CFFFFFF, Theme.accent(), b.hover));
         int mid = b.y + b.h / 2;
         if (b.line != null) {
             int col = Math.round(b.h * 0.96f);

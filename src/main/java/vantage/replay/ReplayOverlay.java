@@ -167,7 +167,7 @@ final class ReplayOverlay {
                 for (int i = 0; i <= steps; i++) {
                     CameraPath.Pose p = path.at(t0 + (t1 - t0) * i / steps);
                     Vec3 at = new Vec3(r.ax + p.x(), r.ay + p.y(), r.az + p.z());
-                    if (prev != null) line3(g, v, prev, at, Theme.alpha(accent, 200));
+                    if (prev != null) line3(g, v, prev, at, Theme.tint(accent, 200));
                     prev = at;
                 }
             }

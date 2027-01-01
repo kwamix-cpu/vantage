@@ -74,24 +74,26 @@ public final class Extras {
         public static final BoolOption NETHER = new BoolOption("extra.pointsNether", "Link the Nether", "In the Nether, Overworld places show where their portal would be, and the other way round", false);
     }
 
-    /** After Natural Motion Blur (1.3.14-beta.11); the kinds since 1.3.14-beta.13. */
+    /** After Natural Motion Blur (1.3.14-beta.11); the kinds since 1.3.14-beta.13, Smooth since 2.0.2-beta.2. */
     public static final class Blur {
-        public static final int CAMERA = 0, TRAIL_KIND = 1, FILM = 2, ECHO = 3, SPEED = 4;
-        public static final BoolOption ENABLED = new BoolOption("extra.blur", "Motion blur", "Fast turns blur the picture", false);
-        public static final ChoiceOption KIND = new ChoiceOption("extra.blurKind", "Kind", "What the blur looks like", CAMERA, "Camera", "Trail", "Film", "Echo", "Speed");
+        public static final int SMOOTH = 0, BLEND = 1, EVEN = 2, ECHO = 3, SPEED = 4;
+        public static final BoolOption ENABLED = new BoolOption("extra.blur", "Motion blur", "Everything that moves blurs smoothly", false);
+        public static final ChoiceOption KIND = new ChoiceOption("extra.blurType", "Kind", "What the blur looks like", SMOOTH, "OV1", "OV2", "OV3", "OV4", "OV5");
         public static final String[] ABOUT = {
-                "Smears the picture the way you turn, like a real camera. Nothing old stays on your screen, so it's the clearest one.",
-                "Old pictures fade out behind the new one. Players and mobs that move leave a trail too.",
-                "Camera and a short trail together, for smooth videos.",
-                "Separate after-images that follow your turns.",
-                "The edges of the screen rush by when you move fast: sprinting, riding or flying."};
-        public static final IntOption STRENGTH = new IntOption("extra.blurStrength", "Strength", "How much blur there is. It looks the same at any frame rate", 40, 5, 100, 5, Extras::pct);
+                "The main one, frame blending: each picture melts into the next one: turns, players, mobs and your hand all blur. The HUD stays sharp.",
+                "Vulkan style: every frame is blended with the one before it, so everything that moves leaves a soft trail.",
+                "Natural style: the last few frames are averaged like a camera does, so blur ends cleanly with no trail behind it.",
+                "Echo: separate after-images that follow your turns.",
+                "Speed: the edges of the screen rush by when you move fast: sprinting, riding or flying."};
+        public static final IntOption STRENGTH = new IntOption("extra.blurStrength", "Strength", "How much blur there is", 35, 5, 100, 5, Extras::pct);
 
-        // the smear (Camera, Film, Speed)
+        // Smooth, Blend and Even
+        public static final BoolOption LONG = new BoolOption("extra.blurLong", "Long fade", "The blur takes longer to fade, so it looks smokier", false);
+        public static final BoolOption HAND_TOO = new BoolOption("extra.blurHandToo", "Blur your hand", "Your hand and what you hold blur along with the world", true);
+
+        // the smear (Speed)
         public static final ChoiceOption QUALITY = new ChoiceOption("extra.blurQuality", "Smoothness", "How fine the smear is. Finer costs a few frames", 1, "Fast", "Normal", "Finest");
         public static final IntOption LIMIT = new IntOption("extra.blurLimit", "Longest smear", "The most a fast turn can smear, as a share of the screen", 20, 5, 50, 5, Extras::pct);
-        public static final ChoiceOption WAY = new ChoiceOption("extra.blurWay", "Turns that blur", "Which way you have to turn", 0, "Every way", "Left and right", "Up and down");
-        public static final IntOption TRAIL = new IntOption("extra.blurTrail", "Trail length", "How long Film's trail is next to its smear", 50, 10, 100, 10, Extras::pct);
         public static final IntOption ECHO_GAP = new IntOption("extra.blurEchoGap", "Time between echoes", "Longer puts them further apart", 50, 20, 200, 10, v -> v + " ms");
         public static final IntOption ECHO_FADE = new IntOption("extra.blurEchoFade", "Older echoes", "How much of each older echo is left. More means more of them", 50, 0, 80, 5, Extras::pct);
         public static final IntOption SPEED_FROM = new IntOption("extra.blurSpeedFrom", "Starts at", "How fast you have to move. Walking is 4, sprinting is 6 and flying with an elytra is about 30", 5, 0, 30, 1, v -> v + " blocks/s");
@@ -105,9 +107,9 @@ public final class Extras {
         public static final IntOption LOW_FPS = new IntOption("extra.blurLowFps", "Off below", "No blur while your frame rate is lower than this", 0, 0, 240, 10, v -> v == 0 ? "Never" : v + " FPS");
 
         /** One click for a whole look. */
-        public static final String[] LOOKS = {"Light", "PvP", "Cinematic", "Dream", "Rush"};
+        public static final String[] LOOKS = {"Light", "Normal", "Heavy", "PvP", "Cinematic", "Dream", "Rush"};
         private static final int[][] LOOK = {   // kind, strength, clear middle, only fast turns
-                {CAMERA, 25, 0, 0}, {CAMERA, 35, 40, 120}, {FILM, 60, 0, 0}, {ECHO, 70, 0, 0}, {SPEED, 70, 0, 0}};
+                {SMOOTH, 30, 0, 0}, {SMOOTH, 35, 0, 0}, {SMOOTH, 45, 0, 0}, {SMOOTH, 40, 40, 120}, {EVEN, 80, 0, 0}, {ECHO, 70, 0, 0}, {SPEED, 70, 0, 0}};
         private static final IntOption[] SLIDERS = {STRENGTH, MIDDLE, TURN_FROM};
 
         /** The look the settings are on, or -1. */
@@ -149,12 +151,11 @@ public final class Extras {
         public static final IntOption TOTEM = new IntOption("extra.totemPop", "Totem pop size", "How big the totem is when it pops", 100, 0, 150, 5, Extras::off);
         public static final ColorOption COOLDOWN = new ColorOption("extra.cooldownColor", "Item cooldown", "The colour over an item that's cooling down", 0x7FFFFFFF, true);
         public static final ChoiceOption VIGNETTE = new ChoiceOption("extra.vignette", "Vignette", "The dark edges of the screen", 0, "Minecraft's", "Hidden", "Your own");
-        public static final IntOption VIGNETTE_STRENGTH = new IntOption("extra.vignetteStrength", "Vignette strength", "How dark the edges are", 50, 0, 100, 5, Extras::pct);
-        public static final ColorOption VIGNETTE_COLOR = new ColorOption("extra.vignetteColor", "Vignette colour", "The colour of the edges", 0xFF000000, false);
+        public static final ColorOption VIGNETTE_COLOR = new ColorOption("extra.vignetteColor", "Vignette colour", "The colour of the edges, and how strong they are", ColorOption.of(0, 50), false);
         public static final IntOption VIGNETTE_HEALTH = new IntOption("extra.vignetteHealth", "Red when low below", "The edges turn red under this much health", 0, 0, 20, 1, v -> v == 0 ? "Off" : v / 2f + " hearts");
 
         static {
-            card(ENABLED, FIRE_HEIGHT, FIRE, FIRE_RESISTANT, WATER, BLOCK, PUMPKIN, SNOW, PORTAL, TOTEM, COOLDOWN, VIGNETTE, VIGNETTE_STRENGTH,
+            card(ENABLED, FIRE_HEIGHT, FIRE, FIRE_RESISTANT, WATER, BLOCK, PUMPKIN, SNOW, PORTAL, TOTEM, COOLDOWN, VIGNETTE,
                     VIGNETTE_COLOR, VIGNETTE_HEALTH);
         }
     }

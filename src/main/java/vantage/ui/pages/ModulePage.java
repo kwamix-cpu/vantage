@@ -13,7 +13,7 @@ import vantage.ui.Widgets;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Settings for one HUD module: its own options, then its look and when it shows. Where it goes is set in Edit layout. */
+/** Settings for one HUD module: its own options, then its look. Where it goes is set in Edit layout. */
 public final class ModulePage extends Page {
     private final HudModule m;
 
@@ -95,7 +95,7 @@ public final class ModulePage extends Page {
         if (!sure()) { sureAt = System.currentTimeMillis(); return; }
         sureAt = 0;
         // all of it as in the owner's default profile, its place on screen too
-        for (List<Option<?>> l : List.of(m.ownOptions(), m.lookOptions(), m.visibilityOptions())) l.forEach(DefaultProfile::reset);
+        for (List<Option<?>> l : List.of(m.ownOptions(), m.lookOptions())) l.forEach(DefaultProfile::reset);
         m.resetLayout();
         s.toast(vantage.ui.MenuEdits.word(m.displayName()) + " is back to how it started.");
         s.requestRebuild();
@@ -132,7 +132,7 @@ public final class ModulePage extends Page {
         }
 
         // the ones that go with a switch are folded under it
-        List<Option<?>> panel = new ArrayList<>(List.of(m.bgWidth, m.bgHeight, m.bgColor, m.opacity, m.border, m.borderColor));
+        List<Option<?>> panel = new ArrayList<>(List.of(m.bgWidth, m.bgHeight, m.bgColor, m.border, m.borderColor));
         List<Option<?>> look = m.lookOptions();
         panel.retainAll(look);
         l.card("Look");
@@ -143,10 +143,6 @@ public final class ModulePage extends Page {
             else if (o == m.bracketed) fold(s, l, m.bracketed, List.of(m.brackets));
             else l.add(Widgets.option(o));
         }
-        l.end();
-
-        l.card("When it shows");
-        l.options(m.visibilityOptions());
         l.end();
     }
 }

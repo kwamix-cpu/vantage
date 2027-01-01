@@ -51,7 +51,7 @@ public final class PotionEffects extends HudModule {
     /** Whether the game's own icons are left out right now. Never throws: it's asked from the game's HUD. */
     public boolean replacesIcons() {
         try {
-            return hideGame.on() && enabled.on() && listed() && !Hud.hidden && !vantage.remote.Hub.blockedAll() && visibleNow();
+            return hideGame.on() && enabled.on() && listed() && !Hud.hidden && !vantage.remote.Hub.blockedAll();
         } catch (Throwable t) {
             return false;
         }

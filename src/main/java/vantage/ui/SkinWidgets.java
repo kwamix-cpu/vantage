@@ -36,14 +36,14 @@ public final class SkinWidgets {
         private boolean overRemove(Ctx c) { return remove != null && over(c) && Theme.inside(c.mx, c.my, x + w - 17, y + 4, 13, 13); }
 
         @Override public void render(Ctx c) {
-            Theme.frame(c.g, x, y, w, h, on ? Theme.alpha(Theme.accent(), 0x40) : hoverColor(c, Theme.ROW, Theme.ROW_HOVER), on ? Theme.accent() : hover > 0.5f ? Theme.BORDER_HOT : Theme.BORDER);
+            Theme.frame(c.g, x, y, w, h, on ? Theme.tint(Theme.accent(), 0x40) : hoverColor(c, Theme.ROW, Theme.ROW_HOVER), on ? Theme.accent() : hover > 0.5f ? Theme.BORDER_HOT : Theme.BORDER);
             if (!broken) try {
                 c.g.bust(skin.get(), 22, x + 2, y + 2, w - 4, h - FOOT - 2);
             } catch (RuntimeException | LinkageError e) {
                 vantage.Vantage.LOG.warn("Couldn't draw a skin", e);
                 broken = true;
             }
-            c.g.fill(x + 1, y + h - FOOT, x + w - 1, y + h - FOOT + 1, on ? Theme.alpha(Theme.accent(), 0x80) : Theme.LINE);
+            c.g.fill(x + 1, y + h - FOOT, x + w - 1, y + h - FOOT + 1, on ? Theme.tint(Theme.accent(), 0x80) : Theme.LINE);
             Theme.centered(c.g, c.font, Theme.fit(c.font, name, w - 12), x + w / 2, y + h - FOOT + 9, Theme.TEXT);
             boolean hot = over(c) && !on;
             Theme.centered(c.g, c.font, hot ? "Click to try it" : line, x + w / 2, y + h - FOOT + 24, worn ? Theme.GOOD : hot ? Theme.TEXT : Theme.LABEL);
@@ -72,8 +72,8 @@ public final class SkinWidgets {
         public Add(Runnable choose) { super(H); this.choose = choose; }
 
         @Override public void render(Ctx c) {
-            Theme.box(c.g, x, y, w, h, Theme.alpha(Theme.accent(), Math.round(14 * hoverAnim(c))));
-            int col = Theme.alpha(Theme.accent(), hover > 0.5f ? 0xFF : 0xA0);
+            Theme.box(c.g, x, y, w, h, Theme.tint(Theme.accent(), Math.round(14 * hoverAnim(c))));
+            int col = Theme.tint(Theme.accent(), hover > 0.5f ? 0xFF : 0xA0);
             for (int i = 0; i < w; i += 6) { int e = Math.min(4, w - i); c.g.fill(x + i, y, x + i + e, y + 1, col); c.g.fill(x + i, y + h - 1, x + i + e, y + h, col); }
             for (int i = 0; i < h; i += 6) { int e = Math.min(4, h - i); c.g.fill(x, y + i, x + 1, y + i + e, col); c.g.fill(x + w - 1, y + i, x + w, y + i + e, col); }
             int cx = x + w / 2, cy = y + 59;
@@ -104,7 +104,7 @@ public final class SkinWidgets {
             for (int i = 0; i < 2; i++) {
                 int bx = x + i * (one + 4);
                 boolean on = Skins.slimArms() == (i == 1), hot = Skins.trying() != null && Theme.inside(c.mx, c.my, bx, y, one, h);
-                Theme.frame(c.g, bx, y, one, h, on ? Theme.alpha(Theme.accent(), 0x40) : hot ? Theme.ROW_HOVER : 0, on ? Theme.accent() : hot ? Theme.BORDER_HOT : Theme.BORDER);
+                Theme.frame(c.g, bx, y, one, h, on ? Theme.tint(Theme.accent(), 0x40) : hot ? Theme.ROW_HOVER : 0, on ? Theme.accent() : hot ? Theme.BORDER_HOT : Theme.BORDER);
                 Theme.centered(c.g, c.font, i == 0 ? "Regular" : "Slim", bx + one / 2, y + 7, on ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL);
             }
         }

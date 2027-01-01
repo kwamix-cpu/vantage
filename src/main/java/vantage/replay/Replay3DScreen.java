@@ -361,7 +361,7 @@ public class Replay3DScreen extends VScreen {
         int cx = tx + 3;
         for (int i = 0; i < TABS.length; i++) {
             boolean on = i == tab, hov = Theme.inside(mx, my, cx, 6, tw[i], 14);
-            if (on) Theme.frame(g, cx, 6, tw[i], 14, Theme.mix(0xFF101722, Theme.accent(), 0.35f), Theme.alpha(Theme.accent(), 0x90));
+            if (on) Theme.frame(g, cx, 6, tw[i], 14, Theme.mix(0xFF101722, Theme.accent(), 0.35f), Theme.tint(Theme.accent(), 0x90));
             else if (hov) Theme.box(g, cx, 6, tw[i], 14, 0x18FFFFFF);
             String label = shortTabs ? shortTab(i) : TABS[i];
             g.text(font, label, cx + tw[i] / 2 - Theme.width(font, label) / 2, 9, on ? 0xFFFFFFFF : hov ? Theme.TEXT : Theme.LABEL, true);
@@ -831,7 +831,7 @@ public class Replay3DScreen extends VScreen {
         java.util.List<CameraPath.Key> keys = r.path.keys();
         if (keys.size() >= 2) {
             int x0 = tx(keys.get(0).t), x1 = tx(keys.get(keys.size() - 1).t);
-            g.fill(x0, laneY, x1, laneY + 1, Theme.alpha(Theme.accentSoft(), r.mode == Replay3D.Mode.PATH ? 200 : 90));
+            g.fill(x0, laneY, x1, laneY + 1, Theme.tint(Theme.accentSoft(), r.mode == Replay3D.Mode.PATH ? 200 : 90));
         }
         int hovKey = keyAt(mx, my);
         for (int i = 0; i < keys.size(); i++) {

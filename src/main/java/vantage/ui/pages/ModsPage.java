@@ -88,7 +88,7 @@ public final class ModsPage extends Page {
         m.add(game("World map", "Everywhere you've been, on the M key", Theme.Icon.LAND, Extras.Maps.ENABLED,
                 () -> new OptionsPage("World map", Theme.Icon.LAND, null, Extras.Maps.ENABLED)));
         m.add(game("Waypoints", "Places you save, shown on your screen", Theme.Icon.MAP, Extras.Points.ENABLED, () -> Pages.WAYPOINTS));
-        m.add(game("Motion blur", "Camera, trail, film, echo or speed blur", Theme.Icon.FILM, Extras.Blur.ENABLED, ExtrasPage::blur));
+        m.add(game("Motion blur", "Frame blending that's light on FPS, and four more kinds", Theme.Icon.FILM, Extras.Blur.ENABLED, ExtrasPage::blur));
         m.add(game("Chat", "Stack repeats, timestamps, hide words", Theme.Icon.CHAT, Extras.Chat.ENABLED, ExtrasPage::chat));
         // 1.3.14-beta.7: the small mods Vantage has its own version of
         m.add(game("Light", "Fullbright and steady night vision", Theme.Icon.BULB, Extras.Light.FULLBRIGHT, ExtrasPage::light));
@@ -106,7 +106,7 @@ public final class ModsPage extends Page {
     }
 
     private static Mod hud(HudModule h, String cat) {
-        List<Option<?>> o = new ArrayList<>(List.of(h.scale, h.color, h.labelColor, h.background, h.bgColor, h.opacity, h.border));
+        List<Option<?>> o = new ArrayList<>(List.of(h.scale, h.color, h.labelColor, h.background, h.bgColor, h.border));
         if (h.oneColour != null) o.addAll(List.of(h.oneColour, h.bracketed, h.brackets));
         if (h.textAlign != null) o.add(h.textAlign);
         o.addAll(h.ownOptions());
@@ -304,7 +304,7 @@ public final class ModsPage extends Page {
                 c.g.translate(x + w / 2, y + h / 2);
                 c.g.scale(2, 2);
                 vantage.crosshair.Crosshair.paint(c.g, vantage.crosshair.Crosshair.spans(1, Prefs.Crosshair.GAP.i(), 0, 0),
-                        vantage.crosshair.Crosshair.withOpacity(vantage.crosshair.Crosshair.colour(vantage.crosshair.Crosshair.State.DEFAULT)));
+                        vantage.crosshair.Crosshair.colour(vantage.crosshair.Crosshair.State.DEFAULT));
                 c.g.pop();
                 return;
             }
@@ -394,7 +394,7 @@ public final class ModsPage extends Page {
             }
             // off: a quiet grey card; on: an edge and tint in the theme's colour, and a bright name
             int accent = Theme.accent();
-            Theme.frame(c.g, x, y, w, h, Theme.mix(hot ? Theme.ROW_HOVER : Theme.ROW, Theme.alpha(accent, hot ? 0x4C : 0x36), anim),
+            Theme.frame(c.g, x, y, w, h, Theme.mix(hot ? Theme.ROW_HOVER : Theme.ROW, Theme.tint(accent, hot ? 0x4C : 0x36), anim),
                     Theme.mix(hot ? Theme.BORDER_HOT : Theme.BORDER, accent, anim));
             int mid = y + (h - 8) / 2;
             Theme.icon(c.g, m.icon, x + 9, mid, Theme.mix(hot ? Theme.LABEL : Theme.DIM, Theme.accentSoft(), anim));
@@ -411,7 +411,7 @@ public final class ModsPage extends Page {
             Theme.text(c.g, c.font, Theme.fit(c.font, m.shownName(), end - (x + 23)), x + 23, mid, Theme.mix(hot ? Theme.TEXT : Theme.LABEL, 0xFFFFFFFF, anim));
             vantage.ui.MenuEdits.key(null);
             // the gear, behind a thin line: the mod's settings
-            c.g.fill(gearX(), y + 6, gearX() + 1, y + h - 6, Theme.mix(Theme.BORDER_HOT, Theme.alpha(accent, 0x70), anim));
+            c.g.fill(gearX(), y + 6, gearX() + 1, y + h - 6, Theme.mix(Theme.BORDER_HOT, Theme.tint(accent, 0x70), anim));
             Theme.icon(c.g, Theme.Icon.GEAR, gearX() + 8, mid, gear ? 0xFFFFFFFF : Theme.LABEL);
             if (vantage.ui.MenuEdits.hidden("hud:" + m.name)) {
                 Theme.box(c.g, x, y, w, h, 0xA0000000);
@@ -425,7 +425,7 @@ public final class ModsPage extends Page {
             if (k == null) return 0;
             k = Theme.fit(c.font, k, Math.max(20, w / 2 - 14));
             int bw = Math.max(15, Theme.width(c.font, k) + 8);
-            Theme.frame(c.g, right - bw, top, bw, 15, 0xB00A111C, Theme.alpha(Theme.accent(), 0xA0));
+            Theme.frame(c.g, right - bw, top, bw, 15, 0xB00A111C, Theme.tint(Theme.accent(), 0xA0));
             Theme.centered(c.g, c.font, k, right - bw / 2, top + 4, Theme.TEXT);
             return bw;
         }

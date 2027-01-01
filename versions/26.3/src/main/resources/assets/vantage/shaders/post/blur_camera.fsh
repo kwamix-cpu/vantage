@@ -5,7 +5,7 @@ uniform sampler2D InSampler;
 uniform sampler2D DepthSampler;
 
 layout(std140) uniform BlurConfig {
-    vec4 Shape; // the share of the old picture to keep, the clear middle, whether the hand stays clear, the depth without a hand
+    vec4 Shape; // the share of the old picture to keep, the clear middle, whether the hand stays clear (1: only of the smear, 2: of old pictures too), the depth without a hand
     vec4 Turn;  // how far the view turns while the shutter is open (around right, up and back), how much the edges rush by
     vec4 View;  // half the view's width and height one step away, samples, the longest smear
     vec4 Echo;  // whether to take a new echo, how much of the older ones is left, the screen's width for its height

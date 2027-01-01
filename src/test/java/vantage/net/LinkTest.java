@@ -2,11 +2,6 @@ package vantage.net;
 
 import org.junit.jupiter.api.Test;
 
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
-import java.net.ServerSocket;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class LinkTest {
@@ -66,29 +61,12 @@ class LinkTest {
     }
 
     @Test void theWorstCauseIsNamed() {
-        assertEquals(LinkHealth.Verdict.GOOD, LinkHealth.judge(0, 20, 0.1, 0, 48));
-        assertEquals(LinkHealth.Verdict.GOOD, LinkHealth.judge(0, -1, -1, 1, -1));
-        assertEquals(LinkHealth.Verdict.SILENT, LinkHealth.judge(2000, 10, 50, 5, 400));
-        assertEquals(LinkHealth.Verdict.PC, LinkHealth.judge(0, 20, 30, 0, 48));
-        assertEquals(LinkHealth.Verdict.SERVER, LinkHealth.judge(0, 12, 0.1, 3, 48));
-        assertEquals(LinkHealth.Verdict.SPIKES, LinkHealth.judge(0, 20, 0.1, 2, 48));
-        assertEquals(LinkHealth.Verdict.FAR, LinkHealth.judge(0, 20, 0.1, 0, 180));
-    }
-
-    @Test void onlyAClearlyFasterAddressIsWorthIt() {
-        assertEquals(0, FastAddress.pick(new double[] {40, 35, 45}));
-        assertEquals(1, FastAddress.pick(new double[] {40, 20, 25}));
-        assertEquals(2, FastAddress.pick(new double[] {-1, -1, 300}), "the game's address doesn't answer");
-        assertEquals(0, FastAddress.pick(new double[] {-1, -1}));
-        assertEquals(0, FastAddress.pick(new double[] {40, -1}));
-    }
-
-    @Test void anAddressThatAnswersBeatsOneThatDoesNot() throws Exception {
-        InetAddress dead = InetAddress.getByName("127.0.0.2"), alive = InetAddress.getByName("127.0.0.1");
-        try (ServerSocket s = new ServerSocket()) {
-            s.bind(new InetSocketAddress(alive, 0));
-            assertEquals(alive, FastAddress.fastest(List.of(dead, alive), s.getLocalPort()));
-        }
+        assertEquals(LinkHealth.Verdict.GOOD, LinkHealth.judge(0, 20, 0, 48));
+        assertEquals(LinkHealth.Verdict.GOOD, LinkHealth.judge(0, -1, 1, -1));
+        assertEquals(LinkHealth.Verdict.SILENT, LinkHealth.judge(2000, 10, 5, 400));
+        assertEquals(LinkHealth.Verdict.SERVER, LinkHealth.judge(0, 12, 3, 48));
+        assertEquals(LinkHealth.Verdict.SPIKES, LinkHealth.judge(0, 20, 2, 48));
+        assertEquals(LinkHealth.Verdict.FAR, LinkHealth.judge(0, 20, 0, 180));
     }
 
     @Test void updatesWaitForAQuietMoment() {

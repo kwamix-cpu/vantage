@@ -18,10 +18,24 @@ class TweaksMathTest {
         }
     }
 
-    @Test void blurIsAsLongAtAnyFrameRate() {
-        float one = MotionBlur.keep(16f, 50), half = MotionBlur.keep(8f, 50);
-        assertEquals(one, half * half, 1e-5);
-        assertTrue(MotionBlur.keep(16f, 100) > one && one > MotionBlur.keep(16f, 5));
+    @Test void blendKeepsItsStrengthEveryFrame() {
+        assertEquals(0.5f, MotionBlur.share(50, false), 1e-6);
+        assertTrue(MotionBlur.share(50, true) > 0.8f);
+        assertTrue(MotionBlur.share(100, true) < 1);   // the old picture always fades
+    }
+
+    @Test void evenAlwaysBlendsAndAlwaysHoldsEnoughFrames() {
+        assertEquals(5, MotionBlur.frames(1000f / 300, 50), 1e-3);
+        assertEquals(2, MotionBlur.frames(1000f / 30, 50), 1e-3);   // still a blur at 30 FPS
+        for (float n = 1; n < 40; n += 0.3f) assertTrue(3 * MotionBlur.size(n) + 1 >= n);
+    }
+
+    @Test void smoothBlurIsItsStrengthAt180Frames() {
+        float at180 = 1000f / 180;
+        assertEquals(0.5f, MotionBlur.blend(at180, 50, false), 1e-4);
+        assertEquals(0.5f, Math.pow(MotionBlur.blend(at180 / 4, 50, false), 4), 1e-4);
+        assertEquals(0.5f, MotionBlur.blend(at180 * 2.5f, 50, true), 1e-4);
+        assertTrue(MotionBlur.blend(1, 100, true) < 1);   // the old picture always fades
     }
 
     @Test void turningRightMovesThePictureLeft() {

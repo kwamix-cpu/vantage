@@ -69,7 +69,7 @@ final class ExtrasPage extends Page {
         return new ExtrasPage("Screen overlays", Theme.Icon.EYE, (s, c) -> {
             card(c[0], "Screen overlays", Overlays.ENABLED);
             card(c[0], "Fire", Overlays.FIRE, Overlays.FIRE_HEIGHT, Overlays.FIRE_RESISTANT);
-            card(c[0], "Vignette", Overlays.VIGNETTE, Overlays.VIGNETTE_STRENGTH, Overlays.VIGNETTE_COLOR, Overlays.VIGNETTE_HEALTH);
+            card(c[0], "Vignette", Overlays.VIGNETTE, Overlays.VIGNETTE_COLOR, Overlays.VIGNETTE_HEALTH);
             card(c[1], "Over your eyes", Overlays.WATER, Overlays.BLOCK, Overlays.PUMPKIN, Overlays.SNOW, Overlays.PORTAL);
             card(c[1], "Items", Overlays.TOTEM, Overlays.COOLDOWN);
         });
@@ -92,9 +92,6 @@ final class ExtrasPage extends Page {
             else card(c[0], "Mouse wheel", Zoom.SCROLL);
             card(c[0], "Movement", Zoom.STYLE, Zoom.TIME_IN, Zoom.TIME_OUT);
             card(c[1], "While zoomed in", Zoom.SENSITIVITY, Zoom.CINEMATIC, Zoom.STEADY, Zoom.HIDE_HAND, Zoom.HIDE_HUD);
-            c[1].card("Good to know");
-            c[1].add(new Widgets.Note(() -> "The key is C to start with. Change it in Settings, under Keybinds."));
-            c[1].end();
         }, Zoom.SCROLL);
     }
 
@@ -110,20 +107,16 @@ final class ExtrasPage extends Page {
             c[0].add(new Widgets.Chips(Blur.KIND.names, Blur.KIND::i, Blur.KIND::set));
             c[0].add(new Widgets.Note(() -> Blur.ABOUT[Blur.KIND.i()]));
             c[0].add(Widgets.option(Blur.STRENGTH));
-            boolean smears = kind == Blur.CAMERA || kind == Blur.FILM;
-            if (smears || searching) c[0].add(Widgets.option(Blur.WAY));
-            if (kind == Blur.FILM || searching) c[0].add(Widgets.option(Blur.TRAIL));
+            if (kind == Blur.SMOOTH || kind == Blur.BLEND || searching) c[0].add(Widgets.option(Blur.LONG));
             if (kind == Blur.ECHO || searching) for (Option<?> o : new Option<?>[]{Blur.ECHO_GAP, Blur.ECHO_FADE}) c[0].add(Widgets.option(o));
             if (kind == Blur.SPEED || searching) c[0].add(Widgets.option(Blur.SPEED_FROM));
-            if (smears || kind == Blur.SPEED || searching) for (Option<?> o : new Option<?>[]{Blur.LIMIT, Blur.QUALITY}) c[0].add(Widgets.option(o));
+            if (kind == Blur.SPEED || searching) for (Option<?> o : new Option<?>[]{Blur.LIMIT, Blur.QUALITY}) c[0].add(Widgets.option(o));
             c[0].end();
 
-            card(c[1], "Where it's clear", Blur.MIDDLE, Blur.HAND);
+            if (searching) card(c[1], "Where it's clear", Blur.MIDDLE, Blur.HAND_TOO, Blur.HAND);
+            else card(c[1], "Where it's clear", Blur.MIDDLE, kind <= Blur.EVEN ? Blur.HAND_TOO : Blur.HAND);
             if (kind == Blur.SPEED && !searching) card(c[1], "When it's clear", Blur.FIGHTS, Blur.ZOOM, Blur.LOW_FPS);
             else card(c[1], "When it's clear", Blur.TURN_FROM, Blur.FIGHTS, Blur.ZOOM, Blur.LOW_FPS);
-            c[1].card("Good to know");
-            c[1].add(new Widgets.Note(() -> "You can put motion blur on a key in Settings, under Keybinds."));
-            c[1].end();
         }, Blur.KIND);
     }
 
@@ -141,7 +134,7 @@ final class ExtrasPage extends Page {
 
     static Page tint() {
         return new ExtrasPage("Damage tint", Theme.Icon.POTION, (s, c) -> {
-            card(c[0], "Damage tint", Prefs.Tweaks.TINT, Prefs.Tweaks.TINT_COLOR, Prefs.Tweaks.TINT_STRENGTH, Prefs.Tweaks.TINT_FADE);
+            card(c[0], "Damage tint", Prefs.Tweaks.TINT, Prefs.Tweaks.TINT_COLOR, Prefs.Tweaks.TINT_FADE);
             card(c[0], "Rainbow", shown(Prefs.Tweaks.TINT_RAINBOW, Prefs.Tweaks.TINT_RAINBOW_SPEED));
             if (Prefs.Tweaks.TINT_CAUSES.on())
                 card(c[1], "By cause", Prefs.Tweaks.TINT_CAUSES, Prefs.Tweaks.TINT_CRIT, Prefs.Tweaks.TINT_ARROW, Prefs.Tweaks.TINT_BLAST, Prefs.Tweaks.TINT_OTHER);
@@ -224,10 +217,8 @@ final class ExtrasPage extends Page {
 
     static Page stream() {
         return new ExtrasPage("Stream mode", Theme.Icon.FILM, (s, c) -> {
-            card(c[0], "Stream mode", Stream.ENABLED, Stream.OWN, Stream.OTHERS, Stream.ADDRESSES, Stream.COORDS);
-            c[1].card("Good to know");
-            c[1].add(new Widgets.Note(() -> "Only your own screen changes. Set the Toggle stream mode key in Keybinds to flip it quickly."));
-            c[1].end();
+            card(c[0], "Stream mode", Stream.ENABLED, Stream.OWN, Stream.OTHERS);
+            card(c[1], "Where you play", Stream.ADDRESSES, Stream.COORDS);
         });
     }
 

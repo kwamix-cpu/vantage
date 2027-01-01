@@ -86,7 +86,6 @@ public final class GameScreens {
         Skin.opened();
         titleY = -1;
         PauseMenu.opened(screen);
-        if (screen instanceof JoinMultiplayerScreen) Accounts.noLineOverServers();
     }
 
     /** Vantage's Record button on the game menu. */
@@ -182,7 +181,22 @@ public final class GameScreens {
         StringWidget title = title(screen);
         if (title != null) title.visible = false;
         titleDrawn = screen.getTitle();
-        g.fill(0, 0, screen.width, screen.height, Theme.alpha(Prefs.Appearance.GLASS.get(), 0xC8));
+        if (Scenes.sharpBehind(screen)) {
+            // your background stays in sight beside the list: only the middle is dark enough to read on
+            int half = 0;
+            for (var c : screen.children()) {
+                if (c instanceof AbstractSelectionList<?> l) half = Math.max(half, l.getRowRight() + 12 - screen.width / 2);
+                else if (c instanceof AbstractWidget w && w.visible) half = Math.max(half, Math.min(w.getX() + w.getWidth(), 2 * (screen.width / 2) - w.getX()) - screen.width / 2 + 8);
+            }
+            half = Math.min(half + 6, screen.width / 2);
+            int l = screen.width / 2 - half, r = screen.width / 2 + half;
+            g.fill(l, 0, r, screen.height, Theme.menuFill(0.84f));
+            g.fill(l - 1, 0, l, screen.height, Theme.BORDER);
+            g.fill(r, 0, r + 1, screen.height, Theme.BORDER);
+            g.fill(l, screen.height - 60, r, screen.height - 59, Theme.BORDER);
+            return;
+        }
+        g.fill(0, 0, screen.width, screen.height, Theme.menuFill(0.78f));
         g.fill(0, screen.height - 60, screen.width, screen.height - 59, Theme.BORDER);
     }
 
@@ -357,7 +371,7 @@ public final class GameScreens {
     /** One row of a list, under its icon and text. Low rows only show when picked or under the mouse. */
     public static void row(Gfx g, int x, int y, int w, int h, boolean selected, boolean hovered) {
         if (h < 24 && !selected && !hovered) return;
-        Theme.frame(g, x, y, w, h - 1, selected ? Theme.alpha(Theme.accent(), 0x30) : hovered ? Theme.ROW_HOVER : Theme.ROW,
+        Theme.frame(g, x, y, w, h - 1, selected ? Theme.tint(Theme.accent(), 0x30) : hovered ? Theme.ROW_HOVER : Theme.ROW,
                 selected ? Theme.accent() : hovered ? Theme.BORDER_HOT : Theme.BORDER);
     }
 }

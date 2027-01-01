@@ -122,7 +122,7 @@ Vantage.
 - Keybinds: Controlling and Searchables by Jaredlll08
 - Zoom: Zoomify
 - Waypoints: Waypoints Plus
-- Motion blur: Natural Motion Blur
+- Motion blur: Natural Motion Blur, and Motion Blur by wavy
 - Hitboxes: PolyHitbox
 - Damage tint: DamageTint
 
@@ -130,3 +130,39 @@ Vantage.
 
 The jar also carries Simple Voice Chat, unchanged. Who made it, its licence and its source are in
 `NOTICES.md_bundled` in the jar and `third_party/mods/NOTICES.md` in the repository.
+
+## JCodec
+
+The MP4 backgrounds on the main menu (`vantage.ui.FilmMp4`) are read by JCodec 0.2.5, which ships unchanged inside
+Overglow's jar. JCodec is released under the FreeBSD License:
+
+```
+Copyright (c) 2008-2019, The JCodec Project
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer. Redistributions in binary form
+must reproduce the above copyright notice, this list of conditions and the
+following disclaimer in the documentation and/or other materials provided with
+the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+## Vanadium
+
+Overglow's jar carries Vanadium 1.0.0 by KwamiX, unchanged and as its own mod under `META-INF/jars/`. Vanadium is under the
+GNU LGPL 3.0 (`LICENSE_vanadium` and `GPL_vanadium` in the jar), and Overglow's licence doesn't apply to it. Parts of it
+come from Ephemera (MIT); that notice is inside Vanadium's own jar. Source: https://github.com/kwamix-cpu/Vanadium

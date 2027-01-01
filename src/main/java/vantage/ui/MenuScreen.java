@@ -462,9 +462,11 @@ public class MenuScreen extends VScreen {
         if (rebuildRequested) rebuild();
         g.push();
         g.scale(k, k);
+        Theme.textOn(windowFill());
         try {
             drawMenu(g, Math.round(mx / k), Math.round(my / k), dt);
         } finally {
+            Theme.textOn(0xFF000000);
             g.pop();
         }
         // edit mode: a box round the text under the mouse
@@ -476,10 +478,11 @@ public class MenuScreen extends VScreen {
         }
     }
 
-    /** The glass of the window: dark navy, see-through by the menu opacity, never below 70%. */
+    /** The glass of the window, or the background of the theme you wear. */
     private static int windowFill() {
         var own = vantage.remote.Live.byId("themes", Prefs.Community.THEME.get());
-        return Theme.alpha(own != null && own.has("bg") ? vantage.remote.Live.color(own, "bg", Prefs.Appearance.GLASS.get()) : Prefs.Appearance.GLASS.get(), Math.round(255 * Math.max(0.72f, Math.min(0.95f, Prefs.Appearance.OPACITY.i() / 100f))));
+        if (own == null || !own.has("bg")) return Theme.menuFill(0.95f);
+        return Theme.menuFill(Theme.alpha(vantage.remote.Live.color(own, "bg", Prefs.Appearance.GLASS.get()), Prefs.Appearance.GLASS.get() >>> 24), 0.95f);
     }
 
     private static final int PANEL_BORDER = 0x339FB8D0;
@@ -631,7 +634,7 @@ public class MenuScreen extends VScreen {
             if (ny + NAV_H >= top && ny <= bottom) {
                 boolean hot = my >= top && my < bottom && Theme.inside(mx, my, x, ny, SIDE_W - 20, NAV_H);
                 if (n.on()) {
-                    Theme.box(g, x, ny, SIDE_W - 20, NAV_H, Theme.alpha(Theme.accent(), 0x2C));
+                    Theme.box(g, x, ny, SIDE_W - 20, NAV_H, Theme.tint(Theme.accent(), 0x2C));
                     Theme.pill(g, x, ny + 5, 2, NAV_H - 10, Theme.accent());
                 } else if (hot) Theme.box(g, x, ny, SIDE_W - 20, NAV_H, 0x12FFFFFF);
                 int tx = x + 9, c = n.on() ? 0xFFFFFFFF : hot ? Theme.TEXT : Theme.LABEL;
@@ -871,7 +874,7 @@ public class MenuScreen extends VScreen {
                     Theme.small(g, font, "HIDDEN", b.x + b.w - 34, b.y + 7, Theme.WARN);
                 }
                 Widget h = heading(c);
-                if (h != null && Theme.inside(mx, myPage, h.x, h.y, h.w, h.h)) g.outline(b.x, b.y, b.w, b.h, Theme.alpha(Theme.accent(), 0xA0));
+                if (h != null && Theme.inside(mx, myPage, h.x, h.y, h.w, h.h)) g.outline(b.x, b.y, b.w, b.h, Theme.tint(Theme.accent(), 0xA0));
             }
         }
         g.pop();
@@ -1078,7 +1081,7 @@ public class MenuScreen extends VScreen {
         } else drawPages(g, mx, my);
         if (tools() && MenuEdits.allowed() && !MenuEdits.editing()) {
             boolean eHot = Theme.inside(mx, my, editX(), y, BAR_H, BAR_H);
-            Theme.frame(g, editX(), y, BAR_H, BAR_H, eHot ? Theme.ROW_HOVER : Theme.alpha(Theme.accent(), 0x30), eHot ? Theme.BORDER_HOT : Theme.alpha(Theme.accent(), 0x90));
+            Theme.frame(g, editX(), y, BAR_H, BAR_H, eHot ? Theme.ROW_HOVER : Theme.tint(Theme.accent(), 0x30), eHot ? Theme.BORDER_HOT : Theme.tint(Theme.accent(), 0x90));
             Theme.icon(g, Theme.Icon.BRUSH, editX() + 5, y + 5, eHot ? Theme.TEXT : Theme.accentSoft());
             if (eHot) chromeTip = "Edit the menu for every Overglow player: rename, move and hide things";
         }
@@ -1145,7 +1148,7 @@ public class MenuScreen extends VScreen {
             keyButtonW = Theme.width(font, k) + 34;
             keyButtonX = right - keyButtonW - 1;
             hot = overKey(mx, my);
-            Theme.frame(g, keyButtonX, headY() + 2, keyButtonW, 19, waits ? Theme.alpha(Theme.accent(), 0x40) : hot ? Theme.ROW_HOVER : Theme.ROW, waits || hot ? Theme.accent() : Theme.BORDER);
+            Theme.frame(g, keyButtonX, headY() + 2, keyButtonW, 19, waits ? Theme.tint(Theme.accent(), 0x40) : hot ? Theme.ROW_HOVER : Theme.ROW, waits || hot ? Theme.accent() : Theme.BORDER);
             Theme.icon(g, Theme.Icon.KEYS, keyButtonX + 9, headY() + 7, hot || waits ? Theme.accentSoft() : Theme.LABEL);
             Theme.text(g, font, k, keyButtonX + 23, headY() + 8, vantage.ui.pages.ModKeys.twice(keyOf) ? Theme.WARN : Theme.TEXT);
             if (hot) chromeTip = vantage.ui.pages.ModKeys.tip(keyOf);

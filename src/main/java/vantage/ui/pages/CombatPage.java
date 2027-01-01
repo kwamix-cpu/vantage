@@ -66,7 +66,7 @@ public final class CombatPage extends Page {
                     x + 8, y + 15, Theme.DIM);
             int by = y + 5;
             Theme.box(c.g, swatchX() - 1, by - 1, 18, 18, Theme.TEXT);
-            Theme.box(c.g, swatchX(), by, 16, 16, q.color());
+            Theme.swatch(c.g, swatchX(), by, 16, 16, q.color());
             int si = q.sound();
             Theme.box(c.g, soundX(), by, 102, 16, Theme.inside(c.mx, c.my, soundX(), by, 102, 16) ? Theme.ROW_HOVER : si == 0 ? Theme.CONTROL : Theme.fade(Theme.accent(), 0.6f));
             Theme.centered(c.g, c.font, "♪ " + Prefs.Tiers.SOUND_NAMES[si], soundX() + 51, by + 4, Theme.TEXT);
