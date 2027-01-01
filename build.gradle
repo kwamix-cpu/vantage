@@ -81,7 +81,7 @@ repositories {
 // kept in Gradle's home: GitHub's download links refuse the HEAD request that Gradle's own repositories start with.
 def vanadiumList = file('third_party/vanadium/version.txt').readLines().findAll { it && !it.startsWith('#') }.collectEntries { it.split(' ') as List }
 def vanadiumName = "vanadium-${vanadiumList.version}-mc${mc}.jar".toString()
-def vanadiumRepo = new File(gradle.gradleUserHomeDir, 'caches/overglow-vanadium')
+def vanadiumRepo = new File(gradle.gradleUserHomeDir, 'caches/vantage-vanadium')
 def vanadiumJar = new File(vanadiumRepo, "kwamix/vanadium/vanadium/${vanadiumList.version}/${vanadiumName}")
 def sha1Of = { File f -> java.security.MessageDigest.getInstance('SHA-1').digest(f.bytes).encodeHex().toString() }
 if (!vanadiumJar.isFile() || sha1Of(vanadiumJar) != vanadiumList[mc]) {

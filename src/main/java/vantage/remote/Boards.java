@@ -73,7 +73,7 @@ public final class Boards {
         if (FIGHTS.isEmpty() || Prefs.Community.FIGHTS_TOLD.on()) return;
         Prefs.Community.FIGHTS_TOLD.set(true);
         Settings.save();
-        Live.say("\u00a7fYou're in the leaderboard's top 50. \u00a77The 3D replays of your last 20 leaderboard wins are kept for 30 days, so Overglow staff can check that they're real.");
+        Live.say("\u00a7fYou're in the leaderboard's top 50. \u00a77The 3D replays of your last 20 leaderboard wins are kept for 30 days, so Vantage staff can check that they're real.");
     }
 
     private static void send(FightRecord f) {

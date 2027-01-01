@@ -291,7 +291,7 @@ public final class FightTracker {
         if (!Prefs.Combat.RESET_CHAT.on() || mc.player == null) return;
         String word = a.result() == JumpResets.Result.OK ? "\u00a7aJump reset"
                 : a.result() == JumpResets.Result.EARLY ? "\u00a7cToo early" : "\u00a7cToo late";
-        vantage.compat.Mc.chat(Component.literal("\u00a75[Overglow] " + word + " \u00a7f"
+        vantage.compat.Mc.chat(Component.literal("\u00a75[Vantage] " + word + " \u00a7f"
                 + (a.deltaMs() > 0 ? "+" : "") + a.deltaMs() + " ms"));
     }
 
@@ -1277,7 +1277,7 @@ public final class FightTracker {
         if (!known) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        StringBuilder sb = new StringBuilder("\u00a75[Overglow] \u00a7f").append(o.name);
+        StringBuilder sb = new StringBuilder("\u00a75[Vantage] \u00a7f").append(o.name);
         if (o.tag != 0) sb.append(" \u00a78\u00b7 \u00a7f").append(o.tagName());
         int[] rec = Store.recordAgainst(o);
         if (rec[2] > 0) sb.append(" \u00a78\u00b7 \u00a7a").append(rec[0]).append("W \u00a7c").append(rec[1]).append("L");

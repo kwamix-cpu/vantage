@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The smooth fonts Overglow writes in (1.3.15-beta.9): Figtree for text and Lucide for icons, one of the ten text fonts added in
+ * The smooth fonts Vantage writes in (1.3.15-beta.9): Figtree for text and Lucide for icons, one of the ten text fonts added in
  * 2.0.1, or Minecraft's own font when that is picked. There is one font definition per screen scale (font/ui_4 to ui_32, in quarters of a screen
  * pixel per unit), so letters are made at the size they are shown and
  * stay sharp. Menus and HUD mods each have their own setting.

@@ -18,7 +18,7 @@ import vantage.ui.Theme;
 
 /**
  * The minimap (2.0.0): the land round you from {@link WorldMap}, north at the top, with your waypoints and your party on it.
- * The idea comes from Aurora Client. Other players and mobs are never on it, so it's a map and not a radar.
+ * Other players and mobs are never on it, so it's a map and not a radar.
  */
 public final class MinimapHud extends HudModule {
     final IntOption radius = own(new IntOption("hud.minimap.radius", "Shows", "How far the map reaches each way", 64, 24, 192, 8, v -> v + " blocks"));

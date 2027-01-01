@@ -284,7 +284,7 @@ public final class MenuEdits {
                 }
                 GitHubFiles.save("client.json", j, c.sha(), "Edit the Vantage menu");
                 saved = j;
-                msg = "Saved. Every Overglow player sees the new menu within about 10 minutes.";
+                msg = "Saved. Every Vantage player sees the new menu within about 10 minutes.";
             } catch (Throwable e) {
                 msg = "Couldn't save: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             }

@@ -189,7 +189,7 @@ public final class WaypointsPage extends Page {
         }));
         l.add(new Widgets.Button("Copy to share", Theme.Icon.PAGE, false, () -> {
             Minecraft.getInstance().keyboardHandler.setClipboard(Waypoints.share(p));
-            s.toast("Copied. Anyone with Overglow can paste it here.");
+            s.toast("Copied. Anyone with Vantage can paste it here.");
         }));
         l.row(new Widgets.Button("Delete", Theme.Icon.TRASH, false, () -> {
             Waypoints.remove(p);

@@ -19,14 +19,14 @@ final class PerformancePage extends Page {
         Layout[] c = l.tight().columns();
         if (Vanadium.there()) {
             c[0].card("Game FPS");
-            c[0].add(new Widgets.ActionRow("Vanadium", "Overglow's FPS mod. Auto Setup picks the best settings for your PC", "Open", true, () -> {
+            c[0].add(new Widgets.ActionRow("Vanadium", "Vantage's FPS mod. Auto Setup picks the best settings for your PC", "Open", true, () -> {
                 var to = Vanadium.settings(Mc.screen());
                 if (to == null) s.toast("Couldn't open Vanadium. It's also under Options, Video Settings.");
                 else Mc.setScreen(to);
             }));
             c[0].end();
         }
-        c[0].card("Overglow HUD");
+        c[0].card("Vantage HUD");
         c[0].add(Widgets.option(Prefs.Performance.HUD_PICTURE, s::requestRebuild));
         if (Prefs.Performance.HUD_PICTURE.on() || searching) c[0].add(Widgets.option(Prefs.Performance.HUD_REFRESH));
         c[0].add(Widgets.option(Prefs.Performance.HUD_BATCH));

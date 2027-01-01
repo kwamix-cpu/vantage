@@ -222,7 +222,7 @@ public final class SessionPlayer {
         } catch (Throwable t) {
             vantage.Vantage.LOG.warn("Could not open the session replay", t);
             p.finish();
-            Mc.chat(Component.literal("§c[Overglow] Could not open the replay: " + t));
+            Mc.chat(Component.literal("§c[Vantage] Could not open the replay: " + t));
         }
     }
 

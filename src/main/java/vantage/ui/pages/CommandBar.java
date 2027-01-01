@@ -176,7 +176,7 @@ public final class CommandBar extends VScreen {
             if (Hub.can("vanish")) out.add(new Row(Prefs.Updates.VANISH.on() ? "Reappear" : "Vanish", "Staff", () -> { flip(Prefs.Updates.VANISH).run(); vantage.badge.Presence.soon(); }));
             if (Hub.can("reports")) out.add(new Row("Open reports", "Staff", () -> { StaffPage.show(StaffPage.REPORTS_AREA, "Reports"); Mc.setScreen(new MenuScreen(Pages.STAFF)); }));
         }
-        out.add(new Row(Hud.hidden ? "Show the Overglow HUD" : "Hide the Overglow HUD", "", () -> Hud.hidden = !Hud.hidden));
+        out.add(new Row(Hud.hidden ? "Show the Vantage HUD" : "Hide the Vantage HUD", "", () -> Hud.hidden = !Hud.hidden));
         out.add(new Row("Edit HUD layout", "", () -> Mc.setScreen(new HudEditorScreen(null))));
         out.add(new Row("Community", "", page(Pages.COMMUNITY)));
         out.add(new Row("Settings", "", page(Pages.SETTINGS)));

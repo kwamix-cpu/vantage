@@ -1,12 +1,12 @@
 package vantage.ui;
 
-/** The names of the main menu's backgrounds, and which is showing. Aurora Client's pictures (MIT, Kalib), read by {@link SceneLoader}. */
+/** The names of the main menu's backgrounds, and which is showing. Where the pictures come from is in THIRD_PARTY_NOTICES.md. Read by {@link SceneLoader}. */
 public final class Scenes {
     private Scenes() {}
 
-    /** After Aurora's: the picture Minecraft itself comes with, and one of your own (2.0.1). */
+    /** After the places: the picture Minecraft itself comes with, and one of your own (2.0.1). */
     public static final String[] NAMES = {"Frozen inlet", "Starlit shore", "Violet mesa", "Alpine ridge", "Cherry grove", "Coral dunes", "Polar ocean", "Rose savanna", "Minecraft's own", "Your own picture"};
-    /** How many are Aurora's. */
+    /** How many are places from the jar. */
     static final int PLACES = 8, GAME = 8, OWN = 9;
     /** The colour each of them has most of, for "Colours match the place". */
     static final int[] COLORS = {0xFF4FE0A0, 0xFFB7E36A, 0xFFC07BFF, 0xFF3FD6B0, 0xFFFF9CC4, 0xFF8F9BFF, 0xFFFF6F91, 0xFFFFB08A, 0xFFD8C27A, 0xFF8F9BFF};

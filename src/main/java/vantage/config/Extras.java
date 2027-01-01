@@ -49,11 +49,11 @@ public final class Extras {
         public static final BoolOption CINEMATIC = new BoolOption("extra.zoomCinematic", "Cinematic camera", "The view glides after your mouse while zoomed in", false);
         public static final BoolOption STEADY = new BoolOption("extra.zoomSteady", "Steady view", "Walking and damage shake get smaller the closer you zoom", true);
         public static final BoolOption HIDE_HAND = new BoolOption("extra.zoomHand", "Hide your hand", "Your hand isn't drawn while zoomed in", false);
-        public static final BoolOption HIDE_HUD = new BoolOption("extra.zoomHud", "Hide the Overglow HUD", "Overglow's HUD isn't drawn while zoomed in", false);
+        public static final BoolOption HIDE_HUD = new BoolOption("extra.zoomHud", "Hide the Vantage HUD", "Vantage's HUD isn't drawn while zoomed in", false);
         public static final BoolOption LEVEL = new BoolOption("extra.zoomLevel", "Show the zoom", "The zoom above your crosshair when you scroll, like 6.5x", true);
     }
 
-    /** After Aurora Client's map (2.0.0). */
+    /** The world map (2.0.0). */
     public static final class Maps {
         public static final BoolOption ENABLED = new BoolOption("extra.map", "World map", "Remembers the land you've seen in each world and server", true);
     }
@@ -272,7 +272,7 @@ public final class Extras {
         public static final BoolOption OWN = new BoolOption("extra.streamOwn", "Hide my name", "Your name shows as You", true);
         public static final BoolOption OTHERS = new BoolOption("extra.streamOthers", "Hide other names", "Other players show as Player 1, Player 2 and so on", false);
         public static final BoolOption ADDRESSES = new BoolOption("extra.streamAddresses", "Hide server addresses", "IP addresses and server addresses are blanked", true);
-        public static final BoolOption COORDS = new BoolOption("extra.streamCoords", "Hide coordinates", "The coordinates on the F3 screen and Overglow's HUD are blanked", true);
+        public static final BoolOption COORDS = new BoolOption("extra.streamCoords", "Hide coordinates", "The coordinates on the F3 screen and Vantage's HUD are blanked", true);
     }
 
     /** After Screencapper. */

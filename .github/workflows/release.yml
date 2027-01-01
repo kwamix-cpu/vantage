@@ -50,7 +50,7 @@ jobs:
           for mc in $targets; do
             test -d "versions/$mc" || { echo "No folder versions/$mc"; exit 1; }
             ./gradlew clean build --no-daemon -Pmc="$mc"
-            jar="build/libs/overglow-${version}+${mc}.jar"
+            jar="build/libs/vantage-${version}+${mc}.jar"
             test -f "$jar" || { echo "Jar not found: $jar"; ls build/libs; exit 1; }
             cp "$jar" dist/
             mcs="${mcs:+$mcs and }$mc"
@@ -71,7 +71,7 @@ jobs:
           VERSION: ${{ steps.v.outputs.version }}
           MCS: ${{ steps.v.outputs.mcs }}
         run: |
-          # Only the overglow jars. Versions before 2.0.0 look for a file named vantage-... and don't update to these by themselves.
+          # Only the vantage jars. Every version of the updater knows a file named vantage-...
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/*.jar --clobber
             echo "Updated the jars on $TAG"
@@ -88,7 +88,7 @@ jobs:
             fi
             gh release create "$TAG" dist/*.jar \
               --target "$GITHUB_SHA" \
-              --title "Overglow $VERSION for Minecraft $MCS" \
+              --title "Vantage $VERSION for Minecraft $MCS" \
               --notes-file "$notes"
             echo "Released $TAG"
           fi

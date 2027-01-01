@@ -69,7 +69,7 @@ final class Commands {
                     })
                     .then(arg("address", StringArgumentType.greedyString()).executes(ctx -> {
                         String u = ShareLinks.setPageUrl(StringArgumentType.getString(ctx, "address"));
-                        say(ctx, "Stats page set to " + u + ". Use /overglow site default to go back.");
+                        say(ctx, "Stats page set to " + u + ". Use /vantage site default to go back.");
                         return 1;
                     })));
 
@@ -77,7 +77,7 @@ final class Commands {
             root.then(staff("nick")
                     .executes(ctx -> {
                         String n = vantage.config.Prefs.Tweaks.NICK.get();
-                        say(ctx, n.isBlank() ? "No nick set. /overglow nick <name>" : "Your nick: " + n + (vantage.config.Prefs.Tweaks.NICK_HIDER.on() ? "" : " (nick hider is off)"));
+                        say(ctx, n.isBlank() ? "No nick set. /vantage nick <name>" : "Your nick: " + n + (vantage.config.Prefs.Tweaks.NICK_HIDER.on() ? "" : " (nick hider is off)"));
                         return 1;
                     })
                     .then(arg("name", StringArgumentType.greedyString()).executes(ctx -> {
@@ -86,7 +86,7 @@ final class Commands {
                         vantage.config.Prefs.Tweaks.NICK.set(off ? "" : n);
                         vantage.config.Prefs.Tweaks.NICK_HIDER.set(!off);
                         vantage.config.Settings.save();
-                        say(ctx, off ? "Nick hider off." : "You now show as " + n + " on your screen. /overglow nick off to undo.");
+                        say(ctx, off ? "Nick hider off." : "You now show as " + n + " on your screen. /vantage nick off to undo.");
                         return 1;
                     })));
             root.then(staff("servernick")
@@ -133,7 +133,7 @@ final class Commands {
             root.then(staff("ffmpeg")
                     .executes(ctx -> {
                         ReplayRecorder.forgetSearch();
-                        ReplayRecorder.findFfmpegAsync(f -> say(ctx, f != null ? "Using ffmpeg: " + f : "ffmpeg not found. Run /overglow ffmpeg <full path to ffmpeg.exe>"));
+                        ReplayRecorder.findFfmpegAsync(f -> say(ctx, f != null ? "Using ffmpeg: " + f : "ffmpeg not found. Run /vantage ffmpeg <full path to ffmpeg.exe>"));
                         return 1;
                     })
                     .then(arg("path", StringArgumentType.greedyString()).executes(ctx -> {
@@ -156,17 +156,17 @@ final class Commands {
             root.then(staff("update").executes(ctx -> {
                 var st = vantage.remote.Updater.state();
                 if (st == vantage.remote.Updater.State.READY) { say(ctx, vantage.remote.Updater.status() + "."); return 1; }
-                say(ctx, "Checking for a new Overglow... (now: " + vantage.Vantage.VERSION + ")");
+                say(ctx, "Checking for a new Vantage... (now: " + vantage.Vantage.VERSION + ")");
                 vantage.remote.Updater.take();
                 return 1;
             }));
 
             // staff only: the MOD MODE line above your name, for every Vantage player
             root.then(staff("modmode").executes(ctx -> {
-                if (!vantage.badge.Roles.isStaff(vantage.badge.Roles.mine())) { say(ctx, "Mod Mode is for Overglow staff."); return 0; }
+                if (!vantage.badge.Roles.isStaff(vantage.badge.Roles.mine())) { say(ctx, "Mod Mode is for Vantage staff."); return 0; }
                 boolean on = !vantage.config.Prefs.Updates.MOD_MODE.on();
                 vantage.remote.ModMode.set(on);
-                say(ctx, on ? "Mod Mode on: Overglow players see MOD MODE above your name." : "Mod Mode off.");
+                say(ctx, on ? "Mod Mode on: Vantage players see MOD MODE above your name." : "Mod Mode off.");
                 return 1;
             }));
 
@@ -202,7 +202,7 @@ final class Commands {
                     if (r.has("error")) { tell("Couldn't load the leaderboard: " + r.get("error").getAsString()); return; }
                     if (!(r.get("rows") instanceof com.google.gson.JsonArray rows)) { tell("The leaderboard is hidden right now."); return; }
                     String season = r.get("season") instanceof com.google.gson.JsonObject so && so.has("name") ? so.get("name").getAsString() : "Leaderboard";
-                    tell("\u00a7l" + season + "\u00a7r (top 10, open /overglow for all):");
+                    tell("\u00a7l" + season + "\u00a7r (top 10, open /vantage for all):");
                     int i = 0;
                     for (var e : rows) {
                         if (++i > 10) break;
@@ -233,13 +233,13 @@ final class Commands {
 
             // ---- staff: staff chat, messages, vanish
             root.then(staff("sc").then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
-                if (!vantage.remote.Hub.can("chat")) { say(ctx, "Staff chat is for Overglow staff (signed in)."); return 0; }
+                if (!vantage.remote.Hub.can("chat")) { say(ctx, "Staff chat is for Vantage staff (signed in)."); return 0; }
                 String t = StringArgumentType.getString(ctx, "text");
                 vantage.remote.Hub.sendChat(t, err -> tell(err == null ? "\u00a7c[Staff] \u00a7fyou\u00a77: \u00a7f" + t : "Couldn't send: " + err));
                 return 1;
             })));
             root.then(staff("msg").then(arg("player", StringArgumentType.word()).then(arg("text", StringArgumentType.greedyString()).executes(ctx -> {
-                if (!vantage.remote.Hub.can("dm")) { say(ctx, "Messaging players is for Overglow staff whose role allows it."); return 0; }
+                if (!vantage.remote.Hub.can("dm")) { say(ctx, "Messaging players is for Vantage staff whose role allows it."); return 0; }
                 String who = StringArgumentType.getString(ctx, "player"), t = StringArgumentType.getString(ctx, "text");
                 com.google.gson.JsonObject a = new com.google.gson.JsonObject();
                 a.addProperty("player", who);
@@ -248,37 +248,35 @@ final class Commands {
                 return 1;
             }))));
             root.then(staff("vanish").executes(ctx -> {
-                if (!vantage.badge.Roles.isStaff(vantage.badge.Roles.mine())) { say(ctx, "Vanish is for Overglow staff."); return 0; }
+                if (!vantage.badge.Roles.isStaff(vantage.badge.Roles.mine())) { say(ctx, "Vanish is for Vantage staff."); return 0; }
                 boolean on = !vantage.config.Prefs.Updates.VANISH.on();
                 vantage.config.Prefs.Updates.VANISH.set(on);
                 vantage.config.Settings.save();
                 vantage.badge.Presence.soon();
-                say(ctx, on ? "Vanished: other Overglow players stop seeing you at your next check-in." : "Visible again.");
+                say(ctx, on ? "Vanished: other Vantage players stop seeing you at your next check-in." : "Visible again.");
                 return 1;
             }));
 
-            var node = dispatcher.register(root);
-            // the client's new name (2.0.0); /vantage keeps working for anyone used to it
-            dispatcher.register(lit("overglow").executes(ctx -> { Vantage.requestMenu(); return 1; }).redirect(node));
+            dispatcher.register(root);
         });
     }
 
     /** A message in chat later (after a server answers). */
     private static void tell(String msg) {
-        vantage.compat.Mc.chat(Component.literal("\u00a75[Overglow] \u00a7f" + msg));
+        vantage.compat.Mc.chat(Component.literal("\u00a75[Vantage] \u00a7f" + msg));
     }
 
     private static int shareReplay(CommandContext<FabricClientCommandSource> ctx, String note) {
         FightRecord last = null;
         for (FightRecord f : Store.fights()) if (f.has3d() && (last == null || f.start > last.start)) last = f;
         if (last == null) { say(ctx, "No 3D replays yet. Fight someone first."); return 0; }
-        say(ctx, "Sharing your last fight (against " + last.opponent + ") with the Overglow team...");
+        say(ctx, "Sharing your last fight (against " + last.opponent + ") with the Vantage team...");
         vantage.remote.SharedReplays.share(last, note, Commands::tell);
         return 1;
     }
 
     private static void say(CommandContext<FabricClientCommandSource> ctx, String msg) {
-        ctx.getSource().sendFeedback(Component.literal("§5[Overglow] §f" + msg));
+        ctx.getSource().sendFeedback(Component.literal("§5[Vantage] §f" + msg));
     }
 
     private static int note(CommandContext<FabricClientCommandSource> ctx) {

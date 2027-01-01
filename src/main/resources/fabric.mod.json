@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "vantage",
   "version": "${version}",
-  "name": "Overglow",
-  "description": "A PvP companion for Fabric. Tracks every fight live (reach, accuracy, combos, crits, jump resets, hit quality, hit registration), shows it on a fully customisable HUD, and saves each fight so you can replay it in 3D or top-down, export it as an MP4, or share it as a page. Open with Right Shift or /overglow.",
+  "name": "Vantage",
+  "description": "A PvP companion for Fabric. Tracks every fight live (reach, accuracy, combos, crits, jump resets, hit quality, hit registration), shows it on a fully customisable HUD, and saves each fight so you can replay it in 3D or top-down, export it as an MP4, or share it as a page. Open with Right Shift or /vantage.",
   "authors": ["KwamiX"],
   "contact": {
     "homepage": "https://github.com/kwamix-cpu/vantage",

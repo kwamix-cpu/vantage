@@ -52,7 +52,7 @@ final class Film {
 
     Film(Path file, String texture) {
         this.texture = texture;
-        Thread t = new Thread(() -> run(file), "Overglow background");
+        Thread t = new Thread(() -> run(file), "Vantage background");
         t.setDaemon(true);
         t.setPriority(Thread.NORM_PRIORITY - 1);
         t.start();
@@ -61,7 +61,7 @@ final class Film {
     /** Whatever can read this file. Throws with words for the person when nothing can. */
     static Source open(Path file) throws Exception {
         if (FilmGif.is(file)) return new FilmGif(file);
-        String why = "Overglow can't play that video. Save it as an MP4 with H.264.";
+        String why = "Vantage can't play that video. Save it as an MP4 with H.264.";
         try {
             return new FilmMp4(file);
         } catch (IllegalArgumentException e) {

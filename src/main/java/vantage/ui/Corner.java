@@ -12,7 +12,7 @@ import vantage.compat.Gfx;
 import vantage.compat.Mc;
 import vantage.config.Prefs;
 
-/** A small Overglow logo and name in the bottom right of Minecraft's own screens (2.0.1). Only a picture: clicking it does nothing. */
+/** A small Vantage logo and name in the bottom right of Minecraft's own screens (2.0.1). Only a picture: clicking it does nothing. */
 final class Corner {
     private Corner() {}
 

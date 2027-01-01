@@ -134,7 +134,7 @@ The jar also carries Simple Voice Chat, unchanged. Who made it, its licence and 
 ## JCodec
 
 The MP4 backgrounds on the main menu (`vantage.ui.FilmMp4`) are read by JCodec 0.2.5, which ships unchanged inside
-Overglow's jar. JCodec is released under the FreeBSD License:
+Vantage's jar. JCodec is released under the FreeBSD License:
 
 ```
 Copyright (c) 2008-2019, The JCodec Project
@@ -163,6 +163,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Vanadium
 
-Overglow's jar carries Vanadium 1.0.0 by KwamiX, unchanged and as its own mod under `META-INF/jars/`. Vanadium is under the
-GNU LGPL 3.0 (`LICENSE_vanadium` and `GPL_vanadium` in the jar), and Overglow's licence doesn't apply to it. Parts of it
+Vantage's jar carries Vanadium 1.0.0 by KwamiX, unchanged and as its own mod under `META-INF/jars/`. Vanadium is under the
+GNU LGPL 3.0 (`LICENSE_vanadium` and `GPL_vanadium` in the jar), and Vantage's licence doesn't apply to it. Parts of it
 come from Ephemera (MIT); that notice is inside Vanadium's own jar. Source: https://github.com/kwamix-cpu/Vanadium

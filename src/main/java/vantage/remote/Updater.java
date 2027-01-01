@@ -241,7 +241,7 @@ public final class Updater {
                         ready = v;
                         latest = v;
                         state = State.READY;
-                        tell("Overglow " + base(v) + " is ready! It installs when you close the game.");
+                        tell("Vantage " + base(v) + " is ready! It installs when you close the game.");
                     } else {
                         Files.deleteIfExists(p); // already installed, or not a Vantage jar
                     }
@@ -279,7 +279,7 @@ public final class Updater {
             Path mine = ownJar();
             if (mine == null) {
                 state = State.UNSUPPORTED;
-                detail = "Auto-update only works for the Overglow jar in your mods folder";
+                detail = "Auto-update only works for the Vantage jar in your mods folder";
                 return;
             }
             JsonObject upd = Live.updates(), back = upd.get("back") instanceof JsonObject o ? o : null;
@@ -313,8 +313,7 @@ public final class Updater {
             JsonObject rel = res.statusCode() == 200 ? JsonParser.parseString(res.body()).getAsJsonObject() : new JsonObject(); // 404: no releases yet
             if (rel.has("draft") && rel.get("draft").getAsBoolean() || rel.has("prerelease") && rel.get("prerelease").getAsBoolean()) rel = new JsonObject();
 
-            // the jar built for this Minecraft version: overglow-2.0.0+26.2.jar (versions before 2.0.0 only
-            // look for a vantage-... file)
+            // the jar built for this Minecraft version: vantage-2.0.3+26.2.jar
             String url = null, release = null;
             // GitHub writes the repo's name as it is now ("Vantage" since the rename), so compare without case:
             // 1.3.6 and 1.3.7 compared it exactly, saw no jar, and said "up to date" to everyone
@@ -356,7 +355,7 @@ public final class Updater {
             }
             if (how == How.AUTO && mode != 0) {
                 state = State.AVAILABLE;
-                tell("Overglow " + base(version) + " is out! Open Overglow > Settings > General and press Update.");
+                tell("Vantage " + base(version) + " is out! Open Vantage > Settings > General and press Update.");
                 fails = 0;
                 return;
             }
@@ -382,7 +381,7 @@ public final class Updater {
             String inJar = jarVersion(part);
             if (inJar == null || !inJar.equals(version)) {
                 Files.deleteIfExists(part);
-                throw new IllegalStateException("the download wasn't the right Overglow jar");
+                throw new IllegalStateException("the download wasn't the right Vantage jar");
             }
             Path jar = dir().resolve(name), before = downloaded;
             Files.move(part, jar, StandardCopyOption.REPLACE_EXISTING);
@@ -394,8 +393,8 @@ public final class Updater {
             if (how == How.TAKE) offer = null;
             state = State.READY;
             fails = 0;
-            tell(newer(version, Vantage.VERSION) ? "Overglow " + base(version) + " is ready! It installs when you close the game."
-                    : "This version has a problem, so Overglow goes back to " + base(version) + " when you restart Minecraft.");
+            tell(newer(version, Vantage.VERSION) ? "Vantage " + base(version) + " is ready! It installs when you close the game."
+                    : "This version has a problem, so Vantage goes back to " + base(version) + " when you restart Minecraft.");
         } catch (Throwable t) {
             detail = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
             state = downloaded != null ? State.READY : State.FAILED;
@@ -444,8 +443,8 @@ public final class Updater {
     public static void tick(Minecraft mc) {
         boolean inWorld = mc.player != null;
         if (inWorld && !wasInWorld && toSay == null && told) {
-            if (state == State.READY && ready != null) toSay = "Overglow " + base(ready) + " is ready! It installs when you close the game.";
-            else if (state == State.AVAILABLE && !waiting && latest != null) toSay = "Overglow " + base(latest) + " is out! Open Overglow > Settings > General and press Update.";
+            if (state == State.READY && ready != null) toSay = "Vantage " + base(ready) + " is ready! It installs when you close the game.";
+            else if (state == State.AVAILABLE && !waiting && latest != null) toSay = "Vantage " + base(latest) + " is out! Open Vantage > Settings > General and press Update.";
         }
         if (wasInWorld && !inWorld && mc.getConnection() == null && System.currentTimeMillis() - checkedAt > LEFT_MS) nextAt = 0;
         wasInWorld = inWorld;
@@ -457,7 +456,7 @@ public final class Updater {
         String m = toSay;
         if (m == null || !inWorld) return;
         toSay = null;
-        Mc.chat(Component.literal("\u00a75\u00a7l[Overglow] \u00a7e\u00a7lUpdate: \u00a7f" + m));
+        Mc.chat(Component.literal("\u00a75\u00a7l[Vantage] \u00a7e\u00a7lUpdate: \u00a7f" + m));
     }
 
     private static net.minecraft.client.gui.screens.Screen lastScreen;
@@ -544,10 +543,10 @@ public final class Updater {
         }
     }
 
-    /** "2.0.0+26.2" from a release's file "overglow-2.0.0+26.2.jar" (or "vantage-...", as before 2.0.0); null for any other file. */
+    /** "2.0.0+26.2" from a release's file "vantage-2.0.3+26.2.jar" (or "overglow-...", as 2.0.0 to 2.0.2 were named); null for any other file. */
     static String versionIn(String file, String mc) {
         if (!file.endsWith("+" + mc + ".jar")) return null;
-        for (String name : new String[]{"overglow-", "vantage-"})
+        for (String name : new String[]{"vantage-", "overglow-"})
             if (file.startsWith(name)) return file.substring(name.length(), file.length() - ".jar".length());
         return null;
     }

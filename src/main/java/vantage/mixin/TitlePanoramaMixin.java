@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Puts the picked background in place of the title screen's own picture (2.0.0). From Aurora Client (MIT, Kalib): Minecraft keeps
+ * Puts the picked background in place of the title screen's own picture (2.0.0). Minecraft keeps
  * doing the turning and the drawing, only the texture is another one. require = 0: without it you get Minecraft's own.
  */
 @Mixin(CubeMap.class)

@@ -277,7 +277,7 @@ final class StaffMore {
             l.add(box("note", "What happened", () -> note, v -> note = v, 240, Theme.Icon.PAGE));
             l.row(new Widgets.Button(() -> "Add a note (staff only)", Theme.Icon.PAGE, false, () -> !note.isBlank(), () -> { act(s, "note_add", args("player", name, "text", note.trim()), "Saved.", "timeline"); note = ""; }),
                     new Widgets.Button(() -> "Warn them (they see it)", Theme.Icon.SHIELD, true, () -> !note.isBlank(), () -> { act(s, "warn", args("player", name, "text", note.trim()), "Warned " + name + ".", "timeline"); note = ""; }));
-            l.add(new Widgets.Heading("Overglow chat", mute == null ? null : num(mute, "slow") > 0 ? "one message every " + num(mute, "slow") + "s" : "muted " + until(num(mute, "until"))));
+            l.add(new Widgets.Heading("Vantage chat", mute == null ? null : num(mute, "slow") > 0 ? "one message every " + num(mute, "slow") + "s" : "muted " + until(num(mute, "until"))));
             l.add(new Widgets.Chips(MUTE, () -> muteFor, i -> { muteFor = i; s.requestRebuild(); }));
             l.add(box("muteWhy", "Reason (they see it)", () -> muteWhy, v -> muteWhy = v, 120, Theme.Icon.PAGE));
             l.row(button("Mute", Theme.Icon.SHIELD, true, () -> act(s, "mute", args("player", name, "hours", MUTE_H[muteFor], "reason", muteWhy.trim()), name + " is muted.", "timeline")),
@@ -389,8 +389,8 @@ final class StaffMore {
         a.end();
 
         a.card("Try it as a player", null);
-        none(a, "Hides your owner tools and shows Overglow like a player sees it. A button to come back is at the top of Settings > General.");
-        a.add(button("Start", Theme.Icon.EYE, false, () -> { Hub.asPlayer = true; s.toast("You see Overglow as a player now. Go back in Settings > General."); s.open(Pages.SETTINGS); s.requestRebuild(); }));
+        none(a, "Hides your owner tools and shows Vantage like a player sees it. A button to come back is at the top of Settings > General.");
+        a.add(button("Start", Theme.Icon.EYE, false, () -> { Hub.asPlayer = true; s.toast("You see Vantage as a player now. Go back in Settings > General."); s.open(Pages.SETTINGS); s.requestRebuild(); }));
         a.end();
 
         a.card("Players", null);
@@ -443,7 +443,7 @@ final class StaffMore {
         b.end();
 
         b.card("Phone page", null);
-        none(b, phone.isEmpty() ? "Look after Overglow from your phone: get a code, then type it on the page. A code works once, for 10 minutes." : "Your code: " + phone);
+        none(b, phone.isEmpty() ? "Look after Vantage from your phone: get a code, then type it on the page. A code works once, for 10 minutes." : "Your code: " + phone);
         b.row(button("Get a code", Theme.Icon.KEYS, true, () -> Hub.staff("web_code", null, x -> { if (x.has("error")) s.toast("Couldn't: " + str(x, "error")); else phone = str(x, "code"); s.requestRebuild(); })),
                 button("Copy the address", Theme.Icon.PAGE, false, () -> { Minecraft.getInstance().keyboardHandler.setClipboard(Hub.address() + "/owner"); s.toast("Copied. Open it on your phone."); }),
                 button("Sign out phones", Theme.Icon.BACK, false, () -> act(s, "web_out", null, "Every phone is signed out.")));
@@ -560,7 +560,7 @@ final class StaffMore {
         b.end();
         b.card("Slow rollout", null);
         if (pct != null) {
-            b.add(new Widgets.InfoRow("Overglow " + str(pct, "v"), "", () -> num(pct, "n") + "% of players"));
+            b.add(new Widgets.InfoRow("Vantage " + str(pct, "v"), "", () -> num(pct, "n") + "% of players"));
             b.row(button("25%", Theme.Icon.SORT, false, () -> set(s, args("pct", args("v", str(pct, "v"), "n", 25)), null)), button("50%", Theme.Icon.SORT, false, () -> set(s, args("pct", args("v", str(pct, "v"), "n", 50)), null)),
                     button("Everyone", Theme.Icon.PEOPLE, true, () -> set(s, args("pct", null), "pct")));
         } else {
@@ -570,7 +570,7 @@ final class StaffMore {
         }
         b.end();
         b.card("Planned release", null);
-        if (hold != null) b.add(new Widgets.ActionRow("Overglow " + str(hold, "v"), "Players get it " + CommunityPage.when(num(hold, "at")), "Give it now", true, () -> set(s, args("hold", null), "hold")));
+        if (hold != null) b.add(new Widgets.ActionRow("Vantage " + str(hold, "v"), "Players get it " + CommunityPage.when(num(hold, "at")), "Give it now", true, () -> set(s, args("hold", null), "hold")));
         else {
             none(b, "Release it any time; players only get it from the time you set here.");
             b.row(box("holdV", "Version, like 1.3.15", () -> holdV, v -> holdV = v.trim(), 12, Theme.Icon.PAGE), box("holdAt", "2h, 3d or 2026-12-31 18:00", () -> holdAt, v -> holdAt = v, 20, Theme.Icon.BULB));

@@ -20,7 +20,7 @@ import java.util.UUID;
 
 /**
  * The accounts you can play as (2.0.1): the one the launcher started the game with, and those in the In-Game Account Switcher mod inside
- * Overglow's jar, which keeps them safe and does the signing in. What each of them last did and wears is kept here.
+ * Vantage's jar, which keeps them safe and does the signing in. What each of them last did and wears is kept here.
  */
 public final class Accounts {
     private Accounts() {}

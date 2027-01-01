@@ -79,12 +79,12 @@ public class Vantage implements ModInitializer {
         Prefs.Appearance.migrate();
         Store.load();
 
-        openKey = Binds.add("Open Overglow", "Opens the HUD editor, with the Mods button to this menu", 344); // Right Shift
-        crosshairKey = Binds.add("Toggle custom crosshair", "Turns Overglow's crosshair on or off", -1); // unbound until you pick a key
+        openKey = Binds.add("Open Vantage", "Opens the HUD editor, with the Mods button to this menu", 344); // Right Shift
+        crosshairKey = Binds.add("Toggle custom crosshair", "Turns Vantage's crosshair on or off", -1); // unbound until you pick a key
         recordKey = Binds.add("Start / stop recording", "Records the game to an MP4, or stops recording", 298); // F9
         // 1.3.13
         editHudKey = Binds.add("Edit HUD layout", "Opens the editor to move and resize HUD elements", -1);
-        hideHudKey = Binds.add("Hide Overglow HUD", "Hides every Overglow HUD element until you press it again", -1);
+        hideHudKey = Binds.add("Hide Vantage HUD", "Hides every Vantage HUD element until you press it again", -1);
         aimHudKey = Binds.add("Toggle Aim HUD", "Turns the Aim HUD on or off", -1);
         // 1.3.15-beta.4
         barKey = Binds.add("Command bar", "Type to open a page, change a setting or act on a player", -1);
@@ -93,6 +93,7 @@ public class Vantage implements ModInitializer {
         vantage.tweaks.Tweaks.init();
         vantage.badge.Roles.init();
         vantage.remote.Live.init();
+        vantage.badge.LauncherShare.init();
         vantage.remote.Remote.init();
         vantage.remote.Updater.init();
         vantage.remote.Hub.sendCrashReports();
@@ -200,7 +201,7 @@ public class Vantage implements ModInitializer {
                 Button button = Button.builder(Component.literal(vantage.ui.Brand.NAME), b -> Mc.setScreen(new MenuScreen())).bounds(4, 4, 64, 20).build();
                 Hooks.addButton(screen, button);
                 // the way back from Vanilla menu: what you pick stays
-                Hooks.addButton(screen, Button.builder(Component.literal("Overglow menu"), b -> {
+                Hooks.addButton(screen, Button.builder(Component.literal("Vantage menu"), b -> {
                     Prefs.Appearance.TITLE_MENU.set(true);
                     Settings.save();
                     Mc.setScreen(new vantage.ui.TitleMenuScreen());
@@ -236,7 +237,7 @@ public class Vantage implements ModInitializer {
     private static boolean blocked() {
         if (!vantage.remote.Hub.blockedAll()) return false;
         var b = vantage.remote.Hub.ban();
-        say(Minecraft.getInstance(), "The Overglow team blocked you from Overglow" + (b != null && b.has("reason") && !b.get("reason").getAsString().isBlank() ? ": " + b.get("reason").getAsString() : "."));
+        say(Minecraft.getInstance(), "The Vantage team blocked you from Vantage" + (b != null && b.has("reason") && !b.get("reason").getAsString().isBlank() ? ": " + b.get("reason").getAsString() : "."));
         return true;
     }
 
@@ -281,11 +282,11 @@ public class Vantage implements ModInitializer {
         boolean was = vantage.session.SessionRecorder.recording();
         String msg = vantage.session.SessionRecorder.toggle();
         boolean ok = was != vantage.session.SessionRecorder.recording();
-        Mc.chat(Component.literal((ok ? "\u00a7a" : "\u00a7c") + "[Overglow] " + msg));
+        Mc.chat(Component.literal((ok ? "\u00a7a" : "\u00a7c") + "[Vantage] " + msg));
     }
 
     private static void say(Minecraft mc, String msg) {
-        Mc.chat(Component.literal("§c[Overglow] " + msg));
+        Mc.chat(Component.literal("§c[Vantage] " + msg));
     }
 
     private static void tick(Minecraft mc) {
@@ -295,6 +296,7 @@ public class Vantage implements ModInitializer {
             vantage.remote.Updater.tick(mc);
             vantage.remote.Hub.tick(mc);
             vantage.remote.Live.tick(mc);
+            vantage.badge.LauncherShare.tick(mc);
             vantage.remote.Community.tick(mc);
             vantage.remote.Chats.tick(mc);
             vantage.ui.FriendsPanel.tick(mc);

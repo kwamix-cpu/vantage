@@ -265,7 +265,7 @@ public final class WorldMapScreen extends VScreen {
             button(g, mx, my, in + 8, y + 66, half, 18, "Edit", Theme.Icon.BRUSH, false, () -> vantage.ui.pages.WaypointsPage.show(p));
             button(g, mx, my, in + 14 + half, y + 66, half, 18, "Copy", Theme.Icon.PAGE, false, () -> {
                 Minecraft.getInstance().keyboardHandler.setClipboard(Waypoints.share(p));
-                say("Copied. Anyone with Overglow can paste it.");
+                say("Copied. Anyone with Vantage can paste it.");
             });
             y += 106;
         }

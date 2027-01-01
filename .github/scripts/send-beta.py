@@ -1,4 +1,4 @@
-"""Sends a beta's jars to the check-in server: send-beta.py <version> <folder with overglow-<version>+<mc>.jar>."""
+"""Sends a beta's jars to the check-in server: send-beta.py <version> <folder with vantage-<version>+<mc>.jar>."""
 import hashlib
 import json
 import os
@@ -32,7 +32,7 @@ def token():
 
 
 jars = {}
-prefix = f"overglow-{version}+"
+prefix = f"vantage-{version}+"
 for jar in sorted(folder.glob(prefix + "*.jar")):
     mc, data, proof = jar.name[len(prefix):-len(".jar")], jar.read_bytes(), token()
     parts = [data[i:i + PART] for i in range(0, len(data), PART)]

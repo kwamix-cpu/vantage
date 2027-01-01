@@ -16,7 +16,7 @@ public final class AppearancePage extends Page {
     @Override public Theme.Icon icon() { return Theme.Icon.BRUSH; }
 
     /** Ready-made looks: the accent and the menu's glass. */
-    private static final String[] THEMES = {"Overglow", "Midnight", "Crimson", "Emerald", "Violet", "Sunset", "Rose", "Mono"};
+    private static final String[] THEMES = {"Vantage", "Midnight", "Crimson", "Emerald", "Violet", "Sunset", "Rose", "Mono"};
     private static final int[][] THEME_COLORS = {{0xFF8F9BFF, 0xFF0E1724}, {0xFF6C8CFF, 0xFF0A0D1C}, {0xFFFF4D5E, 0xFF170B0E}, {0xFF2FD180, 0xFF0A1512},
             {0xFFA56BFF, 0xFF120C1C}, {0xFFFF9A3D, 0xFF17100A}, {0xFFFF7AB6, 0xFF180D14}, {0xFFE6ECF5, 0xFF101113}};
 
@@ -46,7 +46,7 @@ public final class AppearancePage extends Page {
         a.add(new Widgets.Chips(HudModule.CORNERS, HudModule::everyCorner, HudModule::everyCorner));
         a.end();
 
-        b.card("Overglow screens");
+        b.card("Vantage screens");
         options(b, Prefs.Appearance.TITLE_MENU, Prefs.Appearance.SHOW_FAVORITES, Prefs.Appearance.PAUSE_MENU, Prefs.Appearance.SERVER_LIST, Prefs.Appearance.MENUS,
                 Prefs.Appearance.KEY_MENU, Prefs.Appearance.HUD_LOOK, Prefs.Appearance.INVENTORIES, Prefs.Appearance.CORNER, vantage.config.Extras.Quit.CONFIRM);
         b.end();

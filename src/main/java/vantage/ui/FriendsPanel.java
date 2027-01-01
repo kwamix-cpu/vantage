@@ -437,7 +437,7 @@ public final class FriendsPanel extends VScreen {
         List<Chats.Person> all = Chats.friends().stream().filter(p -> p.n().toLowerCase(Locale.ROOT).contains(find)).toList();
         long on = all.stream().filter(Chats.Person::on).count();
         if (all.isEmpty()) {
-            y = words(!Chats.friendsKnown() ? "Loading..." : Chats.friends().isEmpty() ? "No friends yet. Type the name of someone who uses Overglow and press Add." : "No friend with that name. Add sends them a friend request.", L, y + 4, W, Theme.LABEL) + 4;
+            y = words(!Chats.friendsKnown() ? "Loading..." : Chats.friends().isEmpty() ? "No friends yet. Type the name of someone who uses Vantage and press Add." : "No friend with that name. Add sends them a friend request.", L, y + 4, W, Theme.LABEL) + 4;
         }
         if (on > 0) { head(y, "Online", String.valueOf(on)); y += 14; }
         for (Chats.Person p : all) if (p.on()) y = online(p, y);
@@ -752,7 +752,7 @@ public final class FriendsPanel extends VScreen {
     private Item report(Chats.Room r, Chats.Line l) {
         return new Item(Theme.Icon.FLAG, "Report", null, Theme.BAD, () -> Chats.run("chat_report", Hub.args("id", r.id(), "line", l.id()), e -> {
             if (e == null) Chats.hide(r.id(), l.id());
-            note(e == null ? "Reported to the Overglow team, and hidden for you." : e);
+            note(e == null ? "Reported to the Vantage team, and hidden for you." : e);
         }));
     }
 
@@ -833,7 +833,7 @@ public final class FriendsPanel extends VScreen {
                     used.put(key, "Added");
                 };
             }
-            default -> { icon = Theme.Icon.PAGE; name = l.n(); sub = "This needs a newer Overglow"; act = null; run = () -> {}; }
+            default -> { icon = Theme.Icon.PAGE; name = l.n(); sub = "This needs a newer Vantage"; act = null; run = () -> {}; }
         }
         int w = 200;
         return new Block(38, y -> {
@@ -895,7 +895,7 @@ public final class FriendsPanel extends VScreen {
         if (r != null) {
             l.add(new Item(Theme.Icon.MUTE, r.mute() ? "Unmute this chat" : "Mute this chat", null, Theme.TEXT, () -> Chats.run("chat_set", Hub.args("id", r.id(), "mute", !r.mute()), said(r.mute() ? "You hear from this chat again." : "This chat is quiet now."))));
             if (r.group()) l.add(new Item(Theme.Icon.PEOPLE, "Players and name", null, Theme.TEXT, () -> edit(r)));
-            l.add(new Item(Theme.Icon.FLAG, "Report to staff", null, Theme.TEXT, () -> Chats.run("chat_report", Hub.args("id", r.id()), said("Reported to the Overglow team. They see the last messages."))));
+            l.add(new Item(Theme.Icon.FLAG, "Report to staff", null, Theme.TEXT, () -> Chats.run("chat_report", Hub.args("id", r.id()), said("Reported to the Vantage team. They see the last messages."))));
         }
         if (r != null && r.group()) l.add(new Item(Theme.Icon.LEAVE, "Leave the group", null, Theme.BAD, () -> Chats.run("chat_set", Hub.args("id", r.id(), "leave", true), e -> {
             note(e == null ? "You left " + r.name() + "." : e);

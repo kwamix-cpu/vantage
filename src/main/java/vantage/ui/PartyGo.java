@@ -11,7 +11,7 @@ import vantage.compat.Mc;
 import vantage.compat.VScreen;
 import vantage.remote.PartyTrip;
 
-/** "KaiPlays joined hypixel.net, going there in 5" with Stay here: over the game, over Overglow's screens, and as a button on Minecraft's own (2.0.1). */
+/** "KaiPlays joined hypixel.net, going there in 5" with Stay here: over the game, over Vantage's screens, and as a button on Minecraft's own (2.0.1). */
 public final class PartyGo {
     private PartyGo() {}
 
@@ -30,7 +30,7 @@ public final class PartyGo {
         if (PartyTrip.waiting() && Mc.screen() == null) draw(g, -1, -1);
     }
 
-    /** Over one of Overglow's own screens. */
+    /** Over one of Vantage's own screens. */
     public static void over(Gfx g, int mx, int my) { if (PartyTrip.waiting()) draw(g, mx, my); }
 
     private static int left() { return (Minecraft.getInstance().getWindow().getGuiScaledWidth() - W) / 2; }
