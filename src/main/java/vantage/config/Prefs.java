@@ -66,7 +66,6 @@ public final class Prefs {
             if ((GLASS.get() & 0xFFFFFF) == 0x0C1219) GLASS.pick(GLASS.defaultValue);
             if (GLASS.opacity() == 50) GLASS.opacity(95);
             if (MENU_FONT.i() == 0) MENU_FONT.reset();
-            if (HUD_FONT.i() == 0) HUD_FONT.reset();
             if (HUD_VIEW.i() == 0) HUD_VIEW.reset();
             LOOK_2.set(true);
         }
@@ -93,7 +92,7 @@ public final class Prefs {
                 "Up to 3 servers under Options that you join with one click. Pick them with the star in the server list", true);
         // 1.3.15-beta.9; Minecraft's own is the default since beta.10
         public static final ChoiceOption MENU_FONT = new ChoiceOption("app.menuLetters", "Menu font", "The letters in Vantage's menus", 1, vantage.ui.Face.NAMES);
-        public static final ChoiceOption HUD_FONT = new ChoiceOption("app.hudFont", "HUD font", "The letters in your HUD mods", 1, vantage.ui.Face.NAMES);
+        public static final ChoiceOption HUD_FONT = new ChoiceOption("app.hudLetters", "HUD font", "The letters in your HUD mods", 0, vantage.ui.Face.NAMES);
         public static final BoolOption BLUR = new BoolOption("app.blur", "Blur behind menus",
                 "Blur the game behind Vantage's menu (off: just darken it)", true);
         public static final IntOption DIM = new IntOption("app.dim", "Background dim",

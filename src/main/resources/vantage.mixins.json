@@ -2,11 +2,13 @@
   "required": true,
   "minVersion": "0.8",
   "package": "vantage.mixin",
+  "mixinPriority": 1100,
   "compatibilityLevel": "JAVA_${java_version}",
   "client": [
     "OwnBackgroundMixin",
     "NameTagShadowMixin",
     "NameTagStyleMixin",
+    "VoiceChatMessageMixin",
     "ChatStackMixin",
     "TextColorMixin",
     "TextAlphaMixin",

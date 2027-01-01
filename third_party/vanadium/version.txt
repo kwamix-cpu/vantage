@@ -1,5 +1,5 @@
-# Vanadium in Overglow's jar: its release, then the SHA-1 of the jar for each Minecraft version
-version 1.0.0
-1.21.11 d71cd8ac1adc5533875292ca48c5da37bdeb2a5f
-26.2 9e694e686de5c723730bd12e935ace2924d7b59d
-26.3 6b9c318548ed1f23c86dfae00238cfa84891e718
+# Vanadium in Vantage's jar: its release (or the beta in jars/), then the SHA-1 of the jar for each Minecraft version
+version 1.0.1-beta.1
+1.21.11 98902b1967a0ed97f8567e633c01540fa0bc0a07
+26.2 d8ad683b9839e24c506512b0a3943d0421c08070
+26.3 8aa8443ef9a032e4af4313e914bca5e8437a5b84

@@ -62,6 +62,14 @@ class UpgradeTest {
         assertEquals("Smooth", Prefs.Appearance.MENU_FONT.text());   // the default since 2.0.0
     }
 
+    @Test void hudLettersStartAsMinecraftsUnlessAnotherFontWasPicked() {
+        assertEquals("Minecraft", Prefs.Appearance.HUD_FONT.text());
+        JsonObject old = run("{'app.hudFont':'Smooth'}");
+        assertFalse(old.has("app.hudFont") || old.has("app.hudLetters"));
+        assertEquals("Inter", run("{'app.hudFont':'Inter'}").get("app.hudLetters").getAsString());
+        assertEquals("Smooth", run("{'app.hudLetters':'Smooth'}").get("app.hudLetters").getAsString());   // picked since
+    }
+
     @Test void normalAndHeavyBlurGetWeakerOnce() {
         JsonObject j = run("{'extra.blurType':'OV1','extra.blurStrength':75,'extra.blurTrail':50,'extra.blurWay':'Every way'}");
         assertEquals(45, j.get("extra.blurStrength").getAsInt());

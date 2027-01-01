@@ -28,6 +28,7 @@ public final class Upgrade {
         words(j);
         rooms(j);
         letters(j);
+        hudLetters(j);
         synced(j);
         corners(j);
         blur(j);
@@ -172,6 +173,13 @@ public final class Upgrade {
 
     /** 1.3.15-beta.10: menus are in Minecraft's font unless you pick the smooth one. It was the default in beta.9, so a saved one wasn't picked. */
     private static void letters(JsonObject j) { drop(j, "app.", "menuFont"); }
+
+    /** 2.0.4: HUD mods are in Minecraft's font unless you pick another. "Smooth" was the default, so a saved one wasn't picked; any other font was. */
+    private static void hudLetters(JsonObject j) {
+        JsonElement old = j.remove("app.hudFont");
+        if (old == null || j.has("app.hudLetters") || old.toString().equals("\"Smooth\"") || old.toString().equals("1")) return;
+        j.add("app.hudLetters", old);
+    }
 
     /** 1.3.17-beta.10: the reach shows together with the hit unless you turn that off; it was off for everyone, so a saved one wasn't picked. */
     private static void synced(JsonObject j) { drop(j, "hud.hit.", "real"); }
