@@ -535,7 +535,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
         m.last = now;
       }
       const low = t.toLowerCase();
-      if (this.cols.words.some((w) => w.word && low.includes(w.word.toLowerCase()))) return "that has a word that isn't allowed on Vantage";
+      if (this.cols.words.some((w) => w.word && low.includes(w.word.toLowerCase()))) return "that has a word that isn't allowed on Overglow";
       return null;
     },
 
@@ -958,7 +958,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (await this.limited("ci:" + a.u, 30, 3600000)) return { error: "slow down" };
       const asks = ((await this.storage.get("ca:" + q.u)) || []).filter((x) => x.id !== c.id);
       await this.storage.put("ca:" + q.u, asks.concat([{ id: c.id, name: c.name, n: a.n }]).slice(-10));
-      await this.deliver(q.u, { k: "sys", text: a.n + " invites you to the clan " + c.name + ". Answer in Vantage > Community.", at: Date.now() });
+      await this.deliver(q.u, { k: "sys", text: a.n + " invites you to the clan " + c.name + ". Answer in Overglow > Community.", at: Date.now() });
       return ok;
     } },
     clan_join: { async run(a, b) {
@@ -1002,7 +1002,7 @@ export function makeMore({ json, text, int, clean, rid, day, TIER, PERMS, STAFF,
       if (await this.limited("du:" + a.u, 30, 3600000)) return { error: "slow down" };
       const p = await this.findPlayer(b.player);
       if (!p || p.u === a.u) return { error: "no such player" };
-      if (!this.isOnline(p.u)) return { error: p.n + " isn't on Vantage right now" };
+      if (!this.isOnline(p.u)) return { error: p.n + " isn't on Overglow right now" };
       if (await this.hasBlocked(p.u, a.u)) return { error: "they can't be challenged right now" };
       const no = await this.cantSay(a, "");
       if (no) return { error: no };
