@@ -93,6 +93,7 @@ public class Vantage implements ModInitializer {
         vantage.tweaks.Tweaks.init();
         vantage.badge.Roles.init();
         vantage.remote.Live.init();
+        vantage.badge.LauncherShare.init();
         vantage.remote.Remote.init();
         vantage.remote.Updater.init();
         vantage.remote.Hub.sendCrashReports();
@@ -295,6 +296,7 @@ public class Vantage implements ModInitializer {
             vantage.remote.Updater.tick(mc);
             vantage.remote.Hub.tick(mc);
             vantage.remote.Live.tick(mc);
+            vantage.badge.LauncherShare.tick(mc);
             vantage.remote.Community.tick(mc);
             vantage.remote.Chats.tick(mc);
             vantage.ui.FriendsPanel.tick(mc);
