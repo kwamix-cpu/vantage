@@ -71,6 +71,7 @@ public class Vantage implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        vantage.compat.Vanadium.firstStart();
         Prefs.init();
         Hud.init();
         Settings.load();

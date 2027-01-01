@@ -1,5 +1,7 @@
 package vantage.ui.pages;
 
+import vantage.compat.Mc;
+import vantage.compat.Vanadium;
 import vantage.config.Prefs;
 import vantage.ui.Layout;
 import vantage.ui.MenuScreen;
@@ -15,6 +17,15 @@ final class PerformancePage extends Page {
 
     @Override public void build(MenuScreen s, Layout l) {
         Layout[] c = l.tight().columns();
+        if (Vanadium.there()) {
+            c[0].card("Game FPS");
+            c[0].add(new Widgets.ActionRow("Vanadium", "Overglow's FPS mod. Auto Setup picks the best settings for your PC", "Open", true, () -> {
+                var to = Vanadium.settings(Mc.screen());
+                if (to == null) s.toast("Couldn't open Vanadium. It's also under Options, Video Settings.");
+                else Mc.setScreen(to);
+            }));
+            c[0].end();
+        }
         c[0].card("Overglow HUD");
         c[0].add(Widgets.option(Prefs.Performance.HUD_PICTURE, s::requestRebuild));
         if (Prefs.Performance.HUD_PICTURE.on() || searching) c[0].add(Widgets.option(Prefs.Performance.HUD_REFRESH));

@@ -160,3 +160,9 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## Vanadium
+
+Overglow's jar carries Vanadium 1.0.0 by KwamiX, unchanged and as its own mod under `META-INF/jars/`. Vanadium is under the
+GNU LGPL 3.0 (`LICENSE_vanadium` and `GPL_vanadium` in the jar), and Overglow's licence doesn't apply to it. Parts of it
+come from Ephemera (MIT); that notice is inside Vanadium's own jar. Source: https://github.com/kwamix-cpu/Vanadium

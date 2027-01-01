@@ -77,7 +77,34 @@ repositories {
         filter { includeGroup('maven.modrinth') }
     }
 }
+// Vanadium, KwamiX's own FPS mod, unchanged from its GitHub releases (see third_party/vanadium/README.md). Fetched here and
+// kept in Gradle's home: GitHub's download links refuse the HEAD request that Gradle's own repositories start with.
+def vanadiumList = file('third_party/vanadium/version.txt').readLines().findAll { it && !it.startsWith('#') }.collectEntries { it.split(' ') as List }
+def vanadiumName = "vanadium-${vanadiumList.version}-mc${mc}.jar".toString()
+def vanadiumRepo = new File(gradle.gradleUserHomeDir, 'caches/overglow-vanadium')
+def vanadiumJar = new File(vanadiumRepo, "kwamix/vanadium/vanadium/${vanadiumList.version}/${vanadiumName}")
+def sha1Of = { File f -> java.security.MessageDigest.getInstance('SHA-1').digest(f.bytes).encodeHex().toString() }
+if (!vanadiumJar.isFile() || sha1Of(vanadiumJar) != vanadiumList[mc]) {
+    vanadiumJar.parentFile.mkdirs()
+    def part = new File(vanadiumJar.parentFile, vanadiumName + '.part')
+    new URI("https://github.com/kwamix-cpu/Vanadium/releases/download/v${vanadiumList.version}/${vanadiumName}").toURL().withInputStream { i -> part.withOutputStream { it << i } }
+    if (sha1Of(part) != vanadiumList[mc]) throw new GradleException("${vanadiumName} isn't the file third_party/vanadium/version.txt lists (SHA-1 ${sha1Of(part)})")
+    java.nio.file.Files.move(part.toPath(), vanadiumJar.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+}
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Vanadium'
+                url = vanadiumRepo
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup('kwamix.vanadium') }
+    }
+}
 def modHashes = [:]
+def vanadium = "kwamix.vanadium:vanadium:${vanadiumList.version}:mc${mc}".toString()
 def bundled = file("third_party/mods/${mc}.txt").readLines().findAll { it && !it.startsWith('#') }.collect {
     def (slug, id, sha1) = it.split(' ')
     modHashes["${slug}-${id}.jar".toString()] = sha1
@@ -96,6 +123,7 @@ dependencies {
     include animatium
     include kotlinRuntime
     include jcodec
+    include vanadium
     implementation jcodec
     bundled.each {
         include it
@@ -115,6 +143,7 @@ dependencies {
         implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
         implementation ias
         runtimeOnly animatium
+        runtimeOnly vanadium
         runtimeOnly kotlinRuntime
     }
 }
@@ -159,6 +188,7 @@ jar {
     from('THIRD_PARTY_NOTICES.md')
     from('third_party/ias') { include('LICENSE', 'GPL'); rename { "${it}_IAS" } }
     from('third_party/animatium') { include('LICENSE'); rename { "${it}_animatium" } }
+    from('third_party/vanadium') { include('LICENSE', 'GPL'); rename { "${it}_vanadium" } }
     from('third_party/mods') { include('NOTICES.md'); rename { "${it}_bundled" } }
 }
 
