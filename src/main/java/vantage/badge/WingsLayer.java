@@ -14,7 +14,7 @@ import net.minecraft.world.item.Items;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
-/** Draws {@link Wings}: each one is two flat pieces along a front bone, folding at the bone between them. */
+/** Draws {@link Wings}: each one is two flat pieces along a front bone, folding at the bone between them. The front bone is thick, with a blunt end in the back. */
 public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     /** A dot of the picture in blocks, before {@link #SIZE}. */
     private static final float DOT = 0.004047f;
@@ -24,8 +24,12 @@ public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel
     /** The front bone goes up in the picture; this much back and it points straight out, with the bone it folds along straight behind it. */
     private static final float BONE = (float) Math.toDegrees(Math.atan2(ROOT_Y - WRIST_Y, ROOT_X - WRIST_X));
     private static final float SIZE = 0.5f, LONGER = 1.31f;   // measured in KwamiX's video, like the way they flap
-    /** They turn round a point on the front bone, this far out. What's further in is inside the body. */
+    /** They turn round a point on the front bone, this far out. They end there too, so they don't meet in the middle of the back. */
     private static final float INSIDE = 0.158f;
+    /** The front bone, in dots: how far its end goes into the back, and half as thick as it is at the back, at the joint and at the far end. */
+    private static final float INTO = 10, THICK = 13, MIDDLE = 10, THIN = 4;
+    /** Half as wide as the front bone is in the pictures. */
+    private static final float DRAWN = 5;
     static final float TIP_X = 48, TIP_Y = 96;                      // the front bone's far end
     private static final float FOLD_TOP = 235.9f, FOLD_BOTTOM = 105.2f, TOP = 80, BOTTOM = 376, INNER = 444, OUTER = 36;
 
@@ -53,9 +57,17 @@ public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel
             turn(pose, Axis.ZP.rotationDegrees(-side * flap));
             turn(pose, Axis.YP.rotationDegrees(-side * sweep));
             turn(pose, Axis.XP.rotationDegrees(lie));
-            pose.translate(-side * INSIDE, 0, 0);
+            if (d.ourShape()) pose.translate(-side * INSIDE, 0, 0);
             turn(pose, Axis.ZP.rotationDegrees(side * BONE));
-            piece(pose, out, type, lit, side, FOLD_TOP, TOP, INNER, TOP, INNER, BOTTOM, FOLD_BOTTOM, BOTTOM);
+            float bx = WRIST_X - ROOT_X, by = WRIST_Y - ROOT_Y, bone = (float) Math.sqrt(bx * bx + by * by), end = INSIDE / DOT;
+            bx /= bone;
+            by /= bone;
+            if (d.ourShape()) {
+                // ends in a straight line across the bone; above the bone there's nothing in the picture
+                float ex = ROOT_X + bx * end, ey = ROOT_Y + by * end;
+                piece(pose, out, type, lit, side, FOLD_TOP, TOP, INNER, ey + (INNER - ex) * -bx / by, ex + (BOTTOM - ey) * -by / bx, BOTTOM, FOLD_BOTTOM, BOTTOM);
+                bone(pose, out, type, lit, side, ex - bx * INTO, ey - by * INTO, WRIST_X, WRIST_Y, THICK, MIDDLE);
+            } else piece(pose, out, type, lit, side, FOLD_TOP, TOP, INNER, TOP, INNER, BOTTOM, FOLD_BOTTOM, BOTTOM);
             float x = side * x(WRIST_X), y = y(WRIST_Y), ax = side * x(SPAR_X) - x, ay = y(SPAR_Y) - y, len = (float) Math.sqrt(ax * ax + ay * ay);
             pose.translate(x, y, 0);
             turn(pose, new Quaternionf().rotationAxis((float) Math.toRadians(-side * fold), ax / len, ay / len, 0));
@@ -66,6 +78,7 @@ public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel
             }
             pose.translate(-x, -y, 0);
             piece(pose, out, type, lit, side, FOLD_TOP, TOP, FOLD_BOTTOM, BOTTOM, OUTER, BOTTOM, OUTER, TOP);
+            if (d.ourShape()) bone(pose, out, type, lit, side, WRIST_X, WRIST_Y, TIP_X, TIP_Y, MIDDLE, THIN);
             pose.popPose();
         }
         pose.popPose();
@@ -87,5 +100,48 @@ public final class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, 0, 0, 1);
             }
         });
+    }
+
+    /** A thick bone between two dots of the picture, in the colours the picture has between them. from and to: half as thick as it is at each end. */
+    private static void bone(PoseStack pose, SubmitNodeCollector out, RenderType type, int light, int side, float ax, float ay, float bx, float by, float from, float to) {
+        float dx = bx - ax, dy = by - ay, len = (float) Math.sqrt(dx * dx + dy * dy), cx = -dy / len, cy = dx / len;   // c: across the bone
+        out.submitCustomGeometry(pose, type, (at, v) -> {
+            for (int f = 0; f < 4; f++) {
+                int[] p = AROUND[f], q = AROUND[(f + 1) % 4];
+                face(at, v, light, side, new float[][]{corner(ax, ay, cx, cy, from, p, -1), corner(ax, ay, cx, cy, from, q, 1), corner(bx, by, cx, cy, to, q, 1), corner(bx, by, cx, cy, to, p, -1)}, cx * (p[0] + q[0]), cy * (p[0] + q[0]), p[1] + q[1]);
+            }
+            for (int e = 0; e < 2; e++) {   // the two ends
+                float x = e == 0 ? ax : bx, y = e == 0 ? ay : by, thick = e == 0 ? from : to, way = e == 0 ? -1 : 1;
+                float[][] c = new float[4][];
+                for (int k = 0; k < 4; k++) {
+                    c[k] = corner(x, y, cx, cy, thick, AROUND[k], AROUND[k][0]);
+                    float in = -way * (AROUND[k][1] + 1) * DRAWN;   // the picture next to the end, not past it
+                    c[k][3] += dx / len * in;
+                    c[k][4] += dy / len * in;
+                }
+                face(at, v, light, side, c, way * dx, way * dy, 0);
+            }
+        });
+    }
+
+    /** The corners round a bone: across it in the picture, and out of the picture. */
+    private static final int[][] AROUND = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+
+    /** Where a corner is, in dots, and then which dot of the picture is on it. */
+    private static float[] corner(float x, float y, float cx, float cy, float thick, int[] at, int on) {
+        return new float[]{x + cx * thick * at[0], y + cy * thick * at[0], thick * at[1], x + cx * DRAWN * on, y + cy * DRAWN * on};
+    }
+
+    /** One flat side of a bone, lit by where it looks: nx, ny in the picture, nz out of it. */
+    private static void face(PoseStack.Pose at, com.mojang.blaze3d.vertex.VertexConsumer to, int light, int side, float[][] c, float nx, float ny, float nz) {
+        nx *= -side;   // the picture runs towards the back, the wing away from it
+        float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        float ux = -side * (c[1][0] - c[0][0]), uy = c[1][1] - c[0][1], uz = c[1][2] - c[0][2], wx = -side * (c[2][0] - c[0][0]), wy = c[2][1] - c[0][1], wz = c[2][2] - c[0][2];
+        boolean round = (uy * wz - uz * wy) * nx + (uz * wx - ux * wz) * ny + (ux * wy - uy * wx) * nz > 0;
+        for (int n = 0; n < 4; n++) {
+            float[] p = c[round ? n : 3 - n];
+            to.addVertex(at, side * x(p[0]), y(p[1]), p[2] * DOT).setColor(-1).setUv((p[3] - Wings.LEFT) / Wings.WIDE, (p[4] - Wings.TOP) / Wings.HIGH)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, nx / len, ny / len, nz / len);
+        }
     }
 }
