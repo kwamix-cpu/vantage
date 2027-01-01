@@ -8,7 +8,9 @@ Overglow carries Vanadium, KwamiX's own FPS mod, unchanged and as its own mod (`
 - `version.txt`: the release that goes in, and the SHA-1 of its jar for each Minecraft version. The build downloads them
   from Vanadium's GitHub releases and stops if a jar isn't the one on the list.
 
-To update it, release Vanadium first, then change the version and the three SHA-1s here.
+To update it, release Vanadium first, then change the version and the three SHA-1s here. A beta of Vanadium that isn't
+released goes in `jars/`, which the build looks in first. It holds 1.0.1-beta.1 now, built from Vanadium's branch
+`claude/project-thread-9eg3si`; once that version is released, `jars/` can go.
 
 A newer Vanadium in the mods folder wins, as Fabric loads the newest copy. On 1.21.11 Overglow switches Vanadium's own
 Vulkan renderer off once, the first time the two start together (`vantage.compat.Vanadium`): it hasn't been tried on a
