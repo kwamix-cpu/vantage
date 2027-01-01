@@ -21,7 +21,7 @@ import java.util.Set;
 
 /**
  * A key for every mod that turns it on or off (2.0.1). Mods that had such a keybind keep it and share it with Minecraft's Controls; the
- * others' keys are kept in Overglow's settings, so Controls doesn't fill up with sixty empty lines.
+ * others' keys are kept in Vantage's settings, so Controls doesn't fill up with sixty empty lines.
  */
 public final class ModKeys {
     private ModKeys() {}

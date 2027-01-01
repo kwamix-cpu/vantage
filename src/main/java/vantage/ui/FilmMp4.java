@@ -70,7 +70,7 @@ final class FilmMp4 implements Film.Source {
             if (kind != null && (kind.startsWith("hev") || kind.startsWith("hvc")))
                 throw new IllegalArgumentException("That video is H.265 (HEVC). Save it as H.264, or add the Flashback mod to play it.");
             var meta = track.getMeta();
-            if (meta.getCodec() != Codec.H264) throw new IllegalArgumentException("Overglow can't play that kind of MP4. Save it with H.264.");
+            if (meta.getCodec() != Codec.H264) throw new IllegalArgumentException("Vantage can't play that kind of MP4. Save it with H.264.");
             head = meta.getCodecPrivate();
             SeqParameterSet sps = null;
             for (ByteBuffer nal : H264Utils.splitFrame(head.duplicate())) {
@@ -81,7 +81,7 @@ final class FilmMp4 implements Film.Source {
             }
             if (sps == null) throw new IllegalStateException("no picture size in it");
             if (sps.chromaFormatIdc != ColorSpace.YUV420J && sps.chromaFormatIdc != ColorSpace.YUV420 || sps.bitDepthLumaMinus8 != 0 || sps.bitDepthChromaMinus8 != 0)
-                throw new IllegalArgumentException("Overglow can't play that kind of H.264. Save it as normal 8-bit video.");
+                throw new IllegalArgumentException("Vantage can't play that kind of H.264. Save it as normal 8-bit video.");
             cw = sps.picWidthInMbsMinus1 + 1 << 4;
             ch = SeqParameterSet.getPicHeightInMbs(sps) << 4;
             w = sps.frameCroppingFlag ? cw - 2 * (sps.frameCropLeftOffset + sps.frameCropRightOffset) : cw;

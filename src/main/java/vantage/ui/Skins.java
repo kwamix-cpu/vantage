@@ -262,7 +262,7 @@ public final class Skins {
 
     /** Sends it to Minecraft. What went wrong, or null. */
     static String send(URI to, String token, boolean slim, byte[] png) {
-        String edge = "----Overglow" + UUID.randomUUID().toString().replace("-", "");
+        String edge = "----Vantage" + UUID.randomUUID().toString().replace("-", "");
         try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()) {
             var r = http.send(HttpRequest.newBuilder(to).timeout(Duration.ofSeconds(30)).header("Authorization", "Bearer " + token)
                     .header("Content-Type", "multipart/form-data; boundary=" + edge).POST(HttpRequest.BodyPublishers.ofByteArray(form(edge, slim, png))).build(), HttpResponse.BodyHandlers.discarding());

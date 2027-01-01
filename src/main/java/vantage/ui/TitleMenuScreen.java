@@ -21,8 +21,8 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Overglow's main menu (2.0.0, laid out anew in 2.0.1): the logo and the buttons on the left over a background, and you on the right in what
- * you're wearing, with your other accounts behind you. It replaces the title screen while Overglow main menu is on. Make it
+ * Vantage's main menu (2.0.0, laid out anew in 2.0.1): the logo and the buttons on the left over a background, and you on the right in what
+ * you're wearing, with your other accounts behind you. It replaces the title screen while Vantage main menu is on. Make it
  * yours changes how it looks while you watch.
  */
 public final class TitleMenuScreen extends Stage {
@@ -132,7 +132,7 @@ public final class TitleMenuScreen extends Stage {
         show = new Button("Show menu", Theme.Icon.EYE, 3, () -> hide(false), width - 14 - sw, 14, sw, 22).centred();
         int vw = Theme.width(f, "Vanilla menu") + 14;
         buttons.add(new Button("Vanilla menu", null, 2, () -> {
-            // what you picked stays, also after a restart: Overglow menu on that screen brings this one back
+            // what you picked stays, also after a restart: Vantage menu on that screen brings this one back
             Prefs.Appearance.TITLE_MENU.set(false);
             Settings.save();
             Mc.setScreen(new TitleScreen());

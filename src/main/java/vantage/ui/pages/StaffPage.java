@@ -158,7 +158,7 @@ public final class StaffPage extends Page {
                     new Tool("Alerts", "What you get told about", Theme.Icon.BULB, "owner", SAFETY, "Alerts"),
                     new Tool("Backups", "Put everything back as it was", Theme.Icon.RESET, "owner", SAFETY, "Backups"),
                     file("History", "Every change, and undoing one", Theme.Icon.FILM, (p, s, l) -> history(s, l)),
-                    file("Maintenance", "Close Overglow's online parts for a while", Theme.Icon.POWER, (p, s, l) -> p.betas(s, l), "Maintenance mode"),
+                    file("Maintenance", "Close Vantage's online parts for a while", Theme.Icon.POWER, (p, s, l) -> p.betas(s, l), "Maintenance mode"),
                     new Tool("Phone page", "Your tools on your phone", Theme.Icon.GLOBE, "owner", SAFETY, "Phone page"),
                     new Tool("Discord", "Posts in your Discord", Theme.Icon.CHAT, "owner", SAFETY, "Discord posts")),
             new Area("Mod Mode", Theme.Icon.POWER,
@@ -202,7 +202,7 @@ public final class StaffPage extends Page {
 
     @Override public Theme.Icon icon() { return Theme.Icon.SHIELD; }
 
-    @Override public String subtitle() { return owner() ? "Owner tools: live control of every Overglow client" : "Mod Mode and staff tools"; }
+    @Override public String subtitle() { return owner() ? "Owner tools: live control of every Vantage client" : "Mod Mode and staff tools"; }
 
     /** Every tool you can open, so the command bar finds them by name. */
     private static List<Runnable> opens = List.of();
@@ -334,7 +334,7 @@ public final class StaffPage extends Page {
 
         b.card("Staff commands", null);
         for (String[] x : new String[][]{{"modmode", "Mod Mode on or off"}, {"vanish", "Vanish or reappear"}, {"sc <text>", "Staff chat"}, {"msg <player> <text>", "Message a player"},
-                {"checkin", "Check in now"}, {"signin", "Sign in again"}}) b.add(new Widgets.InfoRow("/overglow " + x[0], "", () -> x[1]));
+                {"checkin", "Check in now"}, {"signin", "Sign in again"}}) b.add(new Widgets.InfoRow("/vantage " + x[0], "", () -> x[1]));
         b.end();
         l.join(a, b);
     }
@@ -470,7 +470,7 @@ public final class StaffPage extends Page {
     private static boolean needLoad(Layout l, String what) {
         if (roles != null) return false;
         l.card(what);
-        l.add(new Widgets.Note(() -> "Press Load from GitHub above to start. Changes reach every Overglow player within about 10 minutes, no new jar needed."));
+        l.add(new Widgets.Note(() -> "Press Load from GitHub above to start. Changes reach every Vantage player within about 10 minutes, no new jar needed."));
         l.end();
         return true;
     }
@@ -479,7 +479,7 @@ public final class StaffPage extends Page {
 
     /** Vantage players you can see right now: you, plus everyone the check-in server says runs Vantage. */
     private void players(MenuScreen s, Layout l) {
-        l.card("Overglow players here", null);
+        l.card("Vantage players here", null);
         Minecraft mc = Minecraft.getInstance();
         List<String[]> rows = new ArrayList<>(); // name, uuid
         if (mc.player != null) rows.add(new String[]{mc.player.getName().getString(), mc.player.getUUID().toString()});
@@ -490,7 +490,7 @@ public final class StaffPage extends Page {
             if (n == null && mc.level != null && mc.level.getPlayerByUUID(id) != null) n = mc.level.getPlayerByUUID(id).getName().getString();
             if (n != null) rows.add(new String[]{n, id.toString()});
         }
-        if (rows.isEmpty()) l.add(new Widgets.Note(() -> "Join a server to see the Overglow players around you."));
+        if (rows.isEmpty()) l.add(new Widgets.Note(() -> "Join a server to see the Vantage players around you."));
         String[] choices = new String[ROLE_NAMES.length + 1];
         System.arraycopy(ROLE_NAMES, 0, choices, 0, ROLE_NAMES.length);
         choices[ROLE_NAMES.length] = "None";
@@ -499,7 +499,7 @@ public final class StaffPage extends Page {
             UUID id = UUID.fromString(r[1]);
             Roles.Role role = listedRole(name);
             boolean mod = Presence.isMod(id) || (mc.player != null && mc.player.getUUID().equals(id) && ModMode.active());
-            l.add(new Widgets.InfoRow(name, (role != null ? ROLE_NAMES[role.ordinal()] : "Overglow player") + (mod ? ", Mod Mode on" : ""),
+            l.add(new Widgets.InfoRow(name, (role != null ? ROLE_NAMES[role.ordinal()] : "Vantage player") + (mod ? ", Mod Mode on" : ""),
                     () -> role != null ? ROLE_NAMES[role.ordinal()] : "No role", () -> role == null ? Theme.DIM : 0xFF000000 | Roles.color(role)));
             if (roles != null) {
                 l.add(new Widgets.Chips(choices, () -> {
@@ -677,7 +677,7 @@ public final class StaffPage extends Page {
         l.add(new Widgets.Heading("Who", null));
         l.add(new Widgets.Chips(new String[]{"Everyone", "Players, not staff"}, () -> draftWho, i -> { draftWho = i; s.requestRebuild(); }));
         l.add(new Widgets.Chips(MC, () -> draftMc, i -> { draftMc = i; s.requestRebuild(); }));
-        l.add(new Widgets.TextBox("staff.below", "Only Overglow versions below... (empty: every version)", () -> draftBelow, v -> draftBelow = v.trim(), 20, Theme.Icon.PAGE));
+        l.add(new Widgets.TextBox("staff.below", "Only Vantage versions below... (empty: every version)", () -> draftBelow, v -> draftBelow = v.trim(), 20, Theme.Icon.PAGE));
         l.add(new Widgets.Heading("Ends", draftExpires < 0 ? "now ends in " + duration(Math.max(0, draftKeepUntil - System.currentTimeMillis())) : null));
         l.add(new Widgets.Chips(EXPIRES, () -> draftExpires, i -> { draftExpires = i; s.requestRebuild(); }));
         l.add(new Widgets.TextBox("staff.note", "Note players see on the locked setting (optional)", () -> draftNote, v -> draftNote = v, 80, Theme.Icon.PAGE));
@@ -890,7 +890,7 @@ public final class StaffPage extends Page {
         b.add(new Widgets.TextBox("staff.flairName", "Player name", () -> flairName, v -> flairName = v.trim(), 16, Theme.Icon.PEOPLE));
         b.add(new Widgets.Chips(new String[]{"Animated logo", "Still logo"}, () -> flairAnim ? 0 : 1, i -> { flairAnim = i == 0; s.requestRebuild(); }));
         b.add(new Widgets.Chips(NAME_COLORS, () -> flairColor, i -> { flairColor = i; s.requestRebuild(); }));
-        b.add(new Widgets.TextBox("staff.flairBanner", "Banner, like Founder of Overglow (shown on their name card)", () -> flairBanner, v -> flairBanner = v, 48, Theme.Icon.PAGE));
+        b.add(new Widgets.TextBox("staff.flairBanner", "Banner, like Founder of Vantage (shown on their name card)", () -> flairBanner, v -> flairBanner = v, 48, Theme.Icon.PAGE));
         b.row(new Widgets.Button(() -> "Give flair", Theme.Icon.SHIELD, true, () -> !flairName.isEmpty(), () -> {
                     JsonObject m = roles.get("flair") instanceof JsonObject x ? x : new JsonObject();
                     JsonObject f = new JsonObject();
@@ -1080,7 +1080,7 @@ public final class StaffPage extends Page {
         b.row(new Widgets.Button(() -> "Start maintenance", Theme.Icon.SHIELD, true, () -> true, () -> {
                     JsonObject m = new JsonObject();
                     m.addProperty("id", String.valueOf(System.currentTimeMillis()));
-                    m.addProperty("text", maintText.isBlank() ? "Overglow's online features are paused for maintenance." : maintText.trim());
+                    m.addProperty("text", maintText.isBlank() ? "Vantage's online features are paused for maintenance." : maintText.trim());
                     if (maintFor > 0) m.addProperty("until", System.currentTimeMillis() + EXPIRES_MS[maintFor]);
                     client.add("maintenance", m);
                     clientChanged = true;
@@ -1287,7 +1287,7 @@ public final class StaffPage extends Page {
             Minecraft.getInstance().execute(() -> {
                 relMain = version;
                 relNotes.clear();
-                relStatus = beta ? "Started. Testers get " + version + " in about 4 minutes." : "Release started. Overglow " + version + " is on GitHub in about 3 minutes, and players get it when they restart.";
+                relStatus = beta ? "Started. Testers get " + version + " in about 4 minutes." : "Release started. Vantage " + version + " is on GitHub in about 3 minutes, and players get it when they restart.";
             });
         });
     }
@@ -1343,7 +1343,7 @@ public final class StaffPage extends Page {
                 String sha = GitHubFiles.save("client.json", c, cs, "Update client config from the Staff page");
                 Minecraft.getInstance().execute(() -> { clientSha = sha; clientChanged = !c.equals(client); Remote.saved(c); });
             }
-            Minecraft.getInstance().execute(() -> status = "Saved. Every Overglow player gets it within about 10 minutes.");
+            Minecraft.getInstance().execute(() -> status = "Saved. Every Vantage player gets it within about 10 minutes.");
         });
     }
 

@@ -227,7 +227,7 @@ public final class Hub {
                 tellResult = false;
                 String st = signInStatus;
                 Minecraft.getInstance().execute(() -> {
-                    if (tell) Mc.chat(Component.literal("\u00a75[Overglow] \u00a7fStaff tools: " + st + "."));
+                    if (tell) Mc.chat(Component.literal("\u00a75[Vantage] \u00a7fStaff tools: " + st + "."));
                     if (Mc.screen() instanceof vantage.ui.MenuScreen ms) ms.requestRebuild();
                 });
             }
@@ -533,7 +533,7 @@ public final class Hub {
         Settings.save();
     }
 
-    private static MutableComponent tag() { return Component.literal("\u00a75[Overglow] "); }
+    private static MutableComponent tag() { return Component.literal("\u00a75[Vantage] "); }
 
     private static MutableComponent button(String label, int color, String command, String hover) {
         return Component.literal("[" + label + "]").withStyle(Style.EMPTY.withColor(color).withBold(true)
@@ -550,16 +550,16 @@ public final class Hub {
                 String from = Remote.str(m, "from");
                 replyTo = Remote.str(m, "fu");
                 replyName = from;
-                Mc.chat(tag().append(Component.literal("\u00a7d" + from + (m.has("staff") ? " \u00a77(Overglow staff)" : "") + " \u00a77\u2192 you: \u00a7f"
+                Mc.chat(tag().append(Component.literal("\u00a7d" + from + (m.has("staff") ? " \u00a77(Vantage staff)" : "") + " \u00a77\u2192 you: \u00a7f"
                         + Remote.str(m, "text") + " ")).append(Component.literal("[Reply]").withStyle(Style.EMPTY.withColor(0x55FFFF).withBold(true)
-                        .withClickEvent(new ClickEvent.SuggestCommand("/overglow r "))
-                        .withHoverEvent(new HoverEvent.ShowText(Component.literal("Reply with /overglow r <message>"))))));
+                        .withClickEvent(new ClickEvent.SuggestCommand("/vantage r "))
+                        .withHoverEvent(new HoverEvent.ShowText(Component.literal("Reply with /vantage r <message>"))))));
             }
             case "sys" -> { Chats.friendsSoon(); Mc.chat(tag().append(Component.literal("\u00a7f" + Remote.str(m, "text")))); }
             case "alert" -> Mc.chat(tag().append(Component.literal("\u00a7e\u00a7lAlert\u00a7r\u00a7f " + Remote.str(m, "text"))));
             case "warn" -> {
                 String text = Remote.str(m, "text");
-                Mc.chat(tag().append(Component.literal("\u00a7c\u00a7lWarning from the Overglow team\u00a7r\u00a7f " + text)));
+                Mc.chat(tag().append(Component.literal("\u00a7c\u00a7lWarning from the Vantage team\u00a7r\u00a7f " + text)));
                 Mc.title(Component.literal("Warning").withStyle(st -> st.withColor(0xFF5555).withBold(true)), Component.literal(text));
             }
             case "duel" -> Live.duel(Remote.str(m, "n"), Remote.str(m, "text"));
@@ -578,9 +578,9 @@ public final class Hub {
                 if (Minecraft.getInstance().player == null) return; // shown at the next check-in in a world
                 markSeen(seenKey("bc", id));
                 String text = Remote.str(m, "text");
-                Mc.chat(Component.literal("\u00a75[Overglow] \u00a7d\u00a7lNews\u00a7r\u00a7f " + text));
+                Mc.chat(Component.literal("\u00a75[Vantage] \u00a7d\u00a7lNews\u00a7r\u00a7f " + text));
                 if ("screen".equals(Remote.str(m, "style")))
-                    Mc.title(Component.literal("Overglow").withStyle(st -> st.withColor(0x22C3E6).withBold(true)), Component.literal(text));
+                    Mc.title(Component.literal("Vantage").withStyle(st -> st.withColor(0x22C3E6).withBold(true)), Component.literal(text));
             }
             case "push" -> {
                 String id = Remote.str(m, "id");
@@ -589,7 +589,7 @@ public final class Hub {
                 markSeen(seenKey("push", id));
                 pushes.put(id, m);
                 int n = m.get("settings") instanceof JsonObject s ? s.size() : 0;
-                Mc.chat(tag().append(Component.literal("\u00a7f" + Remote.str(m, "from") + " from the Overglow team sent you \u00a7b"
+                Mc.chat(tag().append(Component.literal("\u00a7f" + Remote.str(m, "from") + " from the Vantage team sent you \u00a7b"
                         + Remote.str(m, "label") + "\u00a7f (" + vantage.ui.Theme.count(n, "setting") + "). "))
                         .append(button("Apply", 0x55FF55, "/vantage hub apply " + id, "Use these settings. Your old ones are saved so you can undo."))
                         .append(Component.literal(" "))
@@ -602,9 +602,9 @@ public final class Hub {
                 specBy = Remote.str(m, "from");
                 specOn = false;
                 specUntil = System.currentTimeMillis() + 5 * 60_000L;
-                Mc.chat(tag().append(Component.literal("\u00a7f" + specBy + " (Overglow staff) asks to see your live stats for a few minutes "
+                Mc.chat(tag().append(Component.literal("\u00a7f" + specBy + " (Vantage staff) asks to see your live stats for a few minutes "
                         + "(health, armour, held item, FPS, ping, CPS and your current fight). Nothing else is shared. "))
-                        .append(button("Allow", 0x55FF55, "/vantage hub allow " + id, "Share for up to 5 minutes. /overglow hub stop ends it."))
+                        .append(button("Allow", 0x55FF55, "/vantage hub allow " + id, "Share for up to 5 minutes. /vantage hub stop ends it."))
                         .append(Component.literal(" "))
                         .append(button("Deny", 0xFF5555, "/vantage hub deny " + id, "Don't share")));
             }
@@ -618,7 +618,7 @@ public final class Hub {
             case "apply" -> {
                 JsonObject m = pushes.remove(id);
                 if (m == null || !(m.get("settings") instanceof JsonObject s)) return "That push is gone.";
-                return "Applied " + vantage.ui.Theme.count(applySettings(s), "setting") + ". /overglow hub undo puts yours back.";
+                return "Applied " + vantage.ui.Theme.count(applySettings(s), "setting") + ". /vantage hub undo puts yours back.";
             }
             case "ignore" -> { pushes.remove(id); return "Kept your own settings."; }
             case "undo" -> { return undoPush(); }
@@ -626,7 +626,7 @@ public final class Hub {
                 boolean party = what.startsWith("party"), no = what.endsWith("no");
                 Live.act(party ? "party_join" : "duel_answer", args("id", id, "no", no), r -> {
                     if (r.has("error")) Live.say("\u00a7f" + r.get("error").getAsString() + ".");
-                    else if (!no && party) { Community.joined(); Live.say("\u00a7aYou're in the party. \u00a7fTalk with /overglow p <message>."); }
+                    else if (!no && party) { Community.joined(); Live.say("\u00a7aYou're in the party. \u00a7fTalk with /vantage p <message>."); }
                     else if (!no) { Live.dueling(Remote.str(r, "with")); Live.say("\u00a7aDuel accepted. \u00a7fFight whenever you're both ready."); }
                 });
                 return no ? "Said no." : "Accepting...";
@@ -635,7 +635,7 @@ public final class Hub {
                 if (!id.equals(specId)) return "That request ended.";
                 specOn = true;
                 specSent = 0;
-                return "Sharing your live stats with " + specBy + " for up to 5 minutes. /overglow hub stop ends it.";
+                return "Sharing your live stats with " + specBy + " for up to 5 minutes. /vantage hub stop ends it.";
             }
             case "deny", "stop" -> {
                 String sid = specId;
@@ -765,7 +765,7 @@ public final class Hub {
 
     /** /vantage r: answers the last staff member who messaged you. */
     public static void reply(String text, Consumer<String> done) {
-        if (replyTo == null) { done.accept("Nobody from the Overglow team has messaged you this session."); return; }
+        if (replyTo == null) { done.accept("Nobody from the Vantage team has messaged you this session."); return; }
         JsonObject a = new JsonObject();
         a.addProperty("to", replyTo);
         a.addProperty("text", text);
@@ -778,7 +778,7 @@ public final class Hub {
 
     /** replay: the id of a replay you shared, as evidence, or null. */
     public static void report(String kind, String target, String text, String replay, Consumer<String> done) {
-        if (blockedOnline()) { done.accept("You're blocked from Overglow's online features."); return; }
+        if (blockedOnline()) { done.accept("You're blocked from Vantage's online features."); return; }
         JsonObject a = new JsonObject();
         a.addProperty("kind", kind);
         if (target != null) a.addProperty("target", target);
@@ -789,7 +789,7 @@ public final class Hub {
         var sd = Minecraft.getInstance().getCurrentServer();
         if (sd != null && ("cheat".equals(kind) || "player".equals(kind))) a.addProperty("server", sd.ip);
         call("/report", null, a, r -> done.accept(r.has("error") ? "Couldn't send: " + r.get("error").getAsString()
-                : "feedback".equals(kind) ? "Thanks! Your feedback went to the Overglow team." : "Thanks! Overglow staff will look at it."));
+                : "feedback".equals(kind) ? "Thanks! Your feedback went to the Vantage team." : "Thanks! Vantage staff will look at it."));
     }
 
     // ------------------------------------------------------------------ crash reports

@@ -153,7 +153,7 @@ export function makeSocial({ json, text, int, clean, rid }) {
       const a = await this.who(body.tok);
       if (!a) return json({ error: "sign in first" }, 401);
       const ban = this.banOf(a.u);
-      if (ban && ban.scope !== "board") return json({ error: "you're blocked from Overglow's online features" }, 403);
+      if (ban && ban.scope !== "board") return json({ error: "you're blocked from Vantage's online features" }, 403);
       const kind = Object.hasOwn(SIZE, body.kind) ? body.kind : null, data = typeof body.data === "string" ? body.data : "";
       if (!kind || !data || !/^[A-Za-z0-9+/]+=*$/.test(data) || (kind === "pic" && !data.startsWith("/9j/"))) return json({ error: "that can't be sent" }, 400);
       if (data.length > SIZE[kind]) return json({ error: "that's too big to send" }, 413);

@@ -121,7 +121,7 @@ public final class ReplayRecorder {
             t.start();
         }
         if (!searched) return "Checking...";
-        return cachedFfmpeg != null ? "Found" : "Not found (see /overglow ffmpeg)";
+        return cachedFfmpeg != null ? "Found" : "Not found (see /vantage ffmpeg)";
     }
 
     public static void forgetSearch() { searched = false; }
@@ -150,7 +150,7 @@ public final class ReplayRecorder {
         cachedFfmpeg = ffmpeg;
         searched = true;
         if (ffmpeg == null) {
-            return "ffmpeg not found. Install it (winget install ffmpeg), put ffmpeg.exe in config/vantage, or run /overglow ffmpeg <path>.";
+            return "ffmpeg not found. Install it (winget install ffmpeg), put ffmpeg.exe in config/vantage, or run /vantage ffmpeg <path>.";
         }
         Minecraft mc = Minecraft.getInstance();
         int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight();
@@ -206,11 +206,11 @@ public final class ReplayRecorder {
             mc.execute(() -> {
                 if (mc.player == null) return;
                 if (ok) {
-                    Mc.chat(Component.literal("\u00a75[Overglow] \u00a7fSaved video \u00a7a" + file.getFileName()
+                    Mc.chat(Component.literal("\u00a75[Vantage] \u00a7fSaved video \u00a7a" + file.getFileName()
                             + (dropped > 0 ? " \u00a77(" + dropped + " frames repeated)" : "")));
                     FightExport.open(file.getParent());
                 } else {
-                    Mc.chat(Component.literal("\u00a7c[Overglow] The video could not be saved"
+                    Mc.chat(Component.literal("\u00a7c[Vantage] The video could not be saved"
                             + (error != null ? ": " + error : "") + ". See vantage-videos/ffmpeg-last.log."));
                 }
             });

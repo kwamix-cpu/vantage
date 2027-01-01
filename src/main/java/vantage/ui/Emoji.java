@@ -110,7 +110,7 @@ public final class Emoji {
 
     /** The text in lines no wider than this. */
     static List<List<Bit>> wrap(Font f, String s, int maxW) {
-        Key k = new Key(s, maxW, Theme.width(f, "Overglow mw"));   // another font is another width
+        Key k = new Key(s, maxW, Theme.width(f, "Vantage mw"));   // another font is another width
         List<List<Bit>> had = WRAPS.get(k);
         if (had != null) return had;
         List<List<Bit>> out = new ArrayList<>();

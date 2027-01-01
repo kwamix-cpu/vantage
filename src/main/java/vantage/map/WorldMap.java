@@ -30,8 +30,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
  * The map of where you've been (2.0.0): one pixel a block, seen from above, for each world, server and dimension. How a block
- * becomes a colour (map colour times biome tint, water darker the deeper it is, hills lit from the north) is adapted from
- * Aurora Client's ChunkCapturer (MIT, Kalib). It's kept in config/vantage/map as pictures of 256 x 256 blocks. It shows
+ * becomes a colour (map colour times biome tint, water darker the deeper it is, hills lit from the north) is adapted
+ * from another client, see THIRD_PARTY_NOTICES.md. It's kept in config/vantage/map as pictures of 256 x 256 blocks. It shows
  * land only: no mobs, no players and nothing under the ground.
  */
 public final class WorldMap {

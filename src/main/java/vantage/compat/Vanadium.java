@@ -9,7 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Vanadium, KwamiX's FPS mod, which Overglow's jar carries as its own mod (2.0.2-beta.12). Reached by name, so Overglow
+ * Vanadium, KwamiX's FPS mod, which Vantage's jar carries as its own mod (2.0.2-beta.12). Reached by name, so Vantage
  * still runs when Fabric leaves it out (next to Ephemera) or a player's own newer Vanadium is used instead.
  */
 public final class Vanadium {
@@ -29,7 +29,7 @@ public final class Vanadium {
 
     /**
      * Vanadium brings its own Vulkan renderer to 1.21.11, which hasn't been tried on a real graphics card yet. Until it has,
-     * the copy in Overglow starts on OpenGL: switched off once, before the window opens, and a player's own choice after that stays.
+     * the copy in Vantage starts on OpenGL: switched off once, before the window opens, and a player's own choice after that stays.
      */
     public static void firstStart() {
         if (!Mc.minecraftVersion().startsWith("1.21")) return;

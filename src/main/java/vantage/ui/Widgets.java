@@ -111,7 +111,7 @@ public final class Widgets {
     private static Widget row(Option<?> o) {
         // locked for everyone by the Vantage team (client.json): show what it's locked to instead of a control
         if (o.locked()) {
-            InfoRow r = new InfoRow(o.label, "Locked by the Overglow team for now"
+            InfoRow r = new InfoRow(o.label, "Locked by the Vantage team for now"
                     + (o.lockNote() != null ? ": " + o.lockNote() : "."),
                     () -> "Locked: " + shown(o), () -> Theme.DIM);
             r.editKey = "opt:" + o.id;

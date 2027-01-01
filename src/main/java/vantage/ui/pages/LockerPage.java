@@ -142,14 +142,14 @@ public final class LockerPage extends Page {
         if (kind == SKINS && !searching) { skins(s, l); return; }
         List<Widget> cards = new ArrayList<>();
         for (Thing t : things(kind)) cards.add(new MoreWidgets.LookCard(t.look, KINDS[kind], t.on, t.owned, null, () -> {
-            if (!t.owned) { s.toast("You don't have " + str(t.look, "name") + " yet. The Overglow team gives them out in events and rewards."); return; }
+            if (!t.owned) { s.toast("You don't have " + str(t.look, "name") + " yet. The Vantage team gives them out in events and rewards."); return; }
             t.flip.run();
             Settings.save();
             if (kind <= WINGS) vantage.badge.Presence.soon();
             if (kind == SOUNDS && !t.on) vantage.remote.SoundPacks.hit(true);
             s.requestRebuild();
         }));
-        if (cards.isEmpty()) l.add(new MoreWidgets.Empty(ICONS[kind], "Nothing here yet", kind <= WINGS ? NAMES[kind] + " from the Overglow team show up here." : "New ones from the Overglow team show up here."));
+        if (cards.isEmpty()) l.add(new MoreWidgets.Empty(ICONS[kind], "Nothing here yet", kind <= WINGS ? NAMES[kind] + " from the Vantage team show up here." : "New ones from the Vantage team show up here."));
         else l.grid(l.width() < 380 ? 3 : 4, cards);
         if (searching) {   // so Search finds the switches
             for (var o : List.of(Prefs.Community.CAPES, Prefs.Community.SHOW_WINGS, Prefs.Community.LOOKS)) l.add(Widgets.option(o));

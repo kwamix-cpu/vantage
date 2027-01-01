@@ -188,7 +188,7 @@ final class CommunityPage extends Page {
             b.card("What's new", null);
             for (int i = news.size() - 1; i >= Math.max(0, news.size() - 8); i--) {
                 JsonObject n = news.get(i);
-                b.add(new Widgets.ActionRow(str(n, "title").isEmpty() ? "Overglow " + str(n, "v") : str(n, "title"), str(n, "v"), "Read", false, () -> s.open(new NewsPage(n, Theme.Icon.STAR, false))));
+                b.add(new Widgets.ActionRow(str(n, "title").isEmpty() ? "Vantage " + str(n, "v") : str(n, "title"), str(n, "v"), "Read", false, () -> s.open(new NewsPage(n, Theme.Icon.STAR, false))));
             }
             b.end();
         }
@@ -200,7 +200,7 @@ final class CommunityPage extends Page {
         }
         if (!own.isEmpty()) {
             any = true;
-            a.card("From the Overglow team", null);
+            a.card("From the Vantage team", null);
             for (Widget w : own) a.add(w);
             a.end();
         }
@@ -281,7 +281,7 @@ final class CommunityPage extends Page {
         if (c != null) {
             b.card("Clan chat", null);
             chat(s, b, arr(r, "chat"), "clan_say", "clan");
-            none(b, "In the game: /overglow c <message>.");
+            none(b, "In the game: /vantage c <message>.");
             b.end();
         }
         b.card("Clan leaderboard", null);
@@ -543,7 +543,7 @@ final class CommunityPage extends Page {
         if (Live.applyOpen()) { names.add("Apply for staff"); kinds.add("apply"); }
         if (ticketKind >= names.size()) ticketKind = 0;
         String kind = kinds.get(ticketKind);
-        b.card("Ask the Overglow team", null);
+        b.card("Ask the Vantage team", null);
         if (blocked) none(b, "You're blocked: " + (str(r.getAsJsonObject("ban"), "reason").isEmpty() ? "no reason given" : str(r.getAsJsonObject("ban"), "reason")) + " (" + StaffTools.until(num(r.getAsJsonObject("ban"), "until")) + ").");
         if (names.size() > 1) b.add(new Widgets.Chips(names.toArray(new String[0]), () -> ticketKind, i -> { ticketKind = i; s.requestRebuild(); }));
         b.add(box("ticket", switch (kind) {

@@ -22,7 +22,7 @@ public final class SessionRecorder {
 
     public static String toggle() { return start(); }
 
-    public static String start() { return "Recording needs the Minecraft 26.2 build of Overglow for now."; }
+    public static String start() { return "Recording needs the Minecraft 26.2 build of Vantage for now."; }
 
     public static void stop() {}
 

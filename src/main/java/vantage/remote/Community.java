@@ -113,7 +113,7 @@ public final class Community {
             if (r.get("chat") instanceof JsonArray c) for (JsonElement e : c) if (e instanceof JsonObject o) {
                 if (Live.num(o, "id") <= seenChat) continue;
                 seenChat = Live.num(o, "id");
-                String n = Live.str(o, "n").equals("Vantage") ? "Overglow" : Live.str(o, "n");
+                String n = Live.str(o, "n");
                 CHAT.add(new Said(n, Live.str(o, "text")));
                 if (CHAT.size() > 60) CHAT.remove(0);
                 if (!first && !me.equals(n) && !looking()) said("Party", n, Live.str(o, "text"));

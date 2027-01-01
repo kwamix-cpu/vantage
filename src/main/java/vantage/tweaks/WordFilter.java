@@ -41,7 +41,7 @@ public final class WordFilter {
             send = words(now);
         }
         if (!has(message, send)) return false;
-        vantage.compat.Mc.chat(Component.literal("\u00a75[Overglow] \u00a7fNot sent: it has one of the words you stopped."));
+        vantage.compat.Mc.chat(Component.literal("\u00a75[Vantage] \u00a7fNot sent: it has one of the words you stopped."));
         return true;
     }
 }

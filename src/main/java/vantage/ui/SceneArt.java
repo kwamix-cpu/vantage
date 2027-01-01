@@ -128,7 +128,7 @@ final class SceneArt {
                 boolean film = film(from);
                 if (!film && Files.size(from) > 60_000_000) throw new IllegalArgumentException("That picture is too big. Pick one under 60 MB.");
                 img = film ? null : ImageIO.read(from.toFile());
-                if (!film && img == null) throw new IllegalArgumentException("Overglow can't read that file. Use a PNG, JPG, GIF or MP4.");
+                if (!film && img == null) throw new IllegalArgumentException("Vantage can't read that file. Use a PNG, JPG, GIF or MP4.");
             }
             Path tmp = Settings.dir().resolve(NAME + ".tmp"), to = Settings.dir().resolve(name + (img != null ? ".png" : gif ? ".gif" : ".mp4"));
             if (img != null) ImageIO.write(img, "png", tmp.toFile());

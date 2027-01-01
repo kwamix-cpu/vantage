@@ -23,7 +23,12 @@ public final class CapeEffects {
     public static final int MOST = 4;
 
     /** An effect and the colour it starts with. */
-    public record Kind(String name, int color) {}
+    public record Kind(String name, int color) {
+        /** What the menus call it. Its name stays as it is, because saved capes and older versions use it. */
+        public String label() { return CapeEffects.label(name); }
+    }
+
+    public static String label(String name) { return name.equals("Aurora") ? "Northern lights" : name; }
 
     public static final List<Kind> KINDS = List.of(new Kind("Shine", 0xFFFFFF), new Kind("Sparkles", 0xFFFFFF), new Kind("Edge lights", 0xFFFFFF), new Kind("Snow", 0xFFFFFF),
             new Kind("Rain", 0xA5D8FF), new Kind("Embers", 0xFF9A3C), new Kind("Bubbles", 0xBFEFFF), new Kind("Hearts", 0xFF6B9D), new Kind("Leaves", 0xE08A2E), new Kind("Confetti", 0xFF5555),

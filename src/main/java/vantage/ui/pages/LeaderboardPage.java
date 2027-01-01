@@ -27,7 +27,7 @@ public final class LeaderboardPage extends Page {
 
     @Override public Theme.Icon icon() { return Theme.Icon.LIST; }
 
-    @Override public String subtitle() { return "Overglow players this season"; }
+    @Override public String subtitle() { return "Vantage players this season"; }
 
     @Override public void build(MenuScreen s, Layout l) {
         if (vantage.remote.Remote.paused()) {
@@ -64,7 +64,7 @@ public final class LeaderboardPage extends Page {
         if (!any) b.add(new Widgets.Note(() -> "No events right now."));
         b.end();
         b.card("Fair play");
-        b.add(new Widgets.Note(() -> "The 3D replays of leaderboard wins of the top 50 players are kept for 30 days, so Overglow staff can check that they're real."));
+        b.add(new Widgets.Note(() -> "The 3D replays of leaderboard wins of the top 50 players are kept for 30 days, so Vantage staff can check that they're real."));
         b.end();
         b.card("Status");
         b.add(new Widgets.InfoRow("Your account", "", Hub::status));

@@ -158,7 +158,7 @@ public class MenuScreen extends VScreen {
     // ------------------------------------------------------------------ navigation
 
     public void open(Page p) {
-        if (p.gone()) { toast("The Overglow team locked " + p.title() + " for now."); return; }
+        if (p.gone()) { toast("The Vantage team locked " + p.title() + " for now."); return; }
         if (p == Pages.LOCKER && alone == null) {   // it has a screen of its own
             Settings.saveIfDirty();
             Mc.setScreen(cosmetics(this));
@@ -825,7 +825,7 @@ public class MenuScreen extends VScreen {
             boolean hot = Theme.inside(mx, my, x, toolY(i), w, BAR_H);
             Widgets.button(g, font, x, toolY(i), w, BAR_H, TOOLS[i], null, i == 0, hot, on[i]);
             if (hot) chromeTip = switch (i) {
-                case 0 -> "Commit your menu edits to client.json: every Overglow player gets them";
+                case 0 -> "Commit your menu edits to client.json: every Vantage player gets them";
                 case 1 -> "Throw away what you haven't saved";
                 case 2 -> "Clear every edit: the menu as it ships. Save to give it to everyone";
                 default -> "Stop editing the menu";
@@ -1083,7 +1083,7 @@ public class MenuScreen extends VScreen {
             boolean eHot = Theme.inside(mx, my, editX(), y, BAR_H, BAR_H);
             Theme.frame(g, editX(), y, BAR_H, BAR_H, eHot ? Theme.ROW_HOVER : Theme.tint(Theme.accent(), 0x30), eHot ? Theme.BORDER_HOT : Theme.tint(Theme.accent(), 0x90));
             Theme.icon(g, Theme.Icon.BRUSH, editX() + 5, y + 5, eHot ? Theme.TEXT : Theme.accentSoft());
-            if (eHot) chromeTip = "Edit the menu for every Overglow player: rename, move and hide things";
+            if (eHot) chromeTip = "Edit the menu for every Vantage player: rename, move and hide things";
         }
 
         // Settings and Keybinds

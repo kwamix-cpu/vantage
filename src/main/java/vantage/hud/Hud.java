@@ -45,7 +45,7 @@ public final class Hud {
     // 1.3.15-beta.4
     public static final PartyHud PARTY = new PartyHud();
 
-    // 2.0.0: from Aurora Client
+    // 2.0.0
     public static final vantage.map.MinimapHud MINIMAP = new vantage.map.MinimapHud();
 
     // 1.3.7-beta.4: lines the owner writes, sent live in client.json

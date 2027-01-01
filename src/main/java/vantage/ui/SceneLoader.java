@@ -17,7 +17,7 @@ import java.io.IOException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
-/** Reads one background from the jar and keeps it on the graphics card while you're out of a world. Adapted from Aurora Client's TitleScenes (MIT, Kalib). */
+/** Reads one background from the jar and keeps it on the graphics card while you're out of a world. Partly from another client, see THIRD_PARTY_NOTICES.md. */
 final class SceneLoader {
     private SceneLoader() {}
 

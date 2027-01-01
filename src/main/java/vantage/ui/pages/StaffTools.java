@@ -206,7 +206,7 @@ final class StaffTools {
                         "Vanished", String.valueOf(num(d, "vanished")), "Today", String.valueOf(num(today, "uniq")),
                         "Today's peak", String.valueOf(num(today, "peak")), "Open reports", String.valueOf(num(d, "openReports")),
                         "Blocks to approve", String.valueOf(num(d, "pending"))}));
-                a.add(new Widgets.Heading("Overglow versions online", null));
+                a.add(new Widgets.Heading("Vantage versions online", null));
                 if (d.get("versions") instanceof JsonObject v) for (var e : sortedByCount(v)) a.add(new Widgets.InfoRow(e.getKey(), "", () -> e.getValue() + " online"));
                 a.add(new Widgets.Heading("Minecraft versions online", null));
                 if (d.get("mcs") instanceof JsonObject v) for (var e : sortedByCount(v)) a.add(new Widgets.InfoRow(e.getKey(), "", () -> e.getValue() + " online"));
@@ -217,7 +217,7 @@ final class StaffTools {
         }
         if (Hub.can("announce")) {
             b.card("Popup now", null);
-            b.add(new Widgets.TextBox("staff.popup", "Message for every Overglow player", () -> popupText, v -> popupText = v, 240, Theme.Icon.PAGE));
+            b.add(new Widgets.TextBox("staff.popup", "Message for every Vantage player", () -> popupText, v -> popupText = v, 240, Theme.Icon.PAGE));
             b.add(new Widgets.Chips(new String[]{"Chat", "Chat + on screen"}, () -> popupStyle, i -> { popupStyle = i; s.requestRebuild(); }));
             b.add(new Widgets.Chips(HOURS, () -> popupHours, i -> { popupHours = i; s.requestRebuild(); }));
             StaffMore.popupMore(s, b);
@@ -296,7 +296,7 @@ final class StaffTools {
 
         b.card("Feedback", null);
         if (d.get("feedback") instanceof JsonArray fb) {
-            if (fb.isEmpty()) b.add(new Widgets.Note(() -> "No feedback yet. Players send it from Settings > General > Tell the Overglow team."));
+            if (fb.isEmpty()) b.add(new Widgets.Note(() -> "No feedback yet. Players send it from Settings > General > Tell the Vantage team."));
             for (JsonElement e : fb) {
                 JsonObject o = e.getAsJsonObject();
                 b.add(new Widgets.ActionRow(str(o, "by") + ": " + str(o, "text"), ago(num(o, "at")) + ", " + str(o, "v"), "Done", false,
@@ -344,7 +344,7 @@ final class StaffTools {
     static String selected = "";
     private static String query = "", dmText = "", tierText = "", tierLabel = "", blockReason = "", pushLabel = "", listFilter = "";
     private static int blockScope, blockTime = 3, pushWhat;
-    private static final String[] SCOPES = {"Online features", "All of Overglow", "Leaderboard only"};
+    private static final String[] SCOPES = {"Online features", "All of Vantage", "Leaderboard only"};
     private static final String[] SCOPE_KEYS = {"online", "all", "board"};
     private static final String[] TIMES = {"1 day", "7 days", "30 days", "Forever"};
     private static final int[] TIMES_H = {24, 168, 720, 0};
@@ -363,7 +363,7 @@ final class StaffTools {
         l.end();
 
         JsonObject r = get("players", null, 30_000);
-        l.card("Overglow players online", r != null && r.has("total") ? num(r, "total") + " online" : null);
+        l.card("Vantage players online", r != null && r.has("total") ? num(r, "total") + " online" : null);
         l.add(new Widgets.TextBox("staff.filter", "Filter by name or version", () -> listFilter, v -> { listFilter = v; s.requestRebuild(); }, 20, Theme.Icon.SEARCH));
         if (!err(l, r)) {
             int shown = 0;
@@ -372,7 +372,7 @@ final class StaffTools {
                 JsonObject o = e.getAsJsonObject();
                 String u = str(o, "u");
                 String n = str(o, "n").isEmpty() ? u.substring(0, Math.min(8, u.length())) : str(o, "n");
-                String line = (str(o, "v").isEmpty() ? "older Overglow" : str(o, "v")) + " on " + (str(o, "mc").isEmpty() ? "?" : str(o, "mc"))
+                String line = (str(o, "v").isEmpty() ? "older Vantage" : str(o, "v")) + " on " + (str(o, "mc").isEmpty() ? "?" : str(o, "mc"))
                         + (str(o, "tier").isEmpty() ? "" : ", " + str(o, "tier") + (o.has("ovr") && o.get("ovr").getAsBoolean() ? " (set)" : ""))
                         + (bool(o, "mod") ? ", Mod Mode" : "") + (bool(o, "van") ? ", vanished" : "")
                         + (o.get("ban") instanceof JsonObject ? ", blocked" : "") + (bool(o, "signed") ? "" : ", not signed in");
@@ -401,7 +401,7 @@ final class StaffTools {
         JsonObject ban = p.get("ban") instanceof JsonObject x ? x : null;
         l.add(new Widgets.StatGrid("Now", () -> new String[]{
                 "Online", bool(p, "online") ? "Yes" : "No",
-                "Overglow", str(info, "v").isEmpty() ? "-" : str(info, "v"), "Minecraft", str(info, "mc").isEmpty() ? "-" : str(info, "mc"),
+                "Vantage", str(info, "v").isEmpty() ? "-" : str(info, "v"), "Minecraft", str(info, "mc").isEmpty() ? "-" : str(info, "mc"),
                 "Tier", ov != null ? str(ov, "tier") + " (set)" : rank != null && !str(rank, "o").isEmpty() ? str(rank, "o") : p.has("hidden") && p.get("hidden").getAsBoolean() ? "reset" : "-",
                 "Fights", st != null ? String.valueOf(num(st, "f")) : "-", "W / L", st != null ? num(st, "w") + " / " + num(st, "l") : "-",
                 "Season points", score != null ? String.valueOf(num(score, "pts")) : "0", "Role", vantage.badge.Roles.listed(name) == null ? "-" : vantage.badge.Roles.listed(name).key,
@@ -682,7 +682,7 @@ final class StaffTools {
                         Hub.staff("fight_get", args("u", u, "id", str(o, "id")), x -> SharedReplays.show(str(o, "id"), x, why -> { if (why != null) s.toast(why); }));
                     }));
                 }
-                if (rows(r).isEmpty()) l.add(new Widgets.Note(() -> "No fights kept yet. Their next leaderboard wins show up here by themselves, while they're in the top 50 and play with Overglow 2.0.1 or newer."));
+                if (rows(r).isEmpty()) l.add(new Widgets.Note(() -> "No fights kept yet. Their next leaderboard wins show up here by themselves, while they're in the top 50 and play with Vantage 2.0.1 or newer."));
             }
         }
         l.end();
@@ -784,14 +784,14 @@ final class StaffTools {
     static final Map<String, List<Perm>> PERMS = new java.util.LinkedHashMap<>();
     static {
         PERMS.put("Players", List.of(
-                new Perm("players", "See players", "Every Overglow player online, their version, stats and tier"),
-                new Perm("dm", "Message players", "Message any Overglow player"),
+                new Perm("players", "See players", "Every Vantage player online, their version, stats and tier"),
+                new Perm("dm", "Message players", "Message any Vantage player"),
                 new Perm("spectate", "Live view", "Ask to view a player live"),
                 new Perm("replays", "Shared replays", "Open the replays players shared")));
         PERMS.put("Keeping it fair", List.of(
                 new Perm("reports", "Reports", "Read and resolve reports and tickets"),
                 new Perm("moderate", "Block players", "Warn, mute and block players, and reset tiers"),
-                new Perm("vanish", "Vanish", "Hide from other Overglow players"),
+                new Perm("vanish", "Vanish", "Hide from other Vantage players"),
                 new Perm("audit", "Staff log", "See everything staff did")));
         PERMS.put("For everyone", List.of(
                 new Perm("announce", "Popups", "Send a popup to every player"),

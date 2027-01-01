@@ -7,7 +7,7 @@ import java.nio.file.Path;
 
 /**
  * The frames of a video the built-in player can't do (H.265, 4K, WebM), read by the FFmpeg that the Flashback mod brings along. Only when
- * that mod is there: Overglow doesn't carry FFmpeg itself, it would make the jar four times as big.
+ * that mod is there: Vantage doesn't carry FFmpeg itself, it would make the jar four times as big.
  */
 final class FilmFfmpeg implements Film.Source {
     private static final int RGBA = 26;   // AV_PIX_FMT_RGBA

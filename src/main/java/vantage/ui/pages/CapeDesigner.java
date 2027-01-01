@@ -347,7 +347,7 @@ final class CapeDesigner {
         String[] names = CapeEffects.KINDS.stream().map(CapeEffects.Kind::name).toArray(String[]::new);
         java.util.function.IntUnaryOperator where = i -> { for (int j = 0; j < on.size(); j++) if (str(on.get(j).getAsJsonObject(), "k").equals(names[i])) return j; return -1; };
         l.add(new Widgets.Heading("Effects over the " + what, on.size() + " of " + CapeEffects.MOST));
-        l.add(new CapeWidgets.Pictures(names, CapeWidgets::effects, CapeWidgets.PATTERN_W, CapeWidgets.PATTERN_H, 25, 40, i -> where.applyAsInt(i) >= 0, i -> {
+        l.add(new CapeWidgets.Pictures(CapeEffects.KINDS.stream().map(CapeEffects.Kind::label).toArray(String[]::new), CapeWidgets::effects, CapeWidgets.PATTERN_W, CapeWidgets.PATTERN_H, 25, 40, i -> where.applyAsInt(i) >= 0, i -> {
             int at = where.applyAsInt(i);
             if (at >= 0) on.remove(at);
             else if (on.size() >= CapeEffects.MOST) { s.toast("You can use " + CapeEffects.MOST + " effects at once. Click one that's on to take it off."); return; }
@@ -361,7 +361,7 @@ final class CapeDesigner {
         for (int i = 0; i < on.size(); i++) {
             JsonObject o = on.get(i).getAsJsonObject();
             String k = str(o, "k");
-            l.add(new Widgets.Heading(k, null));
+            l.add(new Widgets.Heading(CapeEffects.label(k), null));
             if (!CapeEffects.colourless(k)) l.add(colour(o, "col", "Colour"));
             l.grid(2, List.of(slider(o, "n", "How much", "", 100, 10, 300, 10, "%"),
                     slider(o, "s", "Size", "", 100, 25, 300, 5, "%")));

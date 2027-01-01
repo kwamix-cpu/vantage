@@ -73,7 +73,7 @@ public final class ShareLinks {
         } catch (Throwable t) {
             Vantage.LOG.debug("link click event failed", t);
         }
-        say(mc, Component.literal("§5[Overglow] §f" + what + " link copied (" + link.length() + " characters). ").append(open));
+        say(mc, Component.literal("§5[Vantage] §f" + what + " link copied (" + link.length() + " characters). ").append(open));
         return true;
     }
 

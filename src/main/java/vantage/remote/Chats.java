@@ -43,7 +43,7 @@ public final class Chats {
         public String title() { return group() ? name : other().n; }
     }
 
-    static final String NOT_YET = "This starts when the Overglow server gets its update.";
+    static final String NOT_YET = "This starts when the Vantage server gets its update.";
 
     private static List<Person> friends = List.of(), asks = List.of(), blocked = List.of();
     private static List<Room> rooms = List.of();

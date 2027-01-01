@@ -230,7 +230,7 @@ public final class Remote {
         if (!(current.get("maintenance") instanceof JsonObject m)) return null;
         if (m.get("until") instanceof JsonElement u && u.isJsonPrimitive() && u.getAsLong() > 0 && System.currentTimeMillis() > u.getAsLong()) return null;
         String t = str(m, "text");
-        return t == null ? "Overglow's online features are paused for maintenance." : t;
+        return t == null ? "Vantage's online features are paused for maintenance." : t;
     }
 
     /** Online features are paused for you: maintenance and you're not staff. */
@@ -245,7 +245,7 @@ public final class Remote {
         String t = maintenance();
         if (t == null || t.equals(toldMaintenance)) return;
         toldMaintenance = t;
-        Mc.chat(Component.literal("\u00a75[Overglow] \u00a7e\u00a7lMaintenance\u00a7r\u00a7f " + t));
+        Mc.chat(Component.literal("\u00a75[Vantage] \u00a7e\u00a7lMaintenance\u00a7r\u00a7f " + t));
     }
 
     /** The partner name for a server address ("partners": {"play.example.net": "Example"}), or null. */
@@ -270,7 +270,7 @@ public final class Remote {
         toldPartnerFor = conn;
         var sd = mc.getCurrentServer();
         String p = sd == null ? null : partner(sd.ip);
-        if (p != null) Mc.chat(Component.literal("\u00a75[Overglow] \u00a7d\u2726 " + p + " is an Overglow partner server."));
+        if (p != null) Mc.chat(Component.literal("\u00a75[Vantage] \u00a7d\u2726 " + p + " is a Vantage partner server."));
     }
 
     /**
@@ -408,9 +408,9 @@ public final class Remote {
             if (!mine) return;
         }
         SEEN.set(id);
-        Mc.chat(Component.literal("§5[Overglow] §d§lNews§r§f " + text));
+        Mc.chat(Component.literal("§5[Vantage] §d§lNews§r§f " + text));
         if ("screen".equals(str(a, "style"))) {
-            Mc.title(Component.literal("Overglow").withStyle(st -> st.withColor(0x22C3E6).withBold(true)), Component.literal(text));
+            Mc.title(Component.literal("Vantage").withStyle(st -> st.withColor(0x22C3E6).withBold(true)), Component.literal(text));
         }
     }
 
@@ -431,13 +431,13 @@ public final class Remote {
         if (!belowMin) return;
         toldMin = min;
         String why = str(current, "min_text");
-        Mc.chat(Component.literal("§5[Overglow] §cThis Overglow is out of date. §f"
+        Mc.chat(Component.literal("§5[Vantage] §cThis Vantage is out of date. §f"
                 + (why != null ? why : "Please update to " + min + " or newer.")
                 + (Prefs.Updates.AUTO_UPDATE.i() != 2 ? " Open Settings > General > Check for updates." : "")));
         // "min_force": the owner forces the update, so it downloads even for players who only get told
         boolean force = current.get("min_force") instanceof JsonElement f && f.isJsonPrimitive() && f.getAsBoolean();
         if (Prefs.Updates.AUTO_UPDATE.i() == 0 || force) Updater.forced();
-        if (force) Mc.chat(Component.literal("\u00a75[Overglow] \u00a7fThe Overglow team requires this update: it's downloading now and installs when you close Minecraft."));
+        if (force) Mc.chat(Component.literal("\u00a75[Vantage] \u00a7fThe Vantage team requires this update: it's downloading now and installs when you close Minecraft."));
     }
 
     /** Every locked setting and the value it's locked to. */
