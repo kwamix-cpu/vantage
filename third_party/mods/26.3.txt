@@ -1,2 +1,0 @@
-# Mods in Vantage's jar for Minecraft 26.3: Modrinth project, version id, SHA-1 of the file, version
-simple-voice-chat 6mgv79ZZ e61125ab74c9e7fc9b00ed7e585508710516e623 fabric-2.6.28+26.3

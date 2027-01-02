@@ -1,2 +1,0 @@
-# Mods in Vantage's jar for Minecraft 1.21.11: Modrinth project, version id, SHA-1 of the file, version
-simple-voice-chat uaXPjKjo a28de3660683d3c77fbdf50ebe0f4098eff327cc fabric-1.21.11-2.6.28
